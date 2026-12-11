@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowDown } from 'lucide-react';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -15,8 +16,8 @@ function Title({ name, kind, extra }) {
   );
 }
 
-const cell = (hl, changed) =>
-  `grid min-w-11 place-items-center rounded-lg border px-2.5 py-2 font-mono text-sm tabular-nums transition-colors duration-200 ${
+const cell = (hl, changed, compact) =>
+  `grid ${compact ? 'min-w-8 px-1.5 py-1.5 text-xs' : 'min-w-11 px-2.5 py-2 text-sm'} place-items-center rounded-lg border font-mono tabular-nums transition-colors duration-200 ${
     hl ? 'border-accent bg-accent/20 text-accent-soft shadow-[0_0_0_3px_rgba(34,211,238,0.12)]' : 'border-white/10 bg-white/[0.04] text-fg'
   } ${changed ? 'changed' : ''}`;
 
@@ -28,18 +29,34 @@ function ArrayView({ s, prev, stepKey }) {
   for (const [name, idx] of Object.entries(pointers)) {
     if (typeof idx === 'number') (byIndex[idx] ||= []).push(name);
   }
+  const compact = values.length > 10;
+  const boxRef = useRef(null);
+  const target = (() => {
+    const p = Object.keys(byIndex).map(Number).filter((i) => i >= 0 && i < values.length).sort((a, b) => a - b)[0];
+    if (p !== undefined) return p;
+    return values.findIndex((_, i) => inList(s.highlight, i));
+  })();
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || target < 0) return;
+    const el = box.querySelector(`[data-idx="${target}"]`);
+    if (!el) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const left = el.offsetLeft -(box.clientWidth - el.offsetWidth) / 2;
+    box.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
+  }, [stepKey, target]);
   return (
     <div>
       <Title name={s.name} kind="array" extra={`len ${values.length}`} />
       {values.length === 0 ? (
         <div className="font-mono text-sm text-dim">[ ] empty</div>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
+        <div ref={boxRef} className="relative flex flex-nowrap gap-1.5 overflow-x-auto pb-2">
           {values.map((v, i) => {
             const hl = inList(s.highlight, i);
             const changed = pv && (i >= pv.length || !same(pv[i], v));
             return (
-              <div key={`${i}-${changed ? stepKey : 'x'}`} className="flex flex-col items-center">
+              <div key={`${i}-${changed ? stepKey : 'x'}`} data-idx={i} className="flex shrink-0 flex-col items-center">
                 <div className="flex h-9 flex-col items-center justify-end">
                   {(byIndex[i] || []).map((n) => (
                     <span key={n} className="flex flex-col items-center font-mono text-[11px] font-semibold leading-none text-accent">
@@ -48,7 +65,7 @@ function ArrayView({ s, prev, stepKey }) {
                     </span>
                   ))}
                 </div>
-                <div className={cell(hl, changed)}>{fmt(v)}</div>
+                <div className={cell(hl, changed, compact)}>{fmt(v)}</div>
                 <div className="mt-1 font-mono text-[11px] tabular-nums text-dim">{i}</div>
               </div>
             );

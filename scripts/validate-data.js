@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { getTracer } from "../client/src/tracers/index.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "data", "problems");
@@ -11,6 +12,45 @@ const isInt = (n) => Number.isInteger(n);
 const isStr = (s) => typeof s === "string" && s.length > 0;
 const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
 const isScalar = (v) => v === null || ["number", "string", "boolean"].includes(typeof v);
+
+// Key-order-independent deep equality; returns a description of the first difference, or null.
+function firstDiff(a, b, where) {
+  if (a === b) return null;
+  if (Array.isArray(a) !== Array.isArray(b) || !a || !b || typeof a !== "object" || typeof b !== "object") {
+    return `${where}: tracer ${JSON.stringify(a)} vs json ${JSON.stringify(b)}`;
+  }
+  if (Array.isArray(a) && a.length !== b.length) return `${where}: length ${a.length} (tracer) vs ${b.length} (json)`;
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (!(k in a)) return `${where}.${k}: missing in tracer output`;
+    if (!(k in b)) return `${where}.${k}: missing in json`;
+    const d = firstDiff(a[k], b[k], `${where}.${k}`);
+    if (d) return d;
+  }
+  return null;
+}
+
+// Runs the problem's tracer on every trace that has an "input" and compares with the JSON.
+function checkTracer(p, err, warnings) {
+  const tracer = getTracer(p.slug);
+  if (!tracer) return warnings.push("no tracer: custom inputs unavailable");
+  for (const f of ["inputName", "placeholder", "hint"]) if (!isStr(tracer[f])) err(`tracer.${f} must be a non-empty string`);
+  p.traces.forEach((t, ti) => {
+    if (!isObj(t?.input)) return;
+    const tn = `trace "${t.id ?? ti}"`;
+    let out;
+    try {
+      out = tracer.run(t.input);
+    } catch (e) {
+      return err(`${tn}: tracer threw: ${e.message}`);
+    }
+    if (out.label !== t.label) return err(`${tn}: label differs: tracer ${JSON.stringify(out.label)} vs json ${JSON.stringify(t.label)}`);
+    if (out.steps.length !== t.steps.length) return err(`${tn}: tracer made ${out.steps.length} steps, json has ${t.steps.length}`);
+    for (let si = 0; si < t.steps.length; si++) {
+      const d = firstDiff(out.steps[si], t.steps[si], `step ${si + 1}`);
+      if (d) return err(`${tn}: tracer differs at ${d}`);
+    }
+  });
+}
 
 function check(p, file, errors, warnings) {
   const err = (m) => errors.push(m);
@@ -89,6 +129,8 @@ function check(p, file, errors, warnings) {
       });
     });
   });
+
+  checkTracer(p, err, warnings);
 
   if (isStr(p.learnerCodePath) && !fs.existsSync(path.resolve(learnDir, p.learnerCodePath))) {
     warnings.push(`learnerCodePath "${p.learnerCodePath}" not found in ../LEARN_DSA`);

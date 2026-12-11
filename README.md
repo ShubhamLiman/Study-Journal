@@ -34,6 +34,7 @@ server/index.js            Express server: /api routes + Vite (dev) or dist/ (pr
 scripts/validate-data.js   checks every data/problems/*.json
 data/problems/<slug>.json  one file per problem
 client/                    React frontend
+client/src/tracers/        one tracer per problem (<slug>.js) plus index.js, the registry
 vite.config.js             Vite config
 ```
 
@@ -44,8 +45,9 @@ API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/
 1. Copy `data/problems/contains-duplicate.json` to `data/problems/<new-slug>.json`.
 2. Change every field (schema below). The `slug` must equal the file name without `.json`. `number` is the order in which you solved it.
 3. Write the four solutions so they have the same logical structure; this lets one trace point at the matching line in every language.
-4. Write one or more traces (rules below).
-5. Run `npm.cmd run validate` and fix every error. Reload the site.
+4. Write one or more traces (rules below). Give each preset trace an `input` object (see Tracers).
+5. Write a tracer in `client/src/tracers/<slug>.js` (copy `contains-duplicate.js`) and register it in `client/src/tracers/index.js`. Every new problem needs one, otherwise custom inputs are unavailable.
+6. Run `npm.cmd run validate` and fix every error. Reload the site.
 
 ### Trace and line-number rules
 
@@ -55,6 +57,18 @@ API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/
 - Every step carries the FULL current state of each structure, not a diff.
 - `returned` is `null` until the final step, then the returned value.
 - Explanations should be short and concrete, written for a beginner.
+
+## Tracers (custom inputs)
+
+A tracer lets the visualizer run the solution on an input the user types, instead of only the preset traces. It is plain JavaScript, with no browser APIs, so the validator can import it in Node. Its shape is documented at the top of `client/src/tracers/index.js`:
+
+- `inputName`, `placeholder`, `hint`: text for the input box.
+- `parse(text)` returns `{ ok: true, args }` or `{ ok: false, error }` with a short friendly message. It never throws.
+- `run(args)` simulates the Go solution and returns `{ label, steps }`, where the steps have exactly the format described below.
+
+How custom inputs work: the UI calls `getTracer(slug)`; if there is a tracer, the user types an input, `parse` checks it, and `run` produces a fresh trace that is played like a preset one. Without a tracer the input box is not offered.
+
+Each preset trace has an `input` field, the arguments that reproduce it, for example `"input": { "nums": [1, 2, 3, 1] }`. `npm.cmd run validate` runs the tracer on every trace that has an `input` and requires the label and every step to match the JSON exactly (key order ignored), so the hand-written traces and the tracer cannot drift apart. A problem with no tracer only gets a warning.
 
 ## Schema reference
 
@@ -66,7 +80,7 @@ Top-level fields:
 - `constraints`: array of strings. `examples`: `[{ input, output, explanation }]`. `testCases`: `[{ input, expected, note }]`.
 - `approach`: `{ summary, steps[], time, space, alternatives: [{ name, time, space, note }] }`.
 - `solutions`: `{ go, rust, python, java }`, each a code string.
-- `traces`: `[{ id, label, steps[] }]`, at least one trace with at least one step.
+- `traces`: `[{ id, label, input?, steps[] }]`, at least one trace with at least one step. `input` is the tracer arguments that reproduce the trace (required for the validator to check it against the tracer).
 
 A step:
 

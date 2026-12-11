@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Pause, Play, SkipBack, SkipForward, CheckCircle2, Keyboard, Variable } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Pause, Play, SkipBack, SkipForward, CheckCircle2, Keyboard, Variable, Pencil } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import StructureCard from './Structures.jsx';
+import CustomTraceForm from './CustomTraceForm.jsx';
+import { getTracer } from '../tracers/index.js';
 import { LANGS } from '../highlight.js';
 
 const LS_KEY = 'dsa-site:lang';
@@ -40,7 +42,14 @@ export default function Visualizer({ problem }) {
   const solutions = problem.solutions || {};
   const available = LANGS.map((l) => l.id).filter((id) => typeof solutions[id] === 'string');
 
+  const tracer = getTracer(problem.slug);
+  const customKey = `dsa-site:custom:${problem.slug}`;
   const [traceIdx, setTraceIdx] = useState(0);
+  const [customText, setCustomText] = useState(() => {
+    try { return localStorage.getItem(customKey) || ''; } catch { return ''; }
+  });
+  const [customResult, setCustomResult] = useState(null);
+  const [customError, setCustomError] = useState('');
   const [step, setStep] = useState(0);
   const [lang, setLang] = useState(() => loadLang(available.length ? available : ['go']));
   const [playing, setPlaying] = useState(false);
@@ -48,7 +57,8 @@ export default function Visualizer({ problem }) {
   const [active, setActive] = useState(false);
   const rootRef = useRef(null);
 
-  const trace = traces[Math.min(traceIdx, traces.length - 1)];
+  const isCustom = !!tracer && traceIdx === traces.length;
+  const trace = isCustom ? customResult : traces[Math.min(traceIdx, traces.length - 1)];
   const steps = trace?.steps || [];
   const last = steps.length - 1;
   const cur = steps[Math.min(step, last)] || {};
@@ -102,6 +112,38 @@ export default function Visualizer({ problem }) {
     try { localStorage.setItem(LS_KEY, id); } catch { /* ignore */ }
   };
   const changeTrace = (i) => { setTraceIdx(i); setStep(0); setPlaying(false); };
+  // Parse + run the tracer; returns true on success. Always resets to step 1, stopped.
+  const runCustom = (text) => {
+    if (!tracer) return false;
+    setStep(0);
+    setPlaying(false);
+    try { localStorage.setItem(customKey, text); } catch { /* ignore */ }
+    let res;
+    try {
+      const parsed = tracer.parse(text);
+      if (!parsed || !parsed.ok) { setCustomError(parsed?.error || 'Could not read that input.'); return false; }
+      res = tracer.run(parsed.args);
+    } catch {
+      setCustomError('Something went wrong running that input. Try a different one.');
+      return false;
+    }
+    if (!res || !Array.isArray(res.steps) || res.steps.length === 0) {
+      setCustomError('That input produced no steps.');
+      return false;
+    }
+    setCustomError('');
+    setCustomResult(res);
+    return true;
+  };
+  // No presets at all: Custom is the only view, so auto-run the saved input on mount.
+  useEffect(() => {
+    if (tracer && traces.length === 0 && customText.trim()) runCustom(customText);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const selectCustom = () => {
+    changeTrace(traces.length);
+    if (customText.trim() && !customResult) runCustom(customText);
+  };
   const togglePlay = () => {
     if (playing) setPlaying(false);
     else { if (step >= last) setStep(0); setPlaying(true); }
@@ -117,7 +159,7 @@ export default function Visualizer({ problem }) {
     return set;
   }, [steps, step, effLang]);
 
-  if (!trace || available.length === 0) {
+  if (available.length === 0 || (!trace && !tracer)) {
     return <p className="card p-6 text-muted">No visualizer trace is available for this problem yet.</p>;
   }
 
@@ -126,13 +168,13 @@ export default function Visualizer({ problem }) {
   const prevStructures = Array.isArray(prev?.structures) ? prev.structures : [];
   const hasReturned = cur.returned !== null && cur.returned !== undefined;
   const check = cur.check && typeof cur.check === 'object' ? cur.check : null;
-  const stepKey = `${traceIdx}:${step}`;
+  const stepKey = `${traceIdx}:${step}:${isCustom ? customResult?.label : ''}`;
 
   return (
     <div ref={rootRef} className="space-y-4">
       {/* selectors */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        {traces.length > 1 ? (
+        {traces.length > 1 || tracer ? (
           <div role="tablist" aria-label="Trace" className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-ink-900 p-1">
             {traces.map((t, i) => (
               <button
@@ -148,6 +190,19 @@ export default function Visualizer({ problem }) {
                 {t.label || `Trace ${i + 1}`}
               </button>
             ))}
+            {tracer && (
+              <button
+                role="tab"
+                type="button"
+                aria-selected={isCustom}
+                onClick={selectCustom}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs transition ${
+                  isCustom ? 'bg-accent/20 text-accent-soft ring-1 ring-inset ring-accent/40' : 'text-muted hover:bg-white/[0.06] hover:text-fg'
+                }`}
+              >
+                <Pencil size={12} aria-hidden /> Custom
+              </button>
+            )}
           </div>
         ) : (
           <div className="rounded-lg border border-white/10 bg-ink-900 px-3 py-1.5 font-mono text-xs text-muted">{trace.label}</div>
@@ -170,23 +225,47 @@ export default function Visualizer({ problem }) {
         </div>
       </div>
 
-      {/* debugger body */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="card overflow-hidden p-2">
-          <CodeViewer code={solutions[effLang]} lang={effLang} activeLine={activeLine} doneLines={doneLines} maxHeight="34rem" label={`${effLang} solution, stepping`} />
+      {isCustom && (
+        <CustomTraceForm tracer={tracer} text={customText} onText={setCustomText} onRun={() => runCustom(customText)} error={customError} />
+      )}
+
+      {!trace ? (
+        <div className="card grid h-48 place-items-center p-6 text-center text-muted lg:h-[clamp(22rem,calc(100dvh-26rem),36rem)]">
+          <div>
+            <Pencil className="mx-auto mb-3 text-dim" size={22} aria-hidden />
+            <p>Type an input and press Run.</p>
+          </div>
+        </div>
+      ) : (
+      <>
+      {isCustom && (
+        <div className="font-mono text-xs text-muted">
+          <span className="rounded-md bg-accent/15 px-2 py-0.5 text-accent-soft">Custom</span> {trace.label}
+        </div>
+      )}
+
+      {/* debugger body: fixed height on lg so the controls below never move */}
+      <div className="grid gap-4 lg:h-[clamp(22rem,calc(100dvh-26rem),36rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div className="card overflow-hidden p-2 lg:h-full lg:min-h-0">
+          <div className="h-full lg:[&>div]:h-full lg:[&>div]:max-h-none!">
+            <CodeViewer code={solutions[effLang]} lang={effLang} activeLine={activeLine} doneLines={doneLines} maxHeight="34rem" label={`${effLang} solution, stepping`} />
+          </div>
         </div>
 
-        <div className="min-w-0 space-y-3">
-          <div className="rounded-2xl border border-accent/30 bg-accent/[0.08] p-4" aria-live="polite">
+        <div className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
+          <div className="min-h-[7.5rem] rounded-2xl border border-accent/30 bg-accent/[0.08] p-4" aria-live="polite">
             <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-accent">
               Step {step + 1} of {steps.length}
             </div>
             <p className="text-[15px] leading-relaxed text-fg">{cur.explain || 'No explanation for this step.'}</p>
           </div>
 
-          {check && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-sm">
-              <span className="text-[11px] font-sans font-semibold uppercase tracking-wider text-dim">Check</span>
+          <div className="flex min-h-[2.75rem] flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-sm">
+            <span className="text-[11px] font-sans font-semibold uppercase tracking-wider text-dim">Check</span>
+            {!check ? (
+              <span className="font-sans text-dim">No condition on this line</span>
+            ) : (
+              <>
               <code className="text-fg">{String(check.expr)}</code>
               <span className="text-dim">→</span>
               <span
@@ -196,14 +275,16 @@ export default function Visualizer({ problem }) {
               >
                 {fmt(check.value)}
               </span>
-            </div>
-          )}
+              </>
+            )}
+          </div>
 
-          {vars.length > 0 && (
-            <div className="card p-4">
+          {(
+            <div className="card min-h-[4.5rem] p-4">
               <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-dim">
                 <Variable size={13} aria-hidden /> Variables
               </div>
+              {vars.length === 0 && <span className="text-sm text-dim">No variables yet</span>}
               <div className="flex flex-wrap gap-2">
                 {vars.map(([k, v]) => {
                   const changed = prev && !same(prev.vars?.[k], v);
@@ -236,8 +317,8 @@ export default function Visualizer({ problem }) {
         </div>
       </div>
 
-      {/* controls */}
-      <div className="card p-4">
+      {/* controls: sticky when stacked, in normal flow (and stable) on lg */}
+      <div className="card sticky bottom-3 z-10 bg-ink-900/90 p-4 backdrop-blur">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <IconBtn label="Reset to first step (Home)" onClick={() => { setPlaying(false); goTo(0); }} disabled={step === 0}><SkipBack size={17} aria-hidden /></IconBtn>
@@ -291,13 +372,15 @@ export default function Visualizer({ problem }) {
           ))}
         </div>
 
-        <div className="mt-3 flex items-center gap-2 text-xs text-dim">
+        <div className="mt-3 hidden items-center gap-2 text-xs text-dim lg:flex">
           <Keyboard size={14} aria-hidden />
           <span>
             <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step · <kbd className="kbd">Space</kbd> play/pause · <kbd className="kbd">Home</kbd> <kbd className="kbd">End</kbd> first/last
           </span>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

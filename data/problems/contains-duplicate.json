@@ -109,6 +109,7 @@
     {
       "id": "dup",
       "label": "nums = [1, 2, 3, 1]  →  true",
+      "input": { "nums": [1, 2, 3, 1] },
       "steps": [
         {
           "lines": {
@@ -647,6 +648,7 @@
     {
       "id": "nodup",
       "label": "nums = [1, 2, 3]  →  false",
+      "input": { "nums": [1, 2, 3] },
       "steps": [
         {
           "lines": {
