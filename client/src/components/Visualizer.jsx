@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Pause, Play, SkipBack, SkipForward, CheckCircle2, Keyboard, Variable, Pencil } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, Pause, Play, SkipBack, SkipForward, Pencil } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import StructureCard from './Structures.jsx';
 import CustomTraceForm from './CustomTraceForm.jsx';
 import { getTracer } from '../tracers/index.js';
 import { LANGS } from '../highlight.js';
+import { computeNotes, fmt } from '../notes.js';
 
 const LS_KEY = 'dsa-site:lang';
 const SPEEDS = [0.5, 1, 2];
 const BASE_MS = 1400;
+// Fixed height on wide screens so the controls never move between steps. It is as tall as the
+// window allows once "Run it" scrolls the section under the sticky bar (checked at 1440x900).
+const BODY_H = 'lg:h-[clamp(24rem,calc(100dvh-24rem),46rem)]';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const fmt = (v) => (typeof v === 'string' ? JSON.stringify(v) : v === null || v === undefined ? 'null' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+const TAB_ON = 'bg-now-soft text-now-ink';
+const TAB_OFF = 'text-muted hover:bg-ghost hover:text-ink';
+const LANG_ON = 'bg-ink font-bold text-board dark:bg-frame dark:text-ink';
 
 function loadLang(available) {
   let saved = null;
@@ -26,10 +33,10 @@ function IconBtn({ label, onClick, disabled, children, primary }) {
       disabled={disabled}
       title={label}
       aria-label={label}
-      className={`grid h-10 w-10 place-items-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-35 ${
+      className={`grid h-11 w-11 place-items-center rounded-xl border-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${
         primary
-          ? 'border-accent bg-accent text-ink-950 hover:bg-accent-soft disabled:hover:bg-accent'
-          : 'border-white/10 bg-white/[0.04] text-fg hover:bg-white/[0.09] disabled:hover:bg-white/[0.04]'
+          ? 'border-now bg-now text-on-now hover:opacity-90'
+          : 'border-stroke bg-board text-ink hover:bg-ghost disabled:hover:bg-board'
       }`}
     >
       {children}
@@ -56,6 +63,7 @@ export default function Visualizer({ problem }) {
   const [speed, setSpeed] = useState(1);
   const [active, setActive] = useState(false);
   const rootRef = useRef(null);
+  const stateRef = useRef(null);
 
   const isCustom = !!tracer && traceIdx === traces.length;
   const trace = isCustom ? customResult : traces[Math.min(traceIdx, traces.length - 1)];
@@ -159,8 +167,26 @@ export default function Visualizer({ problem }) {
     return set;
   }, [steps, step, effLang]);
 
+  const notes = useMemo(() => computeNotes(steps, step, effLang), [steps, step, effLang]);
+
+  // If the state column overflows, keep the "now" item in view inside it (never scrolls the page).
+  useEffect(() => {
+    const box = stateRef.current;
+    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
+    const el = box.querySelector('[data-now="true"]');
+    if (!el) return;
+    const b = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    let delta = 0;
+    if (r.top < b.top) delta = r.top - b.top;
+    else if (r.bottom > b.bottom) delta = r.bottom - b.bottom;
+    if (!delta) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ top: box.scrollTop + delta, behavior: reduce ? 'auto' : 'smooth' });
+  }, [step, traceIdx, customResult]);
+
   if (available.length === 0 || (!trace && !tracer)) {
-    return <p className="card p-6 text-muted">No visualizer trace is available for this problem yet.</p>;
+    return <p className="panel p-6 text-muted">No visualizer trace is available for this problem yet.</p>;
   }
 
   const vars = cur.vars && typeof cur.vars === 'object' ? Object.entries(cur.vars) : [];
@@ -169,218 +195,202 @@ export default function Visualizer({ problem }) {
   const hasReturned = cur.returned !== null && cur.returned !== undefined;
   const check = cur.check && typeof cur.check === 'object' ? cur.check : null;
   const stepKey = `${traceIdx}:${step}:${isCustom ? customResult?.label : ''}`;
+  const checkTone = check?.value === true ? 'border-true text-true' : check?.value === false ? 'border-false text-false' : 'border-now text-now';
 
   return (
-    <div ref={rootRef} className="space-y-4">
-      {/* selectors */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {traces.length > 1 || tracer ? (
-          <div role="tablist" aria-label="Trace" className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-ink-900 p-1">
-            {traces.map((t, i) => (
-              <button
-                key={t.id ?? i}
-                role="tab"
-                type="button"
-                aria-selected={i === traceIdx}
-                onClick={() => changeTrace(i)}
-                className={`rounded-lg px-3 py-1.5 font-mono text-xs transition ${
-                  i === traceIdx ? 'bg-accent/20 text-accent-soft ring-1 ring-inset ring-accent/40' : 'text-muted hover:bg-white/[0.06] hover:text-fg'
-                }`}
-              >
-                {t.label || `Trace ${i + 1}`}
-              </button>
-            ))}
-            {tracer && (
-              <button
-                role="tab"
-                type="button"
-                aria-selected={isCustom}
-                onClick={selectCustom}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs transition ${
-                  isCustom ? 'bg-accent/20 text-accent-soft ring-1 ring-inset ring-accent/40' : 'text-muted hover:bg-white/[0.06] hover:text-fg'
-                }`}
-              >
-                <Pencil size={12} aria-hidden /> Custom
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-white/10 bg-ink-900 px-3 py-1.5 font-mono text-xs text-muted">{trace.label}</div>
-        )}
-        <div role="tablist" aria-label="Language" className="flex gap-1 rounded-xl border border-white/10 bg-ink-900 p-1">
-          {LANGS.filter((l) => available.includes(l.id)).map((l) => (
-            <button
-              key={l.id}
-              role="tab"
-              type="button"
-              aria-selected={l.id === effLang}
-              onClick={() => changeLang(l.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                l.id === effLang ? 'bg-white/10 text-fg' : 'text-muted hover:bg-white/[0.06] hover:text-fg'
-              }`}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {isCustom && (
-        <CustomTraceForm tracer={tracer} text={customText} onText={setCustomText} onRun={() => runCustom(customText)} error={customError} />
-      )}
-
-      {!trace ? (
-        <div className="card grid h-48 place-items-center p-6 text-center text-muted lg:h-[clamp(22rem,calc(100dvh-26rem),36rem)]">
-          <div>
-            <Pencil className="mx-auto mb-3 text-dim" size={22} aria-hidden />
-            <p>Type an input and press Run.</p>
-          </div>
-        </div>
-      ) : (
-      <>
-      {isCustom && (
-        <div className="font-mono text-xs text-muted">
-          <span className="rounded-md bg-accent/15 px-2 py-0.5 text-accent-soft">Custom</span> {trace.label}
-        </div>
-      )}
-
-      {/* debugger body: fixed height on lg so the controls below never move */}
-      <div className="grid gap-4 lg:h-[clamp(22rem,calc(100dvh-26rem),36rem)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-        <div className="card overflow-hidden p-2 lg:h-full lg:min-h-0">
-          <div className="h-full lg:[&>div]:h-full lg:[&>div]:max-h-none!">
-            <CodeViewer code={solutions[effLang]} lang={effLang} activeLine={activeLine} doneLines={doneLines} maxHeight="34rem" label={`${effLang} solution, stepping`} />
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-3 lg:h-full lg:overflow-y-auto lg:pr-1">
-          <div className="min-h-[7.5rem] rounded-2xl border border-accent/30 bg-accent/[0.08] p-4" aria-live="polite">
-            <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-accent">
-              Step {step + 1} of {steps.length}
-            </div>
-            <p className="text-[15px] leading-relaxed text-fg">{cur.explain || 'No explanation for this step.'}</p>
-          </div>
-
-          <div className="flex min-h-[2.75rem] flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-sm">
-            <span className="text-[11px] font-sans font-semibold uppercase tracking-wider text-dim">Check</span>
-            {!check ? (
-              <span className="font-sans text-dim">No condition on this line</span>
-            ) : (
-              <>
-              <code className="text-fg">{String(check.expr)}</code>
-              <span className="text-dim">→</span>
-              <span
-                className={`rounded-md px-2 py-0.5 font-semibold ${
-                  check.value === true ? 'bg-emerald-400/15 text-emerald-300' : check.value === false ? 'bg-rose-400/15 text-rose-300' : 'bg-white/10 text-fg'
-                }`}
-              >
-                {fmt(check.value)}
-              </span>
-              </>
-            )}
-          </div>
-
-          {(
-            <div className="card min-h-[4.5rem] p-4">
-              <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-dim">
-                <Variable size={13} aria-hidden /> Variables
-              </div>
-              {vars.length === 0 && <span className="text-sm text-dim">No variables yet</span>}
-              <div className="flex flex-wrap gap-2">
-                {vars.map(([k, v]) => {
-                  const changed = prev && !same(prev.vars?.[k], v);
-                  return (
-                    <span
-                      key={`${k}-${changed ? stepKey : 'x'}`}
-                      className={`inline-flex items-center overflow-hidden rounded-lg border border-white/10 font-mono text-sm ${changed ? 'changed' : ''}`}
-                    >
-                      <span className="bg-white/[0.05] px-2 py-1 text-muted">{k}</span>
-                      <span className="px-2.5 py-1 font-semibold tabular-nums text-accent-soft">{fmt(v)}</span>
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {structures.map((s, i) => (
-            <StructureCard key={`${s?.name ?? s?.kind}-${i}`} s={s} prev={prevStructures.find((p) => p?.name === s?.name && p?.kind === s?.kind) || null} stepKey={stepKey} />
-          ))}
-
-          {hasReturned && (
-            <div className="pop-in flex items-center gap-3 rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3" role="status">
-              <CheckCircle2 className="text-emerald-300" size={22} aria-hidden />
-              <span className="text-sm text-emerald-100">
-                Returned <code className="rounded-md bg-black/30 px-2 py-0.5 font-mono text-base font-semibold text-emerald-300">{fmt(cur.returned)}</code>
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* controls: sticky when stacked, in normal flow (and stable) on lg */}
-      <div className="card sticky bottom-3 z-10 bg-ink-900/90 p-4 backdrop-blur">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <IconBtn label="Reset to first step (Home)" onClick={() => { setPlaying(false); goTo(0); }} disabled={step === 0}><SkipBack size={17} aria-hidden /></IconBtn>
-            <IconBtn label="Step back (Left arrow)" onClick={() => { setPlaying(false); back(); }} disabled={step === 0}><ChevronsLeft size={18} aria-hidden /></IconBtn>
-            <IconBtn label={playing ? 'Pause (Space)' : 'Play (Space)'} onClick={togglePlay} primary>
-              {playing ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />}
-            </IconBtn>
-            <IconBtn label="Step forward (Right arrow)" onClick={() => { setPlaying(false); next(); }} disabled={step >= last}><ChevronsRight size={18} aria-hidden /></IconBtn>
-            <IconBtn label="Jump to end (End)" onClick={() => { setPlaying(false); goTo(last); }} disabled={step >= last}><SkipForward size={17} aria-hidden /></IconBtn>
-          </div>
-
-          <div className="font-mono text-sm tabular-nums text-muted">
-            Step <span className="font-semibold text-fg">{step + 1}</span> / {steps.length}
-          </div>
-
-          <div className="ml-auto flex items-center gap-2" role="group" aria-label="Playback speed">
-            <span className="text-xs text-dim">Speed</span>
-            <div className="flex gap-1 rounded-lg border border-white/10 bg-ink-900 p-0.5">
-              {SPEEDS.map((s) => (
+    <div ref={rootRef} className="space-y-3">
+      <div className="board">
+        {/* header: trace tabs left, language tabs right */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
+          {traces.length > 1 || tracer ? (
+            <div role="tablist" aria-label="Trace" className="flex flex-wrap gap-1">
+              {traces.map((t, i) => (
                 <button
-                  key={s}
+                  key={t.id ?? i}
+                  role="tab"
                   type="button"
-                  aria-pressed={s === speed}
-                  onClick={() => setSpeed(s)}
-                  className={`rounded-md px-2 py-1 font-mono text-xs transition ${s === speed ? 'bg-white/10 text-fg' : 'text-muted hover:text-fg'}`}
+                  aria-selected={i === traceIdx}
+                  onClick={() => changeTrace(i)}
+                  className={`min-h-9 rounded-lg px-3 font-mono text-sm transition ${i === traceIdx ? TAB_ON : TAB_OFF}`}
                 >
-                  {s}×
+                  {t.label || `Trace ${i + 1}`}
                 </button>
               ))}
+              {tracer && (
+                <button
+                  role="tab"
+                  type="button"
+                  aria-selected={isCustom}
+                  onClick={selectCustom}
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-sm transition ${isCustom ? TAB_ON : TAB_OFF}`}
+                >
+                  <Pencil size={14} aria-hidden /> Your own input
+                </button>
+              )}
             </div>
+          ) : (
+            <div className="flex min-h-9 items-center px-1 font-mono text-sm text-muted">{trace.label}</div>
+          )}
+          <div role="tablist" aria-label="Language" className="flex gap-1">
+            {LANGS.filter((l) => available.includes(l.id)).map((l) => (
+              <button
+                key={l.id}
+                role="tab"
+                type="button"
+                aria-selected={l.id === effLang}
+                onClick={() => changeLang(l.id)}
+                className={`min-h-9 rounded-lg px-3 text-sm transition ${l.id === effLang ? LANG_ON : TAB_OFF}`}
+              >
+                {l.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="mt-4 flex gap-1" role="group" aria-label="Steps">
-          {steps.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => { setPlaying(false); goTo(i); }}
-              title={`Go to step ${i + 1}`}
-              aria-label={`Go to step ${i + 1}`}
-              aria-current={i === step ? 'step' : undefined}
-              className="group flex h-5 min-w-0 flex-1 items-center"
-            >
-              <span
-                className={`block w-full rounded-full transition-all duration-200 ${
-                  i === step ? 'h-2.5 bg-accent shadow-[0_0_10px_rgba(34,211,238,0.6)]' : i < step ? 'h-1.5 bg-accent/45 group-hover:h-2.5' : 'h-1.5 bg-white/12 group-hover:h-2.5'
-                }`}
-              />
-            </button>
-          ))}
-        </div>
+        {isCustom && (
+          <div className="space-y-2 border-b border-line px-4 py-3">
+            <CustomTraceForm tracer={tracer} text={customText} onText={setCustomText} onRun={() => runCustom(customText)} error={customError} />
+            {trace && <p className="text-sm text-muted">Your own input: <span className="font-mono text-ink">{trace.label}</span></p>}
+          </div>
+        )}
 
-        <div className="mt-3 hidden items-center gap-2 text-xs text-dim lg:flex">
-          <Keyboard size={14} aria-hidden />
-          <span>
-            <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step · <kbd className="kbd">Space</kbd> play/pause · <kbd className="kbd">Home</kbd> <kbd className="kbd">End</kbd> first/last
-          </span>
-        </div>
+        {!trace ? (
+          <div className={`grid h-48 place-items-center p-6 text-center text-muted ${BODY_H}`}>
+            <div>
+              <Pencil className="mx-auto mb-3 text-dim" size={22} aria-hidden />
+              <p>Type an input and press Run.</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* debugger body: fixed height on lg so the controls below never move */}
+            <div className={`grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] ${BODY_H}`}>
+              <div className="min-w-0 p-2 lg:h-full lg:min-h-0">
+                <div className="h-full lg:[&>div]:h-full lg:[&>div]:max-h-none!">
+                  <CodeViewer
+                    code={solutions[effLang]}
+                    lang={effLang}
+                    activeLine={activeLine}
+                    doneLines={doneLines}
+                    notes={notes}
+                    maxHeight="34rem"
+                    label={`${effLang} solution, stepping`}
+                  />
+                </div>
+              </div>
+
+              <div
+                ref={stateRef}
+                aria-live="polite"
+                className="min-w-0 space-y-6 border-t border-dashed border-line p-5 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
+              >
+                <div>
+                  <div className="text-sm text-muted">Step {step + 1} of {steps.length}</div>
+                  <p className="mt-1 text-xl font-bold leading-snug text-ink">{cur.explain || 'No explanation for this step.'}</p>
+                </div>
+
+                {(vars.length > 0 || check) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {vars.map(([k, v]) => {
+                      const changed = prev && !same(prev.vars?.[k], v);
+                      return (
+                        <span
+                          key={`${k}-${changed ? stepKey : 'x'}`}
+                          className={`inline-flex items-center gap-1.5 rounded-lg border-2 border-stroke-dim px-2.5 py-0.5 font-mono text-sm text-ink ${changed ? 'changed' : ''}`}
+                        >
+                          {k} = <span className="font-bold tabular-nums text-now">{fmt(v)}</span>
+                        </span>
+                      );
+                    })}
+                    {check && (
+                      <span className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-2.5 py-0.5 font-mono text-sm font-bold ${checkTone}`}>
+                        {String(check.expr)} → {fmt(check.value)}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {structures.length > 0 && (
+                  <div className="flex flex-wrap gap-x-10 gap-y-6">
+                    {structures.map((s, i) => (
+                      <StructureCard key={`${s?.name ?? s?.kind}-${i}`} s={s} prev={prevStructures.find((p) => p?.name === s?.name && p?.kind === s?.kind) || null} stepKey={stepKey} />
+                    ))}
+                  </div>
+                )}
+
+                {hasReturned && (
+                  <div className="pop-in flex flex-wrap items-center gap-3 rounded-xl border-2 border-true bg-true/10 px-4 py-2 text-ink">
+                    <span>Returned</span>
+                    <code className="font-mono text-lg font-bold text-true">{fmt(cur.returned)}</code>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* controls: sticky when stacked; no ancestor may clip (overflow) or sticky breaks */}
+            <div className="sticky bottom-3 z-10 border-t border-line bg-board px-4 py-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <IconBtn label="Reset to first step (Home)" onClick={() => { setPlaying(false); goTo(0); }} disabled={step === 0}><SkipBack size={18} aria-hidden /></IconBtn>
+                  <IconBtn label="Step back (Left arrow)" onClick={() => { setPlaying(false); back(); }} disabled={step === 0}><ChevronsLeft size={20} aria-hidden /></IconBtn>
+                  <IconBtn label={playing ? 'Pause (Space)' : 'Play (Space)'} onClick={togglePlay} primary>
+                    {playing ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}
+                  </IconBtn>
+                  <IconBtn label="Step forward (Right arrow)" onClick={() => { setPlaying(false); next(); }} disabled={step >= last}><ChevronsRight size={20} aria-hidden /></IconBtn>
+                  <IconBtn label="Jump to end (End)" onClick={() => { setPlaying(false); goTo(last); }} disabled={step >= last}><SkipForward size={18} aria-hidden /></IconBtn>
+                </div>
+
+                <div className="font-mono text-sm tabular-nums text-muted">
+                  Step <span className="font-bold text-ink">{step + 1}</span> / {steps.length}
+                </div>
+
+                <div className="ml-auto flex items-center gap-2" role="group" aria-label="Playback speed">
+                  <span className="text-sm text-muted">Speed</span>
+                  <div className="flex gap-1">
+                    {SPEEDS.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        aria-pressed={s === speed}
+                        onClick={() => setSpeed(s)}
+                        className={`min-h-9 rounded-lg px-2.5 font-mono text-sm transition ${s === speed ? LANG_ON : TAB_OFF}`}
+                      >
+                        {s}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex gap-1" role="group" aria-label="Steps">
+                {steps.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => { setPlaying(false); goTo(i); }}
+                    title={`Go to step ${i + 1}`}
+                    aria-label={`Go to step ${i + 1}`}
+                    aria-current={i === step ? 'step' : undefined}
+                    className="group flex h-6 min-w-0 flex-1 items-center"
+                  >
+                    <span
+                      className={`block w-full rounded-full transition-all duration-200 ${
+                        i === step ? 'h-2.5 bg-now' : i < step ? 'h-1.5 bg-now/45 group-hover:h-2.5' : 'h-1.5 bg-line group-hover:h-2.5'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+
+              <p className="mt-2 hidden text-sm text-dim lg:block">
+                <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause, <kbd className="kbd">Home</kbd> <kbd className="kbd">End</kbd> first or last step
+              </p>
+            </div>
+          </>
+        )}
       </div>
-      </>
-      )}
+
+      <p className="text-sm text-muted">Blue is where the program is now. Green is true, red is false.</p>
     </div>
   );
 }

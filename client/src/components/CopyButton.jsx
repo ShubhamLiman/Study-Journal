@@ -30,9 +30,9 @@ export default function CopyButton({ text, className = '' }) {
       onClick={copy}
       title="Copy code"
       aria-label={copied ? 'Copied' : 'Copy code to clipboard'}
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-muted transition hover:bg-white/[0.08] hover:text-fg ${className}`}
+      className={`inline-flex items-center gap-1.5 min-h-9 rounded-lg border border-line bg-board px-2.5 text-xs font-medium text-muted transition hover:bg-ghost hover:text-ink ${className}`}
     >
-      {copied ? <Check size={14} className="text-good" aria-hidden /> : <Copy size={14} aria-hidden />}
+      {copied ? <Check size={14} className="text-true" aria-hidden /> : <Copy size={14} aria-hidden />}
       <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
     </button>
   );

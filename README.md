@@ -38,6 +38,17 @@ client/src/tracers/        one tracer per problem (<slug>.js) plus index.js, the
 vite.config.js             Vite config
 ```
 
+## Look and themes
+
+The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark switch in the top bar saves the choice in localStorage (`dsa-site:theme`); with no saved choice the site follows the system setting. A small script in `client/index.html` sets the theme before the first paint, using the same rule as `client/src/theme.js`.
+
+- Colours are named tokens in `client/src/index.css` (`page`, `board`, `ink`, `muted`, `dim`, `line`, `ghost`, `stroke`, `now`, `now-soft`, `true`, `false`, ...). Light values are in `@theme`; dark values are set again under `[data-theme=dark]`. Components use only these names (`bg-board`, `text-now`), never raw colours, so both themes stay in step.
+- "now" (blue) always means where the program is now: the running line, the pointed-at cell, the timeline position. Green is true, red is false.
+- Fonts: Atkinson Hyperlegible Next (text), JetBrains Mono (code), Kalam (handwriting, only for notes and labels drawn on the board).
+- Shared classes (`.board`, `.panel`, `.hand`, `.hand-loop`, `.code-line`) live in `@layer components`, so utility classes can override them.
+- Code colours come from shiki: `github-light-default` and `github-dark-dimmed` (`client/src/highlight.js`).
+- The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra.
+
 API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/:slug` (full problem plus `learnerCode`, or `null` if the file is missing). Problem files are read on every request, so new files appear without restarting. A file that fails to parse is skipped with a warning in the server console.
 
 ## Add a problem

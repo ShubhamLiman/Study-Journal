@@ -1,76 +1,149 @@
 @import "tailwindcss";
 @source "../";
 
+/* dark: utilities follow the data-theme attribute set by theme.js (not the OS setting directly) */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+  Whiteboard theme. Components use ONLY these names (bg-board, text-ink, border-line, text-now, ...).
+  Light values are the defaults; dark values are set again under [data-theme=dark] below.
+*/
 @theme {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --font-hand: "Kalam", "Segoe Print", cursive;
 
-  --color-ink-950: #0a0d14;
-  --color-ink-900: #0e121a;
-  --color-ink-850: #121722;
-  --color-ink-800: #171d2a;
-  --color-ink-700: #212837;
-  --color-fg: #e6eaf2;
-  --color-muted: #9aa4b8;
-  --color-dim: #6b768c;
-  --color-accent: #22d3ee;
-  --color-accent-soft: #67e8f9;
-  --color-good: #34d399;
-  --color-warn: #fbbf24;
-  --color-bad: #fb7185;
+  /* type scale, one step larger than Tailwind's defaults (base 17px instead of 16px) */
+  --text-xs: 0.8125rem;   --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;   --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem; --text-base--line-height: 1.6;
+  --text-lg: 1.1875rem;   --text-lg--line-height: 1.55;
+  --text-xl: 1.375rem;    --text-xl--line-height: 1.45;
+  --text-2xl: 1.75rem;    --text-2xl--line-height: 1.3;
+  --text-4xl: 2.5rem;     --text-4xl--line-height: 1.15;
+  --text-5xl: 3.25rem;    --text-5xl--line-height: 1.1;
+
+  --color-page: #eef0ec;      /* the wall around the board */
+  --color-board: #fcfcfa;     /* main surface */
+  --color-frame: #c9ced3;     /* aluminium frame around boards */
+  --color-ink: #1e2430;       /* main text */
+  --color-muted: #4a5160;     /* secondary text */
+  --color-dim: #5e6573;       /* small labels, indices */
+  --color-line: #d5d9d4;      /* dividers and quiet borders */
+  --color-ghost: #f1f3ef;     /* code lines that already ran */
+  --color-stroke: #1e2430;    /* hand-drawn outlines */
+  --color-stroke-dim: #8a909a;/* outlines of things already passed */
+  --color-now: #2350c8;       /* where the program is now */
+  --color-now-soft: #e4ecff;  /* fill behind "now" things */
+  --color-now-ink: #163a99;   /* text on now-soft */
+  --color-on-now: #ffffff;    /* text/icons on a solid now fill */
+  --color-true: #137036;
+  --color-false: #b42d25;
+  --color-pattern: #7a3e9d;
+  --color-easy: #137036;
+  --color-medium: #a35a00;
+  --color-hard: #b42d25;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; background: #0a0d14; }
-body {
-  margin: 0;
-  background:
-    radial-gradient(1000px 500px at 80% -10%, rgba(34, 211, 238, 0.07), transparent 60%),
-    radial-gradient(800px 400px at -10% 10%, rgba(99, 102, 241, 0.06), transparent 60%),
-    #0a0d14;
-  background-attachment: fixed;
-  color: var(--color-fg);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
-}
-::selection { background: rgba(34, 211, 238, 0.3); }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+@layer base {
+  [data-theme=dark] {
+    --color-page: #0e0f11;
+    --color-board: #15161a;
+    --color-frame: #2b2e34;
+    --color-ink: #dedbd3;
+    --color-muted: #9a9da4;
+    --color-dim: #858990;
+    --color-line: #2b2e34;
+    --color-ghost: #1b1d21;
+    --color-stroke: #c9c6be;
+    --color-stroke-dim: #5c6068;
+    --color-now: #8eaef2;
+    --color-now-soft: #262b38;
+    --color-now-ink: #c3d3f8;
+    --color-on-now: #0e0f11;
+    --color-true: #8ccfa3;
+    --color-false: #eba097;
+    --color-pattern: #bca6e6;
+    --color-easy: #8ccfa3;
+    --color-medium: #e3b776;
+    --color-hard: #eba097;
+  }
 
-/* scrollbars */
-* { scrollbar-width: thin; scrollbar-color: #2a3243 transparent; }
-
-.card {
-  background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.012));
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 1rem;
-  box-shadow: 0 8px 30px -12px rgba(0,0,0,0.6);
+  /* scroll-padding-top = height of the sticky section bar, so jumps land just below it */
+  html { color-scheme: light; scroll-behavior: smooth; scroll-padding-top: 4rem; background: var(--color-page); }
+  html[data-theme=dark] { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  ::selection { background: var(--color-now-soft); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-now); outline-offset: 2px; border-radius: 6px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-frame) transparent; }
 }
 
-/* code: no ligatures, so <= and != look exactly as they are typed */
-.font-mono, code, pre, kbd, .code-line {
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
+/*
+  Shared classes live in the components layer, so utility classes (border-now, border-dashed,
+  border-[3px], hover:border-now ...) always win over them.
+*/
+@layer components {
+  /* a board: the whiteboard surface with its frame */
+  .board {
+    background: var(--color-board);
+    border: 6px solid var(--color-frame);
+    border-radius: 14px;
+  }
+  /* a plain panel on the board or page: quiet border, no shadow */
+  .panel {
+    background: var(--color-board);
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+  }
+  /* hand-drawn outline; set border-color / border-width with utilities */
+  .hand {
+    border: 2px solid var(--color-stroke);
+    border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  }
+  /* hand-drawn loop, for sets */
+  .hand-loop {
+    border: 2px solid var(--color-stroke);
+    border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
+  }
+
+  /* code: no ligatures, so <= and != look exactly as they are typed */
+  .font-mono, code, pre, kbd, .code-line {
+    font-variant-ligatures: none;
+    font-feature-settings: "liga" 0, "calt" 0;
+  }
+  .code-line { display: flex; min-height: 2rem; align-items: center; border-left: 3px solid transparent; transition: background 150ms; }
+  .code-line .gutter { width: 3.25rem; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .25rem; padding-right: .75rem; color: var(--color-dim); user-select: none; font-variant-numeric: tabular-nums; }
+  .code-line .text { white-space: pre; padding-right: 1.5rem; }
+  .code-line.done { background: var(--color-ghost); }
+  .code-line.done .gutter { color: var(--color-muted); }
+  .code-line.active { background: var(--color-now-soft); border-left-color: var(--color-now); }
+  .code-line.active .gutter { color: var(--color-now); font-weight: 700; }
+  /* handwritten note written beside a code line */
+  .code-note { font-family: var(--font-hand); font-size: 1.15rem; line-height: 1; margin-left: 1.75rem; white-space: nowrap; }
+
+  .changed { animation: flash 700ms ease-out 1; }
+  .pop-in { animation: pop-in 220ms ease-out 1; }
+
+  .kbd { border: 1px solid var(--color-line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-family: var(--font-mono); font-size: 12px; color: var(--color-muted); background: var(--color-board); }
 }
-.code-line { display: flex; min-height: 1.65rem; border-left: 3px solid transparent; transition: background 150ms; }
-.code-line .gutter { width: 3.25rem; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .25rem; padding-right: .75rem; color: #556075; user-select: none; font-variant-numeric: tabular-nums; }
-.code-line .text { white-space: pre; padding-right: 1.5rem; }
-.code-line.done { background: rgba(34, 211, 238, 0.045); }
-.code-line.done .gutter { color: #7a889f; }
-.code-line.active { background: rgba(34, 211, 238, 0.17); border-left-color: var(--color-accent); }
-.code-line.active .gutter { color: var(--color-accent-soft); }
 
 /* changed-value highlight */
 @keyframes flash {
-  0% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.75); background-color: rgba(251, 191, 36, 0.35); transform: scale(1.08); }
-  100% { box-shadow: 0 0 0 10px rgba(251, 191, 36, 0); transform: scale(1); }
+  0% { box-shadow: 0 0 0 0 var(--color-now); background-color: var(--color-now-soft); transform: scale(1.08); }
+  100% { box-shadow: 0 0 0 10px transparent; transform: scale(1); }
 }
-.changed { animation: flash 700ms ease-out 1; }
 @keyframes pop-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-.pop-in { animation: pop-in 220ms ease-out 1; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
-
-.kbd { border: 1px solid rgba(255,255,255,0.14); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font-family: var(--font-mono); font-size: 11px; color: var(--color-muted); background: rgba(255,255,255,0.04); }

@@ -6,11 +6,14 @@ function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 }
 
+const NOTE_TONE = { var: 'text-now', true: 'text-true', false: 'text-false' };
+
 /**
  * Highlighted code with line numbers.
- * activeLine / doneLines (Set of 1-based numbers) are optional and used by the visualizer.
+ * activeLine / doneLines (Set of 1-based numbers) and notes ({ line: [{ text, tone }] })
+ * are optional and used by the visualizer.
  */
-export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, maxHeight = null, label }) {
+export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, maxHeight = null, label }) {
   const lines = useTokens(code, lang);
   const boxRef = useRef(null);
   const activeRef = useRef(null);
@@ -29,7 +32,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
       tabIndex={0}
       role="region"
       aria-label={label || `${lang} code`}
-      className="relative overflow-auto rounded-xl bg-[#0d1117] py-3 font-mono text-[13px] leading-[1.65rem]"
+      className="relative overflow-auto rounded-xl bg-board py-3 font-mono text-[15px] leading-[2rem] text-ink"
       style={maxHeight ? { maxHeight } : undefined}
     >
       <div className="min-w-max">
@@ -37,6 +40,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
           const n = i + 1;
           const active = n === activeLine;
           const done = !active && doneLines?.has(n);
+          const lineNotes = notes?.[n] || [];
           return (
             <div
               key={n}
@@ -45,7 +49,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
               aria-current={active ? 'step' : undefined}
             >
               <span className="gutter">
-                {active ? <ArrowRight size={12} strokeWidth={3} className="text-accent" aria-hidden /> : null}
+                {active ? <ArrowRight size={12} strokeWidth={3} className="text-now" aria-hidden /> : null}
                 {n}
               </span>
               <span className="text">
@@ -55,6 +59,11 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
                       <span key={j} style={t.color ? { color: t.color } : undefined}>{t.content}</span>
                     ))}
               </span>
+              {lineNotes.map((note, j) => (
+                <span key={j} aria-hidden="true" className={`code-note mr-4 ${NOTE_TONE[note.tone] || 'text-now'}`}>
+                  {note.text}
+                </span>
+              ))}
             </div>
           );
         })}
