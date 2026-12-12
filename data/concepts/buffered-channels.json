@@ -1,0 +1,56 @@
+{
+  "slug": "buffered-channels",
+  "number": 3,
+  "title": "Buffered channels",
+  "summary": "A channel with slots: a send waits only when they are all full.",
+  "tour": { "page": "Concurrency 3", "url": "https://go.dev/tour/concurrency/3" },
+  "taughtOn": "2026-12-11",
+  "learnerCodePath": "concurrency/bufferedchannels/main.go",
+  "explanation": "`make(chan int, 2)` makes a channel with **2 slots**. Think of a mailbox with room for two letters: you can drop one in and walk away, even if nobody is there to take it.\n\nSo sender and receiver no longer have to meet. A send waits only when every slot is **full**, and a receive waits only when every slot is **empty**. Values come out in the order they went in.\n\nThe slots do not make anyone work in the background. If `main` is the only goroutine, its lines still run one at a time, from top to bottom.",
+  "rules": [
+    "`make(chan int, 2)` has 2 slots. `make(chan int)` has none.",
+    "A send waits only when the channel is full. A receive waits only when it is empty.",
+    "First in, first out: the oldest value is received first.",
+    "If another goroutine can still receive, a send into a full channel just waits. If nobody can, it is a deadlock: `[chan send]`.",
+    "With one goroutine, nothing waits in the background. A receive further down cannot help a send that is stuck above it."
+  ],
+  "guaranteed": [
+    "The output is always `1`, `2`, `3`: first in, first out.",
+    "The overfilled version always deadlocks at the third send."
+  ],
+  "varies": ["Nothing here. `main` is the only goroutine, so there is only one possible order."],
+  "rust": "In Rust, `std::sync::mpsc::sync_channel(2)` makes a channel with 2 slots (Book chapter 16, not reached yet).",
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tch := make(chan int, 2)\n\tch <- 1\n\tfmt.Println(<-ch)\n\tch <- 2\n\tch <- 3\n\tfmt.Println(<-ch)\n\tfmt.Println(<-ch)\n}",
+  "traces": [
+    {
+      "id": "slots",
+      "label": "Slots fill and empty",
+      "kind": "run",
+      "note": "Your own program. With only `main` running, every run goes like this.",
+      "steps": [
+        { "actor": "main", "line": 6, "explain": "`main` makes a channel with 2 slots. Both are empty.", "goroutines": [{ "name": "main", "state": "running", "line": 6, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": [], "closed": false }], "output": [] },
+        { "actor": "main", "line": 7, "explain": "A slot is free, so 1 goes in and `main` moves on. Nobody has to be receiving.", "goroutines": [{ "name": "main", "state": "running", "line": 7, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["1"], "closed": false }], "output": [] },
+        { "actor": "main", "line": 8, "explain": "`main` takes 1 out again and prints it. Both slots are free.", "goroutines": [{ "name": "main", "state": "running", "line": 8, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": [], "closed": false }], "output": ["1"] },
+        { "actor": "main", "line": 9, "explain": "2 goes into the first slot.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["2"], "closed": false }], "output": ["1"] },
+        { "actor": "main", "line": 10, "explain": "3 goes into the second slot. The channel is full: one more send would have to wait.", "goroutines": [{ "name": "main", "state": "running", "line": 10, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["2", "3"], "closed": false }], "output": ["1"] },
+        { "actor": "main", "line": 11, "explain": "First in, first out: 2 went in first, so 2 comes out first.", "goroutines": [{ "name": "main", "state": "running", "line": 11, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["3"], "closed": false }], "output": ["1", "2"] },
+        { "actor": "main", "line": 12, "explain": "Then 3 comes out. The channel is empty.", "goroutines": [{ "name": "main", "state": "running", "line": 12, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": [], "closed": false }], "output": ["1", "2", "3"] },
+        { "actor": "main", "line": 13, "explain": "`main` returns, so the program ends.", "goroutines": [{ "name": "main", "state": "done", "line": 13, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": [], "closed": false }], "output": ["1", "2", "3"], "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "overfilled",
+      "label": "Goes wrong: overfilled",
+      "kind": "wrong",
+      "note": "Three sends before the first receive. On 11 Dec you predicted this deadlock, at line 9, `[chan send]`.",
+      "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tch := make(chan int, 2)\n\tch <- 1\n\tch <- 2\n\tch <- 3\n\tfmt.Println(<-ch)\n\tfmt.Println(<-ch)\n\tfmt.Println(<-ch)\n}",
+      "steps": [
+        { "actor": "main", "line": 6, "explain": "`main` makes a channel with 2 slots.", "goroutines": [{ "name": "main", "state": "running", "line": 6, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": [], "closed": false }], "output": [] },
+        { "actor": "main", "line": 7, "explain": "1 goes into the first slot.", "goroutines": [{ "name": "main", "state": "running", "line": 7, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["1"], "closed": false }], "output": [] },
+        { "actor": "main", "line": 8, "explain": "2 goes into the second slot. The channel is full.", "goroutines": [{ "name": "main", "state": "running", "line": 8, "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["1", "2"], "closed": false }], "output": [] },
+        { "actor": "main", "line": 9, "explain": "No slot is free, so this send has to wait until someone takes a value out.", "goroutines": [{ "name": "main", "state": "blocked", "line": 9, "waitingFor": [{ "op": "send", "channel": "ch" }], "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["1", "2"], "closed": false }], "output": [] },
+        { "actor": null, "line": null, "explain": "Only `main` could do that, further down, but `main` is stuck here. Go stops the program.", "goroutines": [{ "name": "main", "state": "blocked", "line": 9, "waitingFor": [{ "op": "send", "channel": "ch" }], "vars": {} }], "channels": [{ "name": "ch", "type": "chan int", "capacity": 2, "values": ["1", "2"], "closed": false }], "output": [], "ending": { "kind": "deadlock", "message": ["fatal error: all goroutines are asleep - deadlock!", "", "goroutine 1 [chan send]:"] } }
+      ]
+    }
+  ]
+}
