@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Check, Circle, Clock, Hourglass, Moon, OctagonX, Play } from 'lucide-react';
-import { capacityWords, stateWords, varsText, waitingOn } from './goroutineHelpers.js';
+import { capacityWords, isTimer, stateWords, timerWords, varsText, waitingOn } from './goroutineHelpers.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -79,17 +79,17 @@ export function Lanes({ goroutines, actor, reserve, clock }) {
   );
 }
 
-function Chip({ children, tone }) {
+function Chip({ children, tone, tight }) {
   const cls = tone === 'now' ? 'border-solid border-now bg-now text-on-now' : 'border-dashed border-wait text-wait';
-  return <span className={`inline-block whitespace-nowrap rounded-full border-2 px-2 text-sm font-bold leading-5 ${cls}`}>{children}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-full border-2 ${tight ? 'px-1.5' : 'px-2'} text-sm font-bold leading-5 ${cls}`}>{children}</span>;
 }
 
-function Waiters({ names, label }) {
+function Waiters({ names, label, nobody = 'nobody' }) {
   return (
     <div className="flex-none">
       <div className="whitespace-nowrap text-xs leading-4 text-dim">{label}</div>
       <div className="mt-0.5 flex min-h-6 items-center gap-1">
-        {names.length ? names.map((n) => <Chip key={n}>{n}</Chip>) : <span className="text-sm text-dim">nobody</span>}
+        {names.length ? names.map((n) => <Chip key={n}>{n}</Chip>) : <span className="text-sm text-dim">{nobody}</span>}
       </div>
     </div>
   );
@@ -123,7 +123,8 @@ function Channel({ ch, goroutines, handoff, half }) {
   const cap = Number(ch?.capacity) || 0;
   const hand = handoff && handoff.channel === name ? handoff : null;
   const desc = `${name} ${ch?.type || ''} ${capacityWords(cap)}${ch?.closed ? ' closed' : ''}`;
-  const words = half && cap === 0 ? 'no slots' : capacityWords(cap);
+  const timer = isTimer(ch);
+  const words = timer ? timerWords(ch) : half && cap === 0 ? 'no slots' : capacityWords(cap);
   const sides = !(half && hand);
   return (
     <div
@@ -134,7 +135,8 @@ function Channel({ ch, goroutines, handoff, half }) {
     >
       <div className="flex h-7 items-center gap-2 overflow-hidden whitespace-nowrap" title={desc}>
         <span className="font-hand text-lg font-bold text-ink">{name}</span>
-        <span className="font-mono text-sm text-muted">{ch?.type}</span>
+        {/* the type of a timer channel is long; in a half-width box its next value matters more */}
+        {!(half && timer) && <span className="font-mono text-sm text-muted">{ch?.type}</span>}
         <span className="truncate text-sm text-muted">{words}</span>
         {ch?.closed && <span className="ml-auto flex-none rounded-md border-2 border-false px-1.5 text-sm font-bold uppercase leading-5 text-false">closed</span>}
       </div>
@@ -144,12 +146,12 @@ function Channel({ ch, goroutines, handoff, half }) {
         <div className="flex min-w-0 flex-1 overflow-x-auto *:mx-auto">
           {hand ? (
             <div className="flex flex-col items-center">
-              <div className="flex items-center gap-1 whitespace-nowrap text-now">
-                <Chip tone="now">{hand.to}</Chip>
+              <div className={`flex items-center whitespace-nowrap text-now ${half ? 'gap-0.5' : 'gap-1'}`}>
+                <Chip tone="now" tight={half}>{hand.to}</Chip>
                 <span aria-hidden>←</span>
-                <span className="rounded-lg border-2 border-now bg-now-soft px-2 font-mono text-sm font-bold leading-5 text-now-ink">{hand.value}</span>
+                <span className={`rounded-lg border-2 border-now bg-now-soft ${half ? 'px-1' : 'px-2'} font-mono text-sm font-bold leading-5 text-now-ink`}>{hand.value}</span>
                 <span aria-hidden>←</span>
-                <Chip tone="now">{hand.from}</Chip>
+                <Chip tone="now" tight={half}>{hand.from}</Chip>
               </div>
               <span className="text-xs leading-4 text-now-ink">handed over directly</span>
             </div>
@@ -159,7 +161,7 @@ function Channel({ ch, goroutines, handoff, half }) {
             <span aria-hidden className="font-mono text-lg text-stroke-dim">&lt;-</span>
           )}
         </div>
-        {sides && <Waiters names={waitingOn(goroutines, name, 'send')} label={half ? 'to send' : 'waiting to send'} />}
+        {sides && <Waiters names={waitingOn(goroutines, name, 'send')} label={half ? 'to send' : 'waiting to send'} nobody={timer ? 'a timer' : undefined} />}
       </div>
     </div>
   );

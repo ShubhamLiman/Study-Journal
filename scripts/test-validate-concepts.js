@@ -23,6 +23,7 @@ const SENDER_WAITS = [1, 12]; // "sum A" blocked on send
 const HANDOFF = [0, 13];
 const DEADLOCK = [2, 2];
 const LAST = [0, 28];
+const TIMER = "<-chan time.Time";
 
 // [name, change, text the error must contain]
 const cases = [
@@ -116,6 +117,13 @@ const cases = [
     g.state = "blocked";
     g.waitingFor = [{ op: "receive", channel: "c" }];
   }, "is still blocked afterwards"],
+
+  ["next on an ordinary channel", (c) => { c.traces[0].steps.forEach((s) => { s.clock = 0; }); step(c, ...MAIN_WAITS).channels[0].next = 100; }, "next is only allowed on"],
+  ["next without a clock", (c) => { Object.assign(step(c, ...MAIN_WAITS).channels[0], { type: TIMER, next: 100 }); }, "next needs a number and a clock"],
+  ["next below the clock", (c) => { c.traces[0].steps.forEach((s) => { s.clock = 200; }); Object.assign(step(c, ...MAIN_WAITS).channels[0], { type: TIMER, next: 100 }); }, "is below the clock"],
+  ["a goroutine sends on a timer channel", (c) => { step(c, ...HANDOFF).channels[0].type = TIMER; }, `must come from "timer"`],
+  ["a timer sends but the actor is not the receiver", (c) => { const s = step(c, ...HANDOFF); s.channels[0].type = TIMER; s.handoff.from = "timer"; }, "the actor must be the receiver"],
+  ["a timer sends on an ordinary channel", (c) => { step(c, ...HANDOFF).handoff.from = "timer"; }, "must be goroutines of this step"],
 
   ["output shrinks", (c) => { step(c, ...LAST).output = []; }, "output must only grow"],
   ["output is rewritten", (c) => { step(c, ...LAST).output = ["other"]; }, "output must only grow"],

@@ -1,0 +1,86 @@
+{
+  "slug": "default-selection",
+  "number": 6,
+  "title": "Default selection",
+  "summary": "default lets a select go on when no case is ready.",
+  "tour": { "page": "Concurrency 6", "url": "https://go.dev/tour/concurrency/6" },
+  "taughtOn": "2026-12-11",
+  "learnerCodePath": ["concurrency/tickboom/main.go", "concurrency/defaultselect/main.go"],
+  "explanation": "A `select` normally waits until one of its cases is ready. With a `default` case it never waits: if nothing is ready **at that moment**, it runs `default` and goes on.\n\nThat is useful in a loop that has other work to do in between. Here the loop prints a dot and sleeps for 50 ms, then looks at the channels again.\n\nThe two channels come from timers. `time.Tick` gives a channel that receives a value again and again, and `time.After` gives one that receives a single value.",
+  "rules": [
+    "`default` runs when no other case is ready right now. Then `select` does not wait.",
+    "Without `default`, `select` waits. If nobody can ever send, that is a deadlock.",
+    "`time.Tick(d)` gives a channel that gets a value every `d`. `time.After(d)` gets one value, after `d`.",
+    "The dots come every 50 ms because of the `Sleep`, not because of a timer.",
+    "If two cases are ready at the same moment, `select` picks one at random."
+  ],
+  "guaranteed": [
+    "The `select` with `default` never waits.",
+    "`BOOM!` is always the last line, because the program returns right after it."
+  ],
+  "varies": [
+    "Exact times. This short version printed the same lines in all 60 runs, but timers and sleeps are never perfectly exact.",
+    "Your own version has its boom at 500 ms, the same moment as the 5th tick. Both cases are ready, so `select` may pick either: 32 of 60 runs had 4 ticks, 28 had 5 (12 Dec)."
+  ],
+  "rust": "In Rust, `rx.try_recv()` looks at a channel without waiting, much like a `select` with `default` (Book chapter 16, not reached yet).",
+  "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc main() {\n\ttick := time.Tick(100 * time.Millisecond)\n\tboom := time.After(250 * time.Millisecond)\n\tfor {\n\t\tselect {\n\t\tcase <-tick:\n\t\t\tfmt.Println(\"tick.\")\n\t\tcase <-boom:\n\t\t\tfmt.Println(\"BOOM!\")\n\t\t\treturn\n\t\tdefault:\n\t\t\tfmt.Println(\"    .\")\n\t\t\ttime.Sleep(50 * time.Millisecond)\n\t\t}\n\t}\n}",
+  "traces": [
+    {
+      "id": "tick-boom",
+      "label": "Tick and boom",
+      "kind": "run",
+      "note": "Your `tickboom` program, shortened: the boom comes at 250 ms instead of 500, and no times are printed.",
+      "steps": [
+        { "actor": "main", "line": 9, "explain": "`time.Tick` gives a channel. A timer sends on it every 100 ms, first at 100 ms.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 10, "explain": "`time.After` gives a channel too. Its timer sends only once, at 250 ms.", "goroutines": [{ "name": "main", "state": "running", "line": 10, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 18, "explain": "No timer has sent anything yet. No case is ready, so `select` takes `default` and does not wait.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 19, "explain": "`main` prints a dot.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    ."], "clock": 0 },
+        { "actor": "main", "line": 20, "explain": "`main` sleeps until 50 ms. This sleep is what sets the rhythm of the dots.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 20, "until": 50, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    ."], "clock": 0 },
+        { "actor": "main", "line": 18, "explain": "At 50 ms there is still nothing to receive, so `default` runs again.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    ."], "clock": 50 },
+        { "actor": "main", "line": 19, "explain": "`main` prints a dot.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    ."], "clock": 50 },
+        { "actor": "main", "line": 20, "explain": "`main` sleeps until 100 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 20, "until": 100, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    ."], "clock": 50 },
+        { "actor": "main", "line": 13, "explain": "At 100 ms the tick timer sends. That case is ready, so `default` is not used.", "goroutines": [{ "name": "main", "state": "running", "line": 13, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "handoff": { "channel": "tick", "value": "100 ms", "from": "timer", "to": "main" }, "output": ["    .", "    ."], "clock": 100 },
+        { "actor": "main", "line": 14, "explain": "`main` prints the tick.", "goroutines": [{ "name": "main", "state": "running", "line": 14, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick."], "clock": 100 },
+        { "actor": "main", "line": 18, "explain": "Back at the `select`, still at 100 ms. The tick has been received, so nothing is ready.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick."], "clock": 100 },
+        { "actor": "main", "line": 19, "explain": "`main` prints a dot.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    ."], "clock": 100 },
+        { "actor": "main", "line": 20, "explain": "`main` sleeps until 150 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 20, "until": 150, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    ."], "clock": 100 },
+        { "actor": "main", "line": 18, "explain": "At 150 ms nothing is ready.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    ."], "clock": 150 },
+        { "actor": "main", "line": 19, "explain": "`main` prints a dot.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    .", "    ."], "clock": 150 },
+        { "actor": "main", "line": 20, "explain": "`main` sleeps until 200 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 20, "until": 200, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 200 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    .", "    ."], "clock": 150 },
+        { "actor": "main", "line": 13, "explain": "At 200 ms the tick timer sends again.", "goroutines": [{ "name": "main", "state": "running", "line": 13, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "handoff": { "channel": "tick", "value": "200 ms", "from": "timer", "to": "main" }, "output": ["    .", "    .", "tick.", "    .", "    ."], "clock": 200 },
+        { "actor": "main", "line": 14, "explain": "`main` prints the second tick.", "goroutines": [{ "name": "main", "state": "running", "line": 14, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    .", "    .", "tick."], "clock": 200 },
+        { "actor": "main", "line": 18, "explain": "Still 200 ms, and nothing else is ready.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    .", "    .", "tick."], "clock": 200 },
+        { "actor": "main", "line": 19, "explain": "`main` prints a dot.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    .", "    .", "tick.", "    ."], "clock": 200 },
+        { "actor": "main", "line": 20, "explain": "`main` sleeps until 250 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 20, "until": 250, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": ["    .", "    .", "tick.", "    .", "    .", "tick.", "    ."], "clock": 200 },
+        { "actor": "main", "line": 15, "explain": "At 250 ms the other timer sends. Now the `boom` case is ready.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false }], "handoff": { "channel": "boom", "value": "250 ms", "from": "timer", "to": "main" }, "output": ["    .", "    .", "tick.", "    .", "    .", "tick.", "    ."], "clock": 250 },
+        { "actor": "main", "line": 16, "explain": "`main` prints BOOM!", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false }], "output": ["    .", "    .", "tick.", "    .", "    .", "tick.", "    .", "BOOM!"], "clock": 250 },
+        { "actor": "main", "line": 17, "explain": "`return` leaves the loop and `main`, so the program ends.", "goroutines": [{ "name": "main", "state": "done", "line": 17, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 300 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false }], "output": ["    .", "    .", "tick.", "    .", "    .", "tick.", "    .", "BOOM!"], "clock": 250, "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "nothing-ready",
+      "label": "Nothing is ready",
+      "kind": "run",
+      "note": "Your `defaultselect` program. With only `main` running, every run goes like this.",
+      "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tc := make(chan int)\n\tselect {\n\tcase v := <-c:\n\t\tfmt.Println(\"got\", v)\n\tdefault:\n\t\tfmt.Println(\"nothing ready\")\n\t}\n}",
+      "steps": [
+        { "actor": "main", "line": 6, "explain": "`main` makes a channel. No other goroutine exists.", "goroutines": [{ "name": "main", "state": "running", "line": 6, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },
+        { "actor": "main", "line": 10, "explain": "Nobody is sending, so the receive is not ready. `select` takes `default` at once.", "goroutines": [{ "name": "main", "state": "running", "line": 10, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },
+        { "actor": "main", "line": 11, "explain": "`main` prints the message.", "goroutines": [{ "name": "main", "state": "running", "line": 11, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": ["nothing ready"] },
+        { "actor": "main", "line": 13, "explain": "`main` returns, so the program ends. It never had to wait.", "goroutines": [{ "name": "main", "state": "done", "line": 13, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": ["nothing ready"], "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "no-default",
+      "label": "Goes wrong: no default",
+      "kind": "wrong",
+      "note": "The same program without `default`. You predicted this deadlock on 11 Dec.",
+      "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tc := make(chan int)\n\tselect {\n\tcase v := <-c:\n\t\tfmt.Println(\"got\", v)\n\t}\n}",
+      "steps": [
+        { "actor": "main", "line": 6, "explain": "`main` makes a channel. No other goroutine exists.", "goroutines": [{ "name": "main", "state": "running", "line": 6, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },
+        { "actor": "main", "line": 8, "explain": "Nobody is sending, and there is no `default`. So `select` has to wait.", "goroutines": [{ "name": "main", "state": "blocked", "line": 8, "waitingFor": [{ "op": "receive", "channel": "c" }], "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },
+        { "actor": null, "line": null, "explain": "There is no other goroutine that could ever send, so Go stops the program.", "goroutines": [{ "name": "main", "state": "blocked", "line": 8, "waitingFor": [{ "op": "receive", "channel": "c" }], "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [], "ending": { "kind": "deadlock", "message": ["fatal error: all goroutines are asleep - deadlock!", "", "goroutine 1 [chan receive]:"] } }
+      ]
+    }
+  ]
+}

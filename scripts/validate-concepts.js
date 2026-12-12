@@ -10,6 +10,7 @@ const isStr = (s) => typeof s === "string" && s.length > 0;
 const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
 const isStrList = (a) => Array.isArray(a) && a.length > 0 && a.every(isStr);
 const STATES = ["running", "ready", "blocked", "sleeping", "done", "stopped"];
+const TIMER_TYPE = "<-chan time.Time"; // from time.Tick or time.After: a timer sends, not a goroutine
 const DEADLOCK_HEAD = "fatal error: all goroutines are asleep - deadlock!";
 const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(no cases\))\]:$/;
 
@@ -72,6 +73,11 @@ function checkChannels(s, err) {
     names.add(c.name);
     if (!isStr(c.type)) err(`${cn}: type must be a non-empty string`);
     if (!isInt(c.capacity) || c.capacity < 0) err(`${cn}: capacity must be a non-negative integer`);
+    if (c.next !== undefined) {
+      if (c.type !== TIMER_TYPE) err(`${cn}: next is only allowed on a ${TIMER_TYPE} channel`);
+      if (typeof c.next !== "number" || typeof s.clock !== "number") err(`${cn}: next needs a number and a clock`);
+      else if (c.next < s.clock) err(`${cn}: next ${c.next} is below the clock ${s.clock}`);
+    }
     if (typeof c.closed !== "boolean") err(`${cn}: closed must be true or false`);
     if (!Array.isArray(c.values) || !c.values.every((v) => typeof v === "string")) err(`${cn}: values must be an array of strings`);
     else if (isInt(c.capacity) && c.values.length > c.capacity) err(`${cn}: holds ${c.values.length} values but capacity is ${c.capacity}`);
@@ -104,11 +110,17 @@ function checkHandoff(s, err) {
   const h = s.handoff;
   if (h === undefined) return;
   if (!isObj(h)) return err(`handoff must be an object`);
-  if (!s.channels.some((c) => c?.name === h.channel)) err(`handoff channel "${h.channel}" does not exist`);
+  const c = s.channels.find((x) => x?.name === h.channel);
+  if (!c) err(`handoff channel "${h.channel}" does not exist`);
   if (typeof h.value !== "string") err(`handoff value must be a string`);
   const find = (n) => s.goroutines.find((g) => g?.name === n);
-  const from = find(h.from);
   const to = find(h.to);
+  if (c?.type === TIMER_TYPE) {
+    if (h.from !== "timer") err(`handoff on a timer channel must come from "timer"`);
+    if (!to || s.actor !== h.to) err(`handoff from a timer: the actor must be the receiver`);
+    return;
+  }
+  const from = find(h.from);
   if (!from || !to) return err(`handoff from and to must be goroutines of this step`);
   if (from === to) err(`handoff from and to must be two different goroutines`);
   if (s.actor !== h.from && s.actor !== h.to) err(`handoff: the actor must be the sender or the receiver`);

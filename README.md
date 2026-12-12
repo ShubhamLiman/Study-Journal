@@ -167,7 +167,8 @@ A step:
   - `waitingFor`, only when blocked: `[{ "op": "send" or "receive", "channel": "c" }]`, with one entry per case when blocked in a `select`.
   - `until`, only when sleeping: the clock time in ms when it wakes up.
   - `vars`: name to text, written the way Go prints it. The page shows the text as it is.
-- `channels`: `{ name, type, capacity, values, closed }`, with `values` oldest first. Capacity 0 never holds values.
+- `channels`: `{ name, type, capacity, values, closed, next? }`, with `values` oldest first. Capacity 0 never holds values. Two or more channels share rows of two.
+  - A channel from `time.Tick` or `time.After` has the type `<-chan time.Time`, capacity 0, and `next`: the clock time in ms of its next value (left out when no more will come). Its `handoff` comes from `"timer"`.
 - `handoff` (optional): `{ channel, value, from, to }`, when a value goes straight from a sender to a receiver.
 - `output`: every line printed so far. `clock` (optional): simulated time in ms, in every step of the trace or in none.
 - `ending`, on the last step only: `{ "kind": "main-returned" }`, or `{ "kind": "deadlock", "message": [...] }` with the lines exactly as Go prints them.

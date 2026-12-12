@@ -56,3 +56,10 @@ export function capacityWords(capacity) {
   if (!capacity) return 'no slots: it holds nothing';
   return capacity === 1 ? '1 slot' : `${capacity} slots`;
 }
+
+/** Channels from time.Tick and time.After: the runtime's timer sends on them, not a goroutine. */
+export const isTimer = (ch) => ch?.type === '<-chan time.Time';
+
+export function timerWords(ch) {
+  return typeof ch?.next === 'number' ? `next value at ${ch.next} ms` : 'no more values';
+}
