@@ -140,9 +140,12 @@ Add a concept only after a tutor session has taught it. Nothing about a concept 
 ### Add a concept
 
 1. Copy `data/concepts/channels.json` to `data/concepts/<new-slug>.json` and change every field (schema below).
-2. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
-3. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`.
-4. Run `npm.cmd run validate` and fix every error. Reload the site.
+2. Keep the program short: 2 or 3 rounds of a loop instead of 10, so that a trace has about 25 to 35 steps. If it is a shorter version of the learner's own program, say so in `note`.
+3. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
+4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`) and recursion (`equivalent-binary-trees`).
+5. Run `npm.cmd run validate` and fix every error. Reload the site.
+
+If you change the rules in `scripts/validate-concepts.js`, run `node scripts/test-validate-concepts.js`: it breaks `channels.json` in every known way and checks that each mistake is caught.
 
 ### Trace rules
 
