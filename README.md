@@ -1,4 +1,4 @@
-# DSA_SITE
+# Study Journal
 
 A small local website for studying data structures and algorithms. Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load.
 
@@ -7,7 +7,7 @@ A small local website for studying data structures and algorithms. Each solved p
 PowerShell (this laptop blocks `npm.ps1`, so type `npm.cmd` rather than `npm`):
 
 ```powershell
-cd C:\shubham\SIX_MONTH_CHALLANGE\DSA_SITE
+cd C:\shubham\SIX_MONTH_CHALLANGE\STUDY_JOURNAL
 npm.cmd install        # first time only
 npm.cmd run dev
 ```
@@ -40,7 +40,7 @@ vite.config.js             Vite config
 
 ## Look and themes
 
-The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark switch in the top bar saves the choice in localStorage (`dsa-site:theme`); with no saved choice the site follows the system setting. A small script in `client/index.html` sets the theme before the first paint, using the same rule as `client/src/theme.js`.
+The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark switch in the top bar saves the choice in localStorage (`dsa-site:theme`; the key keeps its old name so saved choices are not lost); with no saved choice the site follows the system setting. A small script in `client/index.html` sets the theme before the first paint, using the same rule as `client/src/theme.js`.
 
 - Colours are named tokens in `client/src/index.css` (`page`, `board`, `ink`, `muted`, `dim`, `line`, `ghost`, `stroke`, `now`, `now-soft`, `true`, `false`, ...). Light values are in `@theme`; dark values are set again under `[data-theme=dark]`. Components use only these names (`bg-board`, `text-now`), never raw colours, so both themes stay in step.
 - "now" (blue) always means where the program is now: the running line, the pointed-at cell, the timeline position. Green is true, red is false.

@@ -1,4 +1,4 @@
-// DSA site server: one process serves the JSON API and the React frontend.
+// Study Journal server: one process serves the JSON API and the React frontend.
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
@@ -92,4 +92,4 @@ if (prod) {
   app.use(vite.middlewares);
 }
 
-app.listen(port, () => console.log(`DSA site running at http://localhost:${port}`));
+app.listen(port, () => console.log(`Study Journal running at http://localhost:${port}`));

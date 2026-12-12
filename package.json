@@ -1,9 +1,9 @@
 {
-  "name": "dsa-site",
+  "name": "study-journal",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Local site recording solved DSA problems, with code in four languages and step-by-step traces.",
+  "description": "Local study site: solved DSA problems in four languages and Go concepts, each with step-by-step traces.",
   "scripts": {
     "dev": "node server/index.js",
     "build": "vite build",

@@ -6,7 +6,7 @@ export default function TopBar() {
     <div className="border-b border-line bg-page">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
         <a href="#/" className="font-hand text-xl font-bold text-ink no-underline hover:text-now">
-          DSA Journal
+          Study Journal
         </a>
         <ThemeToggle />
       </div>

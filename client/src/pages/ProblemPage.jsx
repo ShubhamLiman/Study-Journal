@@ -82,7 +82,7 @@ function ComplexityCard({ icon: Icon, label, value }) {
 }
 
 function NotFound() {
-  useEffect(() => { document.title = 'Not found · DSA Journal'; }, []);
+  useEffect(() => { document.title = 'Not found · Study Journal'; }, []);
   return (
     <div className="mx-auto max-w-md px-6 py-28 text-center">
       <FileQuestion className="mx-auto mb-5 text-dim" size={36} aria-hidden />
@@ -168,7 +168,7 @@ function RecallSwitch({ checked, onChange }) {
 }
 
 function Page({ p }) {
-  useEffect(() => { document.title = `${p.title} · DSA Journal`; }, [p.title]);
+  useEffect(() => { document.title = `${p.title} · Study Journal`; }, [p.title]);
   const [current, setCurrent] = useState('problem');
   const [recall, setRecall] = useState(readRecall);
   const [shown, setShown] = useState({ approach: false, visualizer: false, solutions: false });
@@ -408,7 +408,7 @@ function Page({ p }) {
 
 export default function ProblemPage({ slug }) {
   const { status, data, error, retry } = useAsync(() => fetchProblem(slug), [slug]);
-  useEffect(() => { document.title = 'DSA Journal'; window.scrollTo(0, 0); }, [slug]);
+  useEffect(() => { document.title = 'Study Journal'; window.scrollTo(0, 0); }, [slug]);
 
   if (status === 'loading') return <Loading label="Loading problem…" />;
   if (status === 'error') {

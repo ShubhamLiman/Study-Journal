@@ -105,7 +105,7 @@ export default function ProblemList() {
   const [diff, setDiff] = useState(null);
   const [pattern, setPattern] = useState(null);
 
-  useEffect(() => { document.title = 'DSA Journal'; }, []);
+  useEffect(() => { document.title = 'Study Journal'; }, []);
 
   const problems = Array.isArray(data) ? data : [];
   const patterns = useMemo(() => [...new Set(problems.map((p) => p.pattern).filter(Boolean))].sort(), [problems]);
@@ -139,7 +139,7 @@ export default function ProblemList() {
   return (
     <div className="mx-auto max-w-5xl px-6 pb-28 pt-16">
       <header className="mb-12">
-        <h1 className="text-4xl font-bold text-ink sm:text-5xl">DSA Journal</h1>
+        <h1 className="text-4xl font-bold text-ink sm:text-5xl">Study Journal</h1>
         <p className="mt-3 max-w-2xl text-lg text-muted">
           Every problem I solve, with the approach, the code in four languages, and a step-by-step debugger to watch it run.
         </p>

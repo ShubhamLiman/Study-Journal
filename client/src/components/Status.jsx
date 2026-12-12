@@ -14,7 +14,7 @@ export function ErrorState({ message, onRetry }) {
     <div className="panel mx-auto my-16 max-w-md p-8 text-center" role="alert">
       <AlertTriangle className="mx-auto mb-3 text-medium" size={28} aria-hidden />
       <h2 className="text-lg font-bold text-ink">{message || 'Something went wrong'}</h2>
-      <p className="mt-1 text-sm text-muted">Check that the DSA_SITE server is running, then try again.</p>
+      <p className="mt-1 text-sm text-muted">Check that the Study Journal server is running, then try again.</p>
       {onRetry && (
         <button
           type="button"
