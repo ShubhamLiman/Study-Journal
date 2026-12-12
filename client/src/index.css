@@ -39,6 +39,7 @@
   --color-on-now: #ffffff;    /* text/icons on a solid now fill */
   --color-true: #137036;
   --color-false: #b42d25;
+  --color-wait: #8a4b00;      /* a goroutine that is blocked */
   --color-pattern: #7a3e9d;
   --color-easy: #137036;
   --color-medium: #a35a00;
@@ -63,6 +64,7 @@
     --color-on-now: #0e0f11;
     --color-true: #8ccfa3;
     --color-false: #eba097;
+    --color-wait: #e3b776;
     --color-pattern: #bca6e6;
     --color-easy: #8ccfa3;
     --color-medium: #e3b776;

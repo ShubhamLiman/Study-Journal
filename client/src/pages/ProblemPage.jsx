@@ -8,6 +8,7 @@ import CodeViewer from '../components/CodeViewer.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import Visualizer from '../components/Visualizer.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
+import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../components/PageParts.jsx';
 
 const SECTIONS = [
   { id: 'problem', label: 'Problem' },
@@ -24,30 +25,6 @@ function readRecall() {
 }
 function writeRecall(on) {
   try { localStorage.setItem(RECALL_KEY, on ? '1' : '0'); } catch { /* ignore */ }
-}
-
-// keep the hash router intact: scroll instead of changing the hash
-function scrollToId(id) {
-  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-}
-
-function fmtDate(iso) {
-  if (!iso) return '';
-  const d = new Date(`${iso}T00:00:00`);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function Section({ id, title, subtitle, children }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-h`}>
-      <div className="mb-6">
-        <h2 id={`${id}-h`} className="text-2xl font-bold text-ink">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-      </div>
-      {children}
-    </section>
-  );
 }
 
 function Covered({ buttonLabel, onShow }) {
@@ -169,7 +146,6 @@ function RecallSwitch({ checked, onChange }) {
 
 function Page({ p }) {
   useEffect(() => { document.title = `${p.title} · Study Journal`; }, [p.title]);
-  const [current, setCurrent] = useState('problem');
   const [recall, setRecall] = useState(readRecall);
   const [shown, setShown] = useState({ approach: false, visualizer: false, solutions: false });
 
@@ -181,20 +157,6 @@ function Page({ p }) {
   const reveal = (key) => setShown((s) => ({ ...s, [key]: true }));
   const visible = (key) => !recall || shown[key];
 
-  useEffect(() => {
-    const els = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
-    if (typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (vis[0]) setCurrent(vis[0].target.id);
-      },
-      { rootMargin: '-90px 0px -60% 0px' },
-    );
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, []);
-
   const examples = Array.isArray(p.examples) ? p.examples : [];
   const constraints = Array.isArray(p.constraints) ? p.constraints : [];
   const tests = Array.isArray(p.testCases) ? p.testCases : [];
@@ -205,9 +167,7 @@ function Page({ p }) {
   return (
     <div className="pb-28">
       <div className="mx-auto max-w-6xl px-6 pt-8">
-        <a href="#/" className="inline-flex min-h-9 items-center gap-1.5 text-sm text-now hover:underline">
-          <ArrowLeft size={15} aria-hidden /> All problems
-        </a>
+        <BackLink>All problems</BackLink>
 
         <header className="mt-6">
           {p.number != null && <div className="font-mono text-sm tabular-nums text-dim">#{p.number}</div>}
@@ -244,23 +204,7 @@ function Page({ p }) {
         </header>
       </div>
 
-      <nav aria-label="Sections" className="sticky top-0 z-20 mt-8 border-b border-line bg-page/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-6">
-          {SECTIONS.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              onClick={(e) => { e.preventDefault(); scrollToId(s.id); }}
-              aria-current={current === s.id ? 'true' : undefined}
-              className={`inline-flex min-h-12 items-center whitespace-nowrap border-b-4 px-1 pt-1 text-base ${
-                current === s.id ? 'border-now font-bold text-ink' : 'border-transparent text-muted hover:text-ink'
-              }`}
-            >
-              {s.label}
-            </a>
-          ))}
-        </div>
-      </nav>
+      <SectionNav sections={SECTIONS} />
 
       <main className="mx-auto mt-12 max-w-6xl space-y-24 px-6">
         <Section id="problem" title="Problem">
@@ -415,7 +359,7 @@ export default function ProblemPage({ slug }) {
     if (error?.status === 404) return <NotFound />;
     return (
       <div className="mx-auto max-w-5xl px-6 pt-8">
-        <a href="#/" className="inline-flex min-h-9 items-center gap-1.5 text-sm text-now hover:underline"><ArrowLeft size={15} aria-hidden /> All problems</a>
+        <BackLink>All problems</BackLink>
         <ErrorState message={error?.message} onRetry={retry} />
       </div>
     );

@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 
 export function parseHash(hash) {
   const path = (hash || '').replace(/^#/, '') || '/';
-  const m = path.match(/^\/problems\/([^/?#]+)\/?$/);
+  const m = path.match(/^\/(problems|concepts)\/([^/?#]+)\/?$/);
   if (m) {
-    let slug = m[1];
+    let slug = m[2];
     try { slug = decodeURIComponent(slug); } catch { /* keep raw */ }
-    return { name: 'problem', slug };
+    return { name: m[1] === 'problems' ? 'problem' : 'concept', slug };
   }
   return { name: 'list' };
 }
@@ -22,3 +22,4 @@ export function useRoute() {
 }
 
 export const problemHref = (slug) => `#/problems/${encodeURIComponent(slug)}`;
+export const conceptHref = (slug) => `#/concepts/${encodeURIComponent(slug)}`;

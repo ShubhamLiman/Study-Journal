@@ -1,0 +1,203 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, CalendarCheck, ExternalLink, FileCode2, FileQuestion, Play } from 'lucide-react';
+import { fetchConcept } from '../api.js';
+import { useAsync } from '../useAsync.js';
+import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
+import CodeViewer from '../components/CodeViewer.jsx';
+import CopyButton from '../components/CopyButton.jsx';
+import ConceptPlayer from '../components/ConceptPlayer.jsx';
+import { ErrorState, Loading } from '../components/Status.jsx';
+import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../components/PageParts.jsx';
+
+const SECTIONS = [
+  { id: 'idea', label: 'Idea' },
+  { id: 'player', label: 'Run it' },
+  { id: 'code', label: 'Your code' },
+];
+
+// "concurrency/channelsum/main.go" -> "channelsum"
+function tabLabel(p) {
+  const parts = String(p).split('/');
+  return parts.length > 1 ? parts[parts.length - 2] : parts[0];
+}
+
+function NotFound() {
+  useEffect(() => { document.title = 'Not found · Study Journal'; }, []);
+  return (
+    <div className="mx-auto max-w-md px-6 py-28 text-center">
+      <FileQuestion className="mx-auto mb-5 text-dim" size={36} aria-hidden />
+      <h1 className="text-2xl font-bold text-ink">Concept not found</h1>
+      <p className="mt-2 text-muted">There is no concept with that address in your journal.</p>
+      <a href="#/" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90">
+        <ArrowLeft size={15} aria-hidden /> Back to the journal
+      </a>
+    </div>
+  );
+}
+
+function BulletPanel({ title, items }) {
+  return (
+    <div className="panel p-5">
+      <h3 className="mb-3 text-base font-bold text-ink">{title}</h3>
+      <ul className="space-y-2.5">
+        {items.map((t, i) => (
+          <li key={i} className="flex items-start gap-2.5">
+            <span className="mt-2.5 h-1.5 w-1.5 flex-none rounded-full bg-dim" aria-hidden />
+            <span className="leading-relaxed text-ink"><InlineText text={t} /></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function YourCode({ files }) {
+  const [index, setIndex] = useState(0);
+  if (!files.length) return <p className="text-muted">No code files are linked to this concept.</p>;
+  const f = files[Math.min(index, files.length - 1)];
+  const has = typeof f.code === 'string';
+
+  return (
+    <div className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+        {files.length > 1 ? (
+          <div role="tablist" aria-label="Your Go files" className="flex flex-wrap gap-1">
+            {files.map((x, i) => (
+              <button
+                key={x.path}
+                role="tab"
+                type="button"
+                aria-selected={x === f}
+                onClick={() => setIndex(i)}
+                className={`min-h-9 rounded-lg px-3 text-sm ${
+                  x === f ? 'bg-ink font-bold text-board dark:bg-frame dark:text-ink' : 'text-muted hover:bg-ghost hover:text-ink'
+                }`}
+              >
+                {tabLabel(x.path)}
+              </button>
+            ))}
+          </div>
+        ) : <span />}
+        <div className="flex items-center gap-3">
+          <code className="font-mono text-sm text-muted">LEARN_GO/{f.path}</code>
+          {has && <CopyButton text={f.code} />}
+        </div>
+      </div>
+      <div className="p-2">
+        {has ? (
+          <CodeViewer code={f.code} lang="go" label={`Your code: ${f.path}`} />
+        ) : (
+          <div className="px-6 py-12 text-center">
+            <FileCode2 className="mx-auto mb-3 text-dim" size={28} aria-hidden />
+            <p className="font-bold text-ink">This file isn't here yet.</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+              Save your Go file at <code className="rounded bg-ghost px-1.5 py-0.5 font-mono text-[15px] text-now-ink">LEARN_GO/{f.path}</code> and refresh this page.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Page({ c }) {
+  useEffect(() => { document.title = `${c.title} · Study Journal`; }, [c.title]);
+  const rules = Array.isArray(c.rules) ? c.rules : [];
+  const guaranteed = Array.isArray(c.guaranteed) ? c.guaranteed : [];
+  const varies = Array.isArray(c.varies) ? c.varies : [];
+  const files = Array.isArray(c.learnerCode) ? c.learnerCode : [];
+
+  return (
+    <div className="pb-28">
+      <div className="mx-auto max-w-6xl px-6 pt-8">
+        <BackLink>All concepts and problems</BackLink>
+
+        <header className="mt-6">
+          {c.number != null && <div className="font-mono text-sm tabular-nums text-dim">Go concept #{c.number}</div>}
+          <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{c.title}</h1>
+          {c.summary && <p className="mt-3 max-w-3xl text-lg text-muted">{c.summary}</p>}
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+            {c.taughtOn && (
+              <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> Learned {fmtDate(c.taughtOn)}</span>
+            )}
+            {c.tour?.url && (
+              <a href={c.tour.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-now hover:underline">
+                A Tour of Go: {c.tour.page || 'lesson'} <ExternalLink size={13} aria-hidden />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
+          </div>
+          <div className="mt-7">
+            <a
+              href="#player"
+              onClick={(e) => { e.preventDefault(); scrollToId('player'); }}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90"
+            >
+              <Play size={16} aria-hidden /> Run it
+            </a>
+          </div>
+        </header>
+      </div>
+
+      <SectionNav sections={SECTIONS} />
+
+      <main className="mx-auto mt-12 max-w-6xl space-y-24 px-6">
+        <Section id="idea" title="Idea">
+          <div className="max-w-3xl text-[18px]"><MiniMarkdown text={c.explanation} /></div>
+
+          {rules.length > 0 && (
+            <div className="mt-8">
+              <h3 className="mb-4 text-base font-bold text-ink">Key rules</h3>
+              <ol className="max-w-3xl space-y-4">
+                {rules.map((r, i) => (
+                  <li key={i} className="flex gap-3.5">
+                    <span className="hand grid h-8 w-8 flex-none place-items-center font-hand font-bold text-now">{i + 1}</span>
+                    <span className="pt-1 leading-relaxed text-ink"><InlineText text={r} /></span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {c.rust && (
+            <div className="panel mt-8 max-w-3xl p-5">
+              <h3 className="mb-2 text-base font-bold text-ink">In Rust</h3>
+              <p className="leading-relaxed text-muted"><InlineText text={c.rust} /></p>
+            </div>
+          )}
+        </Section>
+
+        <Section id="player" title="Run it" tight>
+          <ConceptPlayer key={c.slug} concept={c} />
+          {(guaranteed.length > 0 || varies.length > 0) && (
+            <div className="mt-6 grid gap-5 md:grid-cols-2">
+              {guaranteed.length > 0 && <BulletPanel title="Always the same" items={guaranteed} />}
+              {varies.length > 0 && <BulletPanel title="Can change between runs" items={varies} />}
+            </div>
+          )}
+        </Section>
+
+        <Section id="code" title="Your code" subtitle="Read live from your LEARN_GO folder.">
+          <YourCode key={c.slug} files={files} />
+        </Section>
+      </main>
+    </div>
+  );
+}
+
+export default function ConceptPage({ slug }) {
+  const { status, data, error, retry } = useAsync(() => fetchConcept(slug), [slug]);
+  useEffect(() => { document.title = 'Study Journal'; window.scrollTo(0, 0); }, [slug]);
+
+  if (status === 'loading') return <Loading label="Loading concept…" />;
+  if (status === 'error') {
+    if (error?.status === 404) return <NotFound />;
+    return (
+      <div className="mx-auto max-w-5xl px-6 pt-8">
+        <BackLink>All concepts and problems</BackLink>
+        <ErrorState message={error?.message} onRetry={retry} />
+      </div>
+    );
+  }
+  return <Page c={data} />;
+}

@@ -7,13 +7,19 @@ function prefersReducedMotion() {
 }
 
 const NOTE_TONE = { var: 'text-now', true: 'text-true', false: 'text-false' };
+const TAG_TONE = {
+  now: 'border-now bg-now text-on-now',
+  wait: 'border-dashed border-wait text-wait',
+  plain: 'border-stroke-dim text-muted',
+};
 
 /**
  * Highlighted code with line numbers.
  * activeLine / doneLines (Set of 1-based numbers) and notes ({ line: [{ text, tone }] })
  * are optional and used by the visualizer. lineRem = height of one line in rem.
+ * tags ({ line: [{ text, tone: 'now' | 'wait' | 'plain' }] }) are small chips after the code (concept player).
  */
-export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, lineRem = 2, maxHeight = null, label }) {
+export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, tags = null, lineRem = 2, maxHeight = null, label }) {
   const lines = useTokens(code, lang);
   const boxRef = useRef(null);
   const activeRef = useRef(null);
@@ -24,7 +30,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
     if (!box || !el || activeLine == null) return;
     const target = el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2;
     box.scrollTo({ top: Math.max(0, target), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [activeLine, lang]);
+  }, [activeLine, lang, code]);
 
   return (
     <div
@@ -41,6 +47,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
           const active = n === activeLine;
           const done = !active && doneLines?.has(n);
           const lineNotes = notes?.[n] || [];
+          const lineTags = tags?.[n] || [];
           return (
             <div
               key={n}
@@ -63,6 +70,15 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
               {lineNotes.map((note, j) => (
                 <span key={j} aria-hidden="true" className={`code-note mr-4 ${NOTE_TONE[note.tone] || 'text-now'}`}>
                   {note.text}
+                </span>
+              ))}
+              {lineTags.map((tag, j) => (
+                <span
+                  key={`t${j}`}
+                  aria-hidden="true"
+                  className={`mr-2 inline-block whitespace-nowrap rounded-full border-2 px-2 font-sans text-sm font-bold leading-5 ${j === 0 ? 'ml-4' : ''} ${TAG_TONE[tag.tone] || TAG_TONE.plain}`}
+                >
+                  {tag.text}
                 </span>
               ))}
             </div>

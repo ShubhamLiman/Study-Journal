@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+
+// keep the hash router intact: scroll instead of changing the hash
+export function scrollToId(id) {
+  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+}
+
+export function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+/** A titled page section. `tight` drops the subtitle gap for content that needs the height. */
+export function Section({ id, title, subtitle, tight = false, children }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`}>
+      <div className={tight ? 'mb-3' : 'mb-6'}>
+        <h2 id={`${id}-h`} className="text-2xl font-bold text-ink">{title}</h2>
+        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Sticky bar of links that scroll to sections and mark the one in view. */
+export function SectionNav({ sections }) {
+  const [current, setCurrent] = useState(sections[0]?.id);
+
+  useEffect(() => {
+    const els = sections.map((s) => document.getElementById(s.id)).filter(Boolean);
+    if (typeof IntersectionObserver === 'undefined') return undefined;
+    const inView = new Set();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? inView.add(e.target.id) : inView.delete(e.target.id)));
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis[0]) setCurrent(vis[0].target.id);
+        // nothing new came in, but the marked section went out: mark one that is still in view
+        else setCurrent((c) => (inView.has(c) ? c : sections.find((s) => inView.has(s.id))?.id ?? c));
+      },
+      { rootMargin: '-90px 0px -60% 0px' },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [sections]);
+
+  return (
+    <nav aria-label="Sections" className="sticky top-0 z-20 mt-8 border-b border-line bg-page/90 backdrop-blur">
+      <div className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-6">
+        {sections.map((s) => (
+          <a
+            key={s.id}
+            href={`#${s.id}`}
+            onClick={(e) => { e.preventDefault(); scrollToId(s.id); }}
+            aria-current={current === s.id ? 'true' : undefined}
+            className={`inline-flex min-h-12 items-center whitespace-nowrap border-b-4 px-1 pt-1 text-base ${
+              current === s.id ? 'border-now font-bold text-ink' : 'border-transparent text-muted hover:text-ink'
+            }`}
+          >
+            {s.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+export function BackLink({ children, href = '#/' }) {
+  return (
+    <a href={href} className="inline-flex min-h-9 items-center gap-1.5 text-sm text-now hover:underline">
+      <ArrowLeft size={15} aria-hidden /> {children}
+    </a>
+  );
+}

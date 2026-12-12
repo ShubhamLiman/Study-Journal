@@ -1,11 +1,13 @@
-// Validates data/problems/*.json. Usage: npm run validate
+// Validates data/problems/*.json and data/concepts/*.json. Usage: npm run validate
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getTracer } from "../client/src/tracers/index.js";
+import { checkConcept } from "./validate-concepts.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "data", "problems");
+const conceptsDir = path.join(root, "data", "concepts");
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
 const LANGS = ["go", "rust", "python", "java"];
 const isInt = (n) => Number.isInteger(n);
@@ -145,22 +147,33 @@ function check(p, file, errors, warnings) {
   }
 }
 
-const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
-let totalErrors = 0;
-for (const file of files) {
-  const errors = [];
-  const warnings = [];
-  try {
-    const p = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
-    if (!isObj(p)) errors.push("top level must be an object");
-    else check(p, file, errors, warnings);
-  } catch (e) {
-    errors.push(`cannot parse: ${e.message}`);
+// Runs one checker over every JSON file of a folder; returns the file and error counts.
+function checkFolder(folder, checker) {
+  const files = fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).sort() : [];
+  let totalErrors = 0;
+  for (const file of files) {
+    const errors = [];
+    const warnings = [];
+    try {
+      const p = JSON.parse(fs.readFileSync(path.join(folder, file), "utf8"));
+      if (!isObj(p)) errors.push("top level must be an object");
+      else checker(p, file, errors, warnings);
+    } catch (e) {
+      errors.push(`cannot parse: ${e.message}`);
+    }
+    console.log(`${errors.length ? "FAIL" : "ok  "} ${file}  (${errors.length} errors, ${warnings.length} warnings)`);
+    errors.forEach((m) => console.log(`   error: ${m}`));
+    warnings.forEach((m) => console.log(`   warn:  ${m}`));
+    totalErrors += errors.length;
   }
-  console.log(`${errors.length ? "FAIL" : "ok  "} ${file}  (${errors.length} errors, ${warnings.length} warnings)`);
-  errors.forEach((m) => console.log(`   error: ${m}`));
-  warnings.forEach((m) => console.log(`   warn:  ${m}`));
-  totalErrors += errors.length;
+  return { count: files.length, totalErrors };
 }
-console.log(`\n${files.length} file(s) checked, ${totalErrors} error(s).`);
+
+console.log("Problems");
+const problems = checkFolder(dir, check);
+console.log("\nConcepts");
+const seenNumbers = new Map();
+const concepts = checkFolder(conceptsDir, (c, file, errors, warnings) => checkConcept(c, file, errors, warnings, seenNumbers));
+const totalErrors = problems.totalErrors + concepts.totalErrors;
+console.log(`\n${problems.count + concepts.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts), ${totalErrors} error(s).`);
 process.exit(totalErrors ? 1 : 0);

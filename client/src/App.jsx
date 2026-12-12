@@ -1,6 +1,7 @@
 import { useRoute } from './router.js';
-import ProblemList from './pages/ProblemList.jsx';
+import Home from './pages/Home.jsx';
 import ProblemPage from './pages/ProblemPage.jsx';
+import ConceptPage from './pages/ConceptPage.jsx';
 import TopBar from './components/TopBar.jsx';
 
 export default function App() {
@@ -8,7 +9,9 @@ export default function App() {
   return (
     <>
       <TopBar />
-      {route.name === 'problem' ? <ProblemPage key={route.slug} slug={route.slug} /> : <ProblemList />}
+      {route.name === 'problem' ? <ProblemPage key={route.slug} slug={route.slug} />
+        : route.name === 'concept' ? <ConceptPage key={route.slug} slug={route.slug} />
+        : <Home />}
     </>
   );
 }

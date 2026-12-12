@@ -1,6 +1,11 @@
 # Study Journal
 
-A small local website for studying data structures and algorithms. Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load.
+A small local website for studying, in two parts:
+
+- **DSA problems** (`#/problems/<slug>`): problems already solved.
+- **Go concepts** (`#/concepts/<slug>`): Go ideas already taught, starting with concurrency, each with a player that shows every goroutine and channel step by step.
+
+Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load. Concept pages do the same with `../LEARN_GO`. The site only ever reads those two folders.
 
 ## Run it
 
@@ -21,7 +26,7 @@ npm.cmd run build      # builds the frontend into dist/
 npm.cmd start          # serves dist/ and the API on http://localhost:5180
 ```
 
-Check the problem data:
+Check the data files:
 
 ```powershell
 npm.cmd run validate
@@ -31,8 +36,9 @@ npm.cmd run validate
 
 ```
 server/index.js            Express server: /api routes + Vite (dev) or dist/ (prod)
-scripts/validate-data.js   checks every data/problems/*.json
+scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js)
 data/problems/<slug>.json  one file per problem
+data/concepts/<slug>.json  one file per Go concept
 client/                    React frontend
 client/src/tracers/        one tracer per problem (<slug>.js) plus index.js, the registry
 vite.config.js             Vite config
@@ -43,13 +49,13 @@ vite.config.js             Vite config
 The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark switch in the top bar saves the choice in localStorage (`dsa-site:theme`; the key keeps its old name so saved choices are not lost); with no saved choice the site follows the system setting. A small script in `client/index.html` sets the theme before the first paint, using the same rule as `client/src/theme.js`.
 
 - Colours are named tokens in `client/src/index.css` (`page`, `board`, `ink`, `muted`, `dim`, `line`, `ghost`, `stroke`, `now`, `now-soft`, `true`, `false`, ...). Light values are in `@theme`; dark values are set again under `[data-theme=dark]`. Components use only these names (`bg-board`, `text-now`), never raw colours, so both themes stay in step.
-- "now" (blue) always means where the program is now: the running line, the pointed-at cell, the timeline position. Green is true, red is false.
+- "now" (blue) always means where the program is now: the running line, the pointed-at cell, the timeline position. Green is true, red is false. Amber (`wait`) is a goroutine that is blocked or sleeping.
 - Fonts: Atkinson Hyperlegible Next (text), JetBrains Mono (code), Kalam (handwriting, only for notes and labels drawn on the board).
 - Shared classes (`.board`, `.panel`, `.hand`, `.hand-loop`, `.code-line`) live in `@layer components`, so utility classes can override them.
 - Code colours come from shiki: `github-light-default` and `github-dark-dimmed` (`client/src/highlight.js`).
 - The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra.
 
-API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/:slug` (full problem plus `learnerCode`, or `null` if the file is missing). Problem files are read on every request, so new files appear without restarting. A file that fails to parse is skipped with a warning in the server console.
+API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/:slug` (full problem plus `learnerCode`, or `null` if the file is missing). `GET /api/concepts` and `GET /api/concepts/:slug` do the same for concepts, with `learnerCode` as a list of `{ path, code }`. Data files are read on every request, so new files appear without restarting. A file that fails to parse is skipped with a warning in the server console.
 
 ## Add a problem
 
@@ -124,5 +130,60 @@ Example step:
     { "kind": "set", "name": "seen", "values": [], "highlight": [] }
   ],
   "returned": null
+}
+```
+
+## Go concepts
+
+Add a concept only after a tutor session has taught it. Nothing about a concept may be guessed: every program must compile and behave exactly as traced, and anything about the learner's own runs or mistakes must come from `SESSION_LOG.md` or `study-notes.html`.
+
+### Add a concept
+
+1. Copy `data/concepts/channels.json` to `data/concepts/<new-slug>.json` and change every field (schema below).
+2. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
+3. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`.
+4. Run `npm.cmd run validate` and fix every error. Reload the site.
+
+### Trace rules
+
+- One step is one event by one goroutine: it runs one line, or does one channel operation. The step carries the FULL state after that event.
+- Every trace is only one possible run, and the page says so. When only one thing can happen next (the two sides of an unbuffered channel meeting, a `select` with one ready case, everyone else waiting), say that in `explain`. Never present one order as certain when it is not.
+- `explain` is one short sentence (at most 110 characters, because the player reserves two lines for it).
+
+### Concept schema
+
+- `slug` (same as the file name), `number` (order in A Tour of Go), `title`, `summary` (one line for the home page), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
+- `learnerCodePath`: a path relative to `../LEARN_GO`, or an array of paths.
+- `explanation`: the same tiny markdown as `statement`. `rules`: array of one-line strings. `rust` (optional): one line of contrast with Rust.
+- `guaranteed` and `varies`: what is the same in every run, and what can change.
+- `program`: the Go source the traces run. `traces`: one to three of `{ id, label, kind, note, program?, steps[] }`. `kind` is `run` or `wrong`; a trace's own `program` replaces the concept's for that trace. Keep `label` to about 25 characters and `note` to about 120.
+
+A step:
+
+- `actor`: the goroutine that acted, and `line`: the line it ran. Both are `null` only on a deadlock step, where the Go runtime acts.
+- `explain`: one sentence; `code` and **bold** are allowed.
+- `goroutines`: all goroutines started so far, `main` first: `{ name, state, line, waitingFor?, until?, vars }`.
+  - `state`: `running`, `ready`, `blocked`, `sleeping`, `done` or `stopped` (unfinished when `main` returned).
+  - `waitingFor`, only when blocked: `[{ "op": "send" or "receive", "channel": "c" }]`, with one entry per case when blocked in a `select`.
+  - `until`, only when sleeping: the clock time in ms when it wakes up.
+  - `vars`: name to text, written the way Go prints it. The page shows the text as it is.
+- `channels`: `{ name, type, capacity, values, closed }`, with `values` oldest first. Capacity 0 never holds values.
+- `handoff` (optional): `{ channel, value, from, to }`, when a value goes straight from a sender to a receiver.
+- `output`: every line printed so far. `clock` (optional): simulated time in ms, in every step of the trace or in none.
+- `ending`, on the last step only: `{ "kind": "main-returned" }`, or `{ "kind": "deadlock", "message": [...] }` with the lines exactly as Go prints them.
+
+Example step:
+
+```json
+{
+  "actor": "sum B", "line": 10,
+  "explain": "`sum B` sends -5. `main` is already waiting, so they meet and the value goes straight across.",
+  "goroutines": [
+    { "name": "main", "state": "ready", "line": 19, "vars": { "1st value": "-5" } },
+    { "name": "sum B", "state": "running", "line": 10, "vars": { "sum": "-5" } }
+  ],
+  "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }],
+  "handoff": { "channel": "c", "value": "-5", "from": "sum B", "to": "main" },
+  "output": []
 }
 ```

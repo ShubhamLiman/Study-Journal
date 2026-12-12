@@ -1,0 +1,250 @@
+// Checks for data/concepts/*.json. Used by validate-data.js and test-validate-concepts.js.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const goDir = path.resolve(root, "..", "LEARN_GO");
+const isInt = (n) => Number.isInteger(n);
+const isStr = (s) => typeof s === "string" && s.length > 0;
+const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
+const isStrList = (a) => Array.isArray(a) && a.length > 0 && a.every(isStr);
+const STATES = ["running", "ready", "blocked", "sleeping", "done", "stopped"];
+const DEADLOCK_HEAD = "fatal error: all goroutines are asleep - deadlock!";
+const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(no cases\))\]:$/;
+
+function isRealDate(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// The Go header word for what main waits on, e.g. "chan send".
+function blockKind(waitingFor) {
+  if (waitingFor.length > 1) return "select";
+  return waitingFor[0]?.op === "send" ? "chan send" : "chan receive";
+}
+
+// Checks one goroutine list against the program and returns false when it is unusable.
+function checkGoroutines(s, ctx, err) {
+  const gs = s.goroutines;
+  if (!Array.isArray(gs) || !gs.length) return err(`"goroutines" must be a non-empty array`), false;
+  let usable = true;
+  const names = new Set();
+  gs.forEach((g, i) => {
+    if (!isObj(g) || !isStr(g.name)) { err(`goroutine ${i + 1} needs a name`); usable = false; return; }
+    const gn = `goroutine "${g.name}"`;
+    if (names.has(g.name)) err(`duplicate goroutine name "${g.name}"`);
+    names.add(g.name);
+    if (!STATES.includes(g.state)) err(`${gn}: state "${g.state}" is not one of ${STATES.join(", ")}`);
+    if (!isInt(g.line) || g.line < 1 || g.line > ctx.lineCount) err(`${gn}: line ${g.line} is outside the program (1..${ctx.lineCount})`);
+    if (!isObj(g.vars) || !Object.values(g.vars).every((v) => typeof v === "string")) err(`${gn}: vars must map names to strings`);
+    const blocked = g.state === "blocked";
+    if (blocked && !Array.isArray(g.waitingFor)) err(`${gn}: waitingFor is required when blocked`);
+    else if (!blocked && g.waitingFor !== undefined) err(`${gn}: waitingFor is only allowed when blocked`);
+    else if (blocked && !g.waitingFor.length) err(`${gn}: waitingFor must not be empty`);
+    else if (blocked) {
+      g.waitingFor.forEach((w) => {
+        if (!isObj(w) || !["send", "receive"].includes(w.op)) err(`${gn}: waitingFor op must be send or receive`);
+        else if (!s.channels?.some?.((c) => c?.name === w.channel)) err(`${gn}: waitingFor channel "${w.channel}" does not exist in this step`);
+      });
+    }
+    const sleeping = g.state === "sleeping";
+    if (sleeping && typeof g.until !== "number") err(`${gn}: until is required when sleeping`);
+    else if (!sleeping && g.until !== undefined) err(`${gn}: until is only allowed when sleeping`);
+    if (g.state === "stopped" && s.ending?.kind !== "main-returned") err(`${gn}: stopped is only allowed on the main-returned step`);
+    if (typeof s.clock === "number" && typeof g.until === "number" && g.until < s.clock) err(`${gn}: until ${g.until} is below the clock ${s.clock}`);
+  });
+  if (gs[0]?.name !== "main") err(`the first goroutine must be main`);
+  const running = gs.filter((g) => g?.state === "running");
+  if (running.length > 1) err(`more than one goroutine is running`);
+  else if (running.length && running[0].name !== s.actor) err(`running goroutine "${running[0].name}" is not the actor`);
+  return usable;
+}
+
+function checkChannels(s, err) {
+  if (!Array.isArray(s.channels)) return err(`"channels" must be an array`), false;
+  const names = new Set();
+  s.channels.forEach((c, i) => {
+    if (!isObj(c) || !isStr(c.name)) return err(`channel ${i + 1} needs a name`);
+    const cn = `channel "${c.name}"`;
+    if (names.has(c.name)) err(`duplicate channel name "${c.name}"`);
+    names.add(c.name);
+    if (!isStr(c.type)) err(`${cn}: type must be a non-empty string`);
+    if (!isInt(c.capacity) || c.capacity < 0) err(`${cn}: capacity must be a non-negative integer`);
+    if (typeof c.closed !== "boolean") err(`${cn}: closed must be true or false`);
+    if (!Array.isArray(c.values) || !c.values.every((v) => typeof v === "string")) err(`${cn}: values must be an array of strings`);
+    else if (isInt(c.capacity) && c.values.length > c.capacity) err(`${cn}: holds ${c.values.length} values but capacity is ${c.capacity}`);
+  });
+  return true;
+}
+
+// A blocked goroutine must really have to wait, and a sender and a receiver never wait together.
+function checkWaiting(s, err) {
+  const chan = (name) => s.channels.find((c) => c?.name === name);
+  const waiting = s.goroutines.filter((g) => g?.state === "blocked" && Array.isArray(g.waitingFor));
+  for (const g of waiting) {
+    if (g.waitingFor.length !== 1) continue;
+    const { op, channel } = g.waitingFor[0] ?? {};
+    const c = chan(channel);
+    if (!c || !Array.isArray(c.values)) continue;
+    if (c.closed) err(`goroutine "${g.name}" is blocked on ${op} ${op === "send" ? "to" : "from"} "${channel}", but it is closed`);
+    else if (op === "send" && c.values.length < c.capacity) err(`goroutine "${g.name}" is blocked on send to "${channel}", but it is not full`);
+    else if (op === "receive" && c.values.length > 0) err(`goroutine "${g.name}" is blocked on receive from "${channel}", but it is not empty`);
+  }
+  for (const c of s.channels) {
+    const has = (g, op) => g.waitingFor.some((w) => w?.op === op && w.channel === c?.name);
+    for (const a of waiting) for (const b of waiting) {
+      if (a !== b && has(a, "send") && has(b, "receive")) err(`"${a.name}" waits to send and "${b.name}" waits to receive on "${c.name}": they would have met`);
+    }
+  }
+}
+
+function checkHandoff(s, err) {
+  const h = s.handoff;
+  if (h === undefined) return;
+  if (!isObj(h)) return err(`handoff must be an object`);
+  if (!s.channels.some((c) => c?.name === h.channel)) err(`handoff channel "${h.channel}" does not exist`);
+  if (typeof h.value !== "string") err(`handoff value must be a string`);
+  const find = (n) => s.goroutines.find((g) => g?.name === n);
+  const from = find(h.from);
+  const to = find(h.to);
+  if (!from || !to) return err(`handoff from and to must be goroutines of this step`);
+  if (from === to) err(`handoff from and to must be two different goroutines`);
+  if (s.actor !== h.from && s.actor !== h.to) err(`handoff: the actor must be the sender or the receiver`);
+  for (const g of [from, to]) if (g.state === "blocked") err(`handoff: "${g.name}" is still blocked afterwards`);
+}
+
+function checkEnding(s, last, err) {
+  const e = s.ending;
+  if (e === undefined) return last ? err(`the last step needs an ending`) : undefined;
+  if (!last) return err(`only the last step may have an ending`);
+  const main = s.goroutines.find((g) => g?.name === "main");
+  if (e?.kind === "main-returned") {
+    if (main?.state !== "done") err(`main-returned: main must be done`);
+    if (s.actor !== "main") err(`main-returned: the actor must be main`);
+  } else if (e?.kind === "deadlock") {
+    if (s.actor !== null) err(`deadlock: actor must be null`);
+    if (s.line !== null) err(`deadlock: line must be null`);
+    if (!s.goroutines.every((g) => g?.state === "blocked" || g?.state === "done")) err(`deadlock: every goroutine must be blocked or done`);
+    if (!s.goroutines.some((g) => g?.state === "blocked")) err(`deadlock: at least one goroutine must be blocked`);
+    if (main?.state !== "blocked") err(`deadlock: main must be blocked`);
+    const msg = e.message;
+    if (!Array.isArray(msg) || !msg.every((l) => typeof l === "string")) return err(`deadlock: message must be an array of strings`);
+    if (msg[0] !== DEADLOCK_HEAD) err(`deadlock: message[0] must be exactly "${DEADLOCK_HEAD}"`);
+    const head = msg.slice(1).map((l) => l.match(GOROUTINE_HEAD)).find(Boolean);
+    if (!head) err(`deadlock: message needs a line like "goroutine 1 [chan receive]:"`);
+    else if (Array.isArray(main?.waitingFor) && main.waitingFor.length && head[1] !== blockKind(main.waitingFor)) {
+      err(`deadlock: message says [${head[1]}] but main is blocked on ${blockKind(main.waitingFor)}`);
+    }
+  } else {
+    err(`ending.kind must be main-returned or deadlock`);
+  }
+}
+
+// Rules that compare a step with the one before it.
+function checkChange(s, prev, err) {
+  const pg = prev.goroutines;
+  const sg = s.goroutines;
+  pg.forEach((g, i) => {
+    const now = sg[i];
+    if (!sg.some((x) => x?.name === g?.name)) return err(`goroutine "${g?.name}" disappeared`);
+    if (now?.name !== g?.name) return err(`goroutine order changed at position ${i + 1}`);
+    if (g.state === "done" && now.state !== "done") err(`goroutine "${g.name}" was done and is ${now.state} again`);
+  });
+  for (const pc of prev.channels) {
+    const c = s.channels.find((x) => x?.name === pc?.name);
+    if (!c) err(`channel "${pc?.name}" disappeared`);
+    else {
+      if (c.capacity !== pc.capacity) err(`channel "${c.name}": capacity changed`);
+      if (pc.closed && !c.closed) err(`channel "${c.name}" was closed and is open again`);
+    }
+  }
+  if (Array.isArray(prev.output) && Array.isArray(s.output)) {
+    if (s.output.length < prev.output.length || !prev.output.every((l, i) => l === s.output[i])) err(`output must only grow`);
+  }
+  if (typeof s.clock === "number" && typeof prev.clock === "number" && s.clock < prev.clock) err(`clock went down`);
+}
+
+function checkStep(s, i, steps, ctx, err) {
+  const last = i === steps.length - 1;
+  if (!isObj(s)) return err(`step must be an object`);
+  // The player reserves two lines for it; a longer sentence would push the drawing down.
+  if (!isStr(s.explain) || s.explain.length > 110) err(`explain must be 1 to 110 characters`);
+  if (!Array.isArray(s.output) || !s.output.every((l) => typeof l === "string")) err(`output must be an array of strings`);
+  if ((s.clock !== undefined) !== ctx.hasClock) err(`clock must be in all steps of a trace or in none`);
+  if (s.clock !== undefined && (typeof s.clock !== "number" || !Number.isFinite(s.clock))) err(`clock must be a number`);
+
+  const channelsOk = checkChannels(s, err);
+  const goroutinesOk = channelsOk && checkGoroutines(s, ctx, err);
+  if (!goroutinesOk) return;
+
+  const actor = s.goroutines.find((g) => g?.name === s.actor);
+  if (s.actor === null) {
+    if (s.ending?.kind !== "deadlock") err(`actor is null but this is not a deadlock step`);
+  } else if (!actor) {
+    err(`actor "${s.actor}" is not a goroutine in this step`);
+  } else if (!isInt(s.line) || s.line < 1 || s.line > ctx.lineCount) {
+    err(`line ${s.line} is outside the program (1..${ctx.lineCount})`);
+  } else if (s.line !== actor.line) {
+    err(`line ${s.line} differs from the line of "${actor.name}" (${actor.line})`);
+  }
+  if (!last && s.goroutines[0]?.name === "main" && s.goroutines[0].state === "done") err(`main is done before the last step`);
+
+  checkWaiting(s, err);
+  checkHandoff(s, err);
+  checkEnding(s, last, err);
+  const prev = steps[i - 1];
+  if (prev && Array.isArray(prev.goroutines) && Array.isArray(prev.channels)) checkChange(s, prev, err);
+}
+
+function checkTrace(t, ti, concept, ids, errors) {
+  const tn = `trace "${t?.id ?? ti}"`;
+  const err = (m) => errors.push(`${tn}: ${m}`);
+  if (!isObj(t)) return err(`must be an object`);
+  if (!isStr(t.id)) err(`needs an id`);
+  else if (ids.has(t.id)) err(`duplicate trace id`);
+  ids.add(t.id);
+  if (!isStr(t.label)) err(`needs a label`);
+  if (!isStr(t.note)) err(`needs a note`);
+  if (!["run", "wrong"].includes(t.kind)) err(`kind must be run or wrong`);
+  if (t.program !== undefined && !isStr(t.program)) err(`program must be a non-empty string`);
+  if (!Array.isArray(t.steps) || !t.steps.length) return err(`needs at least one step`);
+  const program = isStr(t.program) ? t.program : concept.program;
+  const ctx = {
+    lineCount: isStr(program) ? program.split("\n").length : 0,
+    hasClock: t.steps[0]?.clock !== undefined,
+  };
+  t.steps.forEach((s, i) => checkStep(s, i, t.steps, ctx, (m) => errors.push(`${tn} step ${i + 1}: ${m}`)));
+}
+
+// `seenNumbers` (number -> file) lets the caller catch a number used by two concept files.
+export function checkConcept(c, fileName, errors, warnings, seenNumbers = new Map()) {
+  const err = (m) => errors.push(m);
+  for (const f of ["slug", "title", "summary", "explanation", "program"]) {
+    if (!isStr(c[f])) err(`"${f}" must be a non-empty string`);
+  }
+  if (c.slug !== path.basename(fileName, ".json")) err(`slug "${c.slug}" does not match file name`);
+  if (!isInt(c.number) || c.number < 1) err(`"number" must be a positive integer`);
+  else if (seenNumbers.has(c.number)) err(`number ${c.number} is already used by ${seenNumbers.get(c.number)}`);
+  else seenNumbers.set(c.number, fileName);
+  if (!isRealDate(c.taughtOn)) err(`"taughtOn" must be a real date (YYYY-MM-DD)`);
+  if (!isObj(c.tour) || !isStr(c.tour.page) || !isStr(c.tour.url)) err(`"tour" needs page and url`);
+  else if (!c.tour.url.startsWith("https://go.dev/tour/")) err(`tour.url must start with https://go.dev/tour/`);
+  if (c.rust !== undefined && !isStr(c.rust)) err(`"rust" must be a non-empty string when present`);
+  for (const f of ["rules", "guaranteed", "varies"]) {
+    if (!isStrList(c[f])) err(`"${f}" must be a non-empty array of strings`);
+  }
+  const paths = Array.isArray(c.learnerCodePath) ? c.learnerCodePath : [c.learnerCodePath];
+  if (!paths.length || !paths.every(isStr)) err(`"learnerCodePath" must be a path or a non-empty array of paths`);
+
+  if (!Array.isArray(c.traces) || c.traces.length < 1 || c.traces.length > 3) err(`"traces" needs 1 to 3 traces`);
+  else {
+    const ids = new Set();
+    c.traces.forEach((t, ti) => checkTrace(t, ti, c, ids, errors));
+  }
+
+  for (const p of paths) {
+    if (isStr(p) && !fs.existsSync(path.resolve(goDir, p))) warnings.push(`learnerCodePath "${p}" not found in ../LEARN_GO`);
+  }
+}

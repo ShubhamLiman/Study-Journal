@@ -6,37 +6,50 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const problemsDir = path.join(root, "data", "problems");
+const conceptsDir = path.join(root, "data", "concepts");
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
+const goDir = path.resolve(root, "..", "LEARN_GO");
 const prod = process.argv.includes("--prod");
 const port = Number(process.env.PORT) || 5180;
 
-// Read every problem file from disk (called per request, so new files show up live).
-function loadProblems() {
+// Read every JSON file in a data folder (called per request, so new files show up live).
+function loadJsonDir(dir) {
   let files = [];
   try {
-    files = fs.readdirSync(problemsDir).filter((f) => f.endsWith(".json"));
+    files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
   } catch {
     return [];
   }
-  const problems = [];
+  const items = [];
   for (const file of files) {
     try {
-      problems.push(JSON.parse(fs.readFileSync(path.join(problemsDir, file), "utf8")));
+      items.push(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")));
     } catch (err) {
       console.warn(`Skipping ${file}: ${err.message}`);
     }
   }
-  return problems.sort((a, b) => a.number - b.number);
+  return items.sort((a, b) => a.number - b.number);
 }
 
-// Read the learner's Go file, only if it stays inside LEARN_DSA.
-function readLearnerCode(relPath) {
-  if (typeof relPath !== "string" || !relPath) return null;
-  const full = path.resolve(learnDir, relPath);
-  const rel = path.relative(learnDir, full);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+const loadProblems = () => loadJsonDir(problemsDir);
+const loadConcepts = () => loadJsonDir(conceptsDir);
+
+// True when target is a real child of base (base itself does not count).
+function isInside(base, target) {
+  const rel = path.relative(base, target);
+  return rel !== "" && rel !== ".." && !rel.startsWith(".." + path.sep) && !path.isAbsolute(rel);
+}
+
+// Read a learner's Go file, only if it stays inside rootDir (also after following links).
+// Returns null for a bad path, a missing file or anything outside.
+function readLearnerCode(rootDir, relPath) {
+  if (typeof relPath !== "string" || !relPath || path.isAbsolute(relPath)) return null;
+  const full = path.resolve(rootDir, relPath);
+  if (!isInside(rootDir, full)) return null;
   try {
-    return fs.readFileSync(full, "utf8");
+    const realFull = fs.realpathSync(full);
+    if (!isInside(fs.realpathSync(rootDir), realFull)) return null;
+    return fs.readFileSync(realFull, "utf8");
   } catch {
     return null;
   }
@@ -63,7 +76,27 @@ app.get("/api/problems", (req, res) => {
 app.get("/api/problems/:slug", (req, res) => {
   const problem = loadProblems().find((p) => p.slug === req.params.slug);
   if (!problem) return res.status(404).json({ error: "Problem not found" });
-  res.json({ ...problem, learnerCode: readLearnerCode(problem.learnerCodePath) });
+  res.json({ ...problem, learnerCode: readLearnerCode(learnDir, problem.learnerCodePath) });
+});
+
+app.get("/api/concepts", (req, res) => {
+  res.json(
+    loadConcepts().map((c) => ({
+      slug: c.slug,
+      number: c.number,
+      title: c.title,
+      summary: c.summary,
+      taughtOn: c.taughtOn,
+      tour: c.tour,
+    }))
+  );
+});
+
+app.get("/api/concepts/:slug", (req, res) => {
+  const concept = loadConcepts().find((c) => c.slug === req.params.slug);
+  if (!concept) return res.status(404).json({ error: "Concept not found" });
+  const learnerCode = [].concat(concept.learnerCodePath ?? []).map((p) => ({ path: p, code: readLearnerCode(goDir, p) }));
+  res.json({ ...concept, learnerCode });
 });
 
 // Any other /api/* path is a JSON 404.

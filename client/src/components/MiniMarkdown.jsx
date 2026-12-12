@@ -18,6 +18,11 @@ function inline(text) {
   });
 }
 
+/** One line of text with `code` and **bold**, no paragraph around it. */
+export function InlineText({ text }) {
+  return <>{inline(text)}</>;
+}
+
 export default function MiniMarkdown({ text, className = '' }) {
   if (!text) return null;
   const blocks = String(text).replace(/\r\n/g, '\n').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);

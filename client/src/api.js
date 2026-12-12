@@ -19,3 +19,5 @@ async function getJson(url) {
 
 export const fetchProblems = () => getJson('/api/problems');
 export const fetchProblem = (slug) => getJson(`/api/problems/${encodeURIComponent(slug)}`);
+export const fetchConcepts = () => getJson('/api/concepts');
+export const fetchConcept = (slug) => getJson(`/api/concepts/${encodeURIComponent(slug)}`);

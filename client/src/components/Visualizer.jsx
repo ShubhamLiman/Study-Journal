@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsLeft, ChevronsRight, Pause, Play, SkipBack, SkipForward, Pencil } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import StructureCard from './Structures.jsx';
 import CustomTraceForm from './CustomTraceForm.jsx';
+import PlaybackControls from './PlaybackControls.jsx';
+import usePlayback from '../usePlayback.js';
 import { getTracer } from '../tracers/index.js';
 import { LANGS } from '../highlight.js';
 import { computeNotes, fmt } from '../notes.js';
 
 const LS_KEY = 'dsa-site:lang';
-const SPEEDS = [0.5, 1, 2];
-const BASE_MS = 1400;
 // Fixed height on wide screens so the controls never move between steps. It is as tall as the
 // window allows once "Run it" scrolls the section under the sticky bar (checked at 1440x900).
 const BODY_H = 'lg:h-[clamp(24rem,calc(100dvh-24rem),46rem)]';
@@ -30,25 +30,6 @@ function loadLang(available) {
   return available.includes(saved) ? saved : available[0];
 }
 
-function IconBtn({ label, onClick, disabled, children, primary }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={label}
-      aria-label={label}
-      className={`grid h-11 w-11 place-items-center rounded-xl border-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${
-        primary
-          ? 'border-now bg-now text-on-now hover:opacity-90'
-          : 'border-stroke bg-board text-ink hover:bg-ghost disabled:hover:bg-board'
-      }`}
-    >
-      {children}
-    </button>
-  );
-}
-
 export default function Visualizer({ problem }) {
   const traces = Array.isArray(problem.traces) ? problem.traces.filter((t) => Array.isArray(t?.steps) && t.steps.length) : [];
   const solutions = problem.solutions || {};
@@ -62,74 +43,28 @@ export default function Visualizer({ problem }) {
   });
   const [customResult, setCustomResult] = useState(null);
   const [customError, setCustomError] = useState('');
-  const [step, setStep] = useState(0);
   const [lang, setLang] = useState(() => loadLang(available.length ? available : ['go']));
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [active, setActive] = useState(false);
   const rootRef = useRef(null);
   const stateRef = useRef(null);
 
   const isCustom = !!tracer && traceIdx === traces.length;
   const trace = isCustom ? customResult : traces[Math.min(traceIdx, traces.length - 1)];
   const steps = trace?.steps || [];
-  const last = steps.length - 1;
+  const pb = usePlayback({ length: steps.length, rootRef });
+  const { step, last } = pb;
   const cur = steps[Math.min(step, last)] || {};
   const prev = step > 0 ? steps[step - 1] : null;
   const effLang = available.includes(lang) ? lang : available[0];
-
-  const goTo = useCallback((i) => setStep(Math.max(0, Math.min(last, i))), [last]);
-  const next = useCallback(() => setStep((s) => Math.min(last, s + 1)), [last]);
-  const back = useCallback(() => setStep((s) => Math.max(0, s - 1)), []);
-
-  // auto-play
-  useEffect(() => {
-    if (!playing) return undefined;
-    if (step >= last) { setPlaying(false); return undefined; }
-    const id = setTimeout(next, BASE_MS / speed);
-    return () => clearTimeout(id);
-  }, [playing, step, speed, last, next]);
-
-  // keyboard: active when the visualizer is on screen
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') { setActive(true); return undefined; }
-    const io = new IntersectionObserver(([e]) => setActive(e.isIntersecting), { threshold: 0.25 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!active) return undefined;
-    const onKey = (e) => {
-      if (e.altKey || e.ctrlKey || e.metaKey) return;
-      const t = e.target;
-      const tag = t?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable) return;
-      if (e.key === ' ' && (tag === 'BUTTON' || tag === 'A')) return; // let focused buttons activate normally
-      switch (e.key) {
-        case 'ArrowRight': next(); break;
-        case 'ArrowLeft': back(); break;
-        case 'Home': goTo(0); break;
-        case 'End': goTo(last); break;
-        case ' ': setPlaying((p) => (step >= last ? false : !p)); break;
-        default: return;
-      }
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [active, next, back, goTo, last, step]);
 
   const changeLang = (id) => {
     setLang(id);
     try { localStorage.setItem(LS_KEY, id); } catch { /* ignore */ }
   };
-  const changeTrace = (i) => { setTraceIdx(i); setStep(0); setPlaying(false); };
+  const changeTrace = (i) => { setTraceIdx(i); pb.reset(); };
   // Parse + run the tracer; returns true on success. Always resets to step 1, stopped.
   const runCustom = (text) => {
     if (!tracer) return false;
-    setStep(0);
-    setPlaying(false);
+    pb.reset();
     try { localStorage.setItem(customKey, text); } catch { /* ignore */ }
     let res;
     try {
@@ -157,11 +92,6 @@ export default function Visualizer({ problem }) {
     changeTrace(traces.length);
     if (customText.trim() && !customResult) runCustom(customText);
   };
-  const togglePlay = () => {
-    if (playing) setPlaying(false);
-    else { if (step >= last) setStep(0); setPlaying(true); }
-  };
-
   const activeLine = cur.lines?.[effLang] ?? null;
   const doneLines = useMemo(() => {
     const set = new Set();
@@ -338,65 +268,8 @@ export default function Visualizer({ problem }) {
               </div>
             </div>
 
-            {/* controls: sticky when stacked; no ancestor may clip (overflow) or sticky breaks */}
-            <div className="sticky bottom-3 z-10 border-t border-line bg-board px-4 py-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <IconBtn label="Reset to first step (Home)" onClick={() => { setPlaying(false); goTo(0); }} disabled={step === 0}><SkipBack size={18} aria-hidden /></IconBtn>
-                  <IconBtn label="Step back (Left arrow)" onClick={() => { setPlaying(false); back(); }} disabled={step === 0}><ChevronsLeft size={20} aria-hidden /></IconBtn>
-                  <IconBtn label={playing ? 'Pause (Space)' : 'Play (Space)'} onClick={togglePlay} primary>
-                    {playing ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}
-                  </IconBtn>
-                  <IconBtn label="Step forward (Right arrow)" onClick={() => { setPlaying(false); next(); }} disabled={step >= last}><ChevronsRight size={20} aria-hidden /></IconBtn>
-                  <IconBtn label="Jump to end (End)" onClick={() => { setPlaying(false); goTo(last); }} disabled={step >= last}><SkipForward size={18} aria-hidden /></IconBtn>
-                </div>
-
-                <div className="font-mono text-sm tabular-nums text-muted">
-                  Step <span className="font-bold text-ink">{step + 1}</span> / {steps.length}
-                </div>
-
-                <div className="ml-auto flex items-center gap-2" role="group" aria-label="Playback speed">
-                  <span className="text-sm text-muted">Speed</span>
-                  <div className="flex gap-1">
-                    {SPEEDS.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        aria-pressed={s === speed}
-                        onClick={() => setSpeed(s)}
-                        className={`min-h-9 rounded-lg px-2.5 font-mono text-sm transition ${s === speed ? LANG_ON : TAB_OFF}`}
-                      >
-                        {s}×
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-3 flex gap-1" role="group" aria-label="Steps">
-                {steps.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => { setPlaying(false); goTo(i); }}
-                    title={`Go to step ${i + 1}`}
-                    aria-label={`Go to step ${i + 1}`}
-                    aria-current={i === step ? 'step' : undefined}
-                    className="group flex h-6 min-w-0 flex-1 items-center"
-                  >
-                    <span
-                      className={`block w-full rounded-full transition-all duration-200 ${
-                        i === step ? 'h-2.5 bg-now' : i < step ? 'h-1.5 bg-now/45 group-hover:h-2.5' : 'h-1.5 bg-line group-hover:h-2.5'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <p className="mt-2 hidden text-sm text-dim lg:block">
-                <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause, <kbd className="kbd">Home</kbd> <kbd className="kbd">End</kbd> first or last step
-              </p>
-            </div>
+            {/* sticky when stacked: no ancestor of the controls may clip (overflow) or sticky breaks */}
+            <PlaybackControls pb={pb} length={steps.length} />
           </>
         )}
       </div>
