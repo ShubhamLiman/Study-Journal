@@ -1,0 +1,90 @@
+{
+  "slug": "goroutines",
+  "number": 1,
+  "title": "Goroutines",
+  "summary": "go starts a function and moves straight on. When main ends, everything ends.",
+  "tour": { "page": "Concurrency 1", "url": "https://go.dev/tour/concurrency/1" },
+  "taughtOn": "2026-12-10",
+  "learnerCodePath": "concurrency/goroutines/main.go",
+  "explanation": "A **goroutine** is a function that runs at the same time as the rest of the program. You start one by writing `go` in front of a call: `go say(\"world\")`. The next line runs at once, because `go` does not wait.\n\n`main` is a goroutine too, and it is special: **when `main` returns, the program ends**. Goroutines that are still busy are simply stopped, in the middle of their work.\n\nThat explains two surprises. Lines from two goroutines can come out in a different order each time, and the last lines can be missing.",
+  "rules": [
+    "`go f()` starts `f` and moves straight on. It does not wait for `f` to finish.",
+    "When `main` returns, the program ends. Other goroutines are stopped, finished or not.",
+    "The order of lines from different goroutines can change from run to run. Ask what is **possible**, not what the one answer is.",
+    "`time.Sleep` pauses only the goroutine that calls it.",
+    "A sleep is not a safe way to wait for other goroutines. A channel is: that is the next concept."
+  ],
+  "guaranteed": [
+    "`hello` is always printed twice, because `main` runs that loop itself.",
+    "Nothing is printed after `main` returns."
+  ],
+  "varies": [
+    "Which of the two is first each time they wake up together.",
+    "Whether the last `world` is printed. It was missing in 56 of 150 runs of this short program, and in 14 of 60 runs of your own (12 Dec)."
+  ],
+  "rust": "Rust uses threads for this: `std::thread::spawn` starts one, and there too the program ends when `main` returns (Book chapter 16, not reached yet).",
+  "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc say(s string) {\n\tfor i := 0; i < 2; i++ {\n\t\ttime.Sleep(100 * time.Millisecond)\n\t\tfmt.Println(s)\n\t}\n}\n\nfunc main() {\n\tgo say(\"world\")\n\tsay(\"hello\")\n}",
+  "traces": [
+    {
+      "id": "all-lines",
+      "label": "All four lines",
+      "kind": "run",
+      "note": "Your `goroutines` program with 2 rounds instead of 5. Here `world` finishes in time.",
+      "steps": [
+        { "actor": "main", "line": 16, "explain": "`go` starts `say(\"world\")` as a new goroutine. `main` does not wait for it.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "No `go` in front of this one, so `main` runs `say(\"hello\")` itself.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": { "s": "\"hello\"" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 9, "explain": "First round of the loop: i = 0.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 10, "explain": "`main` sleeps for 100 ms. `Sleep` pauses only the goroutine that calls it.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "world", "line": 9, "explain": "`world` runs too. It has its own loop with its own i.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "running", "line": 9, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "world", "line": 10, "explain": "`world` sleeps as well. Both will wake up at 100 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 11, "explain": "Both wake up at the same time, so either can be first. In this run it is `main`.", "goroutines": [{ "name": "main", "state": "running", "line": 11, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "ready", "line": 10, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["hello"], "clock": 100 },
+        { "actor": "world", "line": 11, "explain": "`world` prints right after it.", "goroutines": [{ "name": "main", "state": "ready", "line": 11, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "running", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["hello", "world"], "clock": 100 },
+        { "actor": "main", "line": 9, "explain": "Second round for `main`.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "ready", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["hello", "world"], "clock": 100 },
+        { "actor": "main", "line": 10, "explain": "`main` sleeps until 200 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "ready", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["hello", "world"], "clock": 100 },
+        { "actor": "world", "line": 9, "explain": "Second round for `world`.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "running", "line": 9, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["hello", "world"], "clock": 100 },
+        { "actor": "world", "line": 10, "explain": "`world` sleeps until 200 ms too.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["hello", "world"], "clock": 100 },
+        { "actor": "world", "line": 11, "explain": "Both wake up together again. This time `world` is first.", "goroutines": [{ "name": "main", "state": "ready", "line": 10, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "running", "line": 11, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["hello", "world", "world"], "clock": 200 },
+        { "actor": "world", "line": 9, "explain": "i is 2 now, so the loop of `world` ends.", "goroutines": [{ "name": "main", "state": "ready", "line": 10, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "running", "line": 9, "vars": { "s": "\"world\"", "i": "2" } }], "channels": [], "output": ["hello", "world", "world"], "clock": 200 },
+        { "actor": "world", "line": 13, "explain": "`world` has finished its work.", "goroutines": [{ "name": "main", "state": "ready", "line": 10, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "done", "line": 13, "vars": {} }], "channels": [], "output": ["hello", "world", "world"], "clock": 200 },
+        { "actor": "main", "line": 11, "explain": "`main` prints its second line.", "goroutines": [{ "name": "main", "state": "running", "line": 11, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "done", "line": 13, "vars": {} }], "channels": [], "output": ["hello", "world", "world", "hello"], "clock": 200 },
+        { "actor": "main", "line": 9, "explain": "The loop of `main` ends too.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": { "s": "\"hello\"", "i": "2" } }, { "name": "world", "state": "done", "line": 13, "vars": {} }], "channels": [], "output": ["hello", "world", "world", "hello"], "clock": 200 },
+        { "actor": "main", "line": 18, "explain": "`main` returns, so the program ends. In this run all four lines were printed.", "goroutines": [{ "name": "main", "state": "done", "line": 18, "vars": {} }, { "name": "world", "state": "done", "line": 13, "vars": {} }], "channels": [], "output": ["hello", "world", "world", "hello"], "clock": 200, "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "lost-line",
+      "label": "The last world is lost",
+      "kind": "run",
+      "note": "The same program. This happened to you on 10 Dec: your third run printed 9 lines instead of 10.",
+      "steps": [
+        { "actor": "main", "line": 16, "explain": "`go` starts `say(\"world\")` as a new goroutine. `main` does not wait for it.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "No `go` in front of this one, so `main` runs `say(\"hello\")` itself.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": { "s": "\"hello\"" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 9, "explain": "First round of the loop: i = 0.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 10, "explain": "`main` sleeps for 100 ms. `Sleep` pauses only the goroutine that calls it.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "world", "line": 9, "explain": "`world` runs too. It has its own loop with its own i.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "running", "line": 9, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "world", "line": 10, "explain": "`world` sleeps as well. Both will wake up at 100 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "sleeping", "line": 10, "until": 100, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "world", "line": 11, "explain": "Both wake up at the same time, so either can be first. In this run it is `world`.", "goroutines": [{ "name": "main", "state": "ready", "line": 10, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "running", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["world"], "clock": 100 },
+        { "actor": "main", "line": 11, "explain": "`main` prints right after it.", "goroutines": [{ "name": "main", "state": "running", "line": 11, "vars": { "s": "\"hello\"", "i": "0" } }, { "name": "world", "state": "ready", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["world", "hello"], "clock": 100 },
+        { "actor": "main", "line": 9, "explain": "Second round for `main`.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "ready", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["world", "hello"], "clock": 100 },
+        { "actor": "main", "line": 10, "explain": "`main` sleeps until 200 ms.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "ready", "line": 11, "vars": { "s": "\"world\"", "i": "0" } }], "channels": [], "output": ["world", "hello"], "clock": 100 },
+        { "actor": "world", "line": 9, "explain": "Second round for `world`.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "running", "line": 9, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["world", "hello"], "clock": 100 },
+        { "actor": "world", "line": 10, "explain": "`world` sleeps until 200 ms too.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "sleeping", "line": 10, "until": 200, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["world", "hello"], "clock": 100 },
+        { "actor": "main", "line": 11, "explain": "Both wake up together. `main` is first, and `world` is awake but has not printed yet.", "goroutines": [{ "name": "main", "state": "running", "line": 11, "vars": { "s": "\"hello\"", "i": "1" } }, { "name": "world", "state": "ready", "line": 10, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["world", "hello", "hello"], "clock": 200 },
+        { "actor": "main", "line": 9, "explain": "The loop of `main` ends. `world` still has one line to print.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": { "s": "\"hello\"", "i": "2" } }, { "name": "world", "state": "ready", "line": 10, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["world", "hello", "hello"], "clock": 200 },
+        { "actor": "main", "line": 18, "explain": "`main` returns, and Go does not wait for `world`. Its last line is never printed.", "goroutines": [{ "name": "main", "state": "done", "line": 18, "vars": {} }, { "name": "world", "state": "stopped", "line": 10, "vars": { "s": "\"world\"", "i": "1" } }], "channels": [], "output": ["world", "hello", "hello"], "clock": 200, "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "two-go",
+      "label": "Goes wrong: go twice",
+      "kind": "wrong",
+      "note": "On 10 Dec you predicted 10 lines for `go` in front of both calls. It prints nothing.",
+      "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc say(s string) {\n\tfor i := 0; i < 2; i++ {\n\t\ttime.Sleep(100 * time.Millisecond)\n\t\tfmt.Println(s)\n\t}\n}\n\nfunc main() {\n\tgo say(\"world\")\n\tgo say(\"hello\")\n}",
+      "steps": [
+        { "actor": "main", "line": 16, "explain": "`go` starts `world`. `main` moves straight on.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "`go` starts `hello`. Again `main` moves straight on.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }, { "name": "hello", "state": "ready", "line": 8, "vars": { "s": "\"hello\"" } }], "channels": [], "output": [], "clock": 0 },
+        { "actor": "main", "line": 18, "explain": "`main` has no lines left, so it returns at once. The others never got to print.", "goroutines": [{ "name": "main", "state": "done", "line": 18, "vars": {} }, { "name": "world", "state": "stopped", "line": 8, "vars": { "s": "\"world\"" } }, { "name": "hello", "state": "stopped", "line": 8, "vars": { "s": "\"hello\"" } }], "channels": [], "output": [], "clock": 0, "ending": { "kind": "main-returned" } }
+      ]
+    }
+  ]
+}
