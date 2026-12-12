@@ -24,10 +24,30 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
   const boxRef = useRef(null);
   const activeRef = useRef(null);
 
+  // With tags (several goroutines): scroll only when needed, and keep every tagged line in view if they fit.
+  const marked = tags ? Object.keys(tags).join() : null;
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box || marked === null) return;
+    const rows = box.querySelectorAll('.code-line');
+    const span = (lines, pad) => {
+      const els = lines.map((n) => rows[n - 1]).filter(Boolean);
+      if (!els.length) return null;
+      return [Math.min(...els.map((e) => e.offsetTop)) - pad, Math.max(...els.map((e) => e.offsetTop + e.offsetHeight)) + pad];
+    };
+    const tagged = marked.split(',').filter(Boolean).map(Number);
+    let range = span(activeLine == null ? tagged : [...tagged, activeLine], 8);
+    if (range && range[1] - range[0] > box.clientHeight) range = span([activeLine ?? tagged[0]], 56);
+    if (!range) return;
+    const [top, bottom] = range;
+    const y = top < box.scrollTop ? top : bottom > box.scrollTop + box.clientHeight ? bottom - box.clientHeight : null;
+    if (y !== null) box.scrollTo({ top: Math.max(0, y), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [activeLine, marked, code]);
+
   useEffect(() => {
     const box = boxRef.current;
     const el = activeRef.current;
-    if (!box || !el || activeLine == null) return;
+    if (!box || !el || activeLine == null || marked !== null) return;
     const target = el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2;
     box.scrollTo({ top: Math.max(0, target), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [activeLine, lang, code]);
