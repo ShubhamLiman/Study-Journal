@@ -115,6 +115,14 @@ function check(p, file, errors, warnings) {
               else for (const [k, i] of Object.entries(d.pointers)) if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: pointer "${k}"=${i} out of range`);
             }
             break;
+          case "string":
+            if (typeof d.value !== "string") return err(`${dn}: string needs a "value" string`);
+            hl.forEach((i) => { if (!isInt(i) || i < 0 || i >= d.value.length) err(`${dn}: highlight index ${i} out of range`); });
+            if (d.pointers !== undefined) {
+              if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
+              else for (const [k, i] of Object.entries(d.pointers)) if (!isInt(i) || i < 0 || i >= d.value.length) err(`${dn}: pointer "${k}"=${i} out of range`);
+            }
+            break;
           case "set":
             if (!Array.isArray(d.values)) return err(`${dn}: set needs values array`);
             hl.forEach((v) => { if (!d.values.includes(v)) err(`${dn}: highlight ${JSON.stringify(v)} is not in the set`); });

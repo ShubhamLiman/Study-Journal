@@ -15,10 +15,12 @@
 // label and steps exactly; scripts/validate-data.js checks this.
 
 import { containsDuplicateTracer } from "./contains-duplicate.js";
+import { validAnagramTracer } from "./valid-anagram.js";
 
 // Register each new problem's tracer here, keyed by its slug.
 const TRACERS = {
   "contains-duplicate": containsDuplicateTracer,
+  "valid-anagram": validAnagramTracer,
 };
 
 /** Returns the tracer for a problem slug, or null if the problem has none yet. */

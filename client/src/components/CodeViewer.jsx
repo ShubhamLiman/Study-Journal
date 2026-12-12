@@ -11,9 +11,9 @@ const NOTE_TONE = { var: 'text-now', true: 'text-true', false: 'text-false' };
 /**
  * Highlighted code with line numbers.
  * activeLine / doneLines (Set of 1-based numbers) and notes ({ line: [{ text, tone }] })
- * are optional and used by the visualizer.
+ * are optional and used by the visualizer. lineRem = height of one line in rem.
  */
-export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, maxHeight = null, label }) {
+export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, lineRem = 2, maxHeight = null, label }) {
   const lines = useTokens(code, lang);
   const boxRef = useRef(null);
   const activeRef = useRef(null);
@@ -32,7 +32,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
       tabIndex={0}
       role="region"
       aria-label={label || `${lang} code`}
-      className="relative overflow-auto rounded-xl bg-board py-3 font-mono text-[15px] leading-[2rem] text-ink"
+      className="relative overflow-auto rounded-xl bg-board py-3 font-mono text-[15px] text-ink"
       style={maxHeight ? { maxHeight } : undefined}
     >
       <div className="min-w-max">
@@ -45,6 +45,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
             <div
               key={n}
               ref={active ? activeRef : null}
+              style={{ minHeight: `${lineRem}rem`, lineHeight: `${lineRem}rem` }}
               className={`code-line ${active ? 'active' : ''} ${done ? 'done' : ''}`}
               aria-current={active ? 'step' : undefined}
             >

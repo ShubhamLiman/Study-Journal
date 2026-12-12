@@ -68,6 +68,7 @@ API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/
 - Every step carries the FULL current state of each structure, not a diff.
 - `returned` is `null` until the final step, then the returned value.
 - Explanations should be short and concrete, written for a beginner.
+- Keep trace labels short (about 25 characters), so the trace tabs stay on one row; a second row pushes the controls off a 900 px high window.
 
 ## Tracers (custom inputs)
 
@@ -105,8 +106,9 @@ A step:
 Structure kinds:
 
 - `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`
+- `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters.
 - `set`: `{ kind, name, values, highlight: [values] }`
-- `map`: `{ kind, name, entries: [[key, value], ...], highlight: [keys] }`
+- `map`: `{ kind, name, entries: [[key, value], ...], highlight: [keys] }`. Short keys and values (up to 4 characters) are drawn as small boxes, key on top and value below; longer ones as a table. Two maps sit side by side.
 - `stack`: `{ kind, name, values (bottom first), highlight: [indices] }`
 
 Example step:

@@ -14,6 +14,11 @@ const BASE_MS = 1400;
 // window allows once "Run it" scrolls the section under the sticky bar (checked at 1440x900).
 const BODY_H = 'lg:h-[clamp(24rem,calc(100dvh-24rem),46rem)]';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// Longer solutions get tighter lines, so about 19 lines fit without scrolling at 1440x900.
+const lineRemFor = (code) => {
+  const n = code.split('\n').length;
+  return n > 17 ? 1.5 : n > 14 ? 1.65 : 2;
+};
 
 const TAB_ON = 'bg-now-soft text-now-ink';
 const TAB_OFF = 'text-muted hover:bg-ghost hover:text-ink';
@@ -169,17 +174,19 @@ export default function Visualizer({ problem }) {
 
   const notes = useMemo(() => computeNotes(steps, step, effLang), [steps, step, effLang]);
 
-  // If the state column overflows, keep the "now" item in view inside it (never scrolls the page).
+  // If the state column overflows, keep the "now" items in view inside it (never scrolls the page).
+  // When they don't all fit at once, the topmost one wins.
   useEffect(() => {
     const box = stateRef.current;
     if (!box || box.scrollHeight <= box.clientHeight + 1) return;
-    const el = box.querySelector('[data-now="true"]');
-    if (!el) return;
+    const rects = [...box.querySelectorAll('[data-now="true"]')].map((el) => el.getBoundingClientRect());
+    if (!rects.length) return;
+    const pad = 8;
     const b = box.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    let delta = 0;
-    if (r.top < b.top) delta = r.top - b.top;
-    else if (r.bottom > b.bottom) delta = r.bottom - b.bottom;
+    const top = Math.min(...rects.map((r) => r.top)) - pad - b.top;
+    const bottom = Math.max(...rects.map((r) => r.bottom)) + pad - b.bottom;
+    let delta = Math.max(0, bottom);
+    if (top - delta < 0) delta = top;
     if (!delta) return;
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     box.scrollTo({ top: box.scrollTop + delta, behavior: reduce ? 'auto' : 'smooth' });
@@ -191,11 +198,13 @@ export default function Visualizer({ problem }) {
 
   const vars = cur.vars && typeof cur.vars === 'object' ? Object.entries(cur.vars) : [];
   const structures = Array.isArray(cur.structures) ? cur.structures : [];
+  const twoMaps = structures.filter((s) => s?.kind === 'map').length === 2;
   const prevStructures = Array.isArray(prev?.structures) ? prev.structures : [];
   const hasReturned = cur.returned !== null && cur.returned !== undefined;
   const check = cur.check && typeof cur.check === 'object' ? cur.check : null;
   const stepKey = `${traceIdx}:${step}:${isCustom ? customResult?.label : ''}`;
-  const checkTone = check?.value === true ? 'border-true text-true' : check?.value === false ? 'border-false text-false' : 'border-now text-now';
+  const returnTone = cur.returned === true ? 'border-true bg-true/10 text-true' : cur.returned === false ? 'border-false bg-false/10 text-false' : 'border-now bg-now-soft text-now-ink';
+  const checkTone = check?.value === true ?'border-true text-true' : check?.value === false ? 'border-false text-false' : 'border-now text-now';
 
   return (
     <div ref={rootRef} className="space-y-3">
@@ -273,6 +282,7 @@ export default function Visualizer({ problem }) {
                     activeLine={activeLine}
                     doneLines={doneLines}
                     notes={notes}
+                    lineRem={lineRemFor(solutions[effLang])}
                     maxHeight="34rem"
                     label={`${effLang} solution, stepping`}
                   />
@@ -282,14 +292,14 @@ export default function Visualizer({ problem }) {
               <div
                 ref={stateRef}
                 aria-live="polite"
-                className="min-w-0 space-y-6 border-t border-dashed border-line p-5 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
+                className="min-w-0 space-y-5 border-t border-dashed border-line p-5 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
               >
                 <div>
                   <div className="text-sm text-muted">Step {step + 1} of {steps.length}</div>
                   <p className="mt-1 text-xl font-bold leading-snug text-ink">{cur.explain || 'No explanation for this step.'}</p>
                 </div>
 
-                {(vars.length > 0 || check) && (
+                {(vars.length > 0 || check || hasReturned) && (
                   <div className="flex flex-wrap items-center gap-2">
                     {vars.map(([k, v]) => {
                       const changed = prev && !same(prev.vars?.[k], v);
@@ -307,23 +317,24 @@ export default function Visualizer({ problem }) {
                         {String(check.expr)} → {fmt(check.value)}
                       </span>
                     )}
+                    {/* in this row, not below the drawings, so the result is always in view */}
+                    {hasReturned && (
+                      <span className={`pop-in inline-flex items-center gap-2 rounded-lg border-2 px-3 py-0.5 text-sm ${returnTone}`}>
+                        <span className="text-ink">Returned</span>
+                        <code className="font-mono font-bold">{fmt(cur.returned)}</code>
+                      </span>
+                    )}
                   </div>
                 )}
 
                 {structures.length > 0 && (
-                  <div className="flex flex-wrap gap-x-10 gap-y-6">
+                  <div className="flex flex-wrap gap-x-8 gap-y-3">
                     {structures.map((s, i) => (
-                      <StructureCard key={`${s?.name ?? s?.kind}-${i}`} s={s} prev={prevStructures.find((p) => p?.name === s?.name && p?.kind === s?.kind) || null} stepKey={stepKey} />
+                      <StructureCard key={`${s?.name ?? s?.kind}-${i}`} s={s} prev={prevStructures.find((p) => p?.name === s?.name && p?.kind === s?.kind) || null} stepKey={stepKey} half={twoMaps && s?.kind === 'map'} />
                     ))}
                   </div>
                 )}
 
-                {hasReturned && (
-                  <div className="pop-in flex flex-wrap items-center gap-3 rounded-xl border-2 border-true bg-true/10 px-4 py-2 text-ink">
-                    <span>Returned</span>
-                    <code className="font-mono text-lg font-bold text-true">{fmt(cur.returned)}</code>
-                  </div>
-                )}
               </div>
             </div>
 

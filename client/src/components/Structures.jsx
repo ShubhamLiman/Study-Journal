@@ -31,20 +31,32 @@ const cell = (hl, changed, compact) =>
     hl ? `${HL_BORDER} bg-now-soft font-bold text-now-ink` : 'text-ink'
   } ${changed ? 'changed' : ''}`;
 
-function ArrayView({ s, prev, stepKey }) {
-  const values = arr(s.values);
-  const pv = prev ? arr(prev.values) : null;
+/** Pointer names grouped by the index they point at: { 2: ['i'] }. */
+function pointersByIndex(s) {
   const pointers = s.pointers && typeof s.pointers === 'object' ? s.pointers : {};
   const byIndex = {};
   for (const [name, idx] of Object.entries(pointers)) {
     if (typeof idx === 'number') (byIndex[idx] ||= []).push(name);
   }
-  const compact = values.length > 10;
+  return byIndex;
+}
+
+function PointerNames({ names }) {
+  return (names || []).map((n) => (
+    <span key={n} className="flex flex-col items-center font-hand text-base font-bold leading-none text-now">
+      {n}
+      <PointerArrow />
+    </span>
+  ));
+}
+
+/** Ref for a row of [data-idx] cells that scrolls sideways to keep the pointed-at cell in view. */
+function useFollowPointer(s, length, byIndex, stepKey) {
   const boxRef = useRef(null);
   const target = (() => {
-    const p = Object.keys(byIndex).map(Number).filter((i) => i >= 0 && i < values.length).sort((a, b) => a - b)[0];
+    const p = Object.keys(byIndex).map(Number).filter((i) => i >= 0 && i < length).sort((a, b) => a - b)[0];
     if (p !== undefined) return p;
-    return values.findIndex((_, i) => inList(s.highlight, i));
+    return Array.from({ length }).findIndex((_, i) => inList(s.highlight, i));
   })();
   useEffect(() => {
     const box = boxRef.current;
@@ -55,9 +67,18 @@ function ArrayView({ s, prev, stepKey }) {
     const left = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
     box.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
   }, [stepKey, target]);
+  return boxRef;
+}
+
+function ArrayView({ s, prev, stepKey }) {
+  const values = arr(s.values);
+  const pv = prev ? arr(prev.values) : null;
+  const byIndex = pointersByIndex(s);
+  const compact = values.length > 10;
+  const boxRef = useFollowPointer(s, values.length, byIndex, stepKey);
   return (
     <div className="min-w-0 max-w-full">
-      <Title name={s.name} kind="array" desc={`${values.length} ${values.length === 1 ? 'value' : 'values'}`} />
+      <Title name={s.name} kind="array"desc={`${values.length} ${values.length === 1 ? 'value' : 'values'}`} />
       {values.length === 0 ? (
         <div className="font-mono text-sm text-dim">empty</div>
       ) : (
@@ -68,15 +89,47 @@ function ArrayView({ s, prev, stepKey }) {
             return (
               <div key={`${i}-${changed ? stepKey : 'x'}`} data-idx={i} className="flex shrink-0 flex-col items-center">
                 <div className="flex h-10 flex-col items-center justify-end">
-                  {(byIndex[i] || []).map((n) => (
-                    <span key={n} className="flex flex-col items-center font-hand text-base font-bold leading-none text-now">
-                      {n}
-                      <PointerArrow />
-                    </span>
-                  ))}
+                  <PointerNames names={byIndex[i]} />
                 </div>
                 <div className={cell(hl, changed, compact)} data-now={hl ? 'true' : undefined}>{fmt(v)}</div>
                 <div className="mt-1 font-mono text-xs tabular-nums text-dim">{i}</div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A word: its name on the left, then one joined strip of letters. Takes a full row. */
+function StringView({ s, stepKey }) {
+  const letters = [...String(s.value ?? '')];
+  const byIndex = pointersByIndex(s);
+  const boxRef = useFollowPointer(s, letters.length, byIndex, stepKey);
+  return (
+    <div className="flex min-w-0 items-start gap-2">
+      <span className="mt-9 flex h-9 min-w-5 flex-none items-center font-hand text-lg font-bold text-ink">{s.name}</span>
+      {letters.length === 0 ? (
+        <span className="mb-5 mt-9 flex h-9 items-center text-sm text-dim">empty word</span>
+      ) : (
+        <div ref={boxRef} className="relative flex min-w-0 flex-nowrap overflow-x-auto px-1">
+          {letters.map((ch, i) => {
+            const hl = inList(s.highlight, i);
+            return (
+              <div key={i} data-idx={i} className="-ml-0.5 flex shrink-0 flex-col items-center first:ml-0">
+                <div className="flex h-9 flex-col items-center justify-end">
+                  <PointerNames names={byIndex[i]} />
+                </div>
+                <div
+                  data-now={hl ? 'true' : undefined}
+                  className={`grid h-9 w-9 place-items-center border-2 font-mono transition-colors duration-200 ${
+                    hl ? 'relative z-10 border-now bg-now-soft font-bold text-now-ink' : 'border-stroke text-ink'
+                  } ${i === 0 ? 'rounded-l-lg' : ''} ${i === letters.length - 1 ? 'rounded-r-lg' : ''}`}
+                >
+                  {ch}
+                </div>
+                <div className="mt-0.5 font-mono text-xs tabular-nums text-dim">{i}</div>
               </div>
             );
           })}
@@ -116,9 +169,44 @@ function SetView({ s, prev, stepKey }) {
   );
 }
 
+// A single letter reads better without quotes when it stands alone in a small box.
+const bare = (v) => (typeof v === 'string' && /^[a-z]$/i.test(v) ? v : fmt(v));
+const SHORT = 4;
+
 function MapView({ s, prev, stepKey }) {
   const entries = arr(s.entries).filter((e) => Array.isArray(e));
   const pm = prev ? new Map(arr(prev.entries).filter(Array.isArray).map(([k, v]) => [JSON.stringify(k), v])) : null;
+
+  // Short keys and values: small boxes side by side, key on top and value below (much less height).
+  if (entries.every(([k, v]) => bare(k).length <= SHORT && bare(v).length <= SHORT)) {
+    return (
+      <div className="min-w-0 max-w-full">
+        <Title name={s.name} kind="map" desc={entries.length === 0 ? 'empty map' : `${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`} />
+        <div className="flex min-h-14 min-w-28 flex-wrap items-start gap-1">
+          {entries.length === 0 && (
+            <span className="grid h-14 w-28 place-items-center rounded-lg border-2 border-dashed border-stroke-dim text-sm text-dim">empty</span>
+          )}
+          {entries.map(([k, v]) => {
+            const hl = inList(s.highlight, k);
+            const changed = pm && (!pm.has(JSON.stringify(k)) || !same(pm.get(JSON.stringify(k)), v));
+            return (
+              <div
+                key={`${fmt(k)}-${changed ? stepKey : 'x'}`}
+                data-now={hl ? 'true' : undefined}
+                className={`h-14 ${entries.length > 6 ? 'min-w-7' : 'min-w-8'} rounded-lg border-2 text-center font-mono tabular-nums transition-colors duration-200 ${
+                  hl ? 'border-now bg-now-soft text-now-ink' : 'border-stroke text-ink'
+                } ${changed ? 'changed' : ''}`}
+              >
+                <div className={`border-b px-1 text-sm leading-6 ${hl ? 'border-now' : 'border-line text-muted'}`}>{bare(k)}</div>
+                <div className="px-1 font-bold leading-[1.6875rem]">{bare(v)}</div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-w-0 max-w-full">
       <Title name={s.name} kind="map" desc={`${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`} />
@@ -190,14 +278,15 @@ function Fallback({ s }) {
   );
 }
 
-const RENDERERS = { array: ArrayView, set: SetView, map: MapView, stack: StackView };
+const RENDERERS = { array: ArrayView, string: StringView, set: SetView, map: MapView, stack: StackView };
 
-export default function StructureCard({ s, prev, stepKey }) {
+/** half: take at most half the row, so two maps always sit side by side. */
+export default function StructureCard({ s, prev, stepKey, half = false }) {
   if (!s || typeof s !== 'object') return null;
   const R = RENDERERS[s.kind] || Fallback;
   const p = prev && prev.kind === s.kind && prev.name === s.name ? prev : null;
   return (
-    <div className="min-w-0 max-w-full">
+    <div className={`min-w-0 ${half ? 'max-w-[calc(50%-1rem)]' : 'max-w-full'} ${s.kind === 'string' ? 'w-full' : ''}`}>
       <R s={s} prev={p} stepKey={stepKey} />
     </div>
   );
