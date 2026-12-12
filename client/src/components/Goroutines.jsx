@@ -198,7 +198,7 @@ export function OutputPanel({ output, ending, resetKey }) {
       <SectionTitle>Output</SectionTitle>
       <div
         ref={boxRef}
-        className="min-h-[5.5rem] flex-1 overflow-auto rounded-xl border border-line bg-ghost px-3 py-2 font-mono text-sm text-ink max-lg:max-h-60"
+        className="min-h-[5.5rem] flex-1 overflow-auto rounded-xl border border-line bg-ghost px-3 py-1.5 font-mono text-sm text-ink max-lg:max-h-60"
       >
         {lines.length === 0 ? (
           <span className="text-muted">{kind ? 'nothing was printed' : 'nothing printed yet'}</span>
@@ -208,7 +208,7 @@ export function OutputPanel({ output, ending, resetKey }) {
         {kind && (
           <div data-ending={kind} className="mt-1 border-t border-line pt-1">
             {kind === 'main-returned' && (
-              <p className="whitespace-normal font-sans font-bold text-ink">main returned, so the program ends and other goroutines are stopped.</p>
+              <p className="whitespace-normal font-sans font-bold leading-snug text-ink">main returned, so the program ends and other goroutines are stopped.</p>
             )}
             {kind === 'deadlock' && (
               <pre className="whitespace-pre font-mono text-false">{arr(ending.message).join('\n')}</pre>
