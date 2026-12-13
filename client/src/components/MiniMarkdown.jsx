@@ -12,7 +12,7 @@ function inline(text) {
       );
     }
     if (p.length > 4 && p.startsWith('**') && p.endsWith('**')) {
-      return <strong key={i} className="font-bold text-ink">{p.slice(2, -2)}</strong>;
+      return <strong key={i} className="font-bold text-ink">{inline(p.slice(2, -2))}</strong>;
     }
     return <Fragment key={i}>{p}</Fragment>;
   });
