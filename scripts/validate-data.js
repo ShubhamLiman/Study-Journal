@@ -31,10 +31,10 @@ function firstDiff(a, b, where) {
   return null;
 }
 
-// Runs the problem's tracer on every trace that has an "input" and compares with the JSON.
-function checkTracer(p, err, warnings) {
-  const tracer = getTracer(p.slug);
-  if (!tracer) return warnings.push("no tracer: custom inputs unavailable");
+// Runs the tracer of one approach on every trace that has an "input" and compares with the JSON.
+function checkTracer(slug, p, err, warnings) {
+  const tracer = getTracer(slug, p.id);
+  if (!tracer) return warnings.push(`no tracer${p.id ? ` for approach "${p.id}"` : ""}: custom inputs unavailable`);
   for (const f of ["inputName", "placeholder", "hint"]) if (!isStr(tracer[f])) err(`tracer.${f} must be a non-empty string`);
   p.traces.forEach((t, ti) => {
     if (!isObj(t?.input)) return;
@@ -70,15 +70,73 @@ function check(p, file, errors, warnings) {
   if (!Array.isArray(p.testCases) || !p.testCases.length) err(`"testCases" must be a non-empty array`);
   else p.testCases.forEach((t, i) => { if (typeof t?.input !== "string" || typeof t?.expected !== "string") err(`testCases[${i}] needs input and expected strings`); });
 
-  const a = p.approach;
-  if (!isObj(a)) err(`"approach" missing`);
+  if (p.approaches !== undefined) checkApproaches(p, err, warnings);
   else {
-    if (!isStr(a.summary) || !isStr(a.time) || !isStr(a.space)) err(`approach needs summary, time, space`);
-    if (!Array.isArray(a.steps) || !a.steps.every(isStr)) err(`approach.steps must be an array of strings`);
-    if (!Array.isArray(a.alternatives)) err(`approach.alternatives must be an array`);
-    else a.alternatives.forEach((x, i) => { if (!isStr(x?.name) || !isStr(x?.time) || !isStr(x?.space)) err(`approach.alternatives[${i}] needs name, time, space`); });
+    const a = p.approach;
+    if (!isObj(a)) err(`"approach" missing`);
+    else {
+      checkIdea(a, "approach", err);
+      checkAlternatives(a.alternatives, "approach.alternatives", err);
+    }
+    checkRuns(p, err);
+    checkTracer(p.slug, { traces: Array.isArray(p.traces) ? p.traces : [] }, err, warnings);
   }
 
+  if (isStr(p.learnerCodePath) && !fs.existsSync(path.resolve(learnDir, p.learnerCodePath))) {
+    warnings.push(`learnerCodePath "${p.learnerCodePath}" not found in ../LEARN_DSA`);
+  }
+}
+
+// summary, steps, time and space of an approach
+function checkIdea(a, name, err) {
+  if (!isStr(a.summary) || !isStr(a.time) || !isStr(a.space)) err(`${name} needs summary, time, space`);
+  if (!Array.isArray(a.steps) || !a.steps.every(isStr)) err(`${name}.steps must be an array of strings`);
+}
+
+function checkAlternatives(list, name, err) {
+  if (!Array.isArray(list)) return err(`${name} must be an array`);
+  list.forEach((x, i) => { if (!isStr(x?.name) || !isStr(x?.time) || !isStr(x?.space)) err(`${name}[${i}] needs name, time, space`); });
+}
+
+// A problem solved in two or more ways: "approaches" and "comparison" replace approach, solutions and traces.
+function checkApproaches(p, err, warnings) {
+  for (const f of ["approach", "solutions", "traces"]) if (p[f] !== undefined) err(`"${f}" is not used together with "approaches"`);
+  if (!Array.isArray(p.approaches) || p.approaches.length < 2) return err(`"approaches" needs at least two approaches`);
+  const ids = new Set();
+  const inputs = (a) => JSON.stringify((Array.isArray(a?.traces) ? a.traces : []).map((t) => [t?.id, t?.title, t?.input]));
+  let code = null;
+  try { code = fs.readFileSync(path.resolve(learnDir, p.learnerCodePath), "utf8"); } catch { /* the missing file gets its own warning */ }
+  p.approaches.forEach((a, i) => {
+    const an = `approach "${a?.id ?? i}"`;
+    const aerr = (m) => err(`${an}: ${m}`);
+    if (!isObj(a)) return err(`approaches[${i}] must be an object`);
+    if (!isStr(a.id) || !isStr(a.name)) aerr("needs id and name");
+    if (ids.has(a.id)) aerr("duplicate id");
+    ids.add(a.id);
+    checkIdea(a, "it", aerr);
+    checkRuns(a, aerr);
+    // The page keeps the input when the learner switches, so every approach needs the same ones.
+    if (inputs(a) !== inputs(p.approaches[0])) aerr("its traces must have the same ids, titles and inputs as those of the first approach");
+    (Array.isArray(a.traces) ? a.traces : []).forEach((t) => { if (!isObj(t?.input)) aerr(`trace "${t?.id}" needs an input`); });
+    checkTracer(p.slug, { id: a.id, traces: Array.isArray(a.traces) ? a.traces : [] }, aerr, warnings);
+    if (!isStr(a.note)) aerr("needs a note for the comparison table");
+    if (!isStr(a.learnerFunc)) aerr("needs learnerFunc");
+    else if (code !== null && !code.includes(`func ${a.learnerFunc}(`)) warnings.push(`${an}: func ${a.learnerFunc} not found in ${p.learnerCodePath}`);
+  });
+  const c = p.comparison;
+  if (!isObj(c)) return err(`"comparison" missing`);
+  if (!isStr(c.summary)) err("comparison needs a summary");
+  checkAlternatives(c.alternatives, "comparison.alternatives", err);
+  const g = c.growth;
+  if (!isObj(g) || !isStr(g.note) || !Array.isArray(g.sizes) || !g.sizes.length || !g.sizes.every(isStr) || !Array.isArray(g.rows)) return err("comparison.growth needs note, sizes and rows");
+  if (g.rows.map((r) => r?.approach).join() !== p.approaches.map((a) => a?.id).join()) err("comparison.growth.rows needs one row per approach, in the same order");
+  g.rows.forEach((r, i) => {
+    if (!isStr(r?.unit) || !Array.isArray(r?.counts) || r.counts.length !== g.sizes.length || !r.counts.every(isStr)) err(`comparison.growth.rows[${i}] needs a unit and one count per size`);
+  });
+}
+
+// solutions in four languages, and the traces that run them (of a problem, or of one approach)
+function checkRuns(p, err) {
   const lineCount = {};
   if (!isObj(p.solutions)) err(`"solutions" missing`);
   else for (const l of LANGS) {
@@ -90,6 +148,7 @@ function check(p, file, errors, warnings) {
   p.traces.forEach((t, ti) => {
     const tn = `trace "${t?.id ?? ti}"`;
     if (!isStr(t?.id) || !isStr(t?.label)) err(`${tn}: needs id and label`);
+    if (t?.title !== undefined && !isStr(t.title)) err(`${tn}: title must be a non-empty string`);
     if (!Array.isArray(t?.steps) || !t.steps.length) return err(`${tn}: needs at least one step`);
     t.steps.forEach((s, si) => {
       const sn = `${tn} step ${si + 1}`;
@@ -140,11 +199,6 @@ function check(p, file, errors, warnings) {
     });
   });
 
-  checkTracer(p, err, warnings);
-
-  if (isStr(p.learnerCodePath) && !fs.existsSync(path.resolve(learnDir, p.learnerCodePath))) {
-    warnings.push(`learnerCodePath "${p.learnerCodePath}" not found in ../LEARN_DSA`);
-  }
 }
 
 // Runs one checker over every JSON file of a folder; returns the file and error counts.

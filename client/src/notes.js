@@ -29,7 +29,8 @@ export function computeNotes(steps, stepIndex, lang) {
       const now = steps[k]?.vars;
       if (!had || !same(before[name], now?.[name])) break;
     }
-    add(steps[k]?.lines?.[lang], `${name} = ${fmt(value)}`, 'var');
+    // there since the first step: an input such as target, not something a line worked out
+    if (k > 0) add(steps[k]?.lines?.[lang], `${name} = ${fmt(value)}`, 'var');
   }
 
   const check = cur.check && typeof cur.check === 'object' ? cur.check : null;

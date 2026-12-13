@@ -57,20 +57,26 @@ function readLearnerCode(rootDir, relPath) {
 
 const app = express();
 
+// One line per problem for the list. With several approaches, time/space are the last (best) one's.
+function summarize(p) {
+  const list = Array.isArray(p.approaches) ? p.approaches.filter((a) => a && typeof a === "object") : [];
+  const best = list.length ? list[list.length - 1] : p.approach;
+  return {
+    slug: p.slug,
+    number: p.number,
+    title: p.title,
+    difficulty: p.difficulty,
+    pattern: p.pattern,
+    tags: p.tags,
+    solvedOn: p.solvedOn,
+    time: best?.time,
+    space: best?.space,
+    ...(list.length ? { approaches: list.map((a) => ({ name: a.name, time: a.time, space: a.space })) } : {}),
+  };
+}
+
 app.get("/api/problems", (req, res) => {
-  res.json(
-    loadProblems().map((p) => ({
-      slug: p.slug,
-      number: p.number,
-      title: p.title,
-      difficulty: p.difficulty,
-      pattern: p.pattern,
-      tags: p.tags,
-      solvedOn: p.solvedOn,
-      time: p.approach?.time,
-      space: p.approach?.space,
-    }))
-  );
+  res.json(loadProblems().map(summarize));
 });
 
 app.get("/api/problems/:slug", (req, res) => {

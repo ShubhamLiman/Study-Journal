@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Clock, Database, ExternalLink, CalendarCheck, FileQuestion, FileCode2, Play } from 'lucide-react';
 import { fetchProblem } from '../api.js';
 import { useAsync } from '../useAsync.js';
@@ -7,6 +7,10 @@ import MiniMarkdown from '../components/MiniMarkdown.jsx';
 import CodeViewer from '../components/CodeViewer.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import Visualizer from '../components/Visualizer.jsx';
+import ApproachSwitch from '../components/ApproachSwitch.jsx';
+import ApproachCompare from '../components/ApproachCompare.jsx';
+import { getTracer } from '../tracers/index.js';
+import { approachesOf, extractFunc, numberWord } from '../approaches.js';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../components/PageParts.jsx';
 
@@ -17,6 +21,8 @@ const SECTIONS = [
   { id: 'visualizer', label: 'Run it' },
   { id: 'solutions', label: 'Solutions' },
 ];
+
+const SECTIONS_MULTI = SECTIONS.map((s) => (s.id === 'approach' ? { ...s, label: 'Approaches' } : s));
 
 const RECALL_KEY = 'dsa-site:recall';
 
@@ -41,6 +47,8 @@ function Covered({ buttonLabel, onShow }) {
     </div>
   );
 }
+
+const arr = (v) => (Array.isArray(v) ? v : []);
 
 function Mono({ children, className = '' }) {
   return <code className={`font-mono text-[15px] ${className}`}>{children}</code>;
@@ -72,18 +80,25 @@ function NotFound() {
   );
 }
 
-function Solutions({ problem }) {
-  const sol = problem.solutions || {};
+function Solutions({ problem, approach, multi }) {
+  const sol = approach?.solutions || {};
+  const mineWhole = problem.learnerCode;
+  const wholeOk = typeof mineWhole === 'string';
+  const fn = multi && wholeOk ? extractFunc(mineWhole, approach?.learnerFunc) : null;
+  const [whole, setWhole] = useState(false);
+  const showWhole = !multi || whole || fn === null;
+  const mineCode = wholeOk ? (showWhole ? mineWhole : fn) : mineWhole;
   const tabs = [
-    { id: 'mine', label: 'My Go', lang: 'go', code: problem.learnerCode },
+    { id: 'mine', label: 'My Go', lang: 'go', code: mineCode },
     { id: 'go', label: 'Go', lang: 'go', code: sol.go },
     { id: 'rust', label: 'Rust', lang: 'rust', code: sol.rust },
     { id: 'python', label: 'Python', lang: 'python', code: sol.python },
     { id: 'java', label: 'Java', lang: 'java', code: sol.java },
   ];
-  const [tab, setTab] = useState(typeof problem.learnerCode === 'string' ? 'mine' : 'go');
+  const [tab, setTab] = useState(wholeOk ? 'mine' : 'go');
   const t = tabs.find((x) => x.id === tab) || tabs[1];
   const has = typeof t.code === 'string';
+  const showFile = multi && t.id === 'mine' && has;
 
   return (
     <div className="panel overflow-hidden">
@@ -108,6 +123,25 @@ function Solutions({ problem }) {
         </div>
         {has && <CopyButton text={t.code} />}
       </div>
+      {showFile && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-sm text-muted">
+          <span>
+            <Mono className="text-sm text-ink">LEARN_DSA/{problem.learnerCodePath || '<problem>/main.go'}</Mono>
+            {fn !== null && !whole && <> · <Mono className="text-sm text-ink">func {approach.learnerFunc}</Mono></>}
+          </span>
+          {fn === null ? (
+            <span>I could not find this function, so the whole file is shown.</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setWhole((w) => !w)}
+              className="min-h-9 rounded-lg px-2 text-sm text-now underline-offset-2 hover:underline"
+            >
+              {whole ? 'Show only this function' : 'Show the whole file'}
+            </button>
+          )}
+        </div>
+      )}
       <div className="p-2">
         {has ? (
           <CodeViewer code={t.code} lang={t.lang} label={`${t.label} solution`} />
@@ -161,6 +195,31 @@ function Page({ p }) {
   const constraints = Array.isArray(p.constraints) ? p.constraints : [];
   const tests = Array.isArray(p.testCases) ? p.testCases : [];
   const ap = p.approach || {};
+  const approaches = useMemo(() => approachesOf(p), [p]);
+  const multi = approaches.length > 1;
+  const [ai, setAi] = useState(0);
+  const cur = approaches[Math.min(ai, approaches.length - 1)] || {};
+  const [run, setRun] = useState(() => ({ traceIdx: 0, args: arr(approaches[0]?.traces)[0]?.input ?? null }));
+  const onRun = useCallback((r) => {
+    setRun((prev) => {
+      const args = r.args == null && prev.traceIdx === r.traceIdx ? prev.args : r.args ?? null;
+      return prev.traceIdx === r.traceIdx && JSON.stringify(prev.args) === JSON.stringify(args) ? prev : { traceIdx: r.traceIdx, args };
+    });
+  }, []);
+  const argsKey = JSON.stringify(run.args ?? null);
+  // steps of every approach on the input that is running now; left out when a tracer is missing or fails
+  const counts = useMemo(() => {
+    if (!multi || run.args == null) return null;
+    return approaches.map((a) => {
+      try {
+        const res = getTracer(p.slug, a.id)?.run(run.args);
+        return Array.isArray(res?.steps) && res.steps.length ? res.steps.length : null;
+      } catch { return null; }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [multi, p.slug, argsKey, approaches]);
+  const vizProblem = useMemo(() => ({ ...p, solutions: cur.solutions, traces: cur.traces }), [p, cur]);
+  const pickAndRun = (i) => { setAi(i); scrollToId('visualizer'); };
   const alts = Array.isArray(ap.alternatives) ? ap.alternatives : [];
   const hasNote = tests.some((t) => t.note);
 
@@ -204,7 +263,7 @@ function Page({ p }) {
         </header>
       </div>
 
-      <SectionNav sections={SECTIONS} />
+      <SectionNav sections={multi ? SECTIONS_MULTI : SECTIONS} />
 
       <main className="mx-auto mt-12 max-w-6xl space-y-24 px-6">
         <Section id="problem" title="Problem">
@@ -266,9 +325,11 @@ function Page({ p }) {
           )}
         </Section>
 
-        <Section id="approach" title="Approach">
+        <Section id="approach" title={multi ? `${numberWord(approaches.length).replace(/^./, (c) => c.toUpperCase())} approaches` : 'Approach'}>
           {!visible('approach') ? (
             <Covered buttonLabel="Show the approach" onShow={() => reveal('approach')} />
+          ) : multi ? (
+            <ApproachCompare approaches={approaches} comparison={p.comparison} onRun={pickAndRun} />
           ) : (
             <>
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -330,17 +391,30 @@ function Page({ p }) {
           )}
         </Section>
 
-        <Section id="visualizer" title="Run it" subtitle="Step through the code one line at a time and watch the data change.">
+        <Section
+          id="visualizer"
+          title="Run it"
+          subtitle="Step through the code one line at a time and watch the data change."
+          aside={multi && visible('visualizer') ? <ApproachSwitch approaches={approaches} value={ai} onChange={setAi} counts={counts} /> : null}
+        >
           {visible('visualizer') ? (
-            <Visualizer key={p.slug} problem={p} />
+            multi ? (
+              <Visualizer key={`${p.slug}:${cur.id}`} problem={vizProblem} approachId={cur.id} initialTraceIdx={run.traceIdx} onRun={onRun} />
+            ) : (
+              <Visualizer key={p.slug} problem={p} />
+            )
           ) : (
             <Covered buttonLabel="Show the visualizer" onShow={() => reveal('visualizer')} />
           )}
         </Section>
 
-        <Section id="solutions" title="Solutions">
+        <Section
+          id="solutions"
+          title="Solutions"
+          aside={multi && visible('solutions') ? <ApproachSwitch approaches={approaches} value={ai} onChange={setAi} /> : null}
+        >
           {visible('solutions') ? (
-            <Solutions key={p.slug} problem={p} />
+            <Solutions key={p.slug} problem={p} approach={cur} multi={multi} />
           ) : (
             <Covered buttonLabel="Show the solutions" onShow={() => reveal('solutions')} />
           )}

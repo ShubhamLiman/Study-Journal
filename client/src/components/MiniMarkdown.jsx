@@ -6,7 +6,7 @@ function inline(text) {
   return parts.map((p, i) => {
     if (p.length > 2 && p.startsWith('`') && p.endsWith('`')) {
       return (
-        <code key={i} className="rounded-md border border-line bg-ghost px-1.5 py-0.5 font-mono text-[0.9em] text-now-ink">
+        <code key={i} className={`${p.length <= 26 ? 'whitespace-nowrap ' : ''}rounded-md border border-line bg-ghost px-1.5 py-0.5 font-mono text-[0.9em] text-now-ink`}>
           {p.slice(1, -1)}
         </code>
       );

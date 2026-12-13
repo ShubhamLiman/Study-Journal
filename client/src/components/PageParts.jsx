@@ -13,14 +13,27 @@ export function fmtDate(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** A titled page section. `tight` drops the subtitle gap for content that needs the height. */
-export function Section({ id, title, subtitle, tight = false, children }) {
+/**
+ * A titled page section. `tight` drops the subtitle gap for content that needs the height.
+ * `aside` sits at the right end of the heading row (below the heading on narrow screens).
+ */
+export function Section({ id, title, subtitle, tight = false, aside = null, children }) {
+  const head = (
+    <div>
+      <h2 id={`${id}-h`} className="text-2xl font-bold text-ink">{title}</h2>
+      {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    </div>
+  );
   return (
     <section id={id} aria-labelledby={`${id}-h`}>
-      <div className={tight ? 'mb-3' : 'mb-6'}>
-        <h2 id={`${id}-h`} className="text-2xl font-bold text-ink">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
-      </div>
+      {aside ? (
+        <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6 ${tight ? 'mb-3' : 'mb-6'}`}>
+          {head}
+          <div className="min-w-0 flex-none">{aside}</div>
+        </div>
+      ) : (
+        <div className={tight ? 'mb-3' : 'mb-6'}>{head}</div>
+      )}
       {children}
     </section>
   );

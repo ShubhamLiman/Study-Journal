@@ -15,15 +15,19 @@
 // label and steps exactly; scripts/validate-data.js checks this.
 
 import { containsDuplicateTracer } from "./contains-duplicate.js";
+import { twoSumBruteTracer, twoSumMapTracer } from "./two-sum.js";
 import { validAnagramTracer } from "./valid-anagram.js";
 
-// Register each new problem's tracer here, keyed by its slug.
+// Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
+// one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
 const TRACERS = {
   "contains-duplicate": containsDuplicateTracer,
+  "two-sum/brute-force": twoSumBruteTracer,
+  "two-sum/map": twoSumMapTracer,
   "valid-anagram": validAnagramTracer,
 };
 
-/** Returns the tracer for a problem slug, or null if the problem has none yet. */
-export function getTracer(slug) {
-  return TRACERS[slug] ?? null;
+/** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */
+export function getTracer(slug, approachId = null) {
+  return TRACERS[approachId ? `${slug}/${approachId}` : slug] ?? null;
 }

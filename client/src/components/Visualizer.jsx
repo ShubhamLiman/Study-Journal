@@ -30,14 +30,19 @@ function loadLang(available) {
   return available.includes(saved) ? saved : available[0];
 }
 
-export default function Visualizer({ problem }) {
+export default function Visualizer({ problem, approachId, initialTraceIdx, onRun }) {
   const traces = Array.isArray(problem.traces) ? problem.traces.filter((t) => Array.isArray(t?.steps) && t.steps.length) : [];
   const solutions = problem.solutions || {};
   const available = LANGS.map((l) => l.id).filter((id) => typeof solutions[id] === 'string');
 
-  const tracer = getTracer(problem.slug);
+  const tracer = getTracer(problem.slug, approachId);
   const customKey = `dsa-site:custom:${problem.slug}`;
-  const [traceIdx, setTraceIdx] = useState(0);
+  const [traceIdx, setTraceIdx] = useState(() => {
+    const n = Number.isInteger(initialTraceIdx) ? initialTraceIdx : 0;
+    const max = tracer ? traces.length : Math.max(0, traces.length - 1);
+    return Math.max(0, Math.min(n, max));
+  });
+  const [customArgs, setCustomArgs] = useState(null);
   const [customText, setCustomText] = useState(() => {
     try { return localStorage.getItem(customKey) || ''; } catch { return ''; }
   });
@@ -67,10 +72,12 @@ export default function Visualizer({ problem }) {
     pb.reset();
     try { localStorage.setItem(customKey, text); } catch { /* ignore */ }
     let res;
+    let args;
     try {
       const parsed = tracer.parse(text);
       if (!parsed || !parsed.ok) { setCustomError(parsed?.error || 'Could not read that input.'); return false; }
-      res = tracer.run(parsed.args);
+      args = parsed.args;
+      res = tracer.run(args);
     } catch {
       setCustomError('Something went wrong running that input. Try a different one.');
       return false;
@@ -81,13 +88,22 @@ export default function Visualizer({ problem }) {
     }
     setCustomError('');
     setCustomResult(res);
+    setCustomArgs(args);
     return true;
   };
   // No presets at all: Custom is the only view, so auto-run the saved input on mount.
   useEffect(() => {
-    if (tracer && traces.length === 0 && customText.trim()) runCustom(customText);
+    if (tracer && traceIdx === traces.length && customText.trim()) runCustom(customText);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Tell the page which input is running (not on every step). The page ignores repeats.
+  const onRunRef = useRef(onRun);
+  onRunRef.current = onRun;
+  useEffect(() => {
+    const isC = tracer && traceIdx === traces.length;
+    onRunRef.current?.({ traceIdx, args: isC ? customArgs : traces[traceIdx]?.input ?? null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [traceIdx, customArgs]);
   const selectCustom = () => {
     changeTrace(traces.length);
     if (customText.trim() && !customResult) runCustom(customText);
@@ -150,9 +166,10 @@ export default function Visualizer({ problem }) {
                   type="button"
                   aria-selected={i === traceIdx}
                   onClick={() => changeTrace(i)}
-                  className={`min-h-9 rounded-lg px-3 font-mono text-sm transition ${i === traceIdx ? TAB_ON : TAB_OFF}`}
+                  title={t.title && t.label ? t.label : undefined}
+                  className={`min-h-9 rounded-lg px-3 text-sm transition ${t.title ? '' : 'font-mono'} ${i === traceIdx ? TAB_ON : TAB_OFF}`}
                 >
-                  {t.label || `Trace ${i + 1}`}
+                  {t.title || t.label || `Trace ${i + 1}`}
                 </button>
               ))}
               {tracer && (

@@ -1,0 +1,427 @@
+{
+  "slug": "two-sum",
+  "number": 3,
+  "title": "Two Sum",
+  "difficulty": "Easy",
+  "pattern": "Arrays & Hashing",
+  "tags": [
+    "array",
+    "hash map"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/two-sum/"
+  },
+  "solvedOn": "2026-12-13",
+  "learnerCodePath": "twosum/main.go",
+  "statement": "You are given a list of integers called `nums` and one more integer called `target`. Find the **two numbers in the list that add up to the target**, and return their positions (indices).\n\n- Every input has exactly one answer.\n- The two numbers must be two different elements. One element may not be used twice, but two elements may hold the same value.\n- The two indices may be returned in any order.",
+  "constraints": [
+    "2 <= nums.length <= 10^4",
+    "-10^9 <= nums[i] <= 10^9",
+    "-10^9 <= target <= 10^9",
+    "Exactly one pair adds up to target"
+  ],
+  "examples": [
+    {
+      "input": "nums = [2,7,11,15], target = 9",
+      "output": "[0,1]",
+      "explanation": "nums[0] + nums[1] is 2 + 7 = 9."
+    },
+    {
+      "input": "nums = [3,2,4], target = 6",
+      "output": "[1,2]",
+      "explanation": "2 + 4 = 6. Using the 3 twice is not allowed: it is only one element."
+    },
+    {
+      "input": "nums = [3,3], target = 6",
+      "output": "[0,1]",
+      "explanation": "The same value, but two different elements."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[2, 7, 11, 15], 9",
+      "expected": "[0, 1]",
+      "note": "the first pair tried is the answer"
+    },
+    {
+      "input": "[3, 2, 4], 6",
+      "expected": "[1, 2]",
+      "note": "3 + 3 would use one element twice"
+    },
+    {
+      "input": "[3, 3], 6",
+      "expected": "[0, 1]",
+      "note": "same value at two indices"
+    },
+    {
+      "input": "[5, 7, -3, 4, 9], 2",
+      "expected": "[0, 2]",
+      "note": "my own: a negative number"
+    },
+    {
+      "input": "[5, 7, -3, 4, 9], 13",
+      "expected": "[3, 4]",
+      "note": "my own: the pair is at the end"
+    },
+    {
+      "input": "[-1, -2, -3, -4, -5], -8",
+      "expected": "[2, 4]",
+      "note": "only negative numbers"
+    },
+    {
+      "input": "[0, 4, 3, 0], 0",
+      "expected": "[0, 3]",
+      "note": "two zeros and a target of 0"
+    }
+  ],
+  "approaches": [
+    {
+      "id": "brute-force",
+      "name": "Brute force",
+      "learnerFunc": "twoSum",
+      "summary": "Take each number and **search** everything to its right for the partner it needs.",
+      "steps": [
+        "Take the number at index `i`. Its partner must be `target - nums[i]`.",
+        "Compare the partner with every number to the right of `i`.",
+        "If one matches, return both indices.",
+        "If none matches, go on with the next `i`. Looking only to the right means that no pair is tried twice, and no element is paired with itself."
+      ],
+      "time": "O(n²)",
+      "space": "O(1)",
+      "note": "Short and needs no extra memory. Fine for small lists, too slow for long ones.",
+      "solutions": {
+        "go": "func twoSum(nums []int, target int) []int {\n\tfor i := 0; i < len(nums); i++ {\n\t\tneed := target - nums[i]\n\t\tfor j := i + 1; j < len(nums); j++ {\n\t\t\tif nums[j] == need {\n\t\t\t\treturn []int{i, j}\n\t\t\t}\n\t\t}\n\t}\n\treturn nil\n}",
+        "rust": "fn two_sum(nums: &[i32], target: i32) -> Vec<usize> {\n    for i in 0..nums.len() {\n        let need = target - nums[i];\n        for j in i + 1..nums.len() {\n            if nums[j] == need {\n                return vec![i, j];\n            }\n        }\n    }\n    vec![]\n}",
+        "python": "def two_sum(nums: list[int], target: int) -> list[int]:\n    for i in range(len(nums)):\n        need = target - nums[i]\n        for j in range(i + 1, len(nums)):\n            if nums[j] == need:\n                return [i, j]\n    return []",
+        "java": "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        for (int i = 0; i < nums.length; i++) {\n            int need = target - nums[i];\n            for (int j = i + 1; j < nums.length; j++) {\n                if (nums[j] == need) {\n                    return new int[]{i, j};\n                }\n            }\n        }\n        return new int[0];\n    }\n}"
+      },
+      "traces": [
+        {
+          "id": "early",
+          "title": "Pair comes early",
+          "label": "[2, 7, 11, 15], 9  →  [0, 1]",
+          "input": {
+            "nums": [
+              2,
+              7,
+              11,
+              15
+            ],
+            "target": 9
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":1,"python":1,"java":2},"explain":"Find two numbers in nums that add up to 9, and return their indices.","vars":{"target":9},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 0: it is 2.","vars":{"target":9,"i":0},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 9 - 2 = 7.","vars":{"target":9,"i":0,"need":7},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 1.","vars":{"target":9,"i":0,"need":7,"j":1},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 7, and this is 7: found it.","vars":{"target":9,"i":0,"need":7,"j":1},"check":{"expr":"nums[1] == 7","value":true},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":6,"rust":6,"python":6,"java":7},"explain":"2 + 7 = 9, so return the indices 0 and 1.","vars":{"target":9,"i":0,"need":7,"j":1},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":[0,1]}
+          ]
+        },
+        {
+          "id": "skip-itself",
+          "title": "Skip itself",
+          "label": "[3, 2, 4], 6  →  [1, 2]",
+          "input": {
+            "nums": [
+              3,
+              2,
+              4
+            ],
+            "target": 6
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":1,"python":1,"java":2},"explain":"Find two numbers in nums that add up to 6, and return their indices.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 0: it is 3.","vars":{"target":6,"i":0},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 6 - 3 = 3.","vars":{"target":6,"i":0,"need":3},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 1.","vars":{"target":6,"i":0,"need":3,"j":1},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 3, but this is 2. No match.","vars":{"target":6,"i":0,"need":3,"j":1},"check":{"expr":"nums[1] == 3","value":false},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 2.","vars":{"target":6,"i":0,"need":3,"j":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0,"j":2},"highlight":[0,2]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 3, but this is 4. No match.","vars":{"target":6,"i":0,"need":3,"j":2},"check":{"expr":"nums[2] == 3","value":false},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0,"j":2},"highlight":[0,2]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"No numbers are left to the right, so 3 has no partner.","vars":{"target":6,"i":0,"need":3},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 1: it is 2.","vars":{"target":6,"i":1},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1},"highlight":[1]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 6 - 2 = 4.","vars":{"target":6,"i":1,"need":4},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1},"highlight":[1]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 2.","vars":{"target":6,"i":1,"need":4,"j":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1,"j":2},"highlight":[1,2]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 4, and this is 4: found it.","vars":{"target":6,"i":1,"need":4,"j":2},"check":{"expr":"nums[2] == 4","value":true},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1,"j":2},"highlight":[1,2]}],"returned":null},
+            {"lines":{"go":6,"rust":6,"python":6,"java":7},"explain":"2 + 4 = 6, so return the indices 1 and 2.","vars":{"target":6,"i":1,"need":4,"j":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1,"j":2},"highlight":[1,2]}],"returned":[1,2]}
+          ]
+        },
+        {
+          "id": "same-twice",
+          "title": "Same number twice",
+          "label": "[3, 3], 6  →  [0, 1]",
+          "input": {
+            "nums": [
+              3,
+              3
+            ],
+            "target": 6
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":1,"python":1,"java":2},"explain":"Find two numbers in nums that add up to 6, and return their indices.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 0: it is 3.","vars":{"target":6,"i":0},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 6 - 3 = 3.","vars":{"target":6,"i":0,"need":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 1.","vars":{"target":6,"i":0,"need":3,"j":1},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 3, and this is 3: found it.","vars":{"target":6,"i":0,"need":3,"j":1},"check":{"expr":"nums[1] == 3","value":true},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":6,"rust":6,"python":6,"java":7},"explain":"3 + 3 = 6, so return the indices 0 and 1.","vars":{"target":6,"i":0,"need":3,"j":1},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":[0,1]}
+          ]
+        },
+        {
+          "id": "late",
+          "title": "Pair comes late",
+          "label": "[5, 7, -3, 4, 9], 13  →  [3, 4]",
+          "input": {
+            "nums": [
+              5,
+              7,
+              -3,
+              4,
+              9
+            ],
+            "target": 13
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":1,"python":1,"java":2},"explain":"Find two numbers in nums that add up to 13, and return their indices.","vars":{"target":13},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 0: it is 5.","vars":{"target":13,"i":0},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 13 - 5 = 8.","vars":{"target":13,"i":0,"need":8},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 1.","vars":{"target":13,"i":0,"need":8,"j":1},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 8, but this is 7. No match.","vars":{"target":13,"i":0,"need":8,"j":1},"check":{"expr":"nums[1] == 8","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":1},"highlight":[0,1]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 2.","vars":{"target":13,"i":0,"need":8,"j":2},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":2},"highlight":[0,2]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 8, but this is -3. No match.","vars":{"target":13,"i":0,"need":8,"j":2},"check":{"expr":"nums[2] == 8","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":2},"highlight":[0,2]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 3.","vars":{"target":13,"i":0,"need":8,"j":3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":3},"highlight":[0,3]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 8, but this is 4. No match.","vars":{"target":13,"i":0,"need":8,"j":3},"check":{"expr":"nums[3] == 8","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":3},"highlight":[0,3]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 4.","vars":{"target":13,"i":0,"need":8,"j":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":4},"highlight":[0,4]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 8, but this is 9. No match.","vars":{"target":13,"i":0,"need":8,"j":4},"check":{"expr":"nums[4] == 8","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0,"j":4},"highlight":[0,4]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"No numbers are left to the right, so 5 has no partner.","vars":{"target":13,"i":0,"need":8},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 1: it is 7.","vars":{"target":13,"i":1},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 13 - 7 = 6.","vars":{"target":13,"i":1,"need":6},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 2.","vars":{"target":13,"i":1,"need":6,"j":2},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1,"j":2},"highlight":[1,2]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 6, but this is -3. No match.","vars":{"target":13,"i":1,"need":6,"j":2},"check":{"expr":"nums[2] == 6","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1,"j":2},"highlight":[1,2]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 3.","vars":{"target":13,"i":1,"need":6,"j":3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1,"j":3},"highlight":[1,3]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 6, but this is 4. No match.","vars":{"target":13,"i":1,"need":6,"j":3},"check":{"expr":"nums[3] == 6","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1,"j":3},"highlight":[1,3]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 4.","vars":{"target":13,"i":1,"need":6,"j":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1,"j":4},"highlight":[1,4]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 6, but this is 9. No match.","vars":{"target":13,"i":1,"need":6,"j":4},"check":{"expr":"nums[4] == 6","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1,"j":4},"highlight":[1,4]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"No numbers are left to the right, so 7 has no partner.","vars":{"target":13,"i":1,"need":6},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 2: it is -3.","vars":{"target":13,"i":2},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 13 - (-3) = 16.","vars":{"target":13,"i":2,"need":16},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 3.","vars":{"target":13,"i":2,"need":16,"j":3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2,"j":3},"highlight":[2,3]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 16, but this is 4. No match.","vars":{"target":13,"i":2,"need":16,"j":3},"check":{"expr":"nums[3] == 16","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2,"j":3},"highlight":[2,3]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Move on to index 4.","vars":{"target":13,"i":2,"need":16,"j":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2,"j":4},"highlight":[2,4]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 16, but this is 9. No match.","vars":{"target":13,"i":2,"need":16,"j":4},"check":{"expr":"nums[4] == 16","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2,"j":4},"highlight":[2,4]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"No numbers are left to the right, so -3 has no partner.","vars":{"target":13,"i":2,"need":16},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]}],"returned":null},
+            {"lines":{"go":2,"rust":2,"python":2,"java":3},"explain":"Take the number at index 3: it is 4.","vars":{"target":13,"i":3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3},"highlight":[3]}],"returned":null},
+            {"lines":{"go":3,"rust":3,"python":3,"java":4},"explain":"Its partner must be 13 - 4 = 9.","vars":{"target":13,"i":3,"need":9},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3},"highlight":[3]}],"returned":null},
+            {"lines":{"go":4,"rust":4,"python":4,"java":5},"explain":"Search to the right of it, starting at index 4.","vars":{"target":13,"i":3,"need":9,"j":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3,"j":4},"highlight":[3,4]}],"returned":null},
+            {"lines":{"go":5,"rust":5,"python":5,"java":6},"explain":"We need 9, and this is 9: found it.","vars":{"target":13,"i":3,"need":9,"j":4},"check":{"expr":"nums[4] == 9","value":true},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3,"j":4},"highlight":[3,4]}],"returned":null},
+            {"lines":{"go":6,"rust":6,"python":6,"java":7},"explain":"4 + 9 = 13, so return the indices 3 and 4.","vars":{"target":13,"i":3,"need":9,"j":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3,"j":4},"highlight":[3,4]}],"returned":[3,4]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "map",
+      "name": "Map lookup",
+      "learnerFunc": "twoSumMap",
+      "summary": "First write down where every number is. Then **look up** the partner instead of searching for it.",
+      "steps": [
+        "First pass: store every number with its index in a map. If a value comes twice, the later index stays.",
+        "Second pass: for each number `v`, work out its partner, `target - v`.",
+        "Ask the map for the partner. One lookup takes about the same time however long the list is.",
+        "Check that the index found is not the number itself. With `[3, 2, 4]` and target 6, the 3 finds itself.",
+        "If it is a different element, return both indices."
+      ],
+      "time": "O(n)",
+      "space": "O(n)",
+      "note": "Fast for long lists. The price is a map with one entry for every different value.",
+      "solutions": {
+        "go": "func twoSum(nums []int, target int) []int {\n\tindex := make(map[int]int)\n\tfor i, v := range nums {\n\t\tindex[v] = i\n\t}\n\tfor i, v := range nums {\n\t\tneed := target - v\n\t\tif j, ok := index[need]; ok {\n\t\t\tif j != i {\n\t\t\t\treturn []int{i, j}\n\t\t\t}\n\t\t}\n\t}\n\treturn nil\n}",
+        "rust": "use std::collections::HashMap;\n\nfn two_sum(nums: &[i32], target: i32) -> Vec<usize> {\n    let mut index = HashMap::new();\n    for (i, &v) in nums.iter().enumerate() {\n        index.insert(v, i);\n    }\n    for (i, &v) in nums.iter().enumerate() {\n        let need = target - v;\n        if let Some(&j) = index.get(&need) {\n            if j != i {\n                return vec![i, j];\n            }\n        }\n    }\n    vec![]\n}",
+        "python": "def two_sum(nums: list[int], target: int) -> list[int]:\n    index = {}\n    for i, v in enumerate(nums):\n        index[v] = i\n    for i, v in enumerate(nums):\n        need = target - v\n        if need in index:\n            if index[need] != i:\n                return [i, index[need]]\n    return []",
+        "java": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Solution {\n    public int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> index = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            index.put(nums[i], i);\n        }\n        for (int i = 0; i < nums.length; i++) {\n            int need = target - nums[i];\n            if (index.containsKey(need)) {\n                if (index.get(need) != i) {\n                    return new int[]{i, index.get(need)};\n                }\n            }\n        }\n        return new int[0];\n    }\n}"
+      },
+      "traces": [
+        {
+          "id": "early",
+          "title": "Pair comes early",
+          "label": "[2, 7, 11, 15], 9  →  [0, 1]",
+          "input": {
+            "nums": [
+              2,
+              7,
+              11,
+              15
+            ],
+            "target": 9
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":3,"python":1,"java":5},"explain":"Find two numbers in nums that add up to 9, and return their indices.","vars":{"target":9},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":4,"python":2,"java":6},"explain":"Make an empty map called index. It will remember where each number is.","vars":{"target":9},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 0 is 2.","vars":{"target":9,"i":0,"v":2},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 2 is at index 0.","vars":{"target":9,"i":0,"v":2},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[2,0]],"highlight":[2]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 1 is 7.","vars":{"target":9,"i":1,"v":7},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[2,0]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 7 is at index 1.","vars":{"target":9,"i":1,"v":7},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[2,0],[7,1]],"highlight":[7]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 2 is 11.","vars":{"target":9,"i":2,"v":11},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[2,0],[7,1]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 11 is at index 2.","vars":{"target":9,"i":2,"v":11},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2]],"highlight":[11]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 3 is 15.","vars":{"target":9,"i":3,"v":15},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":3},"highlight":[3]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 15 is at index 3.","vars":{"target":9,"i":3,"v":15},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":3},"highlight":[3]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[15]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"The first pass is done. The map now knows where every number is.","vars":{"target":9},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 2, at index 0.","vars":{"target":9,"i":0,"v":2},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 9 - 2 = 7.","vars":{"target":9,"i":0,"v":2,"need":7},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 7 in the map? Yes, at index 1. No searching needed.","vars":{"target":9,"i":0,"v":2,"need":7,"j":1},"check":{"expr":"index has 7","value":true},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0,"j":1},"highlight":[0,1]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[7]}],"returned":null},
+            {"lines":{"go":9,"rust":11,"python":8,"java":13},"explain":"Index 1 is not index 0, so these are two different elements.","vars":{"target":9,"i":0,"v":2,"need":7,"j":1},"check":{"expr":"1 != 0","value":true},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0,"j":1},"highlight":[0,1]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[7]}],"returned":null},
+            {"lines":{"go":10,"rust":12,"python":9,"java":14},"explain":"2 + 7 = 9, so return the indices 0 and 1.","vars":{"target":9,"i":0,"v":2,"need":7,"j":1},"structures":[{"kind":"array","name":"nums","values":[2,7,11,15],"pointers":{"i":0,"j":1},"highlight":[0,1]},{"kind":"map","name":"index","entries":[[2,0],[7,1],[11,2],[15,3]],"highlight":[7]}],"returned":[0,1]}
+          ]
+        },
+        {
+          "id": "skip-itself",
+          "title": "Skip itself",
+          "label": "[3, 2, 4], 6  →  [1, 2]",
+          "input": {
+            "nums": [
+              3,
+              2,
+              4
+            ],
+            "target": 6
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":3,"python":1,"java":5},"explain":"Find two numbers in nums that add up to 6, and return their indices.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":4,"python":2,"java":6},"explain":"Make an empty map called index. It will remember where each number is.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 0 is 3.","vars":{"target":6,"i":0,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 3 is at index 0.","vars":{"target":6,"i":0,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,0]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 1 is 2.","vars":{"target":6,"i":1,"v":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[3,0]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 2 is at index 1.","vars":{"target":6,"i":1,"v":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[3,0],[2,1]],"highlight":[2]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 2 is 4.","vars":{"target":6,"i":2,"v":4},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[3,0],[2,1]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 4 is at index 2.","vars":{"target":6,"i":2,"v":4},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[4]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"The first pass is done. The map now knows where every number is.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 3, at index 0.","vars":{"target":6,"i":0,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 6 - 3 = 3.","vars":{"target":6,"i":0,"v":3,"need":3},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 3 in the map? Yes, at index 0. No searching needed.","vars":{"target":6,"i":0,"v":3,"need":3,"j":0},"check":{"expr":"index has 3","value":true},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0,"j":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":9,"rust":11,"python":8,"java":13},"explain":"Index 0 is 3 itself. One element may not be used twice, so go on.","vars":{"target":6,"i":0,"v":3,"need":3,"j":0},"check":{"expr":"0 != 0","value":false},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":0,"j":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 2, at index 1.","vars":{"target":6,"i":1,"v":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 6 - 2 = 4.","vars":{"target":6,"i":1,"v":2,"need":4},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 4 in the map? Yes, at index 2. No searching needed.","vars":{"target":6,"i":1,"v":2,"need":4,"j":2},"check":{"expr":"index has 4","value":true},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1,"j":2},"highlight":[1,2]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[4]}],"returned":null},
+            {"lines":{"go":9,"rust":11,"python":8,"java":13},"explain":"Index 2 is not index 1, so these are two different elements.","vars":{"target":6,"i":1,"v":2,"need":4,"j":2},"check":{"expr":"2 != 1","value":true},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1,"j":2},"highlight":[1,2]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[4]}],"returned":null},
+            {"lines":{"go":10,"rust":12,"python":9,"java":14},"explain":"2 + 4 = 6, so return the indices 1 and 2.","vars":{"target":6,"i":1,"v":2,"need":4,"j":2},"structures":[{"kind":"array","name":"nums","values":[3,2,4],"pointers":{"i":1,"j":2},"highlight":[1,2]},{"kind":"map","name":"index","entries":[[3,0],[2,1],[4,2]],"highlight":[4]}],"returned":[1,2]}
+          ]
+        },
+        {
+          "id": "same-twice",
+          "title": "Same number twice",
+          "label": "[3, 3], 6  →  [0, 1]",
+          "input": {
+            "nums": [
+              3,
+              3
+            ],
+            "target": 6
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":3,"python":1,"java":5},"explain":"Find two numbers in nums that add up to 6, and return their indices.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":4,"python":2,"java":6},"explain":"Make an empty map called index. It will remember where each number is.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 0 is 3.","vars":{"target":6,"i":0,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 3 is at index 0.","vars":{"target":6,"i":0,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,0]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 1 is 3.","vars":{"target":6,"i":1,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[3,0]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"3 is already in the map, at index 0. The new index 1 replaces it.","vars":{"target":6,"i":1,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"The first pass is done. The map now knows where every number is.","vars":{"target":6},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 3, at index 0.","vars":{"target":6,"i":0,"v":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 6 - 3 = 3.","vars":{"target":6,"i":0,"v":3,"need":3},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 3 in the map? Yes, at index 1. No searching needed.","vars":{"target":6,"i":0,"v":3,"need":3,"j":1},"check":{"expr":"index has 3","value":true},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0,"j":1},"highlight":[0,1]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":9,"rust":11,"python":8,"java":13},"explain":"Index 1 is not index 0, so these are two different elements.","vars":{"target":6,"i":0,"v":3,"need":3,"j":1},"check":{"expr":"1 != 0","value":true},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0,"j":1},"highlight":[0,1]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[3]}],"returned":null},
+            {"lines":{"go":10,"rust":12,"python":9,"java":14},"explain":"3 + 3 = 6, so return the indices 0 and 1.","vars":{"target":6,"i":0,"v":3,"need":3,"j":1},"structures":[{"kind":"array","name":"nums","values":[3,3],"pointers":{"i":0,"j":1},"highlight":[0,1]},{"kind":"map","name":"index","entries":[[3,1]],"highlight":[3]}],"returned":[0,1]}
+          ]
+        },
+        {
+          "id": "late",
+          "title": "Pair comes late",
+          "label": "[5, 7, -3, 4, 9], 13  →  [3, 4]",
+          "input": {
+            "nums": [
+              5,
+              7,
+              -3,
+              4,
+              9
+            ],
+            "target": 13
+          },
+          "steps": [
+            {"lines":{"go":1,"rust":3,"python":1,"java":5},"explain":"Find two numbers in nums that add up to 13, and return their indices.","vars":{"target":13},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{},"highlight":[]}],"returned":null},
+            {"lines":{"go":2,"rust":4,"python":2,"java":6},"explain":"Make an empty map called index. It will remember where each number is.","vars":{"target":13},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 0 is 5.","vars":{"target":13,"i":0,"v":5},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 5 is at index 0.","vars":{"target":13,"i":0,"v":5},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[5,0]],"highlight":[5]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 1 is 7.","vars":{"target":13,"i":1,"v":7},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[5,0]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 7 is at index 1.","vars":{"target":13,"i":1,"v":7},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[5,0],[7,1]],"highlight":[7]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 2 is -3.","vars":{"target":13,"i":2,"v":-3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[5,0],[7,1]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that -3 is at index 2.","vars":{"target":13,"i":2,"v":-3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2]],"highlight":[-3]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 3 is 4.","vars":{"target":13,"i":3,"v":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3},"highlight":[3]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 4 is at index 3.","vars":{"target":13,"i":3,"v":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3},"highlight":[3]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3]],"highlight":[4]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"First pass: the number at index 4 is 9.","vars":{"target":13,"i":4,"v":9},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":4},"highlight":[4]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3]],"highlight":[]}],"returned":null},
+            {"lines":{"go":4,"rust":6,"python":4,"java":8},"explain":"Write down that 9 is at index 4.","vars":{"target":13,"i":4,"v":9},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":4},"highlight":[4]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[9]}],"returned":null},
+            {"lines":{"go":3,"rust":5,"python":3,"java":7},"explain":"The first pass is done. The map now knows where every number is.","vars":{"target":13},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{},"highlight":[]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 5, at index 0.","vars":{"target":13,"i":0,"v":5},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 13 - 5 = 8.","vars":{"target":13,"i":0,"v":5,"need":8},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 8 in the map? No, so 5 has no partner.","vars":{"target":13,"i":0,"v":5,"need":8},"check":{"expr":"index has 8","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":0},"highlight":[0]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 7, at index 1.","vars":{"target":13,"i":1,"v":7},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 13 - 7 = 6.","vars":{"target":13,"i":1,"v":7,"need":6},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 6 in the map? No, so 7 has no partner.","vars":{"target":13,"i":1,"v":7,"need":6},"check":{"expr":"index has 6","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":1},"highlight":[1]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take -3, at index 2.","vars":{"target":13,"i":2,"v":-3},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 13 - (-3) = 16.","vars":{"target":13,"i":2,"v":-3,"need":16},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 16 in the map? No, so -3 has no partner.","vars":{"target":13,"i":2,"v":-3,"need":16},"check":{"expr":"index has 16","value":false},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":2},"highlight":[2]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":6,"rust":8,"python":5,"java":10},"explain":"Second pass: take 4, at index 3.","vars":{"target":13,"i":3,"v":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3},"highlight":[3]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":7,"rust":9,"python":6,"java":11},"explain":"Its partner must be 13 - 4 = 9.","vars":{"target":13,"i":3,"v":4,"need":9},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3},"highlight":[3]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[]}],"returned":null},
+            {"lines":{"go":8,"rust":10,"python":7,"java":12},"explain":"Is 9 in the map? Yes, at index 4. No searching needed.","vars":{"target":13,"i":3,"v":4,"need":9,"j":4},"check":{"expr":"index has 9","value":true},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3,"j":4},"highlight":[3,4]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[9]}],"returned":null},
+            {"lines":{"go":9,"rust":11,"python":8,"java":13},"explain":"Index 4 is not index 3, so these are two different elements.","vars":{"target":13,"i":3,"v":4,"need":9,"j":4},"check":{"expr":"4 != 3","value":true},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3,"j":4},"highlight":[3,4]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[9]}],"returned":null},
+            {"lines":{"go":10,"rust":12,"python":9,"java":14},"explain":"4 + 9 = 13, so return the indices 3 and 4.","vars":{"target":13,"i":3,"v":4,"need":9,"j":4},"structures":[{"kind":"array","name":"nums","values":[5,7,-3,4,9],"pointers":{"i":3,"j":4},"highlight":[3,4]},{"kind":"map","name":"index","entries":[[5,0],[7,1],[-3,2],[4,3],[9,4]],"highlight":[9]}],"returned":[3,4]}
+          ]
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "summary": "Both approaches ask the same question for every number: where is its partner, `target - nums[i]`? Brute force **searches** the list again every time. The map **remembers** where everything is, so each answer takes one lookup. The speed is paid for with memory: one map entry for every different value.",
+    "growth": {
+      "note": "Worst case, when the pair is at the very end. Brute force makes n × (n - 1) / 2 comparisons. The map needs at most one store and one lookup for each number. For a short list, brute force can still be the quicker one.",
+      "sizes": [
+        "10 numbers",
+        "1,000 numbers",
+        "10,000 numbers"
+      ],
+      "rows": [
+        {
+          "approach": "brute-force",
+          "unit": "comparisons",
+          "counts": [
+            "45",
+            "499,500",
+            "49,995,000"
+          ]
+        },
+        {
+          "approach": "map",
+          "unit": "stores and lookups, at most",
+          "counts": [
+            "20",
+            "2,000",
+            "20,000"
+          ]
+        }
+      ]
+    },
+    "alternatives": [
+      {
+        "name": "Map in one pass",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "Look up the partner first, then store the number. One loop is enough, and a number can never find itself."
+      },
+      {
+        "name": "Sort, then two pointers",
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "note": "Move in from both ends of the sorted list. Sorting changes the positions, so the original indices must be kept as well."
+      }
+    ]
+  }
+}

@@ -124,13 +124,13 @@
   }
   .code-line { display: flex; min-height: 2rem; align-items: center; border-left: 3px solid transparent; transition: background 150ms; }
   .code-line .gutter { width: 3.25rem; flex: none; display: flex; align-items: center; justify-content: flex-end; gap: .25rem; padding-right: .75rem; color: var(--color-dim); user-select: none; font-variant-numeric: tabular-nums; }
-  .code-line .text { white-space: pre; padding-right: 1.5rem; }
+  .code-line .text { white-space: pre; padding-right: .75rem; }
   .code-line.done { background: var(--color-ghost); }
   .code-line.done .gutter { color: var(--color-muted); }
   .code-line.active { background: var(--color-now-soft); border-left-color: var(--color-now); }
   .code-line.active .gutter { color: var(--color-now); font-weight: 700; }
   /* handwritten note written beside a code line */
-  .code-note { font-family: var(--font-hand); font-size: 1.15rem; line-height: 1; margin-left: 1.75rem; white-space: nowrap; }
+  .code-note { font-family: var(--font-hand); font-size: 1.15rem; line-height: 1; margin-left: .75rem; white-space: nowrap; }
 
   .changed { animation: flash 700ms ease-out 1; }
   .pop-in { animation: pop-in 220ms ease-out 1; }

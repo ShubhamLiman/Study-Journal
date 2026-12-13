@@ -76,6 +76,9 @@ function Row({ p }) {
                 {p.pattern}
               </span>
             )}
+            {p.approaches?.length > 1 && (
+              <span className="text-sm text-muted">{p.approaches.length} approaches</span>
+            )}
           </div>
           {p.tags?.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">

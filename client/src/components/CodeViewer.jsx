@@ -88,7 +88,7 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
                     ))}
               </span>
               {lineNotes.map((note, j) => (
-                <span key={j} aria-hidden="true" className={`code-note mr-4 ${NOTE_TONE[note.tone] || 'text-now'}`}>
+                <span key={j} aria-hidden="true" className={`code-note mr-2 ${NOTE_TONE[note.tone] || 'text-now'}`}>
                   {note.text}
                 </span>
               ))}

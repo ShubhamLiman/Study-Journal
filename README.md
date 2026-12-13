@@ -53,7 +53,7 @@ The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark 
 - Fonts: Atkinson Hyperlegible Next (text), JetBrains Mono (code), Kalam (handwriting, only for notes and labels drawn on the board).
 - Shared classes (`.board`, `.panel`, `.hand`, `.hand-loop`, `.code-line`) live in `@layer components`, so utility classes can override them.
 - Code colours come from shiki: `github-light-default` and `github-dark-dimmed` (`client/src/highlight.js`).
-- The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra.
+- The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra. A variable that is there from the first step, such as `target`, is an input and gets no note.
 
 API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/:slug` (full problem plus `learnerCode`, or `null` if the file is missing). `GET /api/concepts` and `GET /api/concepts/:slug` do the same for concepts, with `learnerCode` as a list of `{ path, code }`. Data files are read on every request, so new files appear without restarting. A file that fails to parse is skipped with a warning in the server console.
 
@@ -65,6 +65,17 @@ API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/
 4. Write one or more traces (rules below). Give each preset trace an `input` object (see Tracers).
 5. Write a tracer in `client/src/tracers/<slug>.js` (copy `contains-duplicate.js`) and register it in `client/src/tracers/index.js`. Every new problem needs one, otherwise custom inputs are unavailable.
 6. Run `npm.cmd run validate` and fix every error. Reload the site.
+
+### A problem solved in more than one way
+
+When the learner coded two or more approaches (example: `data/problems/two-sum.json`), the page compares them, and a switch picks the one to run and to read. In the JSON, `approaches` and `comparison` take the place of `approach`, `solutions` and `traces`:
+
+- `approaches`: `[{ id, name, learnerFunc, summary, steps[], time, space, note, solutions, traces }]`, from the first idea to the best one (the home page shows the time and space of the last).
+  - `learnerFunc` is the name of the learner's own function. "My Go" shows only that function, cut live out of `learnerCodePath`.
+  - `note` is one line for the comparison table.
+  - Every approach needs the same traces: same `id`, `title` and `input`, in the same order. That way the input stays when the learner switches.
+- `comparison`: `{ summary, growth: { note, sizes[], rows: [{ approach, unit, counts[] }] }, alternatives[] }`. `growth` is a small table of the work for different input sizes, one row per approach.
+- Write one tracer per approach and register it as `"<slug>/<approach-id>"`. All of them must accept the same input.
 
 ### Trace and line-number rules
 
@@ -98,7 +109,7 @@ Top-level fields:
 - `constraints`: array of strings. `examples`: `[{ input, output, explanation }]`. `testCases`: `[{ input, expected, note }]`.
 - `approach`: `{ summary, steps[], time, space, alternatives: [{ name, time, space, note }] }`.
 - `solutions`: `{ go, rust, python, java }`, each a code string.
-- `traces`: `[{ id, label, input?, steps[] }]`, at least one trace with at least one step. `input` is the tracer arguments that reproduce the trace (required for the validator to check it against the tracer).
+- `traces`: `[{ id, label, title?, input?, steps[] }]`, at least one trace with at least one step. The tab shows `title` when there is one, else `label`; use short titles when there are four or more traces. `input` is the tracer arguments that reproduce the trace (required for the validator to check it against the tracer).
 
 A step:
 
@@ -107,7 +118,7 @@ A step:
 - `vars`: scalar variables to show (numbers, strings, booleans, null); may be omitted or `{}`.
 - `check` (optional): `{ expr, value }` when the step evaluates a condition.
 - `structures`: array of structures to draw (full state).
-- `returned`: `null` or the returned value.
+- `returned`: `null` or the returned value (an array is fine).
 
 Structure kinds:
 

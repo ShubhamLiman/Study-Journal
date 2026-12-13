@@ -41,32 +41,41 @@ function pointersByIndex(s) {
   return byIndex;
 }
 
+/** One arrow per cell; two pointers at the same cell share it, as "i, j". */
 function PointerNames({ names }) {
-  return (names || []).map((n) => (
-    <span key={n} className="flex flex-col items-center font-hand text-base font-bold leading-none text-now">
-      {n}
+  if (!names?.length) return null;
+  return (
+    <span className="flex flex-col items-center whitespace-nowrap font-hand text-base font-bold leading-none text-now">
+      {names.join(', ')}
       <PointerArrow />
     </span>
-  ));
+  );
 }
 
-/** Ref for a row of [data-idx] cells that scrolls sideways to keep the pointed-at cell in view. */
+/** Ref for a row of [data-idx] cells that scrolls sideways to keep the pointed-at cell(s) in view. */
 function useFollowPointer(s, length, byIndex, stepKey) {
   const boxRef = useRef(null);
-  const target = (() => {
-    const p = Object.keys(byIndex).map(Number).filter((i) => i >= 0 && i < length).sort((a, b) => a - b)[0];
-    if (p !== undefined) return p;
-    return Array.from({ length }).findIndex((_, i) => inList(s.highlight, i));
-  })();
+  const pointed = Object.keys(byIndex).map(Number).filter((i) => i >= 0 && i < length).sort((a, b) => a - b);
+  const first = pointed[0] ?? Array.from({ length }).findIndex((_, i) => inList(s.highlight, i));
+  const target = first;
+  // with two or more pointers, the leftmost and rightmost ones
+  const other = pointed.length > 1 ? pointed[pointed.length - 1] : -1;
   useEffect(() => {
     const box = boxRef.current;
     if (!box || target < 0) return;
     const el = box.querySelector(`[data-idx="${target}"]`);
     if (!el) return;
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const left = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+    let left = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+    const el2 = other >= 0 ? box.querySelector(`[data-idx="${other}"]`) : null;
+    if (el2) {
+      const lo = el.offsetLeft;
+      const hi = el2.offsetLeft + el2.offsetWidth;
+      // both fit: centre the pair; otherwise follow the one further to the right
+      left = hi - lo <= box.clientWidth ? (lo + hi - box.clientWidth) / 2 : el2.offsetLeft - (box.clientWidth - el2.offsetWidth) / 2;
+    }
     box.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
-  }, [stepKey, target]);
+  }, [stepKey, target, other]);
   return boxRef;
 }
 
