@@ -3,7 +3,7 @@
 const isInt = (n) => Number.isInteger(n);
 const isStr = (s) => typeof s === "string" && s.trim().length > 0;
 const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
-const BLOCK_TONES = ["hold", "wait", "bad"];
+const BLOCK_TONES = ["hold", "pass", "wait", "bad"];
 const MAX_RESULT = 60;
 const MAX_TEXT = 22;
 

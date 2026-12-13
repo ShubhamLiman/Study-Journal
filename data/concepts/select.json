@@ -7,6 +7,60 @@
   "taughtOn": "2026-12-11",
   "learnerCodePath": "concurrency/selectfib/main.go",
   "explanation": "`select` looks like a `switch`, but each case is a send or a receive. It lets one goroutine wait on **several channels at once**.\n\nA case is **ready** when its send or receive could go ahead right now. If no case is ready, `select` waits. As soon as one is, it runs that case, and only that one.\n\nHere `fibonacci` can do two things: send the next number on `c`, or receive the stop signal from `quit`. The output is not random, because the two are never ready at the same time: the stop signal is sent only after the last number has been received.",
+  "diagram": {
+    "title": "select runs the case that is ready",
+    "caption": "The row `ready` shows which case could go ahead. When none can, `select` waits. The stop signal comes only after the last number, so there is never a choice to make.",
+    "panels": [
+      {
+        "title": "Three numbers, then the stop signal",
+        "tone": "good",
+        "columns": 9,
+        "result": "it prints 0, 1, 1, quit, every time",
+        "rows": [
+          {
+            "label": "printer",
+            "blocks": [
+              { "from": 2, "to": 2, "text": "get 0", "tone": "pass" },
+              { "from": 3, "to": 3, "text": "print 0" },
+              { "from": 4, "to": 4, "text": "get 1", "tone": "pass" },
+              { "from": 5, "to": 5, "text": "print 1" },
+              { "from": 6, "to": 6, "text": "get 1", "tone": "pass" },
+              { "from": 7, "to": 7, "text": "print 1" },
+              { "from": 8, "to": 8, "text": "send stop", "tone": "pass" }
+            ]
+          },
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "waits", "tone": "wait" },
+              { "from": 2, "to": 2, "text": "send 0", "tone": "pass" },
+              { "from": 3, "to": 3, "text": "waits", "tone": "wait" },
+              { "from": 4, "to": 4, "text": "send 1", "tone": "pass" },
+              { "from": 5, "to": 5, "text": "waits", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "send 1", "tone": "pass" },
+              { "from": 7, "to": 7, "text": "waits", "tone": "wait" },
+              { "from": 8, "to": 8, "text": "get stop", "tone": "pass" },
+              { "from": 9, "to": 9, "text": "print quit" }
+            ]
+          },
+          {
+            "label": "ready",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "none" },
+              { "from": 2, "to": 2, "text": "c" },
+              { "from": 3, "to": 3, "text": "none" },
+              { "from": 4, "to": 4, "text": "c" },
+              { "from": 5, "to": 5, "text": "none" },
+              { "from": 6, "to": 6, "text": "c" },
+              { "from": 7, "to": 7, "text": "none" },
+              { "from": 8, "to": 9, "text": "quit" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "`select` waits until one of its cases can go ahead, then runs only that case.",
     "If several cases are ready at the same moment, it picks one at random.",

@@ -7,11 +7,14 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 const isInt = (n) => Number.isInteger(n);
 const str = (v) => (typeof v === 'string' ? v : '');
 
-const LABEL_REM = 5; // the label column
-const COL_MIN_REM = 4.25; // a column must fit "count++" on one line
+const LABEL_REM = 5.125; // the label column, wide enough for "fibonacci"
+// A column must fit words such as "deadlock". Two panels side by side leave no more than 4.25rem;
+// below that width the panels are stacked (or scroll on a phone), so there is room for longer words.
+const COL_MIN_REM = 4.25;
+const COL_MIN_STACKED_REM = 5;
 const ROW_REM = 2.75;
 
-const TONE_WORDS = { hold: 'holds the lock', wait: 'waits', bad: 'goes wrong' };
+const TONE_WORDS = { hold: 'holds the lock', pass: 'handed over', wait: 'waits', bad: 'goes wrong' };
 
 // Read defensively: drop what cannot be drawn instead of crashing the page.
 function cleanPanels(diagram) {
@@ -39,7 +42,7 @@ function describe(rows) {
 }
 
 function blockClass(tone) {
-  if (tone === 'hold') return 'border-solid border-now bg-now-soft text-now-ink';
+  if (tone === 'hold' || tone === 'pass') return 'border-solid border-now bg-now-soft text-now-ink';
   if (tone === 'wait') return 'border-dashed border-wait bg-board text-wait';
   if (tone === 'bad') return 'border-solid border-false bg-board text-false border-[3px]';
   return 'border-solid border-stroke bg-board text-ink';
@@ -109,7 +112,7 @@ function TimeArrow() {
 function Panel({ p, index }) {
   const Icon = p.bad ? AlertTriangle : Check;
   const tone = p.bad ? 'text-false' : 'text-true';
-  const minRem = LABEL_REM + p.columns * COL_MIN_REM;
+  const width = (col) => `${LABEL_REM + p.columns * col}rem`;
   const label = describe(p.rows);
   return (
     <figure className="panel m-0 flex min-w-0 flex-col p-4" data-panel={index + 1} data-tone={p.bad ? 'bad' : 'good'}>
@@ -120,7 +123,12 @@ function Panel({ p, index }) {
       </figcaption>
       {/* scrolls sideways on its own when the panel is narrower than the columns need */}
       <div className="overflow-x-auto pb-1" tabIndex={0} role="group" aria-label={`${p.title}: timeline, scrolls sideways if it does not fit`}>
-        <div role="img" aria-label={label} style={{ minWidth: `${minRem}rem` }} className="space-y-1.5">
+        <div
+          role="img"
+          aria-label={label}
+          style={{ '--w': width(COL_MIN_REM), '--w-stacked': width(COL_MIN_STACKED_REM) }}
+          className="min-w-(--w-stacked) space-y-1.5 xl:min-w-(--w)"
+        >
           {p.rows.map((r, i) => <Row key={i} row={r} columns={p.columns} />)}
           <TimeArrow />
         </div>
@@ -139,7 +147,7 @@ export default function ConceptDiagram({ diagram }) {
   try { panels = cleanPanels(diagram).filter((p) => p.rows.length > 0); } catch { panels = []; }
   if (!panels.length) return null;
   return (
-    <div className={`grid items-stretch gap-5 ${panels.length > 1 ? 'lg:grid-cols-2' : ''}`} data-diagram>
+    <div className={`grid items-stretch gap-5 ${panels.length > 1 ? 'xl:grid-cols-2' : ''}`} data-diagram>
       {panels.map((p, i) => <Panel key={i} p={p} index={i} />)}
     </div>
   );

@@ -7,6 +7,65 @@
   "taughtOn": "2026-12-11",
   "learnerCodePath": "concurrency/bufferedchannels/main.go",
   "explanation": "`make(chan int, 2)` makes a channel with **2 slots**. Think of a mailbox with room for two letters: you can drop one in and walk away, even if nobody is there to take it.\n\nSo sender and receiver no longer have to meet. A send waits only when every slot is **full**, and a receive waits only when every slot is **empty**. Values come out in the order they went in.\n\nThe slots do not make anyone work in the background. If `main` is the only goroutine, its lines still run one at a time, from top to bottom.",
+  "diagram": {
+    "title": "A send waits only when every slot is full",
+    "caption": "The row `ch` shows what is inside the channel. In the second picture the third send finds no free slot, and only `main` itself could make room.",
+    "panels": [
+      {
+        "title": "Never more than 2 inside",
+        "tone": "good",
+        "columns": 6,
+        "result": "every send finds a free slot",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "send 1" },
+              { "from": 2, "to": 2, "text": "get 1" },
+              { "from": 3, "to": 3, "text": "send 2" },
+              { "from": 4, "to": 4, "text": "send 3" },
+              { "from": 5, "to": 5, "text": "get 2" },
+              { "from": 6, "to": 6, "text": "get 3" }
+            ]
+          },
+          {
+            "label": "ch",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "1" },
+              { "from": 2, "to": 2, "text": "empty" },
+              { "from": 3, "to": 3, "text": "2" },
+              { "from": 4, "to": 4, "text": "2, 3" },
+              { "from": 5, "to": 5, "text": "3" },
+              { "from": 6, "to": 6, "text": "empty" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Three sends in a row",
+        "tone": "bad",
+        "columns": 6,
+        "result": "no free slot and nobody to help: deadlock",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "send 1" },
+              { "from": 2, "to": 2, "text": "send 2" },
+              { "from": 3, "to": 5, "text": "waits to send 3", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "deadlock", "tone": "bad" }
+            ]
+          },
+          {
+            "label": "ch",
+            "kind": "value",
+            "blocks": [{ "from": 1, "to": 1, "text": "1" }, { "from": 2, "to": 6, "text": "1, 2" }]
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "`make(chan int, 2)` has 2 slots. `make(chan int)` has none.",
     "A send waits only when the channel is full. A receive waits only when it is empty.",

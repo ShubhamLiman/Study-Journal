@@ -7,6 +7,68 @@
   "taughtOn": "2026-12-11",
   "learnerCodePath": ["concurrency/tickboom/main.go", "concurrency/defaultselect/main.go"],
   "explanation": "A `select` normally waits until one of its cases is ready. With a `default` case it never waits: if nothing is ready **at that moment**, it runs `default` and goes on.\n\nThat is useful in a loop that has other work to do in between. Here the loop prints a dot and sleeps for 50 ms, then looks at the channels again.\n\nThe two channels come from timers. `time.Tick` gives a channel that receives a value again and again, and `time.After` gives one that receives a single value.",
+  "diagram": {
+    "title": "With default, select never waits",
+    "caption": "At 100 ms and 200 ms the loop runs twice: once for the tick, and once more for a dot. Without `default` the `select` waits, and here nobody will ever send.",
+    "panels": [
+      {
+        "title": "With default",
+        "tone": "good",
+        "columns": 6,
+        "result": "5 dots, 2 ticks, then BOOM!",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "dot" },
+              { "from": 2, "to": 2, "text": "dot" },
+              { "from": 3, "to": 3, "text": "tick, dot" },
+              { "from": 4, "to": 4, "text": "dot" },
+              { "from": 5, "to": 5, "text": "tick, dot" },
+              { "from": 6, "to": 6, "text": "BOOM!" }
+            ]
+          },
+          {
+            "label": "timers",
+            "blocks": [
+              { "from": 3, "to": 3, "text": "tick", "tone": "pass" },
+              { "from": 5, "to": 5, "text": "tick", "tone": "pass" },
+              { "from": 6, "to": 6, "text": "boom", "tone": "pass" }
+            ]
+          },
+          {
+            "label": "ms",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "0" },
+              { "from": 2, "to": 2, "text": "50" },
+              { "from": 3, "to": 3, "text": "100" },
+              { "from": 4, "to": 4, "text": "150" },
+              { "from": 5, "to": 5, "text": "200" },
+              { "from": 6, "to": 6, "text": "250" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Without default",
+        "tone": "bad",
+        "columns": 6,
+        "result": "nothing ready, nobody else: deadlock",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "select" },
+              { "from": 2, "to": 5, "text": "waits", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "deadlock", "tone": "bad" }
+            ]
+          },
+          { "label": "c", "kind": "value", "blocks": [{ "from": 1, "to": 6, "text": "nobody sends" }] }
+        ]
+      }
+    ]
+  },
   "rules": [
     "`default` runs when no other case is ready right now. Then `select` does not wait.",
     "Without `default`, `select` waits. If nobody can ever send, that is a deadlock.",

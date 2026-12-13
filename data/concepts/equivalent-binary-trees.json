@@ -7,6 +7,59 @@
   "taughtOn": "2026-12-12",
   "learnerCodePath": "concurrency/binarytrees/main.go",
   "explanation": "The exercise: do two binary trees hold the same values, even if their shapes are different?\n\n`Walk` visits a tree **in order**: first everything on the left, then the node itself, then everything on the right. In these trees smaller values are on the left, so the values come out sorted. `Walk` sends each one into a channel.\n\n`Same` starts one `Walk` for each tree, each with its own channel. Then it receives one value from each side and compares them. It never needs a list of all the values: the two walks move forward step by step, exactly as fast as `Same` asks for values.",
+  "diagram": {
+    "title": "One value from each tree, then compare",
+    "caption": "Blue means: a value is handed over. In the second picture `main` runs `Walk` itself. It waits for a receive that stands further down in its own code.",
+    "panels": [
+      {
+        "title": "Each Walk has its own goroutine",
+        "tone": "good",
+        "columns": 6,
+        "result": "all values are equal: true",
+        "rows": [
+          {
+            "label": "Walk A",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "send 1", "tone": "pass" },
+              { "from": 3, "to": 3, "text": "waits", "tone": "wait" },
+              { "from": 4, "to": 4, "text": "send 2", "tone": "pass" }
+            ]
+          },
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "get 1", "tone": "pass" },
+              { "from": 2, "to": 2, "text": "get 1", "tone": "pass" },
+              { "from": 3, "to": 3, "text": "1 == 1" },
+              { "from": 4, "to": 4, "text": "get 2", "tone": "pass" },
+              { "from": 5, "to": 5, "text": "get 2", "tone": "pass" },
+              { "from": 6, "to": 6, "text": "2 == 2" }
+            ]
+          },
+          {
+            "label": "Walk B",
+            "blocks": [{ "from": 2, "to": 2, "text": "send 1", "tone": "pass" }, { "from": 5, "to": 5, "text": "send 2", "tone": "pass" }]
+          }
+        ]
+      },
+      {
+        "title": "Walk without go",
+        "tone": "bad",
+        "columns": 6,
+        "result": "nobody is left to receive: deadlock",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 2, "text": "calls Walk itself" },
+              { "from": 3, "to": 5, "text": "waits to send 1", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "deadlock", "tone": "bad" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "`Walk`: if the node is `nil`, return. Walk the left side, send the value, walk the right side.",
     "When `Walk` calls itself, the outer call is paused. It goes on when the inner call has returned.",

@@ -7,6 +7,67 @@
   "taughtOn": "2026-12-10",
   "learnerCodePath": "concurrency/goroutines/main.go",
   "explanation": "A **goroutine** is a function that runs at the same time as the rest of the program. You start one by writing `go` in front of a call: `go say(\"world\")`. The next line runs at once, because `go` does not wait.\n\n`main` is a goroutine too, and it is special: **when `main` returns, the program ends**. Goroutines that are still busy are simply stopped, in the middle of their work.\n\nThat explains two surprises. Lines from two goroutines can come out in a different order each time, and the last lines can be missing.",
+  "diagram": {
+    "title": "main does not wait for the others",
+    "caption": "Amber means: asleep. Both sleep at the same time. When `main` ends, the whole program ends, also if `world` still has a line to print.",
+    "panels": [
+      {
+        "title": "world is in time",
+        "tone": "good",
+        "columns": 6,
+        "result": "all four lines are printed",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "go" },
+              { "from": 2, "to": 2, "text": "sleeps", "tone": "wait" },
+              { "from": 3, "to": 3, "text": "hello" },
+              { "from": 4, "to": 4, "text": "sleeps", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "hello" }
+            ]
+          },
+          {
+            "label": "world",
+            "blocks": [
+              { "from": 2, "to": 2, "text": "sleeps", "tone": "wait" },
+              { "from": 3, "to": 3, "text": "world" },
+              { "from": 4, "to": 4, "text": "sleeps", "tone": "wait" },
+              { "from": 5, "to": 5, "text": "world" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "main is faster",
+        "tone": "bad",
+        "columns": 6,
+        "result": "the last world is never printed",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "go" },
+              { "from": 2, "to": 2, "text": "sleeps", "tone": "wait" },
+              { "from": 3, "to": 3, "text": "hello" },
+              { "from": 4, "to": 4, "text": "sleeps", "tone": "wait" },
+              { "from": 5, "to": 5, "text": "hello" },
+              { "from": 6, "to": 6, "text": "ends" }
+            ]
+          },
+          {
+            "label": "world",
+            "blocks": [
+              { "from": 2, "to": 2, "text": "sleeps", "tone": "wait" },
+              { "from": 3, "to": 3, "text": "world" },
+              { "from": 4, "to": 4, "text": "sleeps", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "stopped", "tone": "bad" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "`go f()` starts `f` and moves straight on. It does not wait for `f` to finish.",
     "When `main` returns, the program ends. Other goroutines are stopped, finished or not.",

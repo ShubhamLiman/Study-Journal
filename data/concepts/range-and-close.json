@@ -7,6 +7,64 @@
   "taughtOn": "2026-12-11",
   "learnerCodePath": ["concurrency/rangeclose/main.go", "concurrency/drill/main.go"],
   "explanation": "A receiver often does not know how many values will come. `for i := range c` receives one value after another, and stops by itself when the channel is **closed and empty**.\n\nThe sender says that it is finished with `close(c)`. Values that are still in the slots are not lost: the receiver gets them first, and only then does the loop end.\n\nWithout `close`, the loop keeps waiting for a value that never comes. An empty channel only means \"nothing at the moment\". It does not mean \"finished\".",
+  "diagram": {
+    "title": "range stops when the channel is closed and empty",
+    "caption": "Empty alone is not enough. In the second picture `close` stands below the loop, so the loop waits for a line that can only run after the loop.",
+    "panels": [
+      {
+        "title": "close after the last send",
+        "tone": "good",
+        "columns": 6,
+        "result": "closed and empty: the loop ends",
+        "rows": [
+          {
+            "label": "fibonacci",
+            "blocks": [{ "from": 1, "to": 2, "text": "sends 0, 1, 1" }, { "from": 3, "to": 3, "text": "close" }]
+          },
+          {
+            "label": "main",
+            "blocks": [{ "from": 4, "to": 5, "text": "gets 0, 1, 1" }, { "from": 6, "to": 6, "text": "goes on" }]
+          },
+          {
+            "label": "c",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 2, "text": "fills up" },
+              { "from": 3, "to": 3, "text": "0 1 1" },
+              { "from": 4, "to": 5, "text": "runs empty" },
+              { "from": 6, "to": 6, "text": "empty" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "close below the loop",
+        "tone": "bad",
+        "columns": 6,
+        "result": "empty, but not closed: deadlock",
+        "rows": [
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 2, "text": "sends 10, 20" },
+              { "from": 3, "to": 4, "text": "gets 10, 20" },
+              { "from": 5, "to": 5, "text": "waits", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "deadlock", "tone": "bad" }
+            ]
+          },
+          {
+            "label": "ch",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 2, "text": "fills up" },
+              { "from": 3, "to": 4, "text": "runs empty" },
+              { "from": 5, "to": 6, "text": "empty", "tone": "bad" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "`for v := range c` receives until the channel is closed **and** empty. How many slots are free does not matter.",
     "The sender calls `close(c)`, after its last send.",

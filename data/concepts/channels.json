@@ -7,6 +7,52 @@
   "taughtOn": "2026-12-10",
   "learnerCodePath": ["concurrency/channelsum/main.go", "concurrency/channels/main.go"],
   "explanation": "A **channel** is a pipe between goroutines. One goroutine puts a value in with `c <- v` (a **send**) and another takes it out with `v := <-c` (a **receive**). The arrow always points the way the value moves.\n\nA channel made with plain `make(chan int)` has no room to store anything. So a send and a receive have to **meet**: whichever goroutine gets there first stops and waits for the other. Once both are there, the value is handed over and both carry on.\n\nThat waiting is useful. It is how `main` can wait for other goroutines to finish their work, without guessing how long they need.",
+  "diagram": {
+    "title": "Whoever comes first, waits",
+    "caption": "Blue means: the value is handed over, straight from one goroutine to the other. Both have to be there at the same moment. Amber means: waiting for the other.",
+    "panels": [
+      {
+        "title": "main comes first",
+        "tone": "good",
+        "columns": 6,
+        "result": "main waits until -5 is ready",
+        "rows": [
+          {
+            "label": "sum B",
+            "blocks": [{ "from": 2, "to": 5, "text": "adds up its numbers" }, { "from": 6, "to": 6, "text": "send -5", "tone": "pass" }]
+          },
+          {
+            "label": "main",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "go" },
+              { "from": 2, "to": 5, "text": "waits", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "get -5", "tone": "pass" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "The sender comes first",
+        "tone": "good",
+        "columns": 6,
+        "result": "sum A waits until main is there",
+        "rows": [
+          {
+            "label": "sum A",
+            "blocks": [
+              { "from": 2, "to": 4, "text": "adds up its numbers" },
+              { "from": 5, "to": 5, "text": "waits", "tone": "wait" },
+              { "from": 6, "to": 6, "text": "send 17", "tone": "pass" }
+            ]
+          },
+          {
+            "label": "main",
+            "blocks": [{ "from": 1, "to": 1, "text": "go" }, { "from": 6, "to": 6, "text": "get 17", "tone": "pass" }]
+          }
+        ]
+      }
+    ]
+  },
   "rules": [
     "Make a channel before using it: `c := make(chan int)`. Its type says what can travel through it.",
     "A send, `c <- v`, waits until some goroutine receives.",

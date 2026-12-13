@@ -213,4 +213,4 @@ The `diagram`, a timeline that runs from left to right:
 
 - `title`, `caption` (one or two sentences) and one or two `panels`: `{ title, tone, columns, result, rows }`. `tone` is `good` or `bad`, `columns` is 2 to 12 (six fit without sideways scrolling), `result` is one short line.
 - A row is one goroutine, or with `"kind": "value"` one variable over time: `{ label, kind?, blocks }`.
-- A block is `{ from, to, text, tone? }`. `from` and `to` are column numbers, both included. `tone` is `hold` (holds the lock), `wait` or `bad`. The blocks of a `value` row follow each other without a gap, up to the last column.
+- A block is `{ from, to, text, tone? }`. `from` and `to` are column numbers, both included. `tone` is `hold` (holds the lock), `pass` (a value is handed over; give the sender and the receiver the same column), `wait` or `bad`. The blocks of a `value` row follow each other without a gap, up to the last column.
