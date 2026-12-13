@@ -14,7 +14,7 @@ const ICON = { running: Play, ready: Circle, blocked: Hourglass, sleeping: Moon,
 
 const stack = (n, item, gap) => `${n * item + Math.max(0, n - 1) * gap}rem`;
 
-function SectionTitle({ children }) {
+export function SectionTitle({ children }) {
   return <h3 className="mb-1.5 font-hand text-lg font-bold leading-none text-ink">{children}</h3>;
 }
 
@@ -79,12 +79,12 @@ export function Lanes({ goroutines, actor, reserve, clock }) {
   );
 }
 
-function Chip({ children, tone, tight }) {
+export function Chip({ children, tone, tight }) {
   const cls = tone === 'now' ? 'border-solid border-now bg-now text-on-now' : 'border-dashed border-wait text-wait';
   return <span className={`inline-block whitespace-nowrap rounded-full border-2 ${tight ? 'px-1.5' : 'px-2'} text-sm font-bold leading-5 ${cls}`}>{children}</span>;
 }
 
-function Waiters({ names, label, nobody = 'nobody' }) {
+export function Waiters({ names, label, nobody = 'nobody' }) {
   return (
     <div className="flex-none">
       <div className="whitespace-nowrap text-xs leading-4 text-dim">{label}</div>
@@ -212,9 +212,10 @@ export function OutputPanel({ output, ending, resetKey }) {
             {kind === 'main-returned' && (
               <p className="whitespace-normal font-sans font-bold leading-snug text-ink">main returned, so the program ends and other goroutines are stopped.</p>
             )}
-            {kind === 'deadlock' && (
+            {(kind === 'deadlock' || kind === 'crash') && (
               <pre className="whitespace-pre font-mono text-false">{arr(ending.message).join('\n')}</pre>
             )}
+            {kind === 'crash' && <p className="mt-1 whitespace-normal font-sans font-bold leading-snug text-ink">Go stopped the whole program.</p>}
           </div>
         )}
       </div>

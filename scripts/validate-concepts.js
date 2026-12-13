@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkDiagram } from "./validate-diagram.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const goDir = path.resolve(root, "..", "LEARN_GO");
@@ -12,7 +13,9 @@ const isStrList = (a) => Array.isArray(a) && a.length > 0 && a.every(isStr);
 const STATES = ["running", "ready", "blocked", "sleeping", "done", "stopped"];
 const TIMER_TYPE = "<-chan time.Time"; // from time.Tick or time.After: a timer sends, not a goroutine
 const DEADLOCK_HEAD = "fatal error: all goroutines are asleep - deadlock!";
-const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(no cases\))\]:$/;
+const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(no cases\)|sync\.Mutex\.Lock)\]:$/;
+const CRASH_HEAD = "fatal error: ";
+const OPS = ["send", "receive", "lock"];
 
 function isRealDate(s) {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -23,6 +26,7 @@ function isRealDate(s) {
 // The Go header word for what main waits on, e.g. "chan send".
 function blockKind(waitingFor) {
   if (waitingFor.length > 1) return "select";
+  if (waitingFor[0]?.op === "lock") return "sync.Mutex.Lock";
   return waitingFor[0]?.op === "send" ? "chan send" : "chan receive";
 }
 
@@ -46,14 +50,21 @@ function checkGoroutines(s, ctx, err) {
     else if (blocked && !g.waitingFor.length) err(`${gn}: waitingFor must not be empty`);
     else if (blocked) {
       g.waitingFor.forEach((w) => {
-        if (!isObj(w) || !["send", "receive"].includes(w.op)) err(`${gn}: waitingFor op must be send or receive`);
+        if (!isObj(w) || !OPS.includes(w.op)) err(`${gn}: waitingFor op must be send, receive or lock`);
+        else if (w.op === "lock") {
+          const mu = Array.isArray(s.mutexes) ? s.mutexes.find((m) => m?.name === w.mutex) : undefined;
+          if (w.channel !== undefined) err(`${gn}: waitingFor lock needs a mutex, not a channel`);
+          else if (!isStr(w.mutex)) err(`${gn}: waitingFor lock needs a mutex name`);
+          else if (!mu) err(`${gn}: waitingFor mutex "${w.mutex}" does not exist in this step`);
+          else if (mu.heldBy === null || mu.heldBy === undefined) err(`${gn}: waits for mutex "${w.mutex}", but nobody holds it`);
+        } else if (w.mutex !== undefined) err(`${gn}: waitingFor ${w.op} needs a channel, not a mutex`);
         else if (!s.channels?.some?.((c) => c?.name === w.channel)) err(`${gn}: waitingFor channel "${w.channel}" does not exist in this step`);
       });
     }
     const sleeping = g.state === "sleeping";
     if (sleeping && typeof g.until !== "number") err(`${gn}: until is required when sleeping`);
     else if (!sleeping && g.until !== undefined) err(`${gn}: until is only allowed when sleeping`);
-    if (g.state === "stopped" && s.ending?.kind !== "main-returned") err(`${gn}: stopped is only allowed on the main-returned step`);
+    if (g.state === "stopped" && !["main-returned", "crash"].includes(s.ending?.kind)) err(`${gn}: stopped is only allowed on the main-returned or crash step`);
     if (typeof s.clock === "number" && typeof g.until === "number" && g.until < s.clock) err(`${gn}: until ${g.until} is below the clock ${s.clock}`);
   });
   if (gs[0]?.name !== "main") err(`the first goroutine must be main`);
@@ -90,7 +101,7 @@ function checkWaiting(s, err) {
   const chan = (name) => s.channels.find((c) => c?.name === name);
   const waiting = s.goroutines.filter((g) => g?.state === "blocked" && Array.isArray(g.waitingFor));
   for (const g of waiting) {
-    if (g.waitingFor.length !== 1) continue;
+    if (g.waitingFor.length !== 1 || g.waitingFor[0]?.op === "lock") continue;
     const { op, channel } = g.waitingFor[0] ?? {};
     const c = chan(channel);
     if (!c || !Array.isArray(c.values)) continue;
@@ -149,9 +160,79 @@ function checkEnding(s, last, err) {
     else if (Array.isArray(main?.waitingFor) && main.waitingFor.length && head[1] !== blockKind(main.waitingFor)) {
       err(`deadlock: message says [${head[1]}] but main is blocked on ${blockKind(main.waitingFor)}`);
     }
+  } else if (e?.kind === "crash") {
+    const msg = e.message;
+    if (!isStrList(msg)) err(`crash: message must be a non-empty array of strings`);
+    else if (!msg[0].startsWith(CRASH_HEAD)) err(`crash: message[0] must start with "${CRASH_HEAD}"`);
+    if (!s.goroutines.some((g) => g?.name === s.actor)) err(`crash: the actor must be a goroutine`);
+    if (!s.goroutines.every((g) => g?.state === "stopped" || g?.state === "done")) err(`crash: every goroutine must be stopped or done`);
   } else {
-    err(`ending.kind must be main-returned or deadlock`);
+    err(`ending.kind must be main-returned, deadlock or crash`);
   }
+}
+
+// Shared variables: shape of one step.
+function checkMemory(s, err) {
+  const names = new Set();
+  let accesses = 0;
+  s.memory.forEach((m, i) => {
+    if (!isObj(m) || !isStr(m.name)) return err(`memory entry ${i + 1} needs a name`);
+    const mn = `memory "${m.name}"`;
+    if (names.has(m.name)) err(`duplicate memory name "${m.name}"`);
+    names.add(m.name);
+    if (!isStr(m.type)) err(`${mn}: type must be a non-empty string`);
+    if (!isStr(m.value)) err(`${mn}: value must be a non-empty string`);
+    const a = m.access;
+    if (a === undefined) return;
+    accesses += 1;
+    if (!isObj(a)) return err(`${mn}: access must be an object`);
+    if (a.by !== s.actor) err(`${mn}: access.by must be the actor`);
+    if (!["read", "write"].includes(a.op)) err(`${mn}: access.op must be read or write`);
+    // no value: the goroutine is in the middle of the access
+    if (a.value === undefined) { /* nothing to compare */ }
+    else if (!isStr(a.value)) err(`${mn}: access.value must be a non-empty string when present`);
+    else if (isStr(m.type) && m.type.startsWith("map[")) {
+      // a map access names ONE key's value, so a write must show up inside the whole map text
+      if (a.op === "write" && !(isStr(m.value) && m.value.includes(":" + a.value))) err(`${mn}: a map write of "${a.value}" needs ":${a.value}" in value "${m.value}"`);
+    } else if (a.value !== m.value) err(`${mn}: access.value "${a.value}" differs from value "${m.value}"`);
+    if (a.clash !== undefined && !isStr(a.clash)) err(`${mn}: access.clash must be a goroutine name`);
+    if (a.lost !== undefined && a.lost !== true) err(`${mn}: access.lost must be true when present`);
+    else if (a.lost === true && a.op !== "write") err(`${mn}: access.lost is only allowed with write`);
+  });
+  if (accesses > 1) err(`only one memory access is allowed per step, found ${accesses}`);
+}
+
+// access.clash: Go caught a read or write while another goroutine was in the middle of a write.
+function checkClash(s, prev, err) {
+  for (const m of s.memory) {
+    const a = m?.access;
+    if (!isObj(a) || a.clash === undefined || !isStr(a.clash)) continue;
+    const mn = `memory "${m.name}"`;
+    if (a.clash === a.by) err(`${mn}: access.clash must be another goroutine than access.by`);
+    else if (!s.goroutines.some((g) => g?.name === a.clash)) err(`${mn}: access.clash "${a.clash}" is not a goroutine in this step`);
+    if (s.ending?.kind !== "crash") err(`${mn}: access.clash is only allowed on a crash step`);
+    const pa = prev && Array.isArray(prev.memory) ? prev.memory.find((x) => x?.name === m.name)?.access : undefined;
+    if (!pa || pa.by !== a.clash || pa.op !== "write" || pa.value !== undefined) {
+      err(`${mn}: access.clash "${a.clash}" needs a write by "${a.clash}" without a value in the step before`);
+    }
+  }
+}
+
+// Mutexes: shape of one step.
+function checkMutexes(s, err) {
+  const names = new Set();
+  const ended = ["crash", "main-returned", "deadlock"].includes(s.ending?.kind); // a holder may be stopped or done then
+  s.mutexes.forEach((m, i) => {
+    if (!isObj(m) || !isStr(m.name)) return err(`mutex ${i + 1} needs a name`);
+    const mn = `mutex "${m.name}"`;
+    if (names.has(m.name)) err(`duplicate mutex name "${m.name}"`);
+    names.add(m.name);
+    if (m.note !== undefined && !isStr(m.note)) err(`${mn}: note must be a non-empty string when present`);
+    if (m.heldBy === null) return;
+    const holder = s.goroutines.find((g) => g?.name === m.heldBy);
+    if (!holder) err(`${mn}: heldBy must be null or the name of a goroutine of this step`);
+    else if (holder.state === "done" && !ended) err(`${mn}: heldBy "${m.heldBy}" is done`);
+  });
 }
 
 // Rules that compare a step with the one before it.
@@ -178,6 +259,33 @@ function checkChange(s, prev, err) {
   if (typeof s.clock === "number" && typeof prev.clock === "number" && s.clock < prev.clock) err(`clock went down`);
 }
 
+// Memory and mutexes against the step before. Only called when both steps have the list.
+function checkSharedChange(s, prev, err) {
+  if (Array.isArray(prev.memory) && Array.isArray(s.memory)) {
+    prev.memory.forEach((pm, i) => {
+      const m = s.memory[i];
+      if (!s.memory.some((x) => x?.name === pm?.name)) return err(`memory "${pm?.name}" disappeared`);
+      if (m?.name !== pm?.name) return err(`memory order changed at position ${i + 1}`);
+      // only a write that names its value (not one still in the middle) may change the value
+      if (m.value !== pm.value && !(m.access?.op === "write" && typeof m.access.value === "string")) err(`memory "${m.name}": value changed from "${pm.value}" to "${m.value}" without a write`);
+    });
+  }
+  if (Array.isArray(prev.mutexes) && Array.isArray(s.mutexes)) {
+    prev.mutexes.forEach((pm, i) => {
+      const m = s.mutexes[i];
+      if (!s.mutexes.some((x) => x?.name === pm?.name)) return err(`mutex "${pm?.name}" disappeared`);
+      if (m?.name !== pm?.name) return err(`mutex order changed at position ${i + 1}`);
+      if (m.heldBy === pm.heldBy) return;
+      if (pm.heldBy === null && m.heldBy !== s.actor) err(`mutex "${m.name}": locked by "${m.heldBy}", but the actor is "${s.actor}"`);
+      else if (pm.heldBy !== null && m.heldBy !== null) err(`mutex "${m.name}": passed from "${pm.heldBy}" to "${m.heldBy}" without an unlock`);
+      else if (pm.heldBy !== null && pm.heldBy !== s.actor) err(`mutex "${m.name}": unlocked by "${s.actor}", but "${pm.heldBy}" holds it`);
+    });
+    s.mutexes.forEach((m, i) => {
+      if (i >= prev.mutexes.length && m?.heldBy !== null) err(`mutex "${m?.name}": a new mutex must start unlocked`);
+    });
+  }
+}
+
 function checkStep(s, i, steps, ctx, err) {
   const last = i === steps.length - 1;
   if (!isObj(s)) return err(`step must be an object`);
@@ -188,8 +296,18 @@ function checkStep(s, i, steps, ctx, err) {
   if (s.clock !== undefined && (typeof s.clock !== "number" || !Number.isFinite(s.clock))) err(`clock must be a number`);
 
   const channelsOk = checkChannels(s, err);
+  // memory and mutexes: in all steps of a trace or in none
+  const listsOk = {};
+  for (const f of ["memory", "mutexes"]) {
+    if (s[f] !== undefined && !Array.isArray(s[f])) { err(`"${f}" must be an array`); listsOk[f] = false; }
+    else if (ctx[f] && s[f] === undefined) { err(`"${f}" must be in all steps of a trace or in none`); listsOk[f] = false; }
+    else listsOk[f] = s[f] !== undefined;
+  }
+  if (listsOk.memory) checkMemory(s, err);
   const goroutinesOk = channelsOk && checkGoroutines(s, ctx, err);
   if (!goroutinesOk) return;
+  if (listsOk.mutexes) checkMutexes(s, err);
+  if (listsOk.memory) checkClash(s, steps[i - 1], err);
 
   const actor = s.goroutines.find((g) => g?.name === s.actor);
   if (s.actor === null) {
@@ -208,6 +326,8 @@ function checkStep(s, i, steps, ctx, err) {
   checkEnding(s, last, err);
   const prev = steps[i - 1];
   if (prev && Array.isArray(prev.goroutines) && Array.isArray(prev.channels)) checkChange(s, prev, err);
+  if (prev) checkSharedChange(s, prev, err);
+  else if (listsOk.mutexes) s.mutexes.forEach((m) => { if (isObj(m) && m.heldBy !== null) err(`mutex "${m.name}": a new mutex must start unlocked`); });
 }
 
 function checkTrace(t, ti, concept, ids, errors) {
@@ -226,6 +346,8 @@ function checkTrace(t, ti, concept, ids, errors) {
   const ctx = {
     lineCount: isStr(program) ? program.split("\n").length : 0,
     hasClock: t.steps[0]?.clock !== undefined,
+    memory: t.steps.some((s) => s?.memory !== undefined),
+    mutexes: t.steps.some((s) => s?.mutexes !== undefined),
   };
   t.steps.forEach((s, i) => checkStep(s, i, t.steps, ctx, (m) => errors.push(`${tn} step ${i + 1}: ${m}`)));
 }
@@ -244,11 +366,13 @@ export function checkConcept(c, fileName, errors, warnings, seenNumbers = new Ma
   if (!isObj(c.tour) || !isStr(c.tour.page) || !isStr(c.tour.url)) err(`"tour" needs page and url`);
   else if (!c.tour.url.startsWith("https://go.dev/tour/")) err(`tour.url must start with https://go.dev/tour/`);
   if (c.rust !== undefined && !isStr(c.rust)) err(`"rust" must be a non-empty string when present`);
+  if (c.diagram !== undefined) checkDiagram(c.diagram, err);
   for (const f of ["rules", "guaranteed", "varies"]) {
     if (!isStrList(c[f])) err(`"${f}" must be a non-empty array of strings`);
   }
-  const paths = Array.isArray(c.learnerCodePath) ? c.learnerCodePath : [c.learnerCodePath];
-  if (!paths.length || !paths.every(isStr)) err(`"learnerCodePath" must be a path or a non-empty array of paths`);
+  // optional: the learner may have read a program without saving a file
+  const paths = c.learnerCodePath === undefined ? [] : Array.isArray(c.learnerCodePath) ? c.learnerCodePath : [c.learnerCodePath];
+  if (c.learnerCodePath !== undefined && (!paths.length || !paths.every(isStr))) err(`"learnerCodePath" must be a path or a non-empty array of paths`);
 
   if (!Array.isArray(c.traces) || c.traces.length < 1 || c.traces.length > 3) err(`"traces" needs 1 to 3 traces`);
   else {

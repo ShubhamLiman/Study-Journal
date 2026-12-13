@@ -9,9 +9,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const file = path.join(root, "data", "concepts", "channels.json");
 const original = JSON.parse(fs.readFileSync(file, "utf8"));
 
-function run(concept, seen = new Map()) {
+function run(concept, seen = new Map(), fileName = "channels.json") {
   const errors = [];
-  checkConcept(concept, "channels.json", errors, [], seen);
+  checkConcept(concept, fileName, errors, [], seen);
   return errors;
 }
 
@@ -70,7 +70,7 @@ const cases = [
   ["blocked without waitingFor", (c) => { delete gor(c, ...MAIN_WAITS, "main").waitingFor; }, "waitingFor is required"],
   ["waitingFor on a ready goroutine", (c) => { gor(c, ...MAIN_WAITS, "sum A").waitingFor = [{ op: "send", channel: "c" }]; }, "waitingFor is only allowed"],
   ["waitingFor empty", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor = []; }, "waitingFor must not be empty"],
-  ["waitingFor op invalid", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor[0].op = "peek"; }, "op must be send or receive"],
+  ["waitingFor op invalid", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor[0].op = "peek"; }, "op must be send, receive or lock"],
   ["waitingFor channel missing", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor[0].channel = "zz"; }, `channel "zz" does not exist`],
   ["sleeping without until", (c) => { gor(c, ...MAIN_WAITS, "sum A").state = "sleeping"; }, "until is required"],
   ["until on a ready goroutine", (c) => { gor(c, ...MAIN_WAITS, "sum A").until = 5; }, "until is only allowed"],
@@ -141,7 +141,7 @@ const cases = [
 
   ["last step has no ending", (c) => { delete step(c, ...LAST).ending; }, "the last step needs an ending"],
   ["ending in the middle", (c) => { step(c, 0, 3).ending = { kind: "main-returned" }; }, "only the last step may have an ending"],
-  ["ending kind unknown", (c) => { step(c, ...LAST).ending.kind = "crash"; }, "ending.kind must be"],
+  ["ending kind unknown", (c) => { step(c, ...LAST).ending.kind = "explosion"; }, "ending.kind must be"],
   ["main-returned with main not done", (c) => { gor(c, ...LAST, "main").state = "ready"; }, "main must be done"],
   ["main-returned with another actor", (c) => { const s = step(c, ...LAST); s.actor = "sum A"; s.line = 11; }, "the actor must be main"],
   ["main done too early", (c) => { gor(c, 0, 24, "main").state = "done"; }, "main is done before the last step"],
@@ -161,28 +161,164 @@ const cases = [
   ["deadlock header does not fit main", (c) => { step(c, ...DEADLOCK).ending.message[2] = "goroutine 1 [chan send]:"; }, "but main is blocked on chan receive"],
 ];
 
+// ---- A small concept with a shared variable and a mutex, written here so no data file is needed. ----
+const G = (name, state, line, extra = {}) => ({ name, state, line, vars: {}, ...extra });
+const WAIT_MU = { waitingFor: [{ op: "lock", mutex: "mu" }] };
+const mem = (value, access) => [{ name: "count", type: "int", value, ...(access ? { access } : {}) }];
+const mu = (heldBy) => [{ name: "mu", heldBy }];
+function S(actor, line, gs, memory, mutexes, output = [], extra = {}) {
+  const st = { actor, line, explain: "A step.", goroutines: gs, channels: [], output, ...extra };
+  if (memory) st.memory = memory;
+  if (mutexes) st.mutexes = mutexes;
+  return st;
+}
+const w = (by, value, lost) => ({ by, op: "write", value, ...(lost ? { lost: true } : {}) });
+
+function makeBase() {
+  const main = (state, line) => G("main", state, line);
+  const done = [main("done", 6), G("A", "done", 10), G("B", "done", 10)];
+  const lock = [
+    S("main", 5, [main("running", 5), G("A", "ready", 8), G("B", "ready", 8)], mem("0"), mu(null)),
+    S("A", 8, [main("ready", 6), G("A", "running", 8), G("B", "ready", 8)], mem("0"), mu("A")),
+    S("B", 8, [main("ready", 6), G("A", "ready", 9), G("B", "blocked", 8, WAIT_MU)], mem("0"), mu("A")),
+    S("A", 9, [main("ready", 6), G("A", "running", 9), G("B", "blocked", 8, WAIT_MU)], mem("1", w("A", "1")), mu("A")),
+    S("A", 10, [main("ready", 6), G("A", "done", 10), G("B", "ready", 8)], mem("1"), mu(null)),
+    S("B", 8, [main("ready", 6), G("A", "done", 10), G("B", "running", 8)], mem("1"), mu("B")),
+    S("B", 9, [main("ready", 6), G("A", "done", 10), G("B", "running", 9)], mem("2", w("B", "2")), mu("B")),
+    S("B", 10, [main("ready", 6), G("A", "done", 10), G("B", "done", 10)], mem("2"), mu(null)),
+    S("main", 6, done, mem("2"), mu(null), ["2"], { ending: { kind: "main-returned" } }),
+  ];
+  const dead = [
+    S("main", 3, [main("running", 3)], undefined, mu(null)),
+    S("main", 4, [main("running", 4)], undefined, mu("main")),
+    S("main", 5, [G("main", "blocked", 5, WAIT_MU)], undefined, mu("main")),
+    S(null, null, [G("main", "blocked", 5, WAIT_MU)], undefined, mu("main"), [],
+      { ending: { kind: "deadlock", message: ["fatal error: all goroutines are asleep - deadlock!", "", "goroutine 1 [sync.Mutex.Lock]:"] } }),
+  ];
+  // a map written by one goroutine while another reads it: Go stops the program
+  const mm = (value, access) => [{ name: "c.v", type: "map[string]int", value, ...(access ? { access } : {}) }];
+  const race = [
+    S("A", 6, [main("ready", 5), G("A", "running", 6), G("B", "ready", 6)], mm("map[]", { by: "A", op: "read", value: "7" }), mu(null)),
+    S("A", 7, [main("ready", 5), G("A", "running", 7), G("B", "ready", 6)], mm("map[]", { by: "A", op: "write" }), mu("A")),
+    S("B", 6, [main("stopped", 5), G("A", "stopped", 7), G("B", "stopped", 6)], mm("map[]", { by: "B", op: "read", clash: "A" }), mu("A"),
+      [], { ending: { kind: "crash", message: ["fatal error: concurrent map read and map write"] } }),
+  ];
+  const trace = (id, kind, steps) => ({ id, label: id, note: "A note.", kind, steps });
+  return {
+    slug: "demo", title: "Demo", summary: "A demo.", explanation: "An explanation.", number: 99, taughtOn: "2026-12-13",
+    program: Array.from({ length: 12 }, (_, i) => `// line ${i + 1}`).join("\n"),
+    tour: { page: "Mutex", url: "https://go.dev/tour/concurrency/9" },
+    rules: ["a"], guaranteed: ["b"], varies: ["c"],
+    traces: [trace("lock", "run", lock), trace("race", "wrong", race), trace("dead", "wrong", dead)],
+  };
+}
+
+const T = (c, t, i) => c.traces[t].steps[i];
+const lockStep = (c, i) => T(c, 0, i);
+const CRASH_LAST = [1, 2];
+// the first step of the race trace writes one key of the map
+const mapWrite = (c, v) => {
+  const a = T(c, 1, 0).memory[0].access;
+  a.op = "write";
+  a.value = v;
+  for (let i = 0; i < 3; i++) T(c, 1, i).memory[0].value = `map[k:${v}]`;
+};
+const sharedCases = [
+  ["a map write names one key", (c) => { mapWrite(c, "1"); }, null],
+  ["a map write the map does not show", (c) => { mapWrite(c, "1"); T(c, 1, 0).memory[0].access.value = "9"; }, "a map write of"],
+  ["a read with a key value", (c) => { T(c, 1, 2).memory[0].access.value = "7"; }, null],
+  ["a write without a value changes the value", (c) => { T(c, 1, 2).memory[0].value = "map[k:1]"; }, "without a write"],
+  ["a plain write with a value changes the value", (c) => { const m = lockStep(c, 3).memory[0]; delete m.access.value; }, "without a write"],
+  ["clash names the actor itself", (c) => { T(c, 1, 2).memory[0].access.clash = "B"; }, "another goroutine than"],
+  ["clash names a stranger", (c) => { T(c, 1, 2).memory[0].access.clash = "ghost"; }, "is not a goroutine in this step"],
+  ["clash without a crash", (c) => { delete T(c, 1, 2).ending; T(c, 1, 2).goroutines.forEach((g) => { g.state = "ready"; }); }, "only allowed on a crash step"],
+  ["clash without a write before", (c) => { delete T(c, 1, 1).memory[0].access; }, "in the step before"],
+  ["clash after a write with a value", (c) => { T(c, 1, 1).memory[0].access.value = "k:1"; T(c, 1, 1).memory[0].value = "map[k:1]"; T(c, 1, 2).memory[0].value = "map[k:1]"; }, "in the step before"],
+  ["learnerCodePath may be left out", (c) => { delete c.learnerCodePath; }, null],
+  ["learnerCodePath empty list", (c) => { c.learnerCodePath = []; }, `"learnerCodePath" must be`],
+
+  ["memory is not an array", (c) => { lockStep(c, 2).memory = "x"; }, `"memory" must be an array`],
+  ["memory missing in one step", (c) => { delete lockStep(c, 2).memory; }, `"memory" must be in all steps`],
+  ["mutexes is not an array", (c) => { lockStep(c, 2).mutexes = {}; }, `"mutexes" must be an array`],
+  ["mutexes missing in one step", (c) => { delete lockStep(c, 2).mutexes; }, `"mutexes" must be in all steps`],
+  ["memory entry disappears", (c) => { lockStep(c, 3).memory = []; }, `memory "count" disappeared`],
+  ["memory order changes", (c) => {
+    c.traces[0].steps.forEach((s) => s.memory.push({ name: "other", type: "int", value: "0" }));
+    const m = lockStep(c, 3).memory;
+    [m[0], m[1]] = [m[1], m[0]];
+  }, "memory order changed"],
+  ["duplicate memory name", (c) => { const m = lockStep(c, 1).memory; m.push({ ...m[0] }); }, "duplicate memory name"],
+  ["memory name empty", (c) => { lockStep(c, 1).memory[0].name = ""; }, "memory entry 1 needs a name"],
+  ["memory type empty", (c) => { lockStep(c, 1).memory[0].type = ""; }, "type must be a non-empty string"],
+  ["memory value is a number", (c) => { lockStep(c, 1).memory[0].value = 0; }, "value must be a non-empty string"],
+  ["memory value changes without a write", (c) => { lockStep(c, 2).memory[0].value = "5"; }, "without a write"],
+  ["memory value changes on a read", (c) => { const m = lockStep(c, 2).memory[0]; m.value = "5"; m.access = { by: "B", op: "read", value: "5" }; }, "without a write"],
+
+  ["access by someone else", (c) => { lockStep(c, 3).memory[0].access.by = "B"; }, "access.by must be the actor"],
+  ["access op unknown", (c) => { lockStep(c, 3).memory[0].access.op = "peek"; }, "access.op must be read or write"],
+  ["access value differs", (c) => { lockStep(c, 3).memory[0].access.value = "9"; }, "differs from value"],
+  ["access value is a number", (c) => { lockStep(c, 3).memory[0].access.value = 1; }, "access.value must be a non-empty string"],
+  ["lost is false", (c) => { lockStep(c, 3).memory[0].access.lost = false; }, "access.lost must be true"],
+  ["lost on a read", (c) => { T(c, 1, 0).memory[0].access.lost = true; }, "only allowed with write"],
+  ["two accesses in one step", (c) => { lockStep(c, 3).memory.push({ name: "other", type: "int", value: "0", access: { by: "A", op: "read", value: "0" } }); }, "only one memory access"],
+
+  ["duplicate mutex name", (c) => { const m = lockStep(c, 1).mutexes; m.push({ ...m[0] }); }, "duplicate mutex name"],
+  ["mutex name empty", (c) => { lockStep(c, 1).mutexes[0].name = ""; }, "mutex 1 needs a name"],
+  ["mutex note empty", (c) => { lockStep(c, 1).mutexes[0].note = ""; }, "note must be a non-empty string"],
+  ["mutex held by a stranger", (c) => { lockStep(c, 1).mutexes[0].heldBy = "ghost"; }, "heldBy must be null or the name"],
+  ["mutex held by a done goroutine", (c) => { lockStep(c, 5).mutexes[0].heldBy = "A"; }, 'heldBy "A" is done'],
+  ["mutex disappears", (c) => { lockStep(c, 3).mutexes = []; }, 'mutex "mu" disappeared'],
+  ["mutex locked by someone who is not the actor", (c) => { lockStep(c, 1).mutexes[0].heldBy = "B"; }, "but the actor is"],
+  ["mutex passed on without an unlock", (c) => { lockStep(c, 2).mutexes[0].heldBy = "B"; }, "without an unlock"],
+  ["mutex unlocked by someone else", (c) => { const s = lockStep(c, 4); s.actor = "main"; s.line = 6; }, "unlocked by"],
+  ["new mutex starts locked", (c) => { lockStep(c, 0).mutexes[0].heldBy = "main"; }, "must start unlocked"],
+
+  ["lock wait without a mutex", (c) => { gor(c, 0, 2, "B").waitingFor = [{ op: "lock" }]; }, "needs a mutex name"],
+  ["lock wait with a channel", (c) => { gor(c, 0, 2, "B").waitingFor = [{ op: "lock", mutex: "mu", channel: "c" }]; }, "needs a mutex, not a channel"],
+  ["lock wait for a missing mutex", (c) => { gor(c, 0, 2, "B").waitingFor[0].mutex = "zz"; }, 'mutex "zz" does not exist'],
+  ["lock wait for a free mutex", (c) => { lockStep(c, 2).mutexes[0].heldBy = null; }, "but nobody holds it"],
+  ["send wait with a mutex", (c) => { gor(c, 0, 2, "B").waitingFor = [{ op: "send", mutex: "mu" }]; }, "needs a channel, not a mutex"],
+
+  ["crash message empty", (c) => { T(c, ...CRASH_LAST).ending.message = []; }, "message must be a non-empty array"],
+  ["crash message without the fatal head", (c) => { T(c, ...CRASH_LAST).ending.message = ["oops"]; }, 'must start with "fatal error: "'],
+  ["crash with a stranger as actor", (c) => { T(c, ...CRASH_LAST).actor = "ghost"; }, "the actor must be a goroutine"],
+  ["crash with a goroutine still alive", (c) => { gor(c, ...CRASH_LAST, "main").state = "ready"; }, "must be stopped or done"],
+  ["crash before the last step", (c) => { T(c, 1, 0).ending = { kind: "crash", message: ["fatal error: x"] }; }, "only the last step may have an ending"],
+  ["stopped on an ordinary step", (c) => { gor(c, 1, 0, "main").state = "stopped"; }, "stopped is only allowed"],
+  ["deadlock header does not fit a lock wait", (c) => { T(c, 2, 3).ending.message[2] = "goroutine 1 [chan receive]:"; }, "but main is blocked on sync.Mutex.Lock"],
+];
+
 let failed = 0;
 const report = (ok, name, extra = "") => {
   if (!ok) failed += 1;
   console.log(`${ok ? "pass" : "FAIL"} ${name}${extra}`);
 };
 
-const clean = run(structuredClone(original));
-report(clean.length === 0, "channels.json passes", clean.length ? `: ${clean.join("; ")}` : "");
-
-for (const [name, change, expected, seed] of cases) {
-  const copy = structuredClone(original);
-  let errors;
-  try {
-    change(copy);
-    errors = run(copy, seed ? seed() : new Map());
-  } catch (e) {
-    report(false, name, `: test crashed: ${e.message}`);
-    continue;
+const suites = [
+  { label: "channels.json", original, cases, file: "channels.json" },
+  { label: "the mutex demo", original: makeBase(), cases: sharedCases, file: "demo.json" },
+];
+let total = 0;
+for (const { label, original: base, cases: list, file } of suites) {
+  const clean = run(structuredClone(base), new Map(), file);
+  total += 1;
+  report(clean.length === 0, `${label} passes`, clean.length ? `: ${clean.join("; ")}` : "");
+  for (const [name, change, expected, seed] of list) {
+    total += 1;
+    const copy = structuredClone(base);
+    let errors;
+    try {
+      change(copy);
+      errors = run(copy, seed ? seed() : new Map(), file);
+    } catch (e) {
+      report(false, name, `: test crashed: ${e.message}`);
+      continue;
+    }
+    if (expected === null) { report(errors.length === 0, name, errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""); continue; }
+    const hit = errors.some((m) => m.includes(expected));
+    report(hit, name, hit ? "" : `: wanted "${expected}", got ${errors.length ? errors.slice(0, 3).join(" | ") : "no errors"}`);
   }
-  const hit = errors.some((m) => m.includes(expected));
-  report(hit, name, hit ? "" : `: wanted "${expected}", got ${errors.length ? errors.slice(0, 3).join(" | ") : "no errors"}`);
 }
 
-console.log(`\n${cases.length + 1 - failed} of ${cases.length + 1} passed.`);
+console.log(`\n${total - failed} of ${total} passed.`);
 process.exit(failed ? 1 : 0);

@@ -2,7 +2,7 @@
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
-const opWords = (w) => `${w?.op === 'send' ? 'send to' : 'receive from'} ${w?.channel}`;
+const opWords = (w) => (w?.op === 'lock' ? `the lock ${w.mutex}` : `${w?.op === 'send' ? 'send to' : 'receive from'} ${w?.channel}`);
 
 /** "running", "blocked on receive from c", "sleeping until 150 ms" ... */
 export function stateWords(g) {
@@ -10,7 +10,7 @@ export function stateWords(g) {
   if (state === 'blocked') {
     const w = arr(g.waitingFor);
     if (w.length === 0) return 'blocked';
-    if (w.length === 1) return `blocked on ${opWords(w[0])}`;
+    if (w.length === 1) return w[0]?.op === 'lock' ? `waiting for ${opWords(w[0])}` : `blocked on ${opWords(w[0])}`;
     return `blocked in select: ${w.map(opWords).join(' or ')}`;
   }
   if (state === 'sleeping') return typeof g.until === 'number' ? `sleeping until ${g.until} ms` : 'sleeping';
@@ -24,6 +24,20 @@ export function waitingOn(goroutines, channel, op) {
     .map((g) => g.name);
 }
 
+/** Names of the goroutines waiting in Lock() of this mutex. */
+export function waitingForLock(goroutines, mutex) {
+  return arr(goroutines)
+    .filter((g) => g?.state === 'blocked' && arr(g.waitingFor).some((w) => w?.op === 'lock' && w?.mutex === mutex))
+    .map((g) => g.name);
+}
+
+/** "reads 0", "writes 1", or "is reading" when the access has no value yet. */
+export function accessWords(access) {
+  const write = access?.op === 'write';
+  if (typeof access?.value !== 'string') return write ? 'is writing' : 'is reading';
+  return `${write ? 'writes' : 'reads'} ${access.value}`;
+}
+
 /** { line: [{ text, tone }] } for the code viewer: every goroutine at its line. */
 export function tagsForStep(step) {
   const out = {};
@@ -35,15 +49,19 @@ export function tagsForStep(step) {
   return out;
 }
 
-/** Largest number of goroutines and channels over all steps (space to reserve). */
+/** Largest number of goroutines, channels, memory entries and mutexes over all steps (space to reserve). */
 export function maxCounts(steps) {
   let g = 0;
   let c = 0;
+  let m = 0;
+  let k = 0;
   for (const s of arr(steps)) {
     g = Math.max(g, arr(s?.goroutines).length);
     c = Math.max(c, arr(s?.channels).length);
+    m = Math.max(m, arr(s?.memory).length);
+    k = Math.max(k, arr(s?.mutexes).length);
   }
-  return { g, c };
+  return { g, c, m, k };
 }
 
 /** `name = value` text of a lane. */

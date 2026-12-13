@@ -153,10 +153,11 @@ Add a concept only after a tutor session has taught it. Nothing about a concept 
 1. Copy `data/concepts/channels.json` to `data/concepts/<new-slug>.json` and change every field (schema below).
 2. Keep the program short: 2 or 3 rounds of a loop instead of 10, so that a trace has about 25 to 35 steps. If it is a shorter version of the learner's own program, say so in `note`.
 3. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
-4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`) and recursion (`equivalent-binary-trees`).
-5. Run `npm.cmd run validate` and fix every error. Reload the site.
+4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`) and a crash (`safe-counter`).
+5. Add a `diagram` (schema below): one still picture that shows the idea at a glance, usually how it goes well next to how it goes wrong.
+6. Run `npm.cmd run validate` and fix every error. Reload the site.
 
-If you change the rules in `scripts/validate-concepts.js`, run `node scripts/test-validate-concepts.js`: it breaks `channels.json` in every known way and checks that each mistake is caught.
+If you change the rules in `scripts/validate-concepts.js`, run `node scripts/test-validate-concepts.js` and `node scripts/test-validate-diagram.js`: they break correct data in every known way and check that each mistake is caught.
 
 ### Trace rules
 
@@ -167,7 +168,8 @@ If you change the rules in `scripts/validate-concepts.js`, run `node scripts/tes
 ### Concept schema
 
 - `slug` (same as the file name), `number` (order in A Tour of Go), `title`, `summary` (one line for the home page), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
-- `learnerCodePath`: a path relative to `../LEARN_GO`, or an array of paths.
+- `learnerCodePath` (optional): a path relative to `../LEARN_GO`, or an array of paths. Leave it out when the learner read the program but has no file of their own; the page then has no "Your code" section.
+- `diagram` (optional): the still picture, described below.
 - `explanation`: the same tiny markdown as `statement`. `rules`: array of one-line strings. `rust` (optional): one line of contrast with Rust.
 - `guaranteed` and `varies`: what is the same in every run, and what can change.
 - `program`: the Go source the traces run. `traces`: one to three of `{ id, label, kind, note, program?, steps[] }`. `kind` is `run` or `wrong`; a trace's own `program` replaces the concept's for that trace. Keep `label` to about 25 characters and `note` to about 120.
@@ -177,15 +179,19 @@ A step:
 - `actor`: the goroutine that acted, and `line`: the line it ran. Both are `null` only on a deadlock step, where the Go runtime acts.
 - `explain`: one sentence; `code` and **bold** are allowed.
 - `goroutines`: all goroutines started so far, `main` first: `{ name, state, line, waitingFor?, until?, vars }`.
-  - `state`: `running`, `ready`, `blocked`, `sleeping`, `done` or `stopped` (unfinished when `main` returned).
-  - `waitingFor`, only when blocked: `[{ "op": "send" or "receive", "channel": "c" }]`, with one entry per case when blocked in a `select`.
+  - `state`: `running`, `ready`, `blocked`, `sleeping`, `done` or `stopped` (unfinished when `main` returned or the program crashed).
+  - `waitingFor`, only when blocked: `[{ "op": "send" or "receive", "channel": "c" }]`, with one entry per case when blocked in a `select`, or `[{ "op": "lock", "mutex": "mu" }]` when waiting in `mu.Lock()`.
   - `until`, only when sleeping: the clock time in ms when it wakes up.
   - `vars`: name to text, written the way Go prints it. The page shows the text as it is.
 - `channels`: `{ name, type, capacity, values, closed, next? }`, with `values` oldest first. Capacity 0 never holds values. Two or more channels share rows of two.
   - A channel from `time.Tick` or `time.After` has the type `<-chan time.Time`, capacity 0, and `next`: the clock time in ms of its next value (left out when no more will come). Its `handoff` comes from `"timer"`.
 - `handoff` (optional): `{ channel, value, from, to }`, when a value goes straight from a sender to a receiver.
+- `memory` (optional, in every step of the trace or in none): variables that several goroutines use: `{ name, type, value, access? }`, with `value` as it is after the step.
+  - `access`: what the actor does to it in this step: `{ by, op, value? }`, with `op` `read` or `write`. For a map, `value` is the value of one key. Without `value` the goroutine is in the middle of the access.
+  - `lost: true` marks a write that wipes out another goroutine's update. `clash`: the goroutine that is writing at the same moment, only on a crash step.
+- `mutexes` (optional, in every step or in none): `{ name, heldBy, note? }`, with `heldBy` a goroutine or `null`. A copied mutex is an entry of its own.
 - `output`: every line printed so far. `clock` (optional): simulated time in ms, in every step of the trace or in none.
-- `ending`, on the last step only: `{ "kind": "main-returned" }`, or `{ "kind": "deadlock", "message": [...] }` with the lines exactly as Go prints them.
+- `ending`, on the last step only: `{ "kind": "main-returned" }`, `{ "kind": "deadlock", "message": [...] }` or `{ "kind": "crash", "message": ["fatal error: ..."] }` with the lines exactly as Go prints them.
 
 Example step:
 
@@ -202,3 +208,9 @@ Example step:
   "output": []
 }
 ```
+
+The `diagram`, a timeline that runs from left to right:
+
+- `title`, `caption` (one or two sentences) and one or two `panels`: `{ title, tone, columns, result, rows }`. `tone` is `good` or `bad`, `columns` is 2 to 12 (six fit without sideways scrolling), `result` is one short line.
+- A row is one goroutine, or with `"kind": "value"` one variable over time: `{ label, kind?, blocks }`.
+- A block is `{ from, to, text, tone? }`. `from` and `to` are column numbers, both included. `tone` is `hold` (holds the lock), `wait` or `bad`. The blocks of a `value` row follow each other without a gap, up to the last column.

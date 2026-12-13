@@ -6,6 +6,7 @@ import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
 import CodeViewer from '../components/CodeViewer.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ConceptPlayer from '../components/ConceptPlayer.jsx';
+import ConceptDiagram from '../components/ConceptDiagram.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../components/PageParts.jsx';
 
@@ -14,6 +15,9 @@ const SECTIONS = [
   { id: 'player', label: 'Run it' },
   { id: 'code', label: 'Your code' },
 ];
+
+// constant, so the section bar does not re-observe on every render
+const SECTIONS_NO_CODE = SECTIONS.filter((s) => s.id !== 'code');
 
 // "concurrency/channelsum/main.go" -> "channelsum"
 function tabLabel(p) {
@@ -106,6 +110,10 @@ function Page({ c }) {
   const guaranteed = Array.isArray(c.guaranteed) ? c.guaranteed : [];
   const varies = Array.isArray(c.varies) ? c.varies : [];
   const files = Array.isArray(c.learnerCode) ? c.learnerCode : [];
+  // diagram must be a real object with panels, or the section is left out
+  const hasDiagram = Array.isArray(c.diagram?.panels) && c.diagram.panels.length > 0;
+  // no linked files (the learner read a program without saving one): no "Your code" section
+  const sections = files.length ? SECTIONS : SECTIONS_NO_CODE;
 
   return (
     <div className="pb-28">
@@ -139,11 +147,23 @@ function Page({ c }) {
         </header>
       </div>
 
-      <SectionNav sections={SECTIONS} />
+      <SectionNav sections={sections} />
 
       <main className="mx-auto mt-12 max-w-6xl space-y-24 px-6">
         <Section id="idea" title="Idea">
           <div className="max-w-3xl text-[18px]"><MiniMarkdown text={c.explanation} /></div>
+
+          {hasDiagram && (
+            <div className="mt-8">
+              {typeof c.diagram.title === 'string' && c.diagram.title && (
+                <h3 className="mb-4 text-base font-bold text-ink">{c.diagram.title}</h3>
+              )}
+              <ConceptDiagram diagram={c.diagram} />
+              {typeof c.diagram.caption === 'string' && c.diagram.caption && (
+                <p className="mt-3 max-w-3xl leading-relaxed text-muted"><InlineText text={c.diagram.caption} /></p>
+              )}
+            </div>
+          )}
 
           {rules.length > 0 && (
             <div className="mt-8">
@@ -177,9 +197,11 @@ function Page({ c }) {
           )}
         </Section>
 
-        <Section id="code" title="Your code" subtitle="Read live from your LEARN_GO folder.">
-          <YourCode key={c.slug} files={files} />
-        </Section>
+        {files.length > 0 && (
+          <Section id="code" title="Your code" subtitle="Read live from your LEARN_GO folder.">
+            <YourCode key={c.slug} files={files} />
+          </Section>
+        )}
       </main>
     </div>
   );

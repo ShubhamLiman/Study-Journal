@@ -82,7 +82,7 @@ export default function Home() {
         <Section id="dsa" title="DSA problems">
           <ProblemList {...problems} />
         </Section>
-        <Section id="concepts" title="Go concepts" subtitle="Goroutines and channels, in the order of A Tour of Go.">
+        <Section id="concepts" title="Go concepts" subtitle="Goroutines, channels and locks, in the order of A Tour of Go.">
           <ConceptList {...concepts} />
         </Section>
       </div>

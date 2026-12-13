@@ -3,6 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import PlaybackControls from './PlaybackControls.jsx';
 import { Channels, Lanes, OutputPanel } from './Goroutines.jsx';
+import SharedMemory from './SharedMemory.jsx';
 import { maxCounts, tagsForStep } from './goroutineHelpers.js';
 import { InlineText } from './MiniMarkdown.jsx';
 import usePlayback from '../usePlayback.js';
@@ -156,6 +157,7 @@ export default function ConceptPlayer({ concept }) {
             </p>
 
             <Lanes goroutines={goroutines} actor={cur.actor} reserve={counts.g} clock={cur.clock} />
+            <SharedMemory memory={cur.memory} mutexes={cur.mutexes} goroutines={goroutines} reserveMemory={counts.m} reserveMutexes={counts.k} stepKey={`${traceIdx}-${step}`} />
             <Channels channels={cur.channels} goroutines={goroutines} handoff={cur.handoff} reserve={counts.c} />
             <OutputPanel output={cur.output} ending={cur.ending} resetKey={traceIdx} />
           </div>
@@ -167,6 +169,7 @@ export default function ConceptPlayer({ concept }) {
 
       <p className="text-sm text-muted">
         Blue is the goroutine acting now, amber is waiting.
+        {(counts.m > 0 || counts.k > 0) && <> The box under the goroutines shows what they share.</>}
         {second && <> Names like <InlineText text={`\`${second}\``} /> are labels for this page: Go only numbers goroutines.</>}
         {' '}
         <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause
