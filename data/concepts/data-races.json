@@ -1,0 +1,140 @@
+{
+  "slug": "data-races",
+  "number": 8,
+  "title": "Data races",
+  "summary": "Two goroutines change the same variable at the same time, and an update gets lost.",
+  "tour": { "page": "Concurrency 9", "url": "https://go.dev/tour/concurrency/9" },
+  "taughtOn": "2026-12-13",
+  "explanation": "Several goroutines can use the same variable. If they use it **at the same time**, and at least one of them **writes**, that is a **data race**. The result then depends on timing.\n\nPicture two people updating one number on a whiteboard. Both look at it and see 7. Both add 1 in their head. Both write 8. Two people added 1, but the number went up by only 1.\n\n`count++` works the same way. It looks like one step, but it is three: **read** the value, **add** 1, **write** it back. If a second goroutine reads in between, it works with an old number.\n\nYour program on 13 Dec started 1000 goroutines that each add 1. You predicted 1000. Five runs printed 995, 981, 986, 987 and 978.",
+  "diagram": {
+    "title": "Same code, two possible orders",
+    "caption": "In the second picture `inc B` reads 0 before `inc A` has written its 1. Both then write 1.",
+    "panels": [
+      {
+        "title": "One after the other",
+        "tone": "good",
+        "columns": 6,
+        "result": "count is 2: correct",
+        "rows": [
+          {
+            "label": "inc A",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "read 0" },
+              { "from": 2, "to": 2, "text": "add 1" },
+              { "from": 3, "to": 3, "text": "write 1" }
+            ]
+          },
+          {
+            "label": "inc B",
+            "blocks": [
+              { "from": 4, "to": 4, "text": "read 1" },
+              { "from": 5, "to": 5, "text": "add 1" },
+              { "from": 6, "to": 6, "text": "write 2" }
+            ]
+          },
+          {
+            "label": "count",
+            "kind": "value",
+            "blocks": [{ "from": 1, "to": 2, "text": "0" }, { "from": 3, "to": 5, "text": "1" }, { "from": 6, "to": 6, "text": "2" }]
+          }
+        ]
+      },
+      {
+        "title": "At the same time",
+        "tone": "bad",
+        "columns": 6,
+        "result": "count is 1: one update is lost",
+        "rows": [
+          {
+            "label": "inc A",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "read 0" },
+              { "from": 3, "to": 3, "text": "add 1" },
+              { "from": 4, "to": 4, "text": "write 1" }
+            ]
+          },
+          {
+            "label": "inc B",
+            "blocks": [
+              { "from": 2, "to": 2, "text": "read 0", "tone": "bad" },
+              { "from": 5, "to": 5, "text": "add 1" },
+              { "from": 6, "to": 6, "text": "write 1", "tone": "bad" }
+            ]
+          },
+          {
+            "label": "count",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 3, "text": "0" },
+              { "from": 4, "to": 5, "text": "1" },
+              { "from": 6, "to": 6, "text": "1", "tone": "bad" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "A **data race** needs two things: goroutines use the same variable at the same time, and at least one of them writes.",
+    "`count++` is three steps: read, add, write. Another goroutine can get in between them.",
+    "One right answer proves nothing. The program below printed the right number in 8,396 of 8,400 test runs.",
+    "Go prints no error for this one. You only see a wrong number, and not even every time.",
+    "The fix: let only one goroutine at a time use the variable. That is the job of `sync.Mutex`, the next concept."
+  ],
+  "guaranteed": [
+    "Each goroutine adds 1 to the number that **it** read.",
+    "The result is never more than 2, because there are only two increments."
+  ],
+  "varies": [
+    "Which goroutine runs first, and whether the two overlap.",
+    "The result. With 2 goroutines the overlap is rare: 4 of 8,400 test runs printed 1. With your 1000 goroutines, all five runs lost updates."
+  ],
+  "rust": "Rust refuses to compile this: it does not let two threads change a plain counter. Its ownership rules catch data races before the program ever runs (Book chapter 16, not reached yet).",
+  "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc inc(c *int) {\n\t*c++\n}\n\nfunc main() {\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(count)\n}",
+  "traces": [
+    {
+      "id": "lucky",
+      "label": "Lucky: one by one",
+      "kind": "run",
+      "note": "Your first version from 13 Dec, with 2 goroutines instead of 1000. Here they do not overlap.",
+      "steps": [
+        { "actor": "main", "line": 13, "explain": "`count` starts at 0. Both goroutines are going to use this one variable.", "goroutines": [{ "name": "main", "state": "running", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 15, "explain": "`go` starts `inc A`. It gets `&count`: the address of `count`, not a copy.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 15, "explain": "`inc B` gets the same address. Both now point at the same `count`.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "`main` sleeps for a second, so that both have time to finish.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 9, "explain": "`*c++` is really three small steps. Step one: `inc A` **reads** 0.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "inc A", "op": "read", "value": "0" } }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 9, "explain": "Step two: it **adds** 1. Only `inc A` knows the new number; `count` is still 0.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 9, "explain": "Step three: it **writes** 1 back. Only now does `count` change.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc A", "op": "write", "value": "1" } }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 10, "explain": "`inc A` is done.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 9, "explain": "`inc B` happened to start late. It reads the new value, 1.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "running", "line": 9, "vars": { "c": "&count", "read": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc B", "op": "read", "value": "1" } }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 9, "explain": "It adds 1 and gets 2.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "running", "line": 9, "vars": { "c": "&count", "read": "1", "new": "2" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 9, "explain": "It writes 2. Both updates are in.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "running", "line": 9, "vars": { "c": "&count", "read": "1", "new": "2" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2", "access": { "by": "inc B", "op": "write", "value": "2" } }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 10, "explain": "`inc B` is done.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "done", "line": 10, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 18, "explain": "`main` wakes up and prints 2. Right, but only because the two did not overlap.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "done", "line": 10, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2", "access": { "by": "main", "op": "read", "value": "2" } }], "output": ["2"], "clock": 1000 },
+        { "actor": "main", "line": 19, "explain": "`main` returns and the program ends.", "goroutines": [{ "name": "main", "state": "done", "line": 19, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "done", "line": 10, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2" }], "output": ["2"], "clock": 1000, "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "lost",
+      "label": "Goes wrong: lost update",
+      "kind": "wrong",
+      "note": "The same program with unlucky timing. Watch what `inc B` reads.",
+      "steps": [
+        { "actor": "main", "line": 13, "explain": "`count` starts at 0. Both goroutines are going to use this one variable.", "goroutines": [{ "name": "main", "state": "running", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 15, "explain": "`go` starts `inc A`. It gets `&count`: the address of `count`, not a copy.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 15, "explain": "`inc B` gets the same address. Both now point at the same `count`.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "`main` sleeps for a second, so that both have time to finish.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 9, "explain": "`inc A` **reads** 0.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "inc A", "op": "read", "value": "0" } }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 9, "explain": "`inc B` reads too, before `inc A` has written. So it also gets 0.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "read": "0" } }, { "name": "inc B", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "inc B", "op": "read", "value": "0" } }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 9, "explain": "`inc A` **adds** 1 to the 0 it read, and gets 1.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "read": "0" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 9, "explain": "`inc A` **writes** 1. The 0 that `inc B` is holding is now an old number.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "read": "0" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc A", "op": "write", "value": "1" } }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 9, "explain": "`inc B` does not look again. It adds 1 to its old 0, and gets 1 as well.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }, { "name": "inc B", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 9, "explain": "`inc B` writes 1 over the 1 that is already there. One update is lost.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }, { "name": "inc B", "state": "running", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc B", "op": "write", "value": "1", "lost": true } }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 10, "explain": "`inc A` is done. It did its work correctly.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 10, "explain": "`inc B` is done too, and it did nothing wrong either. Only the timing was bad.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 17, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "done", "line": 10, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 18, "explain": "`main` prints 1. Two goroutines each added 1, but `count` went up by only 1.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "done", "line": 10, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "main", "op": "read", "value": "1" } }], "output": ["1"], "clock": 1000 },
+        { "actor": "main", "line": 19, "explain": "`main` returns. There was no error message, just a wrong number.", "goroutines": [{ "name": "main", "state": "done", "line": 19, "vars": {} }, { "name": "inc A", "state": "done", "line": 10, "vars": {} }, { "name": "inc B", "state": "done", "line": 10, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "output": ["1"], "clock": 1000, "ending": { "kind": "main-returned" } }
+      ]
+    }
+  ]
+}
