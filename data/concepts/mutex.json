@@ -1,0 +1,174 @@
+{
+  "slug": "mutex",
+  "number": 9,
+  "title": "sync.Mutex",
+  "summary": "A lock that lets one goroutine at a time use a shared variable.",
+  "tour": { "page": "Concurrency 9", "url": "https://go.dev/tour/concurrency/9" },
+  "taughtOn": "2026-12-13",
+  "learnerCodePath": "concurrency/mutex/main.go",
+  "explanation": "A **mutex** is a lock. It keeps goroutines from using the same variable at the same time, so it fixes the data race from the previous page.\n\nThink of a room with one key. Whoever has the key may go in. Everyone else waits at the door until the key comes back.\n\n`mu.Lock()` takes the key, or waits until it is free. `mu.Unlock()` gives it back. The code between them is called the **critical section**, and only one goroutine at a time runs it. So nobody can get in between the read and the write of `*c++`.\n\nThis only works when there is **one** key. If you pass the mutex by value, every goroutine gets its own copy: its own key to the same room. Nobody ever waits, and nothing is protected. Pass a pointer, `*sync.Mutex`.\n\nYou tried all three on 13 Dec, with 1000 goroutines:\n\n- No mutex: 995, 981, 986, 987, 978\n- A copied mutex: 982, 995, 983\n- One shared mutex, `*sync.Mutex`: 1000, 1000, 1000",
+  "diagram": {
+    "title": "One shared lock, or a copy for everyone",
+    "caption": "Blue means: this goroutine holds a lock. Amber means: it is waiting for one. In the second picture nobody waits, and that is the problem.",
+    "panels": [
+      {
+        "title": "One shared lock",
+        "tone": "good",
+        "columns": 6,
+        "result": "count is 2: they took turns",
+        "rows": [
+          {
+            "label": "inc A",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "Lock", "tone": "hold" },
+              { "from": 2, "to": 2, "text": "count++", "tone": "hold" },
+              { "from": 3, "to": 3, "text": "Unlock", "tone": "hold" }
+            ]
+          },
+          {
+            "label": "inc B",
+            "blocks": [
+              { "from": 2, "to": 3, "text": "waits", "tone": "wait" },
+              { "from": 4, "to": 4, "text": "Lock", "tone": "hold" },
+              { "from": 5, "to": 5, "text": "count++", "tone": "hold" },
+              { "from": 6, "to": 6, "text": "Unlock", "tone": "hold" }
+            ]
+          },
+          {
+            "label": "count",
+            "kind": "value",
+            "blocks": [{ "from": 1, "to": 1, "text": "0" }, { "from": 2, "to": 4, "text": "1" }, { "from": 5, "to": 6, "text": "2" }]
+          }
+        ]
+      },
+      {
+        "title": "A copy for everyone",
+        "tone": "bad",
+        "columns": 6,
+        "result": "count is 1: both were inside at once",
+        "rows": [
+          {
+            "label": "inc A",
+            "blocks": [
+              { "from": 1, "to": 1, "text": "Lock", "tone": "hold" },
+              { "from": 2, "to": 2, "text": "read 0", "tone": "hold" },
+              { "from": 4, "to": 4, "text": "write 1", "tone": "hold" },
+              { "from": 5, "to": 5, "text": "Unlock", "tone": "hold" }
+            ]
+          },
+          {
+            "label": "inc B",
+            "blocks": [
+              { "from": 2, "to": 2, "text": "Lock", "tone": "hold" },
+              { "from": 3, "to": 3, "text": "read 0", "tone": "bad" },
+              { "from": 5, "to": 5, "text": "write 1", "tone": "bad" },
+              { "from": 6, "to": 6, "text": "Unlock", "tone": "hold" }
+            ]
+          },
+          {
+            "label": "count",
+            "kind": "value",
+            "blocks": [
+              { "from": 1, "to": 3, "text": "0" },
+              { "from": 4, "to": 4, "text": "1" },
+              { "from": 5, "to": 6, "text": "1", "tone": "bad" }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "`mu.Lock()` takes the lock, or waits until it is free. `mu.Unlock()` gives it back.",
+    "Only one goroutine at a time runs the code between them. That part is the **critical section**.",
+    "`var mu sync.Mutex` is ready to use. The zero value is an unlocked mutex.",
+    "Never copy a mutex that is in use. Take `*sync.Mutex` and pass `&mu`. The `copylocks` check in your editor warns: `inc passes lock by value: sync.Mutex`.",
+    "A lock only stops goroutines that **ask** for it. Every use of the shared variable has to take the same lock.",
+    "A lock does not wait for goroutines to finish. Here `time.Sleep` gives them time. That is also why `main` can print `count` without the lock: the others finished long ago. The next page locks for reading too."
+  ],
+  "guaranteed": [
+    "Never more than one goroutine between `Lock` and `Unlock`.",
+    "The shared-lock program prints 2. A test that repeated the two calls 3,000,000 times never lost an update."
+  ],
+  "varies": [
+    "Which goroutine gets the lock first. `Lock` does not promise an order.",
+    "With a copied mutex: the result. The same test lost an update 836 times in 3,000,000.",
+    "Without `Sleep`: how far the others get. 900 test runs printed 0 (473 times), 1 (426) or 2 (once)."
+  ],
+  "rust": "In Rust a `Mutex<T>` holds the data inside the lock, so you cannot reach the data without locking first (Book chapter 16, not reached yet).",
+  "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\nfunc inc(c *int, mu *sync.Mutex) {\n\tmu.Lock()\n\t*c++\n\tmu.Unlock()\n}\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count, &mu)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(count)\n}",
+  "traces": [
+    {
+      "id": "turns",
+      "label": "They take turns",
+      "kind": "run",
+      "note": "Your program from 13 Dec, with 2 goroutines instead of 1000.",
+      "steps": [
+        { "actor": "main", "line": 16, "explain": "`mu` is a mutex: a lock. It starts unlocked, so it is ready to use.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }], "channels": [], "memory": [], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "`count` is the variable that the lock is going to protect.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 19, "explain": "`inc A` gets two addresses: the one `count` and the one `mu`.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 19, "explain": "`inc B` gets the same two. So both share one `count` and **one** lock.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 21, "explain": "`main` sleeps for a second, so that both have time to finish.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 10, "explain": "The lock is free, so `inc A` takes it and goes on.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 10, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 11, "explain": "`inc A` reads 0, the first of the three small steps of `*c++`.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "0" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "inc A", "op": "read", "value": "0" } }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 10, "explain": "`inc B` wants the lock too, but `inc A` has it. So `inc B` waits, right here.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "0" } }, { "name": "inc B", "state": "blocked", "line": 10, "waitingFor": [{ "op": "lock", "mutex": "mu" }], "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 11, "explain": "`inc A` adds 1. Nobody can get in between now.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "0", "new": "1" } }, { "name": "inc B", "state": "blocked", "line": 10, "waitingFor": [{ "op": "lock", "mutex": "mu" }], "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 11, "explain": "`inc A` writes 1. Read, add and write happened without a break.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "0", "new": "1" } }, { "name": "inc B", "state": "blocked", "line": 10, "waitingFor": [{ "op": "lock", "mutex": "mu" }], "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc A", "op": "write", "value": "1" } }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 12, "explain": "`inc A` gives the lock back. `inc B` can go on now.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 12, "vars": { "c": "&count", "mu": "&mu", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 10, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 13, "explain": "`inc A` is done.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "ready", "line": 10, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 10, "explain": "The lock is free, so this time `inc B` gets it.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "running", "line": 10, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 11, "explain": "`inc B` reads 1: the fresh value, not an old 0.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc B", "op": "read", "value": "1" } }], "mutexes": [{ "name": "mu", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 11, "explain": "It adds 1 and gets 2.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "1", "new": "2" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 11, "explain": "It writes 2. Both updates are in.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "&mu", "read": "1", "new": "2" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2", "access": { "by": "inc B", "op": "write", "value": "2" } }], "mutexes": [{ "name": "mu", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 12, "explain": "`inc B` gives the lock back.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "running", "line": 12, "vars": { "c": "&count", "mu": "&mu", "read": "1", "new": "2" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 13, "explain": "`inc B` is done.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "done", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 22, "explain": "`main` wakes up and prints 2. Both goroutines finished long ago.", "goroutines": [{ "name": "main", "state": "running", "line": 22, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "done", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2", "access": { "by": "main", "op": "read", "value": "2" } }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": ["2"], "clock": 1000 },
+        { "actor": "main", "line": 23, "explain": "`main` returns. With the lock the result is 2 in every run.", "goroutines": [{ "name": "main", "state": "done", "line": 23, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "done", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "2" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": ["2"], "clock": 1000, "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "copied",
+      "label": "Goes wrong: copied lock",
+      "kind": "wrong",
+      "note": "Your second version: `mu sync.Mutex` without the `*`. Rare with 2 goroutines; your 1000 lost updates in all three runs.",
+      "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\nfunc inc(c *int, mu sync.Mutex) {\n\tmu.Lock()\n\t*c++\n\tmu.Unlock()\n}\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count, mu)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(count)\n}",
+      "steps": [
+        { "actor": "main", "line": 16, "explain": "`mu` is a mutex: a lock. It starts unlocked, so it is ready to use.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }], "channels": [], "memory": [], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 17, "explain": "`count` is the variable that the lock is going to protect.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 19, "explain": "No `&` this time. `inc A` gets a **copy** of `mu`: a second, separate lock.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "a copy" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 19, "explain": "`inc B` gets its own copy too. Now there are three locks for one `count`.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "a copy" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "a copy" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 21, "explain": "`main` sleeps for a second.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "a copy" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "a copy" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 10, "explain": "`inc A` locks its own copy.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 10, "vars": { "c": "&count", "mu": "a copy" } }, { "name": "inc B", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "a copy" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 10, "explain": "`inc B` locks **its** copy. Nobody holds that one, so `inc B` does not wait.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 10, "vars": { "c": "&count", "mu": "a copy" } }, { "name": "inc B", "state": "running", "line": 10, "vars": { "c": "&count", "mu": "a copy" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 11, "explain": "Both are past their lock now. `inc A` reads 0.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0" } }, { "name": "inc B", "state": "ready", "line": 10, "vars": { "c": "&count", "mu": "a copy" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "inc A", "op": "read", "value": "0" } }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 11, "explain": "`inc B` reads 0 as well. The locks did not keep them apart.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0" } }, { "name": "inc B", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "inc B", "op": "read", "value": "0" } }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 11, "explain": "`inc A` adds 1 and gets 1.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 11, "explain": "`inc A` writes 1.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc A", "op": "write", "value": "1" } }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 11, "explain": "`inc B` adds 1 to its old 0, and gets 1 too.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }, { "name": "inc B", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 11, "explain": "`inc B` writes 1 again. One update is lost, just like without a lock.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }, { "name": "inc B", "state": "running", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "inc B", "op": "write", "value": "1", "lost": true } }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": "inc A" }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 12, "explain": "`inc A` unlocks its copy.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "running", "line": 12, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }, { "name": "inc B", "state": "ready", "line": 11, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": "inc B" }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 12, "explain": "`inc B` unlocks its copy. The original `mu` was never used at all.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "ready", "line": 12, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }, { "name": "inc B", "state": "running", "line": 12, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc A", "line": 13, "explain": "`inc A` is done.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "ready", "line": 12, "vars": { "c": "&count", "mu": "a copy", "read": "0", "new": "1" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "inc B", "line": 13, "explain": "`inc B` is done.", "goroutines": [{ "name": "main", "state": "sleeping", "line": 21, "until": 1000, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "done", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": [], "clock": 0 },
+        { "actor": "main", "line": 22, "explain": "`main` prints 1 instead of 2.", "goroutines": [{ "name": "main", "state": "running", "line": 22, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "done", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1", "access": { "by": "main", "op": "read", "value": "1" } }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": ["1"], "clock": 1000 },
+        { "actor": "main", "line": 23, "explain": "The fix: `mu *sync.Mutex` in `inc`, and `&mu` in the call.", "goroutines": [{ "name": "main", "state": "done", "line": 23, "vars": {} }, { "name": "inc A", "state": "done", "line": 13, "vars": {} }, { "name": "inc B", "state": "done", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "1" }], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }, { "name": "A's copy", "heldBy": null }, { "name": "B's copy", "heldBy": null }], "output": ["1"], "clock": 1000, "ending": { "kind": "main-returned" } }
+      ]
+    },
+    {
+      "id": "no-sleep",
+      "label": "Goes wrong: no Sleep",
+      "kind": "wrong",
+      "note": "The lock is right, but `main` does not give the others any time.",
+      "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\nfunc inc(c *int, mu *sync.Mutex) {\n\tmu.Lock()\n\t*c++\n\tmu.Unlock()\n}\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count, &mu)\n\t}\n\tfmt.Println(count)\n}",
+      "steps": [
+        { "actor": "main", "line": 15, "explain": "`mu` is a mutex: a lock. It starts unlocked, so it is ready to use.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }], "channels": [], "memory": [], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [] },
+        { "actor": "main", "line": 16, "explain": "`count` is the variable that the lock is going to protect.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [] },
+        { "actor": "main", "line": 18, "explain": "`go` starts `inc A`. `main` does not wait for it.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [] },
+        { "actor": "main", "line": 18, "explain": "`go` starts `inc B`, and `main` moves straight on.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [] },
+        { "actor": "inc A", "line": 9, "explain": "`inc A` takes the lock, but it has not changed `count` yet.", "goroutines": [{ "name": "main", "state": "ready", "line": 18, "vars": {} }, { "name": "inc A", "state": "running", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": [] },
+        { "actor": "main", "line": 20, "explain": "`main` never asks for the lock, so nothing holds it back. It prints 0.", "goroutines": [{ "name": "main", "state": "running", "line": 20, "vars": {} }, { "name": "inc A", "state": "ready", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "ready", "line": 8, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0", "access": { "by": "main", "op": "read", "value": "0" } }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": ["0"] },
+        { "actor": "main", "line": 21, "explain": "`main` returns and the program ends. The lock did not make it wait for the others.", "goroutines": [{ "name": "main", "state": "done", "line": 21, "vars": {} }, { "name": "inc A", "state": "stopped", "line": 9, "vars": { "c": "&count", "mu": "&mu" } }, { "name": "inc B", "state": "stopped", "line": 8, "vars": { "c": "&count", "mu": "&mu" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": "inc A" }], "output": ["0"], "ending": { "kind": "main-returned" } }
+      ]
+    }
+  ]
+}
