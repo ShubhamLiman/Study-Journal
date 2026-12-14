@@ -1,0 +1,4061 @@
+{
+  "slug": "group-anagrams",
+  "number": 5,
+  "title": "Group Anagrams",
+  "difficulty": "Medium",
+  "pattern": "Arrays & Hashing",
+  "tags": [
+    "string",
+    "hash map",
+    "grouping key"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/group-anagrams/"
+  },
+  "solvedOn": "2026-12-14",
+  "learnerCodePath": "groupanagrams/main.go",
+  "statement": "You are given a list of words, `strs`. Put words that are **anagrams** of each other (the same letters, each used the same number of times) into the same group, and return all the groups.\n\nThe groups, and the words inside each group, may be in any order.",
+  "constraints": [
+    "1 <= strs.length <= 10^4",
+    "0 <= strs[i].length <= 100",
+    "strs[i] contains only lowercase English letters (a to z)"
+  ],
+  "examples": [
+    {
+      "input": "strs = [\"eat\",\"tea\",\"tan\",\"ate\",\"nat\",\"bat\"]",
+      "output": "[[\"bat\"],[\"nat\",\"tan\"],[\"ate\",\"eat\",\"tea\"]]",
+      "explanation": "eat, tea and ate share one a, one e and one t; tan and nat share one a, one n and one t; bat is alone."
+    },
+    {
+      "input": "strs = [\"\"]",
+      "output": "[[\"\"]]",
+      "explanation": "One empty word makes one group."
+    },
+    {
+      "input": "strs = [\"a\"]",
+      "output": "[[\"a\"]]",
+      "explanation": "One word makes one group."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]",
+      "expected": "[[eat tea ate] [tan nat] [bat]] in any order",
+      "note": "three groups, one of them alone"
+    },
+    {
+      "input": "[\"\"]",
+      "expected": "[[]]",
+      "note": "the empty word: Go prints its group as [[]]"
+    },
+    {
+      "input": "[\"a\"]",
+      "expected": "[[a]]",
+      "note": "one word"
+    },
+    {
+      "input": "[\"abb\", \"aab\"]",
+      "expected": "[[abb] [aab]] in any order",
+      "note": "same letters, different counts: two groups"
+    },
+    {
+      "input": "[\"abb\", \"abb\"]",
+      "expected": "[[abb abb]]",
+      "note": "the same word twice: one group"
+    }
+  ],
+  "approach": {
+    "summary": "Give every word a key that is the same for all its anagrams and different for every other word: its letter counts, stored in a [26]int. A map from key to group collects the words in one pass; the map's groups are the answer.",
+    "steps": [
+      "Create an empty map called groups, from a [26]int of letter counts to the words with those counts.",
+      "For each word, make a fresh [26]int and add 1 at slot c - 'a' for each letter c.",
+      "Append the word to groups[count]. A key that is not there yet gives a nil slice, and append makes a new one.",
+      "Collect every group of the map into ans and return it. Map order is shuffled, so the groups can come out in any order."
+    ],
+    "time": "O(n · k)",
+    "space": "O(n · k)",
+    "alternatives": [
+      {
+        "name": "Compare every pair with isAnagram",
+        "time": "O(n² · k)",
+        "space": "O(n)",
+        "note": "About n²/2 comparisons of O(k) each, where n is the number of words and k their length. A map[string]bool skips words already grouped."
+      },
+      {
+        "name": "Sorted letters as the key",
+        "time": "O(n · k log k)",
+        "space": "O(n · k)",
+        "note": "eat, tea and ate all sort to aet. Short code, but sorting each word costs k log k."
+      },
+      {
+        "name": "Sum of letter codes as the key (wrong)",
+        "time": "O(n · k)",
+        "space": "O(n)",
+        "note": "Collisions: at and bs both add up to 213, so different words land in one group."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func groupAnagrams(strs []string) [][]string {\n\tgroups := make(map[[26]int][]string)\n\tfor _, s := range strs {\n\t\tvar count [26]int\n\t\tfor i := 0; i < len(s); i++ {\n\t\t\tcount[s[i]-'a']++\n\t\t}\n\t\tgroups[count] = append(groups[count], s)\n\t}\n\tans := [][]string{}\n\tfor _, group := range groups {\n\t\tans = append(ans, group)\n\t}\n\treturn ans\n}",
+    "rust": "use std::collections::HashMap;\n\nfn group_anagrams(strs: Vec<String>) -> Vec<Vec<String>> {\n    let mut groups: HashMap<[i32; 26], Vec<String>> = HashMap::new();\n    for s in strs {\n        let mut count = [0i32; 26];\n        for i in 0..s.len() {\n            count[(s.as_bytes()[i] - b'a') as usize] += 1;\n        }\n        groups.entry(count).or_insert_with(Vec::new).push(s);\n    }\n    let mut ans = Vec::new();\n    for (_, group) in groups {\n        ans.push(group);\n    }\n    ans\n}",
+    "python": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    groups = {}\n    for s in strs:\n        count = [0] * 26\n        for i in range(len(s)):\n            count[ord(s[i]) - ord(\"a\")] += 1\n        groups.setdefault(tuple(count), []).append(s)\n    ans = []\n    for group in groups.values():\n        ans.append(group)\n    return ans",
+    "java": "import java.util.*;\n\nclass Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> groups = new HashMap<>();\n        for (String s : strs) {\n            int[] count = new int[26];\n            for (int i = 0; i < s.length(); i++) {\n                count[s.charAt(i) - 'a']++;\n            }\n            groups.computeIfAbsent(Arrays.toString(count), k -> new ArrayList<>()).add(s);\n        }\n        List<List<String>> ans = new ArrayList<>();\n        for (List<String> group : groups.values()) {\n            ans.add(group);\n        }\n        return ans;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "three-words",
+      "label": "eat tea tan  →  2 groups",
+      "input": {
+        "strs": [
+          "eat",
+          "tea",
+          "tan"
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 4,
+            "python": 2,
+            "java": 5
+          },
+          "explain": "Make an empty map called groups: from a word's letter counts to the words with those counts.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "The loop takes the next word: s is \"eat\".",
+          "vars": {
+            "s": "\"eat\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 6,
+            "python": 4,
+            "java": 7
+          },
+          "explain": "Make a fresh count: 26 slots, one per letter, all 0. Only non-zero slots are drawn.",
+          "vars": {
+            "s": "\"eat\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 0: the letter is \"e\".",
+          "vars": {
+            "s": "\"eat\"",
+            "i": 0,
+            "c": "e"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"e\" - \"a\" is 4, so slot 4 goes up to 1.",
+          "vars": {
+            "s": "\"eat\"",
+            "i": 0,
+            "c": "e"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "e",
+                  1
+                ]
+              ],
+              "highlight": [
+                "e"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 1: the letter is \"a\".",
+          "vars": {
+            "s": "\"eat\"",
+            "i": 1,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "e",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"a\" - \"a\" is 0, so slot 0 goes up to 1.",
+          "vars": {
+            "s": "\"eat\"",
+            "i": 1,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ]
+              ],
+              "highlight": [
+                "a"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 2: the letter is \"t\".",
+          "vars": {
+            "s": "\"eat\"",
+            "i": 2,
+            "c": "t"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"t\" - \"a\" is 19, so slot 19 goes up to 1.",
+          "vars": {
+            "s": "\"eat\"",
+            "i": 2,
+            "c": "t"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "t"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "Every letter of \"eat\" is counted.",
+          "vars": {
+            "s": "\"eat\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 10,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "The key a1e1t1 is new, so \"eat\" starts a new group.",
+          "vars": {
+            "s": "\"eat\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "eat",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": [
+                "a1e1t1"
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "The loop takes the next word: s is \"tea\".",
+          "vars": {
+            "s": "\"tea\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 6,
+            "python": 4,
+            "java": 7
+          },
+          "explain": "Make a fresh count: 26 slots, one per letter, all 0. Only non-zero slots are drawn.",
+          "vars": {
+            "s": "\"tea\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 0: the letter is \"t\".",
+          "vars": {
+            "s": "\"tea\"",
+            "i": 0,
+            "c": "t"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"t\" - \"a\" is 19, so slot 19 goes up to 1.",
+          "vars": {
+            "s": "\"tea\"",
+            "i": 0,
+            "c": "t"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "t"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 1: the letter is \"e\".",
+          "vars": {
+            "s": "\"tea\"",
+            "i": 1,
+            "c": "e"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"e\" - \"a\" is 4, so slot 4 goes up to 1.",
+          "vars": {
+            "s": "\"tea\"",
+            "i": 1,
+            "c": "e"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "e"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 2: the letter is \"a\".",
+          "vars": {
+            "s": "\"tea\"",
+            "i": 2,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"a\" - \"a\" is 0, so slot 0 goes up to 1.",
+          "vars": {
+            "s": "\"tea\"",
+            "i": 2,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "a"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "Every letter of \"tea\" is counted.",
+          "vars": {
+            "s": "\"tea\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 10,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "The key a1e1t1 is already in groups, so \"tea\" joins that group.",
+          "vars": {
+            "s": "\"tea\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tea",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "e",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": [
+                "a1e1t1"
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "The loop takes the next word: s is \"tan\".",
+          "vars": {
+            "s": "\"tan\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 6,
+            "python": 4,
+            "java": 7
+          },
+          "explain": "Make a fresh count: 26 slots, one per letter, all 0. Only non-zero slots are drawn.",
+          "vars": {
+            "s": "\"tan\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 0: the letter is \"t\".",
+          "vars": {
+            "s": "\"tan\"",
+            "i": 0,
+            "c": "t"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"t\" - \"a\" is 19, so slot 19 goes up to 1.",
+          "vars": {
+            "s": "\"tan\"",
+            "i": 0,
+            "c": "t"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "t"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 1: the letter is \"a\".",
+          "vars": {
+            "s": "\"tan\"",
+            "i": 1,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"a\" - \"a\" is 0, so slot 0 goes up to 1.",
+          "vars": {
+            "s": "\"tan\"",
+            "i": 1,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "a"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 2: the letter is \"n\".",
+          "vars": {
+            "s": "\"tan\"",
+            "i": 2,
+            "c": "n"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"n\" - \"a\" is 13, so slot 13 goes up to 1.",
+          "vars": {
+            "s": "\"tan\"",
+            "i": 2,
+            "c": "n"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "n",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": [
+                "n"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "Every letter of \"tan\" is counted.",
+          "vars": {
+            "s": "\"tan\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "n",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 10,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "The key a1n1t1 is new, so \"tan\" starts a new group.",
+          "vars": {
+            "s": "\"tan\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {
+                "s": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "tan",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "n",
+                  1
+                ],
+                [
+                  "t",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": [
+                "a1n1t1"
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "Every word is in a group, so this loop is finished.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 12,
+            "python": 8,
+            "java": 13
+          },
+          "explain": "Make an empty slice called ans for the answer.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 13,
+            "python": 9,
+            "java": 14
+          },
+          "explain": "Take a group: [eat tea]. Go visits map keys in a shuffled order; this trace uses the order they were added.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": [
+                "a1e1t1"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 14,
+            "python": 10,
+            "java": 15
+          },
+          "explain": "Append [eat tea] to ans.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": [
+                "a1e1t1"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[eat tea]"
+              ],
+              "pointers": {},
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 13,
+            "python": 9,
+            "java": 14
+          },
+          "explain": "Take the next group: [tan].",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": [
+                "a1n1t1"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[eat tea]"
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 14,
+            "python": 10,
+            "java": 15
+          },
+          "explain": "Append [tan] to ans.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": [
+                "a1n1t1"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[eat tea]",
+                "[tan]"
+              ],
+              "pointers": {},
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 13,
+            "python": 9,
+            "java": 14
+          },
+          "explain": "No groups are left.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[eat tea]",
+                "[tan]"
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 16,
+            "python": 11,
+            "java": 17
+          },
+          "explain": "Return ans: 2 groups.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"eat\"",
+                "\"tea\"",
+                "\"tan\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a1e1t1",
+                  "[eat tea]"
+                ],
+                [
+                  "a1n1t1",
+                  "[tan]"
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[eat tea]",
+                "[tan]"
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": [
+            [
+              "eat",
+              "tea"
+            ],
+            [
+              "tan"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "counts-differ",
+      "label": "aab abb  →  2 groups",
+      "input": {
+        "strs": [
+          "aab",
+          "abb"
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 4,
+            "python": 2,
+            "java": 5
+          },
+          "explain": "Make an empty map called groups: from a word's letter counts to the words with those counts.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "The loop takes the next word: s is \"aab\".",
+          "vars": {
+            "s": "\"aab\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 6,
+            "python": 4,
+            "java": 7
+          },
+          "explain": "Make a fresh count: 26 slots, one per letter, all 0. Only non-zero slots are drawn.",
+          "vars": {
+            "s": "\"aab\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 0: the letter is \"a\".",
+          "vars": {
+            "s": "\"aab\"",
+            "i": 0,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"a\" - \"a\" is 0, so slot 0 goes up to 1.",
+          "vars": {
+            "s": "\"aab\"",
+            "i": 0,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ]
+              ],
+              "highlight": [
+                "a"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 1: the letter is \"a\".",
+          "vars": {
+            "s": "\"aab\"",
+            "i": 1,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"a\" - \"a\" is 0, so slot 0 goes up to 2.",
+          "vars": {
+            "s": "\"aab\"",
+            "i": 1,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  2
+                ]
+              ],
+              "highlight": [
+                "a"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 2: the letter is \"b\".",
+          "vars": {
+            "s": "\"aab\"",
+            "i": 2,
+            "c": "b"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  2
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"b\" - \"a\" is 1, so slot 1 goes up to 1.",
+          "vars": {
+            "s": "\"aab\"",
+            "i": 2,
+            "c": "b"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  2
+                ],
+                [
+                  "b",
+                  1
+                ]
+              ],
+              "highlight": [
+                "b"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "Every letter of \"aab\" is counted.",
+          "vars": {
+            "s": "\"aab\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  2
+                ],
+                [
+                  "b",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 10,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "The key a2b1 is new, so \"aab\" starts a new group.",
+          "vars": {
+            "s": "\"aab\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "aab",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  2
+                ],
+                [
+                  "b",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": [
+                "a2b1"
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "The loop takes the next word: s is \"abb\".",
+          "vars": {
+            "s": "\"abb\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 6,
+            "python": 4,
+            "java": 7
+          },
+          "explain": "Make a fresh count: 26 slots, one per letter, all 0. Only non-zero slots are drawn.",
+          "vars": {
+            "s": "\"abb\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 0: the letter is \"a\".",
+          "vars": {
+            "s": "\"abb\"",
+            "i": 0,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"a\" - \"a\" is 0, so slot 0 goes up to 1.",
+          "vars": {
+            "s": "\"abb\"",
+            "i": 0,
+            "c": "a"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ]
+              ],
+              "highlight": [
+                "a"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 1: the letter is \"b\".",
+          "vars": {
+            "s": "\"abb\"",
+            "i": 1,
+            "c": "b"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"b\" - \"a\" is 1, so slot 1 goes up to 1.",
+          "vars": {
+            "s": "\"abb\"",
+            "i": 1,
+            "c": "b"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "b",
+                  1
+                ]
+              ],
+              "highlight": [
+                "b"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "i is 2: the letter is \"b\".",
+          "vars": {
+            "s": "\"abb\"",
+            "i": 2,
+            "c": "b"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "b",
+                  1
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 8,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "\"b\" - \"a\" is 1, so slot 1 goes up to 2.",
+          "vars": {
+            "s": "\"abb\"",
+            "i": 2,
+            "c": "b"
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "b",
+                  2
+                ]
+              ],
+              "highlight": [
+                "b"
+              ]
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 7,
+            "python": 5,
+            "java": 8
+          },
+          "explain": "Every letter of \"abb\" is counted.",
+          "vars": {
+            "s": "\"abb\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "b",
+                  2
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 10,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "The key a1b2 is new, so \"abb\" starts a new group.",
+          "vars": {
+            "s": "\"abb\""
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {
+                "s": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "abb",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "count",
+              "entries": [
+                [
+                  "a",
+                  1
+                ],
+                [
+                  "b",
+                  2
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": [
+                "a1b2"
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 5,
+            "python": 3,
+            "java": 6
+          },
+          "explain": "Every word is in a group, so this loop is finished.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 12,
+            "python": 8,
+            "java": 13
+          },
+          "explain": "Make an empty slice called ans for the answer.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 13,
+            "python": 9,
+            "java": 14
+          },
+          "explain": "Take a group: [aab]. Go visits map keys in a shuffled order; this trace uses the order they were added.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": [
+                "a2b1"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 14,
+            "python": 10,
+            "java": 15
+          },
+          "explain": "Append [aab] to ans.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": [
+                "a2b1"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[aab]"
+              ],
+              "pointers": {},
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 13,
+            "python": 9,
+            "java": 14
+          },
+          "explain": "Take the next group: [abb].",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": [
+                "a1b2"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[aab]"
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 14,
+            "python": 10,
+            "java": 15
+          },
+          "explain": "Append [abb] to ans.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": [
+                "a1b2"
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[aab]",
+                "[abb]"
+              ],
+              "pointers": {},
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 13,
+            "python": 9,
+            "java": 14
+          },
+          "explain": "No groups are left.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[aab]",
+                "[abb]"
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 16,
+            "python": 11,
+            "java": 17
+          },
+          "explain": "Return ans: 2 groups.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "strs",
+              "values": [
+                "\"aab\"",
+                "\"abb\""
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "map",
+              "name": "groups",
+              "entries": [
+                [
+                  "a2b1",
+                  "[aab]"
+                ],
+                [
+                  "a1b2",
+                  "[abb]"
+                ]
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "ans",
+              "values": [
+                "[aab]",
+                "[abb]"
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": [
+            [
+              "aab"
+            ],
+            [
+              "abb"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

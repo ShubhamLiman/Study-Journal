@@ -1,0 +1,2379 @@
+{
+  "slug": "valid-palindrome",
+  "number": 4,
+  "title": "Valid Palindrome",
+  "difficulty": "Easy",
+  "pattern": "Two Pointers",
+  "tags": [
+    "string",
+    "two pointers"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/valid-palindrome/"
+  },
+  "solvedOn": "2026-12-14",
+  "learnerCodePath": "validpalindrome/main.go",
+  "statement": "A phrase is a **palindrome** if it reads the same forwards and backwards once you turn every uppercase letter into lowercase and remove every character that is not a letter or a digit.\n\nGiven a string `s`, return `true` if it is a palindrome and `false` if it is not.",
+  "constraints": [
+    "1 <= s.length <= 2 * 10^5",
+    "s contains only printable ASCII characters"
+  ],
+  "examples": [
+    {
+      "input": "s = \"A man, a plan, a canal: Panama\"",
+      "output": "true",
+      "explanation": "Cleaned, it is \"amanaplanacanalpanama\", which reads the same both ways."
+    },
+    {
+      "input": "s = \"race a car\"",
+      "output": "false",
+      "explanation": "Cleaned, it is \"raceacar\"; backwards that is \"racaecar\"."
+    },
+    {
+      "input": "s = \" \"",
+      "output": "true",
+      "explanation": "Nothing is left after removing the space, and an empty string reads the same both ways."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "\"A man, a plan, a canal: Panama\"",
+      "expected": "true",
+      "note": "uppercase letters, spaces and punctuation"
+    },
+    {
+      "input": "\"race a car\"",
+      "expected": "false",
+      "note": "one pair in the middle differs"
+    },
+    {
+      "input": "\" \"",
+      "expected": "true",
+      "note": "empty after cleaning"
+    },
+    {
+      "input": "\"0O0\"",
+      "expected": "true",
+      "note": "digits are kept; O becomes o"
+    },
+    {
+      "input": "\"111\"",
+      "expected": "true",
+      "note": "digits only"
+    },
+    {
+      "input": "\"0P\"",
+      "expected": "false",
+      "note": "a digit must not be dropped or changed"
+    }
+  ],
+  "approach": {
+    "summary": "Copy only the letters and digits into a new byte slice, turning uppercase letters into lowercase on the way. Then compare the two ends of the copy and walk inward with two pointers: any mismatch means false; if the pointers meet, it is a palindrome.",
+    "steps": [
+      "Create an empty byte slice called clean.",
+      "For each character of s: if it is an uppercase letter, add its lowercase form (code + 32); if it is a lowercase letter or a digit, add it as it is; skip anything else.",
+      "Set p1 to the first index of clean and p2 to the last.",
+      "While p1 < p2: if clean[p1] and clean[p2] differ, return false; otherwise move p1 right and p2 left.",
+      "When the pointers meet or cross, every pair matched: return true. An empty or one-character clean never enters the loop."
+    ],
+    "time": "O(n)",
+    "space": "O(n)",
+    "alternatives": [
+      {
+        "name": "Two pointers on s itself",
+        "time": "O(n)",
+        "space": "O(1)",
+        "note": "No copy: if a pointer is on a character to skip, move only that pointer and check the loop condition again; otherwise lowercase both and compare."
+      },
+      {
+        "name": "Clean, then reverse and compare",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "Build the cleaned string, build its reverse, and compare the two. Simple, but needs a second copy."
+      },
+      {
+        "name": "Build the copy with +=",
+        "time": "O(n²)",
+        "space": "O(n)",
+        "note": "Go strings cannot change, so each += copies everything so far. Use a []byte with append instead."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func isPalindrome(s string) bool {\n\tvar clean []byte\n\tfor i := 0; i < len(s); i++ {\n\t\tc := s[i]\n\t\tif c >= 'A' && c <= 'Z' {\n\t\t\tclean = append(clean, c+32)\n\t\t} else if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') {\n\t\t\tclean = append(clean, c)\n\t\t}\n\t}\n\tp1, p2 := 0, len(clean)-1\n\tfor p1 < p2 {\n\t\tif clean[p1] != clean[p2] {\n\t\t\treturn false\n\t\t}\n\t\tp1++\n\t\tp2--\n\t}\n\treturn true\n}",
+    "rust": "fn is_palindrome(s: &str) -> bool {\n    let mut clean: Vec<u8> = Vec::new();\n    for i in 0..s.len() {\n        let c = s.as_bytes()[i];\n        if c >= b'A' && c <= b'Z' {\n            clean.push(c + 32);\n        } else if (c >= b'a' && c <= b'z') || (c >= b'0' && c <= b'9') {\n            clean.push(c);\n        }\n    }\n    let (mut p1, mut p2) = (0i64, clean.len() as i64 - 1);\n    while p1 < p2 {\n        if clean[p1 as usize] != clean[p2 as usize] {\n            return false;\n        }\n        p1 += 1;\n        p2 -= 1;\n    }\n    true\n}",
+    "python": "def is_palindrome(s: str) -> bool:\n    clean = []\n    for i in range(len(s)):\n        c = s[i]\n        if \"A\" <= c <= \"Z\":\n            clean.append(c.lower())\n        elif (\"a\" <= c <= \"z\") or (\"0\" <= c <= \"9\"):\n            clean.append(c)\n    p1, p2 = 0, len(clean) - 1\n    while p1 < p2:\n        if clean[p1] != clean[p2]:\n            return False\n        p1 += 1\n        p2 -= 1\n    return True",
+    "java": "class Solution {\n    public boolean isPalindrome(String s) {\n        StringBuilder clean = new StringBuilder();\n        for (int i = 0; i < s.length(); i++) {\n            char c = s.charAt(i);\n            if (c >= 'A' && c <= 'Z') {\n                clean.append((char) (c + 32));\n            } else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {\n                clean.append(c);\n            }\n        }\n        int p1 = 0, p2 = clean.length() - 1;\n        while (p1 < p2) {\n            if (clean.charAt(p1) != clean.charAt(p2)) {\n                return false;\n            }\n            p1++;\n            p2--;\n        }\n        return true;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "mixed",
+      "label": "\"No, on\"  →  true",
+      "input": {
+        "s": "No, on"
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "Make an empty clean copy. It will keep only letters and digits, in lowercase.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 0 of s.",
+          "vars": {
+            "i": 0
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \"N\".",
+          "vars": {
+            "i": 0,
+            "c": "N"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \"N\" an uppercase letter? Yes.",
+          "vars": {
+            "i": 0,
+            "c": "N"
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Add its lowercase form, \"n\" (code 78 + 32 = 110), to clean.",
+          "vars": {
+            "i": 0,
+            "c": "N"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "n",
+              "pointers": {},
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 1 of s.",
+          "vars": {
+            "i": 1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "n",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \"o\".",
+          "vars": {
+            "i": 1,
+            "c": "o"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "n",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \"o\" an uppercase letter? No.",
+          "vars": {
+            "i": 1,
+            "c": "o"
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "n",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \"o\" a lowercase letter or a digit? Yes.",
+          "vars": {
+            "i": 1,
+            "c": "o"
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "n",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Add \"o\" to clean as it is.",
+          "vars": {
+            "i": 1,
+            "c": "o"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 2 of s.",
+          "vars": {
+            "i": 2
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \",\".",
+          "vars": {
+            "i": 2,
+            "c": ","
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \",\" an uppercase letter? No.",
+          "vars": {
+            "i": 2,
+            "c": ","
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \",\" a lowercase letter or a digit? No, so it is skipped.",
+          "vars": {
+            "i": 2,
+            "c": ","
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 3 of s.",
+          "vars": {
+            "i": 3
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 3
+              },
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \" \" (a space).",
+          "vars": {
+            "i": 3,
+            "c": " "
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 3
+              },
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \" \" (a space) an uppercase letter? No.",
+          "vars": {
+            "i": 3,
+            "c": " "
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 3
+              },
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \" \" (a space) a lowercase letter or a digit? No, so it is skipped.",
+          "vars": {
+            "i": 3,
+            "c": " "
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 3
+              },
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 4 of s.",
+          "vars": {
+            "i": 4
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 4
+              },
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \"o\".",
+          "vars": {
+            "i": 4,
+            "c": "o"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 4
+              },
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \"o\" an uppercase letter? No.",
+          "vars": {
+            "i": 4,
+            "c": "o"
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 4
+              },
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \"o\" a lowercase letter or a digit? Yes.",
+          "vars": {
+            "i": 4,
+            "c": "o"
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 4
+              },
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "no",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Add \"o\" to clean as it is.",
+          "vars": {
+            "i": 4,
+            "c": "o"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 4
+              },
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noo",
+              "pointers": {},
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 5 of s.",
+          "vars": {
+            "i": 5
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 5
+              },
+              "highlight": [
+                5
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noo",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \"n\".",
+          "vars": {
+            "i": 5,
+            "c": "n"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 5
+              },
+              "highlight": [
+                5
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noo",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \"n\" an uppercase letter? No.",
+          "vars": {
+            "i": 5,
+            "c": "n"
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 5
+              },
+              "highlight": [
+                5
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noo",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \"n\" a lowercase letter or a digit? Yes.",
+          "vars": {
+            "i": 5,
+            "c": "n"
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 5
+              },
+              "highlight": [
+                5
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noo",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Add \"n\" to clean as it is.",
+          "vars": {
+            "i": 5,
+            "c": "n"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {
+                "i": 5
+              },
+              "highlight": [
+                5
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {},
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Every character of s has been looked at, so this loop is finished.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 12
+          },
+          "explain": "p1 starts at the first index (0) and p2 at the last (3).",
+          "vars": {
+            "p1": 0,
+            "p2": 3
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 0,
+                "p2": 3
+              },
+              "highlight": [
+                0,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 13
+          },
+          "explain": "Is p1 < p2 (0 < 3)? Yes: there is still a pair to compare.",
+          "vars": {
+            "p1": 0,
+            "p2": 3
+          },
+          "check": {
+            "expr": "p1 < p2",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 0,
+                "p2": 3
+              },
+              "highlight": [
+                0,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 11,
+            "java": 14
+          },
+          "explain": "Do \"n\" and \"n\" differ? No, they match.",
+          "vars": {
+            "p1": 0,
+            "p2": 3
+          },
+          "check": {
+            "expr": "clean[p1] != clean[p2]",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 0,
+                "p2": 3
+              },
+              "highlight": [
+                0,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 16,
+            "python": 13,
+            "java": 17
+          },
+          "explain": "Move p1 one step right, to 1.",
+          "vars": {
+            "p1": 1,
+            "p2": 3
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 1,
+                "p2": 3
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 14,
+            "java": 18
+          },
+          "explain": "Move p2 one step left, to 2.",
+          "vars": {
+            "p1": 1,
+            "p2": 2
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 1,
+                "p2": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 13
+          },
+          "explain": "Is p1 < p2 (1 < 2)? Yes: there is still a pair to compare.",
+          "vars": {
+            "p1": 1,
+            "p2": 2
+          },
+          "check": {
+            "expr": "p1 < p2",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 1,
+                "p2": 2
+              },
+              "highlight": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 11,
+            "java": 14
+          },
+          "explain": "Do \"o\" and \"o\" differ? No, they match.",
+          "vars": {
+            "p1": 1,
+            "p2": 2
+          },
+          "check": {
+            "expr": "clean[p1] != clean[p2]",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 1,
+                "p2": 2
+              },
+              "highlight": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 16,
+            "python": 13,
+            "java": 17
+          },
+          "explain": "Move p1 one step right, to 2.",
+          "vars": {
+            "p1": 2,
+            "p2": 2
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 2,
+                "p2": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 14,
+            "java": 18
+          },
+          "explain": "Move p2 one step left, to 1.",
+          "vars": {
+            "p1": 2,
+            "p2": 1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 2,
+                "p2": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 13
+          },
+          "explain": "Is p1 < p2 (2 < 1)? No: the pointers have met, so every pair matched.",
+          "vars": {
+            "p1": 2,
+            "p2": 1
+          },
+          "check": {
+            "expr": "p1 < p2",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 2,
+                "p2": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 19,
+            "python": 15,
+            "java": 20
+          },
+          "explain": "Every pair matched, so clean reads the same both ways: return true.",
+          "vars": {
+            "p1": 2,
+            "p2": 1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "No, on",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "noon",
+              "pointers": {
+                "p1": 2,
+                "p2": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": true
+        }
+      ]
+    },
+    {
+      "id": "digit",
+      "label": "\"0P\"  →  false",
+      "input": {
+        "s": "0P"
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "Make an empty clean copy. It will keep only letters and digits, in lowercase.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 0 of s.",
+          "vars": {
+            "i": 0
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \"0\".",
+          "vars": {
+            "i": 0,
+            "c": "0"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \"0\" an uppercase letter? No.",
+          "vars": {
+            "i": 0,
+            "c": "0"
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \"0\" a lowercase letter or a digit? Yes.",
+          "vars": {
+            "i": 0,
+            "c": "0"
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Add \"0\" to clean as it is.",
+          "vars": {
+            "i": 0,
+            "c": "0"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0",
+              "pointers": {},
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 1 of s.",
+          "vars": {
+            "i": 1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \"P\".",
+          "vars": {
+            "i": 1,
+            "c": "P"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \"P\" an uppercase letter? Yes.",
+          "vars": {
+            "i": 1,
+            "c": "P"
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Add its lowercase form, \"p\" (code 80 + 32 = 112), to clean.",
+          "vars": {
+            "i": 1,
+            "c": "P"
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {
+                "i": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0p",
+              "pointers": {},
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Every character of s has been looked at, so this loop is finished.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0p",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 12
+          },
+          "explain": "p1 starts at the first index (0) and p2 at the last (1).",
+          "vars": {
+            "p1": 0,
+            "p2": 1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0p",
+              "pointers": {
+                "p1": 0,
+                "p2": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 13
+          },
+          "explain": "Is p1 < p2 (0 < 1)? Yes: there is still a pair to compare.",
+          "vars": {
+            "p1": 0,
+            "p2": 1
+          },
+          "check": {
+            "expr": "p1 < p2",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0p",
+              "pointers": {
+                "p1": 0,
+                "p2": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 11,
+            "java": 14
+          },
+          "explain": "Do \"0\" and \"p\" differ? Yes.",
+          "vars": {
+            "p1": 0,
+            "p2": 1
+          },
+          "check": {
+            "expr": "clean[p1] != clean[p2]",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0p",
+              "pointers": {
+                "p1": 0,
+                "p2": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 14,
+            "python": 12,
+            "java": 15
+          },
+          "explain": "One pair that does not match is enough: return false.",
+          "vars": {
+            "p1": 0,
+            "p2": 1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": "0P",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "0p",
+              "pointers": {
+                "p1": 0,
+                "p2": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": false
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "label": "\" \"  →  true",
+      "input": {
+        "s": " "
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "Make an empty clean copy. It will keep only letters and digits, in lowercase.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "The loop moves to index 0 of s.",
+          "vars": {
+            "i": 0
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "c is \" \" (a space).",
+          "vars": {
+            "i": 0,
+            "c": " "
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is \" \" (a space) an uppercase letter? No.",
+          "vars": {
+            "i": 0,
+            "c": " "
+          },
+          "check": {
+            "expr": "c >= 'A' && c <= 'Z'",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Is \" \" (a space) a lowercase letter or a digit? No, so it is skipped.",
+          "vars": {
+            "i": 0,
+            "c": " "
+          },
+          "check": {
+            "expr": "(c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {
+                "i": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Every character of s has been looked at, so this loop is finished.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 12
+          },
+          "explain": "clean is empty: p1 starts at 0 and p2 at len(clean) - 1, which is -1.",
+          "vars": {
+            "p1": 0,
+            "p2": -1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 13
+          },
+          "explain": "Is p1 < p2 (0 < -1)? No: the pointers have met, so every pair matched.",
+          "vars": {
+            "p1": 0,
+            "p2": -1
+          },
+          "check": {
+            "expr": "p1 < p2",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 19,
+            "python": 15,
+            "java": 20
+          },
+          "explain": "Every pair matched, so clean reads the same both ways: return true.",
+          "vars": {
+            "p1": 0,
+            "p2": -1
+          },
+          "structures": [
+            {
+              "kind": "string",
+              "name": "s",
+              "value": " ",
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "string",
+              "name": "clean",
+              "value": "",
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": true
+        }
+      ]
+    }
+  ]
+}
