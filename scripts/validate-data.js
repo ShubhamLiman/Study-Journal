@@ -31,6 +31,12 @@ function firstDiff(a, b, where) {
   return null;
 }
 
+// [[letter, count], ...]: one lowercase letter each, in alphabetical order, counts of at least 1 ([] is fine)
+function checkLetterCounts(list) {
+  if (!Array.isArray(list)) return false;
+  return list.every((e, i) => Array.isArray(e) && e.length === 2 && typeof e[0] === "string" && /^[a-z]$/.test(e[0]) && isInt(e[1]) && e[1] >= 1 && (i === 0 || list[i - 1][0] < e[0]));
+}
+
 // Runs the tracer of one approach on every trace that has an "input" and compares with the JSON.
 function checkTracer(slug, p, err, warnings) {
   const tracer = getTracer(slug, p.id);
@@ -191,6 +197,23 @@ function checkRuns(p, err) {
           case "map":
             if (!Array.isArray(d.entries) || !d.entries.every((e) => Array.isArray(e) && e.length === 2)) return err(`${dn}: map needs entries [[key, value], ...]`);
             hl.forEach((k) => { if (!d.entries.some((e) => e[0] === k)) err(`${dn}: highlight key ${JSON.stringify(k)} not in map`); });
+            break;
+          case "words":
+            if (!Array.isArray(d.values) || !d.values.length || !d.values.every((v) => typeof v === "string")) return err(`${dn}: words needs a non-empty values array of strings`);
+            hl.forEach((i) => { if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: highlight index ${i} out of range`); });
+            if (!isInt(d.done) || d.done < 0 || d.done > d.values.length) err(`${dn}: done must be an integer from 0 to ${d.values.length}`);
+            break;
+          case "counts":
+            if (!checkLetterCounts(d.entries)) return err(`${dn}: counts needs entries [[letter, count], ...], sorted by letter, each count at least 1`);
+            hl.forEach((k) => { if (!d.entries.some((e) => e[0] === k)) err(`${dn}: highlight letter ${JSON.stringify(k)} not in counts`); });
+            break;
+          case "groups":
+            if (!Array.isArray(d.entries) || !d.entries.every((e) => isObj(e) && Array.isArray(e.words) && e.words.length > 0 && e.words.every((w) => typeof w === "string"))) {
+              return err(`${dn}: groups needs entries [{ key?, words }, ...] with non-empty arrays of strings as words`);
+            }
+            if (d.entries.some((e) => "key" in e) && !d.entries.every((e) => "key" in e)) err(`${dn}: key must be in all entries or in none`);
+            d.entries.forEach((e, ei) => { if ("key" in e && !checkLetterCounts(e.key)) err(`${dn}: entries[${ei}].key needs [[letter, count], ...], sorted by letter, each count at least 1`); });
+            hl.forEach((i) => { if (!isInt(i) || i < 0 || i >= d.entries.length) err(`${dn}: highlight index ${i} out of range`); });
             break;
           default:
             err(`${dn}: unsupported kind "${d?.kind}"`);

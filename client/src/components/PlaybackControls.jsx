@@ -71,7 +71,8 @@ export default function PlaybackControls({ pb, length, canPlay = true, right = n
         )}
       </div>
 
-      <div className="mt-3 flex gap-1" role="group" aria-label="Steps">
+      {/* Gap: 4px up to 61 steps, then smaller, so the gaps never add up to more than 240px and the bar fits a phone. */}
+      <div className="mt-3 flex" style={{ gap: `${Math.min(4, 240 / Math.max(1, length - 1))}px` }} role="group" aria-label="Steps">
         {Array.from({ length }, (_, i) => (
           <button
             key={i}

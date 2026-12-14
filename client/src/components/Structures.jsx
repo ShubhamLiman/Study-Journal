@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { fmt } from '../notes.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -111,34 +112,40 @@ function ArrayView({ s, prev, stepKey }) {
   );
 }
 
-/** A word: its name on the left, then one joined strip of letters. Takes a full row. */
+/**
+ * A word: its name on the left, then one joined strip of letters. Takes a full row.
+ * A long text gets narrower cells, so that two pointers at opposite ends are both in view;
+ * then only every fifth index is written, and those under a pointer.
+ */
 function StringView({ s, stepKey }) {
   const letters = [...String(s.value ?? '')];
   const byIndex = pointersByIndex(s);
+  const long = letters.length > 12;
+  const showIndex = (i) => !long || !!byIndex[i] || (i % 5 === 0 && !byIndex[i - 1] && !byIndex[i + 1]);
   const boxRef = useFollowPointer(s, letters.length, byIndex, stepKey);
   return (
     <div className="flex min-w-0 items-start gap-2">
       <span className="mt-9 flex h-9 min-w-5 flex-none items-center font-hand text-lg font-bold text-ink">{s.name}</span>
       {letters.length === 0 ? (
-        <span className="mb-5 mt-9 flex h-9 items-center text-sm text-dim">empty word</span>
+        <span className="mb-5 mt-9 flex h-9 items-center text-sm text-dim">empty</span>
       ) : (
-        <div ref={boxRef} className="relative flex min-w-0 flex-nowrap overflow-x-auto px-1">
+        <div ref={boxRef} className={`relative flex min-w-0 flex-nowrap overflow-x-auto px-1 ${long ? 'flex-1' : ''}`}>
           {letters.map((ch, i) => {
             const hl = inList(s.highlight, i);
             return (
-              <div key={i} data-idx={i} className="-ml-0.5 flex shrink-0 flex-col items-center first:ml-0">
+              <div key={i} data-idx={i} className={`-ml-0.5 flex flex-col items-center first:ml-0 ${long ? 'min-w-4 max-w-9 flex-1' : 'shrink-0'}`}>
                 <div className="flex h-9 flex-col items-center justify-end">
                   <PointerNames names={byIndex[i]} />
                 </div>
                 <div
                   data-now={hl ? 'true' : undefined}
-                  className={`grid h-9 w-9 place-items-center border-2 font-mono transition-colors duration-200 ${
+                  className={`grid h-9 ${long ? 'w-full text-sm' : 'w-9'} place-items-center border-2 font-mono transition-colors duration-200 ${
                     hl ? 'relative z-10 border-now bg-now-soft font-bold text-now-ink' : 'border-stroke text-ink'
                   } ${i === 0 ? 'rounded-l-lg' : ''} ${i === letters.length - 1 ? 'rounded-r-lg' : ''}`}
                 >
-                  {ch}
+                  {ch === ' ' ? <span className="text-dim" role="img" aria-label="space">␣</span> : ch}
                 </div>
-                <div className="mt-0.5 font-mono text-xs tabular-nums text-dim">{i}</div>
+                <div className="mt-0.5 h-5 font-mono text-xs tabular-nums text-dim">{showIndex(i) ? i : ''}</div>
               </div>
             );
           })}
@@ -182,6 +189,21 @@ function SetView({ s, prev, stepKey }) {
 const bare = (v) => (typeof v === 'string' && /^[a-z]$/i.test(v) ? v : fmt(v));
 const SHORT = 4;
 
+/** A small box with the key on top and the value below (maps, and the 26 counters). */
+function SmallBox({ k, v, hl, changed, tight }) {
+  return (
+    <div
+      data-now={hl ? 'true' : undefined}
+      className={`h-14 ${tight ? 'min-w-7' : 'min-w-8'} rounded-lg border-2 text-center font-mono tabular-nums transition-colors duration-200 ${
+        hl ? 'border-now bg-now-soft text-now-ink' : 'border-stroke text-ink'
+      } ${changed ? 'changed' : ''}`}
+    >
+      <div className={`border-b px-1 text-sm leading-6 ${hl ? 'border-now' : 'border-line text-muted'}`}>{bare(k)}</div>
+      <div className="px-1 font-bold leading-[1.6875rem]">{bare(v)}</div>
+    </div>
+  );
+}
+
 function MapView({ s, prev, stepKey }) {
   const entries = arr(s.entries).filter((e) => Array.isArray(e));
   const pm = prev ? new Map(arr(prev.entries).filter(Array.isArray).map(([k, v]) => [JSON.stringify(k), v])) : null;
@@ -199,16 +221,7 @@ function MapView({ s, prev, stepKey }) {
             const hl = inList(s.highlight, k);
             const changed = pm && (!pm.has(JSON.stringify(k)) || !same(pm.get(JSON.stringify(k)), v));
             return (
-              <div
-                key={`${fmt(k)}-${changed ? stepKey : 'x'}`}
-                data-now={hl ? 'true' : undefined}
-                className={`h-14 ${entries.length > 6 ? 'min-w-7' : 'min-w-8'} rounded-lg border-2 text-center font-mono tabular-nums transition-colors duration-200 ${
-                  hl ? 'border-now bg-now-soft text-now-ink' : 'border-stroke text-ink'
-                } ${changed ? 'changed' : ''}`}
-              >
-                <div className={`border-b px-1 text-sm leading-6 ${hl ? 'border-now' : 'border-line text-muted'}`}>{bare(k)}</div>
-                <div className="px-1 font-bold leading-[1.6875rem]">{bare(v)}</div>
-              </div>
+              <SmallBox key={`${fmt(k)}-${changed ? stepKey : 'x'}`} k={k} v={v} hl={hl} changed={changed} tight={entries.length > 6} />
             );
           })}
         </div>
@@ -251,6 +264,118 @@ function MapView({ s, prev, stepKey }) {
   );
 }
 
+const countOf = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+/** The words of the input in one row: the name, then one box per word. Words already handled are dimmed. */
+function WordsView({ s }) {
+  const values = arr(s.values).map((v) => String(v ?? ''));
+  const done = Number.isInteger(s.done) ? s.done : 0;
+  return (
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1">
+      <span className="font-hand text-lg font-bold text-ink">{s.name || 'words'}</span>
+      {values.map((v, i) => {
+        const hl = inList(s.highlight, i);
+        return (
+          <span
+            key={i}
+            data-now={hl ? 'true' : undefined}
+            aria-current={hl ? 'true' : undefined}
+            className={`grid h-9 min-w-9 place-items-center rounded-lg border-2 px-2 font-mono text-sm transition-colors duration-200 ${
+              hl ? 'border-now bg-now-soft font-bold text-now-ink' : i < done ? 'border-stroke-dim text-dim' : 'border-stroke text-ink'
+            }`}
+          >
+            {v === '' ? '""' : v}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The 26 counters of a word: only the letters above 0 are drawn. */
+function CountsView({ s, prev, stepKey }) {
+  const entries = arr(s.entries).filter((e) => Array.isArray(e));
+  const pm = prev ? new Map(arr(prev.entries).filter(Array.isArray).map(([k, v]) => [k, v])) : null;
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="counts" desc={entries.length === 0 ? '26 counters, all 0' : '26 counters, the rest are 0'} />
+      <div className="flex min-h-14 flex-wrap items-start gap-1">
+        {entries.length === 0 && (
+          <span className="grid h-14 w-16 place-items-center rounded-lg border-2 border-dashed border-stroke-dim text-sm text-dim">empty</span>
+        )}
+        {entries.map(([k, v]) => {
+          const changed = pm && pm.get(k) !== v;
+          return <SmallBox key={`${k}-${changed ? stepKey : 'x'}`} k={k} v={v} hl={inList(s.highlight, k)} changed={changed} tight={entries.length > 6} />;
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** The letter counts of a key as a compact line: a1 e1 t1. */
+function KeyPairs({ pairs }) {
+  const list = arr(pairs).filter((p) => Array.isArray(p));
+  if (list.length === 0) return <span className="font-mono text-xs text-dim">all 0</span>;
+  return (
+    <span className="flex flex-wrap gap-0.5" role="img" aria-label={list.map(([l, n]) => `${l} ${n}`).join(', ')}>
+      {list.map(([l, n]) => (
+        <span key={l} aria-hidden="true" className="rounded border border-stroke-dim px-1 font-mono text-xs leading-5 text-ink">
+          {l}
+          <b>{n}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Groups of words, one row each: the key (letter counts) and an arrow, or the index when there is no key. */
+function GroupsView({ s, prev, stepKey }) {
+  const entries = arr(s.entries).filter((e) => e && typeof e === 'object');
+  const prevEntries = prev ? arr(prev.entries).filter((e) => e && typeof e === 'object') : null;
+  // A row flashes when it is new or has more words than before; rows are matched by key, or by index without keys.
+  const before = (e, i) => (e.key ? prevEntries.find((p) => same(p.key, e.key)) : prevEntries[i]);
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="groups" desc={entries.length === 0 ? 'no groups yet' : countOf(entries.length, 'group', 'groups')} />
+      <div className="flex flex-col gap-1">
+        {entries.length === 0 && (
+          <span className="grid h-9 w-28 place-items-center rounded-lg border-2 border-dashed border-stroke-dim text-sm text-dim">empty</span>
+        )}
+        {entries.map((e, i) => {
+          const hl = inList(s.highlight, i);
+          const words = arr(e.words).map((w) => String(w ?? ''));
+          const old = prevEntries ? before(e, i) : null;
+          const changed = prevEntries && (!old || arr(old.words).length < words.length);
+          return (
+            <div
+              key={`${e.key ? JSON.stringify(e.key) : i}-${changed ? stepKey : 'x'}`}
+              data-now={hl ? 'true' : undefined}
+              aria-current={hl ? 'true' : undefined}
+              className={`flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border-2 px-1.5 transition-colors duration-200 ${
+                hl ? 'border-now bg-now-soft text-now-ink' : 'border-transparent text-ink'
+              } ${changed ? 'changed' : ''}`}
+            >
+              {e.key ? (
+                <>
+                  <KeyPairs pairs={e.key} />
+                  <ArrowRight size={14} className="flex-none text-dim" aria-hidden="true" />
+                </>
+              ) : (
+                <span className="w-4 font-mono text-xs tabular-nums text-dim">{i}</span>
+              )}
+              {words.map((w, wi) => (
+                <span key={wi} className={`grid h-6 min-w-6 place-items-center rounded-md border-2 px-1.5 font-mono text-sm ${hl ? 'border-now' : 'border-stroke'}`}>
+                  {w === '' ? '""' : w}
+                </span>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function StackView({ s, prev, stepKey }) {
   const values = arr(s.values);
   const pv = prev ? arr(prev.values) : null;
@@ -287,7 +412,10 @@ function Fallback({ s }) {
   );
 }
 
-const RENDERERS = { array: ArrayView, string: StringView, set: SetView, map: MapView, stack: StackView };
+const RENDERERS = { array: ArrayView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
+
+// Words, plain strings and the main list of groups take a whole row; an inline string shares it.
+const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
 
 /** half: take at most half the row, so two maps always sit side by side. */
 export default function StructureCard({ s, prev, stepKey, half = false }) {
@@ -295,7 +423,7 @@ export default function StructureCard({ s, prev, stepKey, half = false }) {
   const R = RENDERERS[s.kind] || Fallback;
   const p = prev && prev.kind === s.kind && prev.name === s.name ? prev : null;
   return (
-    <div className={`min-w-0 ${half ? 'max-w-[calc(50%-1rem)]' : 'max-w-full'} ${s.kind === 'string' ? 'w-full' : ''}`}>
+    <div className={`min-w-0 ${half ? 'max-w-[calc(50%-1rem)]' : 'max-w-full'} ${wholeRow(s) ? 'w-full' : ''}`}>
       <R s={s} prev={p} stepKey={stepKey} />
     </div>
   );

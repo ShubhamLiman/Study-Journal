@@ -370,15 +370,15 @@ function Page({ p }) {
                           <td className="border-l-4 border-now px-4 py-3 font-bold text-now-ink">
                             Chosen approach <span className="ml-1 rounded border border-now px-1.5 text-xs">mine</span>
                           </td>
-                          <td className="px-4 py-3"><Mono className="text-ink">{ap.time || p.time}</Mono></td>
-                          <td className="px-4 py-3"><Mono className="text-ink">{ap.space || p.space}</Mono></td>
+                          <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{ap.time || p.time}</Mono></td>
+                          <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{ap.space || p.space}</Mono></td>
                           <td className="px-4 py-3 text-muted">{ap.summary ? 'The solution recorded on this page.' : ''}</td>
                         </tr>
                         {alts.map((a, i) => (
                           <tr key={i} className="border-t border-line">
                             <td className="border-l-4 border-transparent px-4 py-3 text-ink">{a.name}</td>
-                            <td className="px-4 py-3"><Mono className="text-ink">{a.time}</Mono></td>
-                            <td className="px-4 py-3"><Mono className="text-ink">{a.space}</Mono></td>
+                            <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.time}</Mono></td>
+                            <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.space}</Mono></td>
                             <td className="px-4 py-3 text-muted">{a.note}</td>
                           </tr>
                         ))}
