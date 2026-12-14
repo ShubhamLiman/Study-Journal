@@ -17,6 +17,17 @@ const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(n
 const CRASH_HEAD = "fatal error: ";
 const OPS = ["send", "receive", "lock"];
 
+// [{ key, val }] from the text Go prints for a map: "map[/:true /cmd/:true]". The key ends at the last colon.
+function mapEntries(text) {
+  const m = /^map\[(.*)\]$/s.exec(typeof text === "string" ? text : "");
+  if (!m || !m[1]) return [];
+  return m[1].split(" ").filter(Boolean).map((part) => {
+    const at = part.lastIndexOf(":");
+    return at < 0 ? { key: part, val: "" } : { key: part.slice(0, at), val: part.slice(at + 1) };
+  });
+}
+const ABSENT_VALUES = ["false", "0", '""']; // what Go gives for a key that is not in a map
+
 function isRealDate(s) {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = new Date(`${s}T00:00:00Z`);
@@ -171,6 +182,20 @@ function checkEnding(s, last, err) {
   }
 }
 
+// access.key names the key of a map that is read or set.
+function checkAccessKey(a, m, mn, err) {
+  if (!isStr(a.key)) return err(`${mn}: access.key must be a non-empty string`);
+  if (!(isStr(m.type) && m.type.startsWith("map["))) return err(`${mn}: access.key is only allowed for a map`);
+  if (!isStr(a.value) || !isStr(m.value)) return; // in the middle of the access, or already reported
+  const found = mapEntries(m.value).find((e) => e.key === a.key);
+  if (a.op === "write") {
+    if (found?.val !== a.value) err(`${mn}: a map write of key "${a.key}" needs "${a.key}:${a.value}" in value "${m.value}"`);
+  } else if (a.op === "read") {
+    if (found && found.val !== a.value) err(`${mn}: reading key "${a.key}" gives "${a.value}", but the map has "${found.val}"`);
+    else if (!found && !ABSENT_VALUES.includes(a.value)) err(`${mn}: key "${a.key}" is not in the map, so a read must give false, 0 or "" (got "${a.value}")`);
+  }
+}
+
 // Shared variables: shape of one step.
 function checkMemory(s, err) {
   const names = new Set();
@@ -195,6 +220,7 @@ function checkMemory(s, err) {
       // a map access names ONE key's value, so a write must show up inside the whole map text
       if (a.op === "write" && !(isStr(m.value) && m.value.includes(":" + a.value))) err(`${mn}: a map write of "${a.value}" needs ":${a.value}" in value "${m.value}"`);
     } else if (a.value !== m.value) err(`${mn}: access.value "${a.value}" differs from value "${m.value}"`);
+    if (a.key !== undefined) checkAccessKey(a, m, mn, err);
     if (a.clash !== undefined && !isStr(a.clash)) err(`${mn}: access.clash must be a goroutine name`);
     if (a.lost !== undefined && a.lost !== true) err(`${mn}: access.lost must be true when present`);
     else if (a.lost === true && a.op !== "write") err(`${mn}: access.lost is only allowed with write`);
@@ -286,6 +312,44 @@ function checkSharedChange(s, prev, err) {
   }
 }
 
+// Open calls: which call runs, how the list changes from one step to the next.
+function checkCalls(s, prev, ctx, err) {
+  const calls = s.calls;
+  if (!Array.isArray(calls)) return err(`"calls" must be an array`);
+  if (!calls.length) return err(`"calls" must not be empty`);
+  let usable = true;
+  calls.forEach((c, k) => {
+    const ct = `call ${k + 1}`;
+    if (!isObj(c)) { err(`${ct}: must be an object`); usable = false; return; }
+    if (!isStr(c.text)) { err(`${ct}: "text" must be a non-empty string`); usable = false; }
+    if (!isInt(c.line) || c.line < 1 || c.line > ctx.lineCount) { err(`${ct}: line ${c.line} is outside the program (1..${ctx.lineCount})`); usable = false; }
+    if (c.state !== undefined) {
+      if (k !== calls.length - 1) err(`${ct}: state is only allowed on the last (innermost) call`);
+      else if (!["starts", "returns"].includes(c.state)) err(`${ct}: state must be starts or returns`);
+    }
+  });
+  if (!usable) return;
+  const inner = calls[calls.length - 1];
+  const starts = inner.state === "starts";
+  if (starts && calls.length < 2) return err(`call ${calls.length}: a call that starts needs a caller before it`);
+  // the step runs a line of the innermost call; a call that has only started has not run one, so the caller ran it
+  const owner = starts ? calls[calls.length - 2] : inner;
+  if (isInt(s.line) && s.line !== owner.line) {
+    err(`line ${s.line} differs from the line of the call "${owner.text}" (${owner.line})${starts ? ", the caller of the call that starts" : ""}`);
+  }
+  if (!prev || !Array.isArray(prev.calls) || !prev.calls.length || !prev.calls.every((c) => isObj(c) && isStr(c.text))) return;
+  const before = prev.calls.slice(0, prev.calls[prev.calls.length - 1].state === "returns" ? -1 : undefined);
+  const same = before.every((c, k) => calls[k]?.text === c.text);
+  if (!same || calls.length < before.length || calls.length > before.length + 1) {
+    return err(`calls do not follow from the step before: expected ${before.length ? before.map((c) => c.text).join(" > ") : "no calls"}, optionally followed by one new call that starts`);
+  }
+  if (calls.length === before.length + 1 && !starts) err(`call ${calls.length}: a new call must have state "starts"`);
+  // a call that waits for the one below runs no line, so its line stays
+  before.forEach((c, k) => {
+    if (k < before.length - 1 && k < calls.length - 1 && calls[k].line !== c.line) err(`call ${k + 1} "${c.text}": waits for the call below, so its line cannot change (${c.line} to ${calls[k].line})`);
+  });
+}
+
 function checkStep(s, i, steps, ctx, err) {
   const last = i === steps.length - 1;
   if (!isObj(s)) return err(`step must be an object`);
@@ -304,8 +368,14 @@ function checkStep(s, i, steps, ctx, err) {
     else listsOk[f] = s[f] !== undefined;
   }
   if (listsOk.memory) checkMemory(s, err);
+  const callsPresent = s.calls !== undefined;
+  if (ctx.calls && !callsPresent) err(`"calls" must be in all steps of a trace or in none`);
   const goroutinesOk = channelsOk && checkGoroutines(s, ctx, err);
   if (!goroutinesOk) return;
+  if (callsPresent) {
+    if (s.goroutines.length > 1) err(`calls are only allowed in a trace that never has more than one goroutine`);
+    checkCalls(s, steps[i - 1], ctx, err);
+  }
   if (listsOk.mutexes) checkMutexes(s, err);
   if (listsOk.memory) checkClash(s, steps[i - 1], err);
 
@@ -348,6 +418,7 @@ function checkTrace(t, ti, concept, ids, errors) {
     hasClock: t.steps[0]?.clock !== undefined,
     memory: t.steps.some((s) => s?.memory !== undefined),
     mutexes: t.steps.some((s) => s?.mutexes !== undefined),
+    calls: t.steps.some((s) => s?.calls !== undefined),
   };
   t.steps.forEach((s, i) => checkStep(s, i, t.steps, ctx, (m) => errors.push(`${tn} step ${i + 1}: ${m}`)));
 }

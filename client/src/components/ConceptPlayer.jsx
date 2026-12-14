@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import PlaybackControls from './PlaybackControls.jsx';
-import { Channels, Lanes, OutputPanel } from './Goroutines.jsx';
+import { Channels, Lanes, OpenCalls, OutputPanel } from './Goroutines.jsx';
 import SharedMemory from './SharedMemory.jsx';
-import { maxCounts, tagsForStep } from './goroutineHelpers.js';
+import { maxCalls, maxCounts, tagsForStep } from './goroutineHelpers.js';
 import { InlineText } from './MiniMarkdown.jsx';
 import usePlayback from '../usePlayback.js';
 
@@ -50,6 +50,9 @@ export default function ConceptPlayer({ concept }) {
   const { step, last } = pb;
   const cur = steps[Math.min(step, last)] || {};
   const counts = useMemo(() => maxCounts(steps), [steps]);
+  // calls (instead of lanes) only for a trace that never has a second goroutine
+  const callRows = useMemo(() => maxCalls(steps), [steps]);
+  const useCalls = callRows > 0 && counts.g <= 1;
   const tags = useMemo(() => tagsForStep(cur), [cur]);
 
   const changeTrace = (i) => { setTraceIdx(i); pb.reset(); };
@@ -156,8 +159,10 @@ export default function ConceptPlayer({ concept }) {
               {cur.explain ? <InlineText text={cur.explain} /> : 'No explanation for this step.'}
             </p>
 
-            <Lanes goroutines={goroutines} actor={cur.actor} reserve={counts.g} clock={cur.clock} />
-            <SharedMemory memory={cur.memory} mutexes={cur.mutexes} goroutines={goroutines} reserveMemory={counts.m} reserveMutexes={counts.k} stepKey={`${traceIdx}-${step}`} />
+            {useCalls
+              ? <OpenCalls calls={cur.calls} reserve={callRows} />
+              : <Lanes goroutines={goroutines} actor={cur.actor} reserve={counts.g} clock={cur.clock} />}
+            <SharedMemory memory={cur.memory} mutexes={cur.mutexes} goroutines={goroutines} reserveMemory={counts.m} reserveMutexes={counts.k} stepKey={`${traceIdx}-${step}`} byCall={useCalls} />
             <Channels channels={cur.channels} goroutines={goroutines} handoff={cur.handoff} reserve={counts.c} />
             <OutputPanel output={cur.output} ending={cur.ending} resetKey={traceIdx} />
           </div>
@@ -168,8 +173,8 @@ export default function ConceptPlayer({ concept }) {
       </div>
 
       <p className="text-sm text-muted">
-        Blue is the goroutine acting now, amber is waiting.
-        {(counts.m > 0 || counts.k > 0) && <> The box under the goroutines shows what they share.</>}
+        {useCalls ? 'Blue is the call that runs now.' : 'Blue is the goroutine acting now, amber is waiting.'}
+        {(counts.m > 0 || counts.k > 0) && (useCalls ? <> The box under the calls shows what every call shares.</> : <> The box under the goroutines shows what they share.</>)}
         {second && <> Names like <InlineText text={`\`${second}\``} /> are labels for this page: Go only numbers goroutines.</>}
         {' '}
         <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause

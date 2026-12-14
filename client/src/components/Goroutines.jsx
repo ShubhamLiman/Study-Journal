@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Check, Circle, Clock, Hourglass, Moon, OctagonX, Play } from 'lucide-react';
+import { Check, Circle, Clock, CornerDownLeft, CornerDownRight, Hourglass, Moon, OctagonX, Play } from 'lucide-react';
 import { capacityWords, isTimer, stateWords, timerWords, varsText, waitingOn } from './goroutineHelpers.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -7,6 +7,9 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 // Fixed sizes: the player reserves room for the most lanes and channels of a trace, so nothing moves.
 const LANE_REM = 3.25;
 const LANE_GAP_REM = 0.375;
+const CALL_REM = 1.875; // a call row: five of them, the shared box and the output fit the column at 1440x900
+const CALL_GAP_REM = 0.25;
+const CALL_INDENT_REM = 0.75;
 const CHAN_REM = 6.5;
 const CHAN_GAP_REM = 0.75;
 
@@ -74,6 +77,50 @@ export function Lanes({ goroutines, actor, reserve, clock }) {
       </div>
       <div className="grid grid-cols-1 content-start" style={{ height: stack(reserve, LANE_REM, LANE_GAP_REM), gap: `${LANE_GAP_REM}rem` }}>
         {list.map((g, i) => <Lane key={g?.name ?? i} g={g} isActor={g?.name === actor} />)}
+      </div>
+    </section>
+  );
+}
+
+const CALL_STATE = {
+  runs: { Icon: Play, words: 'runs' },
+  starts: { Icon: CornerDownRight, words: 'starts' },
+  returns: { Icon: CornerDownLeft, words: 'returns' },
+};
+
+function CallRow({ c, depth, innermost }) {
+  const state = innermost ? (c?.state === 'starts' || c?.state === 'returns' ? c.state : 'runs') : 'waits';
+  const { Icon, words } = CALL_STATE[state] || { Icon: Hourglass, words: 'waits for the call below' };
+  const box = innermost
+    ? `${state === 'returns' ? 'border-dashed' : 'border-solid'} border-now bg-now-soft`
+    : 'border-solid border-line bg-board';
+  return (
+    <div
+      data-call={c?.text}
+      data-state={state}
+      data-now={innermost ? 'true' : undefined}
+      className={`flex min-w-0 items-center gap-2 whitespace-nowrap rounded-lg border-2 px-2.5 ${box}`}
+      style={{ height: `${CALL_REM}rem`, marginLeft: `${depth * CALL_INDENT_REM}rem` }}
+    >
+      <span className={`min-w-0 truncate font-mono text-sm font-bold ${innermost ? 'text-now-ink' : 'text-ink'}`} title={c?.text}>{c?.text}</span>
+      {/* on a phone there is room for the call itself and an icon; the words stay for screen readers */}
+      <span className={`${innermost ? 'inline-flex flex-none font-bold text-now-ink' : 'hidden min-w-0 text-muted sm:inline-flex'} items-center gap-1 text-sm`}>
+        <Icon size={14} aria-hidden className="flex-none" />
+        <span className={innermost ? 'sr-only sm:not-sr-only' : 'truncate'}>{words}</span>
+      </span>
+      {typeof c?.line === 'number' && <span className="ml-auto hidden flex-none font-mono text-sm text-muted sm:inline">line {c.line}</span>}
+    </div>
+  );
+}
+
+/** The calls that are open, outermost on top. Replaces the goroutine lanes in a trace of one goroutine. */
+export function OpenCalls({ calls, reserve }) {
+  const list = arr(calls);
+  return (
+    <section aria-label="Open calls" className="shrink-0">
+      <SectionTitle>Open calls</SectionTitle>
+      <div className="grid grid-cols-1 content-start" style={{ height: stack(reserve, CALL_REM, CALL_GAP_REM), gap: `${CALL_GAP_REM}rem` }}>
+        {list.map((c, i) => <CallRow key={i} c={c} depth={i} innermost={i === list.length - 1} />)}
       </div>
     </section>
   );

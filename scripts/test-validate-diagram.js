@@ -39,9 +39,13 @@ const blk = (d, p, r, b) => d.panels[p].rows[r].blocks[b];
 const cases = [
   ["title missing", (d) => { delete d.title; }, `"title" must be a non-empty string`],
   ["caption empty", (d) => { d.caption = ""; }, `"caption" must be a non-empty string`],
-  ["no panels", (d) => { d.panels = []; }, "1 or 2 panels"],
-  ["three panels", (d) => { d.panels.push(d.panels[0]); }, "1 or 2 panels"],
-  ["panels is a string", (d) => { d.panels = "x"; }, "1 or 2 panels"],
+  ["no panels", (d) => { d.panels = []; }, "1 to 3 panels"],
+  ["three panels are fine", (d) => { d.panels.push(structuredClone(d.panels[0])); }, null],
+  ["four panels", (d) => { d.panels.push(d.panels[0], d.panels[0]); }, "1 to 3 panels"],
+  ["panels is a string", (d) => { d.panels = "x"; }, "1 to 3 panels"],
+  ["panel kind timeline is the default", (d) => { d.panels[0].kind = "timeline"; }, null],
+  ["panel kind unknown", (d) => { d.panels[0].kind = "pie"; }, "kind must be one of timeline, graph, tree"],
+  ["plain tone on a timeline", (d) => { d.panels[0].tone = "plain"; }, `tone "plain" is only for a graph panel`],
   ["panel tone unknown", (d) => { d.panels[0].tone = "ok"; }, "diagram panel 1: tone must be good or bad"],
   ["panel title missing", (d) => { delete d.panels[1].title; }, "diagram panel 2:"],
   ["columns 1", (d) => { d.panels[0].columns = 1; }, "columns must be an integer from 2 to 12"],
@@ -79,29 +83,124 @@ const cases = [
   ["blocks is a string", (d) => { row(d, 0, 0).blocks = "x"; }, "needs at least one block"],
 ];
 
+// ---- a graph panel and a tree panel (and a timeline beside them) ----
+const node = (id, label, x, y, note) => (note ? { id, label, x, y, note } : { id, label, x, y });
+const edge = (from, to, back) => (back ? { from, to, back: true } : { from, to });
+const treeNode = (depth, label, note, tone) => (tone ? { depth, label, note, tone } : { depth, label, note });
+const kinds = {
+  title: "Pages that link in a circle",
+  caption: "The graph shows the links, the trees show which pages are fetched.",
+  panels: [
+    {
+      kind: "graph", title: "The pages link in a circle", tone: "plain", result: "/ leads to /pkg/, and /pkg/ leads back to /",
+      columns: 3, rows: 3,
+      nodes: [node("root", "/", 2, 1), node("pkg", "/pkg/", 1, 2), node("cmd", "/cmd/", 3, 2, "does not exist"), node("fmt", "/pkg/fmt/", 1, 3)],
+      edges: [edge("root", "pkg"), edge("root", "cmd"), edge("pkg", "cmd"), edge("pkg", "fmt"), edge("pkg", "root", true), edge("fmt", "pkg", true), { ...edge("fmt", "root", true), bend: 0.6 }],
+    },
+    {
+      kind: "tree", title: "With visited", tone: "good", result: "4 pages, 4 fetches",
+      nodes: [treeNode(0, "/", "fetched"), treeNode(1, "/pkg/", "fetched"), treeNode(2, "/", "seen: stop", "stop"), treeNode(2, "/cmd/", "not found", "bad")],
+    },
+    {
+      title: "One after the other", tone: "good", columns: 3, result: "count is 2",
+      rows: [{ label: "inc A", blocks: [block(1, 3, "add 1")] }],
+    },
+  ],
+};
+const gp = (d) => d.panels[0];
+const tp = (d) => d.panels[1];
+const kindCases = [
+  ["graph tone may be good", (d) => { gp(d).tone = "good"; }, null],
+  ["graph tone may be bad", (d) => { gp(d).tone = "bad"; }, null],
+  ["graph tone unknown", (d) => { gp(d).tone = "blue"; }, "tone must be good, bad or plain"],
+  ["plain tone on a tree", (d) => { tp(d).tone = "plain"; }, `tone "plain" is only for a graph panel`],
+  ["tree tone unknown", (d) => { tp(d).tone = "plain-ish"; }, "tone must be good or bad"],
+  ["graph title missing", (d) => { delete gp(d).title; }, "diagram panel 1:"],
+  ["graph result missing", (d) => { delete gp(d).result; }, `"result" must be a non-empty string`],
+  ["graph result too long", (d) => { gp(d).result = "x".repeat(61); }, "result is longer than 60"],
+  ["tree result too long", (d) => { tp(d).result = "x".repeat(61); }, "result is longer than 60"],
+  ["graph columns 0", (d) => { gp(d).columns = 0; }, "columns must be an integer from 1 to 6"],
+  ["graph columns 7", (d) => { gp(d).columns = 7; }, "columns must be an integer from 1 to 6"],
+  ["graph columns 1 is fine", (d) => { gp(d).columns = 1; gp(d).nodes.forEach((n, i) => { n.x = 1; n.y = i + 1; }); gp(d).rows = 4; }, null],
+  ["graph rows 0", (d) => { gp(d).rows = 0; }, "rows must be an integer from 1 to 6"],
+  ["graph rows not an integer", (d) => { gp(d).rows = 2.5; }, "rows must be an integer from 1 to 6"],
+  ["graph with one node", (d) => { gp(d).nodes = [gp(d).nodes[0]]; gp(d).edges = []; }, "2 to 10 nodes"],
+  ["graph with eleven nodes", (d) => { gp(d).columns = 6; gp(d).rows = 2; gp(d).nodes = Array.from({ length: 11 }, (_, i) => node(`n${i}`, `n${i}`, (i % 6) + 1, i < 6 ? 1 : 2)); gp(d).edges = []; }, "2 to 10 nodes"],
+  ["graph nodes is not an array", (d) => { gp(d).nodes = "x"; }, "2 to 10 nodes"],
+  ["graph node is a string", (d) => { gp(d).nodes[1] = "pkg"; }, "node 2: must be an object"],
+  ["graph node id missing", (d) => { delete gp(d).nodes[1].id; }, `"id" must be a non-empty string`],
+  ["graph duplicate node id", (d) => { gp(d).nodes[1].id = "root"; }, `duplicate node id "root"`],
+  ["graph label empty", (d) => { gp(d).nodes[1].label = ""; }, `"label" must be a non-empty string`],
+  ["graph label too long", (d) => { gp(d).nodes[1].label = "x".repeat(15); }, "longer than 14 characters"],
+  ["graph note empty", (d) => { gp(d).nodes[2].note = ""; }, `"note" must be a non-empty string`],
+  ["graph note too long", (d) => { gp(d).nodes[2].note = "x".repeat(17); }, "note is longer than 16"],
+  ["graph x beyond the grid", (d) => { gp(d).nodes[1].x = 4; }, "x must be an integer from 1 to the number of columns"],
+  ["graph x is zero", (d) => { gp(d).nodes[1].x = 0; }, "x must be an integer from 1 to the number of columns"],
+  ["graph y beyond the grid", (d) => { gp(d).nodes[1].y = 4; }, "y must be an integer from 1 to the number of rows"],
+  ["graph y is a string", (d) => { gp(d).nodes[1].y = "2"; }, "y must be an integer from 1 to the number of rows"],
+  ["graph two nodes in one cell", (d) => { Object.assign(gp(d).nodes[1], { x: 2, y: 1 }); }, "shares the cell"],
+  ["graph edges missing", (d) => { delete gp(d).edges; }, "edges must be an array"],
+  ["graph edge is a string", (d) => { gp(d).edges[0] = "root>pkg"; }, "edge 1: must be an object"],
+  ["graph edge from unknown", (d) => { gp(d).edges[0].from = "zz"; }, `edge 1: "from" is not the id of a node`],
+  ["graph edge to unknown", (d) => { gp(d).edges[0].to = "zz"; }, `edge 1: "to" is not the id of a node`],
+  ["graph edge to itself", (d) => { gp(d).edges[0].to = "root"; }, "cannot start and end at the same node"],
+  ["graph duplicate edge", (d) => { gp(d).edges.push(edge("root", "pkg")); }, "duplicate edge from"],
+  ["graph back edge in both directions is fine", (d) => { gp(d).edges.push(edge("cmd", "root")); }, null],
+  ["graph back is false", (d) => { gp(d).edges[4].back = false; }, "back must be true when present"],
+  ["graph back is a string", (d) => { gp(d).edges[4].back = "yes"; }, "back must be true when present"],
+  ["graph bend is a string", (d) => { gp(d).edges[6].bend = "wide"; }, "bend must be a number"],
+  ["graph bend may be negative", (d) => { gp(d).edges[6].bend = -0.5; }, null],
+  ["graph without edges", (d) => { gp(d).edges = []; }, null],
+
+  ["tree with no nodes", (d) => { tp(d).nodes = []; }, "1 to 16 nodes"],
+  ["tree with seventeen nodes", (d) => { tp(d).nodes = Array.from({ length: 17 }, (_, i) => treeNode(i ? 1 : 0, "/a/", "x")); }, "1 to 16 nodes"],
+  ["tree nodes is not an array", (d) => { tp(d).nodes = {}; }, "1 to 16 nodes"],
+  ["tree node is null", (d) => { tp(d).nodes[1] = null; }, "node 2: must be an object"],
+  ["tree first node is not the root", (d) => { tp(d).nodes[0].depth = 1; }, "the first node must have depth 0"],
+  ["tree second node of depth 0", (d) => { tp(d).nodes[1].depth = 0; }, "only the first node may have depth 0"],
+  ["tree depth jumps by two", (d) => { tp(d).nodes[2].depth = 3; }, "more than one level below"],
+  ["tree depth is negative", (d) => { tp(d).nodes[2].depth = -1; }, "depth must be an integer of 0 or more"],
+  ["tree depth is a string", (d) => { tp(d).nodes[1].depth = "1"; }, "depth must be an integer of 0 or more"],
+  ["tree depth may fall back by many levels", (d) => { tp(d).nodes.push(treeNode(1, "/x/", "fetched")); }, null],
+  ["tree label empty", (d) => { tp(d).nodes[1].label = ""; }, `"label" must be a non-empty string`],
+  ["tree label too long", (d) => { tp(d).nodes[1].label = "x".repeat(15); }, "longer than 14 characters"],
+  ["tree note missing", (d) => { delete tp(d).nodes[1].note; }, `"note" must be a non-empty string`],
+  ["tree note too long", (d) => { tp(d).nodes[1].note = "x".repeat(21); }, "note is longer than 20"],
+  ["tree tone unknown", (d) => { tp(d).nodes[1].tone = "good"; }, "tone must be stop or bad"],
+];
+
 let failed = 0;
 const report = (ok, name, extra = "") => {
   if (!ok) failed += 1;
   console.log(`${ok ? "pass" : "FAIL"} ${name}${extra}`);
 };
 
-const clean = run(structuredClone(original));
-report(clean.length === 0, "correct example passes", clean.length ? `: ${clean.join("; ")}` : "");
-
-for (const [name, change, expected] of cases) {
-  let copy = structuredClone(original);
-  let errors;
-  try {
-    const replaced = change(copy);
-    if (replaced !== undefined) copy = replaced;
-    errors = run(copy);
-  } catch (e) {
-    report(false, name, `: validator threw: ${e.message}`);
-    continue;
+const suites = [
+  { label: "correct timeline example", base: original, list: cases },
+  { label: "correct graph, tree and timeline example", base: kinds, list: kindCases },
+];
+let total = 0;
+for (const { label, base, list } of suites) {
+  const clean = run(structuredClone(base));
+  total += 1;
+  report(clean.length === 0, `${label} passes`, clean.length ? `: ${clean.join("; ")}` : "");
+  for (const [name, change, expected] of list) {
+    total += 1;
+    let copy = structuredClone(base);
+    let errors;
+    try {
+      const replaced = change(copy);
+      if (replaced !== undefined) copy = replaced;
+      errors = run(copy);
+    } catch (e) {
+      report(false, name, `: validator threw: ${e.message}`);
+      continue;
+    }
+    if (expected === null) { report(errors.length === 0, name, errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""); continue; }
+    const hit = errors.some((m) => m.includes(expected));
+    report(hit, name, hit ? "" : `: wanted "${expected}", got ${errors.length ? errors.slice(0, 3).join(" | ") : "no errors"}`);
   }
-  const hit = errors.some((m) => m.includes(expected));
-  report(hit, name, hit ? "" : `: wanted "${expected}", got ${errors.length ? errors.slice(0, 3).join(" | ") : "no errors"}`);
 }
 
-console.log(`\n${cases.length + 1 - failed} of ${cases.length + 1} passed.`);
+console.log(`\n${total - failed} of ${total} passed.`);
 process.exit(failed ? 1 : 0);

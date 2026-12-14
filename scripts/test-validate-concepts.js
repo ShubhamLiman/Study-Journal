@@ -288,6 +288,69 @@ const sharedCases = [
   ["deadlock header does not fit a lock wait", (c) => { T(c, 2, 3).ending.message[2] = "goroutine 1 [chan receive]:"; }, "but main is blocked on sync.Mutex.Lock"],
 ];
 
+// ---- A recursive function with open calls and a map of seen pages: one goroutine, so calls instead of lanes. ----
+const call = (text, line, state) => ({ text, line, ...(state ? { state } : {}) });
+const seen = (value, access) => [{ name: "visited", type: "map[string]bool", value, ...(access ? { access } : {}) }];
+const key = (op, k, value) => ({ by: "main", op, key: k, value });
+function makeCallsBase() {
+  const M = () => call("main()", 10); // a fresh object in every step, so a test can change one step
+  const C2 = (line, state) => call('Crawl("/", 2)', line, state);
+  const C1 = (line, state) => call('Crawl("/", 1)', line, state);
+  const mainG = (state, line) => [G("main", state, line)];
+  const st = (line, calls, memory, extra) => S("main", line, mainG(extra?.ending ? "done" : "running", line), memory, undefined, [], { calls, ...extra });
+  const steps = [
+    st(10, [M(), C2(3, "starts")], seen("map[]")),
+    st(4, [M(), C2(4)], seen("map[]", key("read", "/", "false"))),
+    st(5, [M(), C2(5)], seen("map[/:true]", key("write", "/", "true"))),
+    st(6, [M(), C2(6), C1(3, "starts")], seen("map[/:true]")),
+    st(4, [M(), C2(6), C1(4, "returns")], seen("map[/:true]", key("read", "/", "true"))),
+    st(7, [M(), C2(7, "returns")], seen("map[/:true]")),
+    st(11, [call("main()", 11, "returns")], seen("map[/:true]"), { ending: { kind: "main-returned" } }),
+  ];
+  return {
+    slug: "crawl-demo", title: "Crawl", summary: "A demo.", explanation: "An explanation.", number: 98, taughtOn: "2026-12-14",
+    program: Array.from({ length: 12 }, (_, i) => `// line ${i + 1}`).join("\n"),
+    tour: { page: "Exercise: Web Crawler", url: "https://go.dev/tour/concurrency/10" },
+    rules: ["a"], guaranteed: ["b"], varies: ["c"],
+    traces: [{ id: "run", label: "run", note: "A note.", kind: "run", steps }],
+  };
+}
+
+const callStep = (c, i) => T(c, 0, i);
+const callCases = [
+  ["a read of a key that is in the map gives its value", (c) => { callStep(c, 4).memory[0].access.value = "true"; }, null],
+  ["calls in one step only", (c) => { delete callStep(c, 2).calls; }, `"calls" must be in all steps`],
+  ["calls is not an array", (c) => { callStep(c, 2).calls = "main()"; }, `"calls" must be an array`],
+  ["calls is empty", (c) => { callStep(c, 2).calls = []; }, `"calls" must not be empty`],
+  ["a call is a string", (c) => { callStep(c, 2).calls[0] = "main()"; }, "call 1: must be an object"],
+  ["call text empty", (c) => { callStep(c, 2).calls[0].text = ""; }, `"text" must be a non-empty string`],
+  ["call line outside the program", (c) => { callStep(c, 2).calls[0].line = 99; }, "outside the program"],
+  ["call line is a string", (c) => { callStep(c, 2).calls[0].line = "10"; }, "outside the program"],
+  ["call state unknown", (c) => { callStep(c, 2).calls[1].state = "waits"; }, "state must be starts or returns"],
+  ["state on a call that is not the innermost", (c) => { callStep(c, 2).calls[0].state = "returns"; }, "only allowed on the last"],
+  ["the only call starts", (c) => { const s = callStep(c, 6); s.calls = [call("main()", 11, "starts")]; }, "needs a caller"],
+  ["step line differs from the innermost call", (c) => { callStep(c, 2).line = 6; callStep(c, 2).goroutines[0].line = 6; }, "differs from the line of the call"],
+  ["a call that starts: step line is its own line", (c) => { const s = callStep(c, 3); s.line = 3; s.goroutines[0].line = 3; }, "the caller of the call that starts"],
+  ["a call vanishes without returning", (c) => { callStep(c, 2).calls = [call("main()", 10)]; callStep(c, 2).line = 10; callStep(c, 2).goroutines[0].line = 10; }, "calls do not follow"],
+  ["two calls start in one step", (c) => { const s = callStep(c, 3); s.calls.push(call('Crawl("/pkg/", 1)', 3, "starts")); s.calls[2] = call('Crawl("/", 1)', 3); }, "calls do not follow"],
+  ["a call goes away after a step that did not return", (c) => { const s = callStep(c, 5); s.calls = [call("main()", 10), call('Crawl("/", 2)', 7)]; s.line = 7; }, "calls do not follow"],
+  ["a call is renamed", (c) => { callStep(c, 2).calls[1].text = 'Crawl("/pkg/", 2)'; }, "calls do not follow"],
+  ["a new call without starts", (c) => { const s = callStep(c, 3); delete s.calls[2].state; s.line = 3; s.goroutines[0].line = 3; }, 'must have state "starts"'],
+  ["a waiting call changes its line", (c) => { callStep(c, 3).calls[0].line = 11; }, "waits for the call below"],
+  ["calls in a trace with two goroutines", (c) => { callStep(c, 2).goroutines.push(G("helper", "ready", 8)); }, "never has more than one goroutine"],
+
+  ["access.key is empty", (c) => { callStep(c, 1).memory[0].access.key = ""; }, "access.key must be a non-empty string"],
+  ["access.key is a number", (c) => { callStep(c, 1).memory[0].access.key = 5; }, "access.key must be a non-empty string"],
+  ["access.key on a plain variable", (c) => { c.traces[0].steps.forEach((s) => { s.memory[0].type = "int"; s.memory[0].value = "0"; }); callStep(c, 1).memory[0].access.value = "0"; }, "access.key is only allowed for a map"],
+  ["a map write of another key", (c) => { callStep(c, 2).memory[0].access.key = "/cmd/"; }, 'a map write of key "/cmd/"'],
+  ["a map write with the wrong value", (c) => { callStep(c, 2).memory[0].access.value = "false"; }, 'a map write of key "/"'],
+  ["a read of a key that is in the map gives another value", (c) => { callStep(c, 4).memory[0].access.value = "false"; }, 'but the map has "true"'],
+  ["a read of a key that is not in the map gives true", (c) => { callStep(c, 1).memory[0].access.value = "true"; }, "is not in the map"],
+  ["a read of a missing key gives 0", (c) => { callStep(c, 1).memory[0].access.value = "0"; }, null],
+  ["a read of a missing key gives an empty string", (c) => { callStep(c, 1).memory[0].access.value = '""'; }, null],
+  ["a read of a key that is not in the map gives false", (c) => { callStep(c, 1).memory[0].access.key = "/x/"; }, null],
+];
+
 let failed = 0;
 const report = (ok, name, extra = "") => {
   if (!ok) failed += 1;
@@ -297,6 +360,7 @@ const report = (ok, name, extra = "") => {
 const suites = [
   { label: "channels.json", original, cases, file: "channels.json" },
   { label: "the mutex demo", original: makeBase(), cases: sharedCases, file: "demo.json" },
+  { label: "the crawl demo", original: makeCallsBase(), cases: callCases, file: "crawl-demo.json" },
 ];
 let total = 0;
 for (const { label, original: base, cases: list, file } of suites) {

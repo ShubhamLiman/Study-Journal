@@ -1,6 +1,6 @@
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Lock, LockOpen } from 'lucide-react';
 import { Chip, SectionTitle, Waiters } from './Goroutines.jsx';
-import { accessWords, waitingForLock } from './goroutineHelpers.js';
+import { accessWords, mapEntries, waitingForLock } from './goroutineHelpers.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -14,9 +14,9 @@ function Arrow({ write, side }) {
   return <Icon size={16} aria-hidden className="flex-none text-now" />;
 }
 
-/** Who is using the variable now, in words and a chip. `stack` puts the parts in two short lines. */
-function Access({ access, side, stack }) {
-  if (!access) return <span className="text-sm text-dim">nobody is using it</span>;
+/** Who is using the variable now, in words and a chip. `stack` puts the parts in two short lines; `noName` leaves out the chip. */
+function Access({ access, side, stack, noName }) {
+  if (!access) return <span className="text-sm text-dim">{noName ? 'not used in this step' : 'nobody is using it'}</span>;
   const write = access.op === 'write';
   const lost = access.lost === true;
   const words = accessWords(access);
@@ -53,7 +53,7 @@ function Access({ access, side, stack }) {
   }
   return (
     <div className="flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-now-ink">
-      <Chip tone="now">{access.by}</Chip>
+      {!noName && <Chip tone="now">{access.by}</Chip>}
       <Arrow write={write} side={side} />
       {words}
     </div>
@@ -77,17 +77,60 @@ function Cell({ m, big, stepKey }) {
   );
 }
 
+/** The keys of a map[string]bool as chips: the key in use is blue, a key just set flashes. */
+function KeyChips({ m, stepKey }) {
+  const keys = mapEntries(m?.value).map((e) => e.key);
+  const a = m?.access;
+  const wrote = a?.op === 'write';
+  if (!keys.length) return <span className="text-sm text-dim">empty</span>;
+  return (
+    <>
+      {keys.map((k) => {
+        const now = typeof a?.key === 'string' && a.key === k;
+        return (
+          <span
+            key={now && wrote ? `${k}-${stepKey}` : k}
+            data-key={k}
+            data-now={now ? 'true' : undefined}
+            className={`inline-block h-7 max-w-full truncate whitespace-nowrap rounded-full border-2 px-2.5 font-mono text-sm font-bold leading-6 ${
+              now ? 'border-solid border-now bg-now text-on-now' : 'border-solid border-stroke-dim bg-board text-ink'
+            } ${now && wrote ? 'changed' : ''}`}
+          >
+            {k}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
 function Empty({ children }) {
   return <div className="grid h-full place-items-center text-sm text-dim">{children}</div>;
 }
 
-function VariableBox({ m, wide, stepKey }) {
+function VariableBox({ m, wide, stepKey, byCall }) {
   const name = m?.name;
   const a = m?.access;
   const frame = 'rounded-xl border-2 border-line bg-board px-3';
   const style = { height: `${BOX_REM}rem` };
   if (!m) return <div className={`${frame} py-1.5`} style={style}><Empty>nothing is shared yet</Empty></div>;
   const desc = `${name} ${m.type || ''}`;
+  if (wide && m.type === 'map[string]bool') {
+    // a set of seen keys: the keys are what matters, so they get their own row
+    return (
+      <div data-memory={name} className={`${frame} flex h-[8.5rem] flex-col overflow-hidden py-1.5 sm:h-[6.5rem]`}>
+        <div className="flex h-9 flex-none items-center gap-3 whitespace-nowrap" title={`${desc}: ${m.value}`}>
+          <span className="font-hand text-lg font-bold text-ink">{name}</span>
+          <span className="hidden truncate font-mono text-sm text-muted sm:inline">{m.type}</span>
+          {/* with open calls only main runs, so its name would say nothing */}
+          <div className="ml-auto min-w-0 overflow-hidden"><Access access={a} side noName={byCall} /></div>
+        </div>
+        <div className="mt-1 flex min-h-0 flex-1 flex-wrap content-start items-start gap-1.5 overflow-y-auto" role="group" aria-label={`keys of ${name}`}>
+          <KeyChips m={m} stepKey={stepKey} />
+        </div>
+      </div>
+    );
+  }
   if (wide) {
     // plenty of room: name and type, the value, then who is using it, in one row
     return (
@@ -191,15 +234,16 @@ function LockRows({ list, reserve, goroutines }) {
   );
 }
 
-/** "Shared by all goroutines": variables on the left, locks on the right. Shown only when the trace uses either. */
-export default function SharedMemory({ memory, mutexes, goroutines, reserveMemory = 0, reserveMutexes = 0, stepKey }) {
+/** "Shared by all goroutines" (or "by every call"): variables on the left, locks on the right. Shown only when the trace uses either. */
+export default function SharedMemory({ memory, mutexes, goroutines, reserveMemory = 0, reserveMutexes = 0, stepKey, byCall = false }) {
   if (reserveMemory <= 0 && reserveMutexes <= 0) return null;
+  const title = byCall ? 'Shared by every call' : 'Shared by all goroutines';
   const mem = arr(memory);
   const mus = arr(mutexes);
   const both = reserveMemory > 0 && reserveMutexes > 0;
   const variables = reserveMemory > 0 && (
     reserveMemory === 1
-      ? <VariableBox m={mem[0]} wide={!both} stepKey={stepKey} />
+      ? <VariableBox m={mem[0]} wide={!both} stepKey={stepKey} byCall={byCall} />
       : <MemoryRows list={mem} reserve={reserveMemory} stepKey={stepKey} />
   );
   const locks = reserveMutexes > 0 && (
@@ -208,8 +252,8 @@ export default function SharedMemory({ memory, mutexes, goroutines, reserveMemor
       : <LockRows list={mus} reserve={reserveMutexes} goroutines={goroutines} />
   );
   return (
-    <section aria-label="Shared by all goroutines" className="shrink-0">
-      <SectionTitle>Shared by all goroutines</SectionTitle>
+    <section aria-label={title} className="shrink-0">
+      <SectionTitle>{title}</SectionTitle>
       <div className={`grid grid-cols-1 gap-3 ${both ? 'sm:grid-cols-2' : ''}`}>
         {variables}
         {locks}

@@ -81,7 +81,7 @@ When the learner coded two or more approaches (example: `data/problems/two-sum.j
 
 - Line numbers are 1-based and count from the first line of each solution string (imports and blank lines count).
 - Every step needs `lines` for all four languages (`go`, `rust`, `python`, `java`), each between 1 and that solution's line count.
-- Step like a debugger: one step per executed line. Show the loop line (new value), the `if` line (with `check`), then the return or update line.
+- Step like a debugger: one step per executed line. Show the loop line (new value), the `if` line (with `check`), then the return or update line. An inner loop may skip the steps of its header when the step inside already says what changed (see `group-anagrams.js`).
 - Every step carries the FULL current state of each structure, not a diff.
 - `returned` is `null` until the final step, then the returned value.
 - Explanations should be short and concrete, written for a beginner.
@@ -123,10 +123,13 @@ A step:
 Structure kinds:
 
 - `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`
-- `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters.
+- `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters. More than 12 letters get narrower cells, so that two pointers stay in view. `inline: true` lets another drawing stand beside it.
 - `set`: `{ kind, name, values, highlight: [values] }`
 - `map`: `{ kind, name, entries: [[key, value], ...], highlight: [keys] }`. Short keys and values (up to 4 characters) are drawn as small boxes, key on top and value below; longer ones as a table. Two maps sit side by side.
 - `stack`: `{ kind, name, values (bottom first), highlight: [indices] }`
+- `words`: `{ kind, name, values, highlight: [index], done }`. A row of words; the first `done` words are dimmed.
+- `counts`: `{ kind, name, entries: [["a", 1], ...], highlight: [letters] }`. The 26 counters of a word; list only letters above 0, in alphabetical order.
+- `groups`: `{ kind, name, entries: [{ key?, words }], highlight: [index] }`. One row per group; `key` is a list of letter counts like `entries` above, and is left out for an answer list.
 
 Example step:
 
@@ -153,7 +156,7 @@ Add a concept only after a tutor session has taught it. Nothing about a concept 
 1. Copy `data/concepts/channels.json` to `data/concepts/<new-slug>.json` and change every field (schema below).
 2. Keep the program short: 2 or 3 rounds of a loop instead of 10, so that a trace has about 25 to 35 steps. If it is a shorter version of the learner's own program, say so in `note`.
 3. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
-4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`) and a crash (`safe-counter`).
+4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`), a crash (`safe-counter`) and open calls (`web-crawler`).
 5. Add a `diagram` (schema below): one still picture that shows the idea at a glance, usually how it goes well next to how it goes wrong.
 6. Run `npm.cmd run validate` and fix every error. Reload the site.
 
@@ -187,9 +190,10 @@ A step:
   - A channel from `time.Tick` or `time.After` has the type `<-chan time.Time`, capacity 0, and `next`: the clock time in ms of its next value (left out when no more will come). Its `handoff` comes from `"timer"`.
 - `handoff` (optional): `{ channel, value, from, to }`, when a value goes straight from a sender to a receiver.
 - `memory` (optional, in every step of the trace or in none): variables that several goroutines use: `{ name, type, value, access? }`, with `value` as it is after the step.
-  - `access`: what the actor does to it in this step: `{ by, op, value? }`, with `op` `read` or `write`. For a map, `value` is the value of one key. Without `value` the goroutine is in the middle of the access.
+  - `access`: what the actor does to it in this step: `{ by, op, value? }`, with `op` `read` or `write`. For a map, `value` is the value of one key, and `key` may name it. Without `value` the goroutine is in the middle of the access.
   - `lost: true` marks a write that wipes out another goroutine's update. `clash`: the goroutine that is writing at the same moment, only on a crash step.
 - `mutexes` (optional, in every step or in none): `{ name, heldBy, note? }`, with `heldBy` a goroutine or `null`. A copied mutex is an entry of its own.
+- `calls` (optional, in every step or in none, only when `main` is the only goroutine): the open calls, outermost first: `{ text, line, state? }`, for example `Crawl("/pkg/", 3)`. The last one has `state` `starts` in the step that calls it and `returns` in its last step. The player then shows the calls instead of the goroutines.
 - `output`: every line printed so far. `clock` (optional): simulated time in ms, in every step of the trace or in none.
 - `ending`, on the last step only: `{ "kind": "main-returned" }`, `{ "kind": "deadlock", "message": [...] }` or `{ "kind": "crash", "message": ["fatal error: ..."] }` with the lines exactly as Go prints them.
 
@@ -209,8 +213,13 @@ Example step:
 }
 ```
 
-The `diagram`, a timeline that runs from left to right:
+The `diagram` has a `title`, a `caption` (one or two sentences) and one to three `panels`. A panel without a `kind` is a timeline that runs from left to right:
 
-- `title`, `caption` (one or two sentences) and one or two `panels`: `{ title, tone, columns, result, rows }`. `tone` is `good` or `bad`, `columns` is 2 to 12 (six fit without sideways scrolling), `result` is one short line.
+- `{ title, tone, columns, result, rows }`. `tone` is `good` or `bad`, `columns` is 2 to 12 (six fit without sideways scrolling), `result` is one short line.
 - A row is one goroutine, or with `"kind": "value"` one variable over time: `{ label, kind?, blocks }`.
 - A block is `{ from, to, text, tone? }`. `from` and `to` are column numbers, both included. `tone` is `hold` (holds the lock), `pass` (a value is handed over; give the sender and the receiver the same column), `wait` or `bad`. The blocks of a `value` row follow each other without a gap, up to the last column.
+
+Other kinds of panels, with the same `title`, `tone` and `result` (see `web-crawler.json`):
+
+- `"kind": "graph"`: boxes and arrows. `columns` and `rows` set the grid, `nodes` are `{ id, label, x, y, note? }` and `edges` are `{ from, to, back?, bend? }`. A `back` edge is drawn as a dashed red curve. `tone` may be `plain`.
+- `"kind": "tree"`: who calls whom, in call order. `nodes` are `{ depth, label, note, tone? }`, with `tone` `stop` (returns at once) or `bad`.
