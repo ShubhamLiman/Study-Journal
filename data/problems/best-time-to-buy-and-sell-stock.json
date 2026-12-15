@@ -1,0 +1,3300 @@
+{
+  "slug": "best-time-to-buy-and-sell-stock",
+  "number": 6,
+  "title": "Best Time to Buy and Sell Stock",
+  "difficulty": "Easy",
+  "pattern": "Sliding Window",
+  "tags": [
+    "array",
+    "two pointers"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/"
+  },
+  "solvedOn": "2026-12-15",
+  "learnerCodePath": "besttimetobuyandsellstock/main.go",
+  "statement": "You are given a list `prices`, where `prices[i]` is the price of one share on day `i`.\n\nYou may buy **once** and sell **once**, and the day you sell must come **after** the day you buy.\n\nReturn the largest profit you can make: the selling price minus the buying price. If no choice of days makes a profit, do not trade at all and return `0`.",
+  "constraints": [
+    "1 <= prices.length <= 10^5",
+    "0 <= prices[i] <= 10^4"
+  ],
+  "examples": [
+    {
+      "input": "prices = [7, 1, 5, 3, 6, 4]",
+      "output": "5",
+      "explanation": "Buy on day 1 at 1 and sell on day 4 at 6: 6 - 1 = 5. Buying at 1 and selling at 7 is not allowed, because the 7 comes first."
+    },
+    {
+      "input": "prices = [7, 6, 4, 3, 1]",
+      "output": "0",
+      "explanation": "The price falls every day, so every trade would lose money. Not trading gives 0."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[7, 1, 5, 3, 6, 4]",
+      "expected": "5",
+      "note": "buy at 1, sell at 6"
+    },
+    {
+      "input": "[7, 6, 4, 3, 1]",
+      "expected": "0",
+      "note": "the price only falls: do not trade"
+    },
+    {
+      "input": "[2, 4, 1]",
+      "expected": "2",
+      "note": "highest minus lowest is 3, but the 1 comes after the 4"
+    },
+    {
+      "input": "[5, 6, 1, 4]",
+      "expected": "3",
+      "note": "my own: the second low gives the better trade"
+    },
+    {
+      "input": "[3, 3, 3]",
+      "expected": "0",
+      "note": "my own: the price never changes"
+    },
+    {
+      "input": "[7]",
+      "expected": "0",
+      "note": "my own: one day, so there is no day to sell"
+    },
+    {
+      "input": "[3, 8, 1, 5]",
+      "expected": "5",
+      "note": "the best trade came before the lowest price"
+    },
+    {
+      "input": "[1, 2, 3, 4, 5]",
+      "expected": "4",
+      "note": "the price only rises: buy first, sell last"
+    }
+  ],
+  "approach": {
+    "summary": "Walk through the days once with two pointers: buy stays on the cheapest day so far, and sell moves one day at a time. For every sell day, the best partner is the cheapest day before it, so one comparison per day is enough.",
+    "steps": [
+      "Start with a profit of 0, buy on day 0 and sell on day 1. The two pointers hold days, not prices. (My own code calls them i and j.)",
+      "If the price on the sell day is higher than on the buy day, work out the profit. Keep it if it beats the best one so far.",
+      "Otherwise the sell day is at least as cheap as the buy day, so move buy to that day. Every later sale earns at least as much from there.",
+      "Either way, move sell one day to the right. Repeat until the days run out.",
+      "Return the best profit. It stays as it is when buy moves, because the best trade may already be in the past."
+    ],
+    "time": "O(n)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Try every pair of days",
+        "time": "O(n²)",
+        "space": "O(1)",
+        "note": "Compares each day with every later day. For 100,000 days that is about 5 billion pairs, instead of 99,999 comparisons."
+      },
+      {
+        "name": "Remember the lowest price",
+        "time": "O(n)",
+        "space": "O(1)",
+        "note": "The same idea, but it keeps the lowest price itself instead of the day it was on."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func maxProfit(prices []int) int {\n\tprofit := 0\n\tbuy := 0\n\tsell := 1\n\tfor sell < len(prices) {\n\t\tif prices[buy] < prices[sell] {\n\t\t\tprofit = max(profit,\n\t\t\t\tprices[sell]-prices[buy])\n\t\t} else {\n\t\t\tbuy = sell\n\t\t}\n\t\tsell++\n\t}\n\treturn profit\n}",
+    "rust": "fn max_profit(prices: &[i32]) -> i32 {\n    let mut profit = 0;\n    let mut buy = 0;\n    let mut sell = 1;\n    while sell < prices.len() {\n        if prices[buy] < prices[sell] {\n            profit = profit.max(\n                prices[sell] - prices[buy],\n            );\n        } else {\n            buy = sell;\n        }\n        sell += 1;\n    }\n    profit\n}",
+    "python": "def max_profit(prices: list[int]) -> int:\n    profit = 0\n    buy = 0\n    sell = 1\n    while sell < len(prices):\n        if prices[buy] < prices[sell]:\n            profit = max(profit,\n                         prices[sell] - prices[buy])\n        else:\n            buy = sell\n        sell += 1\n    return profit",
+    "java": "class Solution {\n    public int maxProfit(int[] prices) {\n        int profit = 0;\n        int buy = 0;\n        int sell = 1;\n        while (sell < prices.length) {\n            if (prices[buy] < prices[sell]) {\n                profit = Math.max(profit,\n                    prices[sell] - prices[buy]);\n            } else {\n                buy = sell;\n            }\n            sell++;\n        }\n        return profit;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "rise-and-fall",
+      "title": "Up and down",
+      "label": "[7, 1, 5, 3, 6, 4]  →  5",
+      "input": {
+        "prices": [
+          7,
+          1,
+          5,
+          3,
+          6,
+          4
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "The best profit so far is 0, because nothing is bought yet.",
+          "vars": {
+            "profit": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Start by buying on day 0, at a price of 7.",
+          "vars": {
+            "profit": 0,
+            "buy": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "The first day to sell is day 1, the day after buying.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 1? Yes, and its price is 1.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "1 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 7 less than 1? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "7 < 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "1 is the lowest price so far, so from now on buy on day 1.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 2.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 2? Yes, and its price is 5.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 2
+          },
+          "check": {
+            "expr": "2 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 1 less than 5? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 2
+          },
+          "check": {
+            "expr": "1 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                1,
+                2
+              ],
+              "compare": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "5 - 1 = 4. That beats 0, so 4 is the new best.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                1,
+                2
+              ],
+              "compare": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 3.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 3? Yes, and its price is 3.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 3
+          },
+          "check": {
+            "expr": "3 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 1 less than 3? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 3
+          },
+          "check": {
+            "expr": "1 < 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 3
+              },
+              "highlight": [
+                1,
+                3
+              ],
+              "compare": [
+                1,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "3 - 1 = 2. The best is still 4.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 3
+              },
+              "highlight": [
+                1,
+                3
+              ],
+              "compare": [
+                1,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 4.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 4
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 4? Yes, and its price is 6.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 4
+          },
+          "check": {
+            "expr": "4 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 1 less than 6? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 4,
+            "buy": 1,
+            "sell": 4
+          },
+          "check": {
+            "expr": "1 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 4
+              },
+              "highlight": [
+                1,
+                4
+              ],
+              "compare": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "6 - 1 = 5. That beats 4, so 5 is the new best.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 4
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 4
+              },
+              "highlight": [
+                1,
+                4
+              ],
+              "compare": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 5.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 5
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 5? Yes, and its price is 4.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 5
+          },
+          "check": {
+            "expr": "5 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 1 less than 4? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 5
+          },
+          "check": {
+            "expr": "1 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 5
+              },
+              "highlight": [
+                1,
+                5
+              ],
+              "compare": [
+                1,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "4 - 1 = 3. The best is still 5.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 5
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 5
+              },
+              "highlight": [
+                1,
+                5
+              ],
+              "compare": [
+                1,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 6. That is past the last day.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 6
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 6? No, so there are no more days to sell on.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 6
+          },
+          "check": {
+            "expr": "6 < 6",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 15,
+            "python": 12,
+            "java": 15
+          },
+          "explain": "Return the best profit: 5. It came from buying at 1 and selling at 6.",
+          "vars": {
+            "profit": 5,
+            "buy": 1,
+            "sell": 6
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                1,
+                5,
+                3,
+                6,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1
+              },
+              "highlight": [
+                1,
+                4
+              ],
+              "compare": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": 5
+        }
+      ]
+    },
+    {
+      "id": "only-falling",
+      "title": "Only falling",
+      "label": "[7, 6, 4, 3, 1]  →  0",
+      "input": {
+        "prices": [
+          7,
+          6,
+          4,
+          3,
+          1
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "The best profit so far is 0, because nothing is bought yet.",
+          "vars": {
+            "profit": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Start by buying on day 0, at a price of 7.",
+          "vars": {
+            "profit": 0,
+            "buy": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "The first day to sell is day 1, the day after buying.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 1? Yes, and its price is 6.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "1 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 7 less than 6? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "7 < 6",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "6 is the lowest price so far, so from now on buy on day 1.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 2.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 2? Yes, and its price is 4.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 2
+          },
+          "check": {
+            "expr": "2 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 6 less than 4? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 1,
+            "sell": 2
+          },
+          "check": {
+            "expr": "6 < 4",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 1,
+                "sell": 2
+              },
+              "highlight": [
+                1,
+                2
+              ],
+              "compare": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "4 is the lowest price so far, so from now on buy on day 2.",
+          "vars": {
+            "profit": 0,
+            "buy": 2,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 3.",
+          "vars": {
+            "profit": 0,
+            "buy": 2,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 3? Yes, and its price is 3.",
+          "vars": {
+            "profit": 0,
+            "buy": 2,
+            "sell": 3
+          },
+          "check": {
+            "expr": "3 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 4 less than 3? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 2,
+            "sell": 3
+          },
+          "check": {
+            "expr": "4 < 3",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                2,
+                3
+              ],
+              "compare": [
+                2,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "3 is the lowest price so far, so from now on buy on day 3.",
+          "vars": {
+            "profit": 0,
+            "buy": 3,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 3,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 4.",
+          "vars": {
+            "profit": 0,
+            "buy": 3,
+            "sell": 4
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 3,
+                "sell": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 4? Yes, and its price is 1.",
+          "vars": {
+            "profit": 0,
+            "buy": 3,
+            "sell": 4
+          },
+          "check": {
+            "expr": "4 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 3,
+                "sell": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 3 less than 1? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 3,
+            "sell": 4
+          },
+          "check": {
+            "expr": "3 < 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 3,
+                "sell": 4
+              },
+              "highlight": [
+                3,
+                4
+              ],
+              "compare": [
+                3,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "1 is the lowest price so far, so from now on buy on day 4.",
+          "vars": {
+            "profit": 0,
+            "buy": 4,
+            "sell": 4
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 4,
+                "sell": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 5. That is past the last day.",
+          "vars": {
+            "profit": 0,
+            "buy": 4,
+            "sell": 5
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 5? No, so there are no more days to sell on.",
+          "vars": {
+            "profit": 0,
+            "buy": 4,
+            "sell": 5
+          },
+          "check": {
+            "expr": "5 < 5",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 15,
+            "python": 12,
+            "java": 15
+          },
+          "explain": "No trade makes a profit, so return 0.",
+          "vars": {
+            "profit": 0,
+            "buy": 4,
+            "sell": 5
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                7,
+                6,
+                4,
+                3,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "id": "low-too-late",
+      "title": "Low comes too late",
+      "label": "[2, 4, 1]  →  2",
+      "input": {
+        "prices": [
+          2,
+          4,
+          1
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "The best profit so far is 0, because nothing is bought yet.",
+          "vars": {
+            "profit": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Start by buying on day 0, at a price of 2.",
+          "vars": {
+            "profit": 0,
+            "buy": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "The first day to sell is day 1, the day after buying.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 1? Yes, and its price is 4.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "1 < 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 2 less than 4? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "2 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "4 - 2 = 2. That beats 0, so 2 is the new best.",
+          "vars": {
+            "profit": 2,
+            "buy": 0,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 2.",
+          "vars": {
+            "profit": 2,
+            "buy": 0,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 2? Yes, and its price is 1.",
+          "vars": {
+            "profit": 2,
+            "buy": 0,
+            "sell": 2
+          },
+          "check": {
+            "expr": "2 < 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 2 less than 1? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 2,
+            "buy": 0,
+            "sell": 2
+          },
+          "check": {
+            "expr": "2 < 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 2
+              },
+              "highlight": [
+                0,
+                2
+              ],
+              "compare": [
+                0,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "1 is the lowest price so far, so from now on buy on day 2.",
+          "vars": {
+            "profit": 2,
+            "buy": 2,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 3. That is past the last day.",
+          "vars": {
+            "profit": 2,
+            "buy": 2,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 3? No, so there are no more days to sell on.",
+          "vars": {
+            "profit": 2,
+            "buy": 2,
+            "sell": 3
+          },
+          "check": {
+            "expr": "3 < 3",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 15,
+            "python": 12,
+            "java": 15
+          },
+          "explain": "Return the best profit: 2. It came from buying at 2 and selling at 4.",
+          "vars": {
+            "profit": 2,
+            "buy": 2,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                2,
+                4,
+                1
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": 2
+        }
+      ]
+    },
+    {
+      "id": "second-low",
+      "title": "A better second low",
+      "label": "[5, 6, 1, 4]  →  3",
+      "input": {
+        "prices": [
+          5,
+          6,
+          1,
+          4
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "The best profit so far is 0, because nothing is bought yet.",
+          "vars": {
+            "profit": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Start by buying on day 0, at a price of 5.",
+          "vars": {
+            "profit": 0,
+            "buy": 0
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "The first day to sell is day 1, the day after buying.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 1? Yes, and its price is 6.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "1 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 5 less than 6? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 0,
+            "buy": 0,
+            "sell": 1
+          },
+          "check": {
+            "expr": "5 < 6",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "6 - 5 = 1. That beats 0, so 1 is the new best.",
+          "vars": {
+            "profit": 1,
+            "buy": 0,
+            "sell": 1
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 1
+              },
+              "highlight": [
+                0,
+                1
+              ],
+              "compare": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 2.",
+          "vars": {
+            "profit": 1,
+            "buy": 0,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 2? Yes, and its price is 1.",
+          "vars": {
+            "profit": 1,
+            "buy": 0,
+            "sell": 2
+          },
+          "check": {
+            "expr": "2 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 5 less than 1? No, so selling here makes no profit.",
+          "vars": {
+            "profit": 1,
+            "buy": 0,
+            "sell": 2
+          },
+          "check": {
+            "expr": "5 < 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 0,
+                "sell": 2
+              },
+              "highlight": [
+                0,
+                2
+              ],
+              "compare": [
+                0,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 11,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "1 is the lowest price so far, so from now on buy on day 2.",
+          "vars": {
+            "profit": 1,
+            "buy": 2,
+            "sell": 2
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 3.",
+          "vars": {
+            "profit": 1,
+            "buy": 2,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 3? Yes, and its price is 4.",
+          "vars": {
+            "profit": 1,
+            "buy": 2,
+            "sell": 3
+          },
+          "check": {
+            "expr": "3 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "Is 1 less than 4? Yes, so selling here makes a profit.",
+          "vars": {
+            "profit": 1,
+            "buy": 2,
+            "sell": 3
+          },
+          "check": {
+            "expr": "1 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                2,
+                3
+              ],
+              "compare": [
+                2,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "4 - 1 = 3. That beats 1, so 3 is the new best.",
+          "vars": {
+            "profit": 3,
+            "buy": 2,
+            "sell": 3
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2,
+                "sell": 3
+              },
+              "highlight": [
+                2,
+                3
+              ],
+              "compare": [
+                2,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 13,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move sell to day 4. That is past the last day.",
+          "vars": {
+            "profit": 3,
+            "buy": 2,
+            "sell": 4
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "Is there a day 4? No, so there are no more days to sell on.",
+          "vars": {
+            "profit": 3,
+            "buy": 2,
+            "sell": 4
+          },
+          "check": {
+            "expr": "4 < 4",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 15,
+            "python": 12,
+            "java": 15
+          },
+          "explain": "Return the best profit: 3. It came from buying at 1 and selling at 4.",
+          "vars": {
+            "profit": 3,
+            "buy": 2,
+            "sell": 4
+          },
+          "structures": [
+            {
+              "kind": "bars",
+              "name": "prices",
+              "values": [
+                5,
+                6,
+                1,
+                4
+              ],
+              "labels": {
+                "value": "price",
+                "index": "day"
+              },
+              "pointers": {
+                "buy": 2
+              },
+              "highlight": [
+                2,
+                3
+              ],
+              "compare": [
+                2,
+                3
+              ]
+            }
+          ],
+          "returned": 3
+        }
+      ]
+    }
+  ]
+}

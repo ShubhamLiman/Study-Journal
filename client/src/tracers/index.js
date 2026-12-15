@@ -14,6 +14,7 @@
 // For every preset trace that has an "input" object, run(input) must reproduce that trace's
 // label and steps exactly; scripts/validate-data.js checks this.
 
+import { bestTimeToBuyAndSellStockTracer } from "./best-time-to-buy-and-sell-stock.js";
 import { containsDuplicateTracer } from "./contains-duplicate.js";
 import { groupAnagramsTracer } from "./group-anagrams.js";
 import { twoSumBruteTracer, twoSumMapTracer } from "./two-sum.js";
@@ -23,6 +24,7 @@ import { validPalindromeTracer } from "./valid-palindrome.js";
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
 const TRACERS = {
+  "best-time-to-buy-and-sell-stock": bestTimeToBuyAndSellStockTracer,
   "contains-duplicate": containsDuplicateTracer,
   "group-anagrams": groupAnagramsTracer,
   "two-sum/brute-force": twoSumBruteTracer,

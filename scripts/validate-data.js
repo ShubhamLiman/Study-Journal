@@ -182,6 +182,16 @@ function checkRuns(p, err) {
               else for (const [k, i] of Object.entries(d.pointers)) if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: pointer "${k}"=${i} out of range`);
             }
             break;
+          case "bars": {
+            if (!Array.isArray(d.values) || !d.values.length || !d.values.every((v) => Number.isFinite(v) && v >= 0)) return err(`${dn}: bars needs a non-empty values array of numbers that are 0 or more`);
+            const inside = (i) => isInt(i) && i >= 0 && i < d.values.length;
+            hl.forEach((i) => { if (!inside(i)) err(`${dn}: highlight index ${i} out of range`); });
+            if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
+            else for (const [k, i] of Object.entries(d.pointers)) if (!inside(i)) err(`${dn}: pointer "${k}"=${i} out of range`);
+            if (d.compare !== undefined && !(Array.isArray(d.compare) && d.compare.length === 2 && d.compare.every(inside) && d.compare[0] < d.compare[1])) err(`${dn}: compare needs two indices [a, b] with a < b`);
+            if (d.labels !== undefined && (!isObj(d.labels) || !isStr(d.labels.value) || !isStr(d.labels.index))) err(`${dn}: labels needs value and index`);
+            break;
+          }
           case "string":
             if (typeof d.value !== "string") return err(`${dn}: string needs a "value" string`);
             hl.forEach((i) => { if (!isInt(i) || i < 0 || i >= d.value.length) err(`${dn}: highlight index ${i} out of range`); });

@@ -123,6 +123,7 @@ A step:
 Structure kinds:
 
 - `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`
+- `bars`: `{ kind, name, values, pointers, highlight: [indices], labels?: { value, index }, compare?: [a, b] }`. A chart with one bar per value (0 or more), on its own row. `labels` names the two rows of numbers under the bars, for example `price` and `day`. `compare` (with a before b) draws a line from the top of bar a to bar b, and marks the part of b above it with the difference.
 - `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters. More than 12 letters get narrower cells, so that two pointers stay in view. `inline: true` lets another drawing stand beside it.
 - `set`: `{ kind, name, values, highlight: [values] }`
 - `map`: `{ kind, name, entries: [[key, value], ...], highlight: [keys] }`. Short keys and values (up to 4 characters) are drawn as small boxes, key on top and value below; longer ones as a table. Two maps sit side by side.

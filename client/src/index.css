@@ -130,7 +130,7 @@
   .code-line.active { background: var(--color-now-soft); border-left-color: var(--color-now); }
   .code-line.active .gutter { color: var(--color-now); font-weight: 700; }
   /* handwritten note written beside a code line */
-  .code-note { font-family: var(--font-hand); font-size: 1.15rem; line-height: 1; margin-left: .75rem; white-space: nowrap; }
+  .code-note { font-family: var(--font-hand); font-size: 1.15rem; line-height: 1; margin-left: .5rem; white-space: nowrap; }
 
   .changed { animation: flash 700ms ease-out 1; }
   .pop-in { animation: pop-in 220ms ease-out 1; }

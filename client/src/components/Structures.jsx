@@ -376,6 +376,80 @@ function GroupsView({ s, prev, stepKey }) {
   );
 }
 
+const BAR_TOP = 7; // rem: the height of the tallest bar
+const CHART_H = BAR_TOP + 1.5; // with room above it for the difference
+
+/**
+ * One bar per value (0 or more), with the value and its index below: a price chart.
+ * compare [a, b] draws a dashed line from the top of bar a across to bar b. When b is higher,
+ * the part above the line is marked with the difference.
+ */
+function BarsView({ s, stepKey }) {
+  const values = arr(s.values);
+  const byIndex = pointersByIndex(s);
+  const top = Math.max(1, ...values);
+  const height = (v) => `${(v / top) * BAR_TOP}rem`;
+  const [from, to] = Array.isArray(s.compare) ? s.compare : [-1, -1];
+  const level = values[from] ?? 0;
+  const gain = (values[to] ?? 0) - level;
+  // More than 10 bars: smaller text and narrower bars, so that 20 of them with short values fit without scrolling.
+  const dense = values.length > 10;
+  const digits = Math.max(...values.map((v) => fmt(v).length));
+  const minWidth = `${dense ? Math.max(1.3, digits * 0.5 + 0.35) : digits * 0.66 + 0.8}rem`;
+  const boxRef = useFollowPointer(s, values.length, byIndex, stepKey);
+  const { value: valueLabel = 'value', index: indexLabel = 'index' } = s.labels ?? {};
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="bars" desc={countOf(values.length, indexLabel, `${indexLabel}s`)} />
+      <div className="flex min-w-0">
+        <div className="flex-none text-sm text-dim" style={{ paddingTop: `${CHART_H}rem` }} aria-hidden="true">
+          <span className="flex h-8 items-center justify-end">{valueLabel}</span>
+          <span className="flex h-5 items-center justify-end">{indexLabel}</span>
+        </div>
+        <div ref={boxRef} className="relative flex min-w-0 flex-1 overflow-x-auto px-3">
+          {values.map((v, i) => {
+            const hl = inList(s.highlight, i);
+            return (
+              <div key={i} data-idx={i} className="flex max-w-16 flex-1 flex-col items-center" style={{ minWidth }}>
+                <div className="relative flex w-full flex-col items-center justify-end" style={{ height: `${CHART_H}rem` }} aria-hidden="true">
+                  {i === to && gain > 0 && <span className="whitespace-nowrap font-hand text-lg font-bold leading-6 text-true">+{gain}</span>}
+                  <div
+                    className={`relative w-[72%] flex-none rounded-t-md border-2 border-b-0 transition-colors duration-200 ${hl ? 'border-now bg-now-soft' : 'border-stroke-dim bg-ghost'}`}
+                    style={{ height: height(v) }}
+                  >
+                    {i === to && gain > 0 && (
+                      <div className="absolute -inset-x-0.5 -top-0.5 rounded-t-md border-2 border-true bg-true/20" style={{ height: height(gain) }} />
+                    )}
+                  </div>
+                  {/* the level of bar a: from its right edge to the far side of bar b */}
+                  {i >= from && i <= to && (
+                    <div className={`absolute right-0 border-t-2 border-dashed border-now ${i === from ? 'w-[14%]' : 'w-full'}`} style={{ bottom: `calc(${height(level)} - 2px)` }} />
+                  )}
+                </div>
+                <div
+                  data-now={hl ? 'true' : undefined}
+                  className={`grid h-8 w-full place-items-center border-t-2 border-stroke font-mono tabular-nums ${dense ? 'text-xs' : ''} ${hl ? 'font-bold text-now-ink' : 'text-ink'}`}
+                >
+                  {fmt(v)}
+                </div>
+                <div className="h-5 font-mono text-xs leading-5 tabular-nums text-dim">{i}</div>
+                <div className={`flex h-10 flex-col items-center whitespace-nowrap font-hand font-bold leading-none text-now ${dense ? 'text-xs' : 'text-base'}`}>
+                  {byIndex[i] && (
+                    <>
+                      <span className="rotate-180"><PointerArrow /></span>
+                      {byIndex[i].join(', ')}
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StackView({ s, prev, stepKey }) {
   const values = arr(s.values);
   const pv = prev ? arr(prev.values) : null;
@@ -412,10 +486,10 @@ function Fallback({ s }) {
   );
 }
 
-const RENDERERS = { array: ArrayView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
+const RENDERERS = { array: ArrayView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
 
-// Words, plain strings and the main list of groups take a whole row; an inline string shares it.
-const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
+// Words, plain strings, bars and the main list of groups take a whole row; an inline string shares it.
+const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || s.kind === 'bars' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
 
 /** half: take at most half the row, so two maps always sit side by side. */
 export default function StructureCard({ s, prev, stepKey, half = false }) {
