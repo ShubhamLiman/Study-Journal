@@ -162,7 +162,7 @@ export default function ConceptPlayer({ concept }) {
             {useCalls
               ? <OpenCalls calls={cur.calls} reserve={callRows} />
               : <Lanes goroutines={goroutines} actor={cur.actor} reserve={counts.g} clock={cur.clock} />}
-            <SharedMemory memory={cur.memory} mutexes={cur.mutexes} goroutines={goroutines} reserveMemory={counts.m} reserveMutexes={counts.k} stepKey={`${traceIdx}-${step}`} byCall={useCalls} />
+            <SharedMemory memory={cur.memory} mutexes={cur.mutexes} waitGroups={cur.waitGroups} goroutines={goroutines} reserveMemory={counts.m} reserveMutexes={counts.k} reserveGroups={counts.w} stepKey={`${traceIdx}-${step}`} byCall={useCalls} />
             <Channels channels={cur.channels} goroutines={goroutines} handoff={cur.handoff} reserve={counts.c} />
             <OutputPanel output={cur.output} ending={cur.ending} resetKey={traceIdx} />
           </div>
@@ -174,7 +174,7 @@ export default function ConceptPlayer({ concept }) {
 
       <p className="text-sm text-muted">
         {useCalls ? 'Blue is the call that runs now.' : 'Blue is the goroutine acting now, amber is waiting.'}
-        {(counts.m > 0 || counts.k > 0) && (useCalls ? <> The box under the calls shows what every call shares.</> : <> The box under the goroutines shows what they share.</>)}
+        {(counts.m > 0 || counts.k > 0 || counts.w > 0) && (useCalls ? <> The box under the calls shows what every call shares.</> : <> The box under the goroutines shows what they share.</>)}
         {second && <> Names like <InlineText text={`\`${second}\``} /> are labels for this page: Go only numbers goroutines.</>}
         {' '}
         <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause

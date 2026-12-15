@@ -1,5 +1,6 @@
 // Study Journal server: one process serves the JSON API and the React frontend.
 import express from "express";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
@@ -30,6 +31,25 @@ function readLearnerCode(rootDir, relPath) {
   }
 }
 
+// The same file as it was in an older commit, read from the folder's Git history ("git show" changes nothing).
+// Returns null for a bad path or commit, or when Git cannot find it.
+function readOldLearnerCode(rootDir, relPath, commit) {
+  if (typeof relPath !== "string" || !/^[0-9a-f]{7,40}$/.test(commit ?? "")) return null;
+  if (path.isAbsolute(relPath) || !isInside(rootDir, path.resolve(rootDir, relPath))) return null;
+  try {
+    return execFileSync("git", ["-C", rootDir, "show", `${commit}:${relPath}`], {
+      encoding: "utf8", timeout: 5000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return null;
+  }
+}
+
+// learnerCodePath is a path, { path, commit } for an older state of a file, or a list of them.
+const readGoFiles = (paths) => [].concat(paths ?? []).map((p) => (typeof p === "string"
+  ? { path: p, code: readLearnerCode(goDir, p) }
+  : { path: p.path, commit: p.commit, code: readOldLearnerCode(goDir, p.path, p.commit) }));
+
 const app = express();
 
 // The frontend asks for /api/....json, because a host without a server has real files with those names
@@ -56,8 +76,10 @@ app.get("/api/concepts", (req, res) => {
 app.get("/api/concepts/:slug", (req, res) => {
   const concept = loadConcepts().find((c) => c.slug === req.params.slug);
   if (!concept) return res.status(404).json({ error: "Concept not found" });
-  const learnerCode = [].concat(concept.learnerCodePath ?? []).map((p) => ({ path: p, code: readLearnerCode(goDir, p) }));
-  res.json({ ...concept, learnerCode });
+  if (Array.isArray(concept.versions)) {
+    return res.json({ ...concept, versions: concept.versions.map((v) => ({ ...v, learnerCode: readGoFiles(v.learnerCodePath) })) });
+  }
+  res.json({ ...concept, learnerCode: readGoFiles(concept.learnerCodePath) });
 });
 
 // Any other /api/* path is a JSON 404.

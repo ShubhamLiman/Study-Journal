@@ -13,7 +13,10 @@ function Row({ c }) {
           {c.number != null ? `#${c.number}` : '·'}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-bold text-ink group-hover:text-now">{c.title}</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="text-lg font-bold text-ink group-hover:text-now">{c.title}</h2>
+            {c.versions > 1 && <span className="text-sm text-muted">{c.versions} versions</span>}
+          </div>
           {c.summary && <p className="mt-1 text-muted">{c.summary}</p>}
         </div>
         <div className="hidden flex-none flex-col items-end gap-1 text-sm tabular-nums text-dim sm:flex">

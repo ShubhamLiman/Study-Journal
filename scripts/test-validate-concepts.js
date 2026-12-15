@@ -70,7 +70,7 @@ const cases = [
   ["blocked without waitingFor", (c) => { delete gor(c, ...MAIN_WAITS, "main").waitingFor; }, "waitingFor is required"],
   ["waitingFor on a ready goroutine", (c) => { gor(c, ...MAIN_WAITS, "sum A").waitingFor = [{ op: "send", channel: "c" }]; }, "waitingFor is only allowed"],
   ["waitingFor empty", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor = []; }, "waitingFor must not be empty"],
-  ["waitingFor op invalid", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor[0].op = "peek"; }, "op must be send, receive or lock"],
+  ["waitingFor op invalid", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor[0].op = "peek"; }, "op must be send, receive, lock or wait"],
   ["waitingFor channel missing", (c) => { gor(c, ...MAIN_WAITS, "main").waitingFor[0].channel = "zz"; }, `channel "zz" does not exist`],
   ["sleeping without until", (c) => { gor(c, ...MAIN_WAITS, "sum A").state = "sleeping"; }, "until is required"],
   ["until on a ready goroutine", (c) => { gor(c, ...MAIN_WAITS, "sum A").until = 5; }, "until is only allowed"],
@@ -351,6 +351,44 @@ const callCases = [
   ["a read of a key that is not in the map gives false", (c) => { callStep(c, 1).memory[0].access.key = "/x/"; }, null],
 ];
 
+// web-crawler.json has two versions; version 2 uses a WaitGroup. Its first run: main waits in step 9,
+// "pkg" starts a goroutine in step 16, "root" is the last one to finish in step 33.
+const crawler = JSON.parse(fs.readFileSync(path.join(root, "data", "concepts", "web-crawler.json"), "utf8"));
+const vStep = (c, i) => c.versions[1].traces[0].steps[i - 1];
+const waitingMain = (c) => vStep(c, 9).goroutines[0];
+const versionCases = [
+  ["one version only", (c) => { c.versions.pop(); }, "needs 2 to 4 versions"],
+  ["versions not a list", (c) => { c.versions = {}; }, "needs 2 to 4 versions"],
+  ["content next to versions", (c) => { c.program = "package main"; }, `"program" belongs inside each version`],
+  ["duplicate version id", (c) => { c.versions[1].id = c.versions[0].id; }, "duplicate id"],
+  ["version without a name", (c) => { delete c.versions[0].name; }, `"name" must be a non-empty string`],
+  ["version without a summary", (c) => { c.versions[1].summary = ""; }, `"summary" must be a non-empty string`],
+  ["version with a wrong date", (c) => { c.versions[1].date = "15 Dec"; }, `"date" must be a real date`],
+  ["version without rules", (c) => { delete c.versions[1].rules; }, `version "at-the-same-time": "rules" must be`],
+  ["version without a program", (c) => { delete c.versions[0].program; }, `"program" must be a non-empty string`],
+  ["version without traces", (c) => { c.versions[0].traces = []; }, "1 to 3 traces"],
+  ["an error in a trace names the version", (c) => { vStep(c, 3).line = 99; }, `version "at-the-same-time": trace "parallel" step 3`],
+  ["comparison missing", (c) => { delete c.comparison; }, `"comparison" needs`],
+  ["comparison row with one text", (c) => { c.comparison.rows[0].values.pop(); }, "comparison.rows[0] needs"],
+  ["comparison without versions", (c) => { Object.assign(c, c.versions[0], { id: undefined, name: undefined, date: undefined, versions: undefined }); }, "only used together with"],
+  ["commit is not a hash", (c) => { c.versions[0].learnerCodePath.commit = "HEAD~1"; }, `"learnerCodePath" must be`],
+  ["commit is missing", (c) => { delete c.versions[0].learnerCodePath.commit; }, `"learnerCodePath" must be`],
+  ["old and current files in one list", (c) => { c.versions[0].learnerCodePath = [c.versions[0].learnerCodePath, "concurrency/webcrawler/main.go"]; }, null],
+
+  ["waitGroups missing in one step", (c) => { delete vStep(c, 5).waitGroups; }, `"waitGroups" must be in all steps`],
+  ["waitGroups not a list", (c) => { vStep(c, 5).waitGroups = {}; }, `"waitGroups" must be an array`],
+  ["waitGroup without a name", (c) => { delete vStep(c, 5).waitGroups[0].name; }, "waitGroup 1 needs a name"],
+  ["two waitGroups with one name", (c) => { vStep(c, 5).waitGroups.push({ name: "wg", count: 0 }); }, "duplicate waitGroup name"],
+  ["count below 0", (c) => { vStep(c, 5).waitGroups[0].count = -1; }, "whole number, 0 or more"],
+  ["count is text", (c) => { vStep(c, 5).waitGroups[0].count = "2"; }, "whole number, 0 or more"],
+  ["count falls by 2", (c) => { vStep(c, 18).waitGroups[0].count = 2; }, "one step can only take off 1"],
+  ["waitGroup disappears", (c) => { vStep(c, 20).waitGroups = []; }, "disappeared or moved"],
+  ["waits although the count is 0", (c) => { vStep(c, 9).waitGroups[0].count = 0; }, "but its count is 0"],
+  ["waits for an unknown waitGroup", (c) => { waitingMain(c).waitingFor[0].waitGroup = "other"; }, `waitGroup "other" does not exist`],
+  ["waits without a name", (c) => { delete waitingMain(c).waitingFor[0].waitGroup; }, "needs a waitGroup name"],
+  ["waits for a waitGroup and a channel", (c) => { waitingMain(c).waitingFor[0].channel = "c"; }, "needs a waitGroup, not a channel"],
+];
+
 let failed = 0;
 const report = (ok, name, extra = "") => {
   if (!ok) failed += 1;
@@ -361,6 +399,7 @@ const suites = [
   { label: "channels.json", original, cases, file: "channels.json" },
   { label: "the mutex demo", original: makeBase(), cases: sharedCases, file: "demo.json" },
   { label: "the crawl demo", original: makeCallsBase(), cases: callCases, file: "crawl-demo.json" },
+  { label: "web-crawler.json", original: crawler, cases: versionCases, file: "web-crawler.json" },
 ];
 let total = 0;
 for (const { label, original: base, cases: list, file } of suites) {

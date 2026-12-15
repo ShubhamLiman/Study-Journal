@@ -164,11 +164,19 @@ Add a concept only after a tutor session has taught it. Nothing about a concept 
 1. Copy `data/concepts/channels.json` to `data/concepts/<new-slug>.json` and change every field (schema below).
 2. Keep the program short: 2 or 3 rounds of a loop instead of 10, so that a trace has about 25 to 35 steps. If it is a shorter version of the learner's own program, say so in `note`.
 3. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
-4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`), a crash (`safe-counter`) and open calls (`web-crawler`).
+4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`), a crash (`safe-counter`), open calls and a `WaitGroup` (versions 1 and 2 of `web-crawler`).
 5. Add a `diagram` (schema below): one still picture that shows the idea at a glance, usually how it goes well next to how it goes wrong.
 6. Run `npm.cmd run validate` and fix every error. Reload the site.
 
 If you change the rules in `scripts/validate-concepts.js`, run `node scripts/test-validate-concepts.js` and `node scripts/test-validate-diagram.js`: they break correct data in every known way and check that each mistake is caught.
+
+### A concept with two or more versions
+
+When the learner writes the program again in a better way, keep both versions on one page (example: `data/concepts/web-crawler.json`). The page then starts with a card for each version and a table of what changed, and a switch picks the version that the rest of the page shows. In the JSON, `versions` and `comparison` take the place of `explanation`, `diagram`, `rules`, `rust`, `guaranteed`, `varies`, `program`, `traces` and `learnerCodePath`:
+
+- `versions`: 2 to 4 of `{ id, name, date, summary, ... }`, oldest first, each with its own copy of the fields above. `date` is the day the learner wrote it.
+- `comparison`: `{ summary?, rows: [{ label, values }] }`, with one text in `values` for each version.
+- The file in `../LEARN_GO` holds only the newest version. For an older one, `learnerCodePath` is `{ "path": "...", "commit": "15b8c80" }`: the server reads the file as it was in that commit (`git show`, which changes nothing).
 
 ### Trace rules
 
@@ -179,7 +187,7 @@ If you change the rules in `scripts/validate-concepts.js`, run `node scripts/tes
 ### Concept schema
 
 - `slug` (same as the file name), `number` (order in A Tour of Go), `title`, `summary` (one line for the concept list), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
-- `learnerCodePath` (optional): a path relative to `../LEARN_GO`, or an array of paths. Leave it out when the learner read the program but has no file of their own; the page then has no "Your code" section.
+- `learnerCodePath` (optional): a path relative to `../LEARN_GO`, `{ path, commit }` for an older state of a file, or an array of these. Leave it out when the learner read the program but has no file of their own; the page then has no "Your code" section.
 - `diagram` (optional): the still picture, described below.
 - `explanation`: the same tiny markdown as `statement`. `rules`: array of one-line strings. `rust` (optional): one line of contrast with Rust.
 - `guaranteed` and `varies`: what is the same in every run, and what can change.
@@ -191,7 +199,7 @@ A step:
 - `explain`: one sentence; `code` and **bold** are allowed.
 - `goroutines`: all goroutines started so far, `main` first: `{ name, state, line, waitingFor?, until?, vars }`.
   - `state`: `running`, `ready`, `blocked`, `sleeping`, `done` or `stopped` (unfinished when `main` returned or the program crashed).
-  - `waitingFor`, only when blocked: `[{ "op": "send" or "receive", "channel": "c" }]`, with one entry per case when blocked in a `select`, or `[{ "op": "lock", "mutex": "mu" }]` when waiting in `mu.Lock()`.
+  - `waitingFor`, only when blocked: `[{ "op": "send" or "receive", "channel": "c" }]`, with one entry per case when blocked in a `select`, `[{ "op": "lock", "mutex": "mu" }]` when waiting in `mu.Lock()`, or `[{ "op": "wait", "waitGroup": "wg" }]` when waiting in `wg.Wait()`.
   - `until`, only when sleeping: the clock time in ms when it wakes up.
   - `vars`: name to text, written the way Go prints it. The page shows the text as it is.
 - `channels`: `{ name, type, capacity, values, closed, next? }`, with `values` oldest first. Capacity 0 never holds values. Two or more channels share rows of two.
@@ -201,6 +209,7 @@ A step:
   - `access`: what the actor does to it in this step: `{ by, op, value? }`, with `op` `read` or `write`. For a map, `value` is the value of one key, and `key` may name it. Without `value` the goroutine is in the middle of the access.
   - `lost: true` marks a write that wipes out another goroutine's update. `clash`: the goroutine that is writing at the same moment, only on a crash step.
 - `mutexes` (optional, in every step or in none): `{ name, heldBy, note? }`, with `heldBy` a goroutine or `null`. A copied mutex is an entry of its own.
+- `waitGroups` (optional, in every step or in none): `{ name, count }`, with `count` the goroutines that are not finished yet.
 - `calls` (optional, in every step or in none, only when `main` is the only goroutine): the open calls, outermost first: `{ text, line, state? }`, for example `Crawl("/pkg/", 3)`. The last one has `state` `starts` in the step that calls it and `returns` in its last step. The player then shows the calls instead of the goroutines.
 - `output`: every line printed so far. `clock` (optional): simulated time in ms, in every step of the trace or in none.
 - `ending`, on the last step only: `{ "kind": "main-returned" }`, `{ "kind": "deadlock", "message": [...] }` or `{ "kind": "crash", "message": ["fatal error: ..."] }` with the lines exactly as Go prints them.

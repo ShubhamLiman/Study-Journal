@@ -7,6 +7,7 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 // Fixed sizes: the player reserves room for the most lanes and channels of a trace, so nothing moves.
 const LANE_REM = 3.25;
 const LANE_GAP_REM = 0.375;
+const MANY_LANES = 4; // from here on a lane is one line, as high as a call row, so that five of them fit
 const CALL_REM = 1.875; // a call row: five of them, the shared box and the output fit the column at 1440x900
 const CALL_GAP_REM = 0.25;
 const CALL_INDENT_REM = 0.75;
@@ -21,7 +22,8 @@ export function SectionTitle({ children }) {
   return <h3 className="mb-1.5 font-hand text-lg font-bold leading-none text-ink">{children}</h3>;
 }
 
-function Lane({ g, isActor }) {
+/** Icon and colours of a goroutine's lane. */
+function laneLook(g, isActor) {
   const state = g?.state || 'ready';
   const Icon = ICON[state] || Circle;
   const waiting = state === 'blocked' || state === 'sleeping';
@@ -33,6 +35,11 @@ function Lane({ g, isActor }) {
       ? 'border-dashed border-wait bg-board'
       : 'border-solid border-line bg-board';
   const stateTone = waiting ? 'text-wait' : quiet ? 'text-muted' : stopped ? 'text-false' : isActor ? 'text-now-ink' : 'text-ink';
+  return { state, Icon, waiting, quiet, stopped, box, stateTone };
+}
+
+function Lane({ g, isActor }) {
+  const { state, Icon, quiet, stopped, box, stateTone } = laneLook(g, isActor);
   const vars = varsText(g?.vars);
   return (
     <div
@@ -61,8 +68,36 @@ function Lane({ g, isActor }) {
   );
 }
 
+/** A lane in one line: name, state, variables and code line. */
+function ThinLane({ g, isActor }) {
+  const { state, Icon, waiting, quiet, box, stateTone } = laneLook(g, isActor);
+  const vars = varsText(g?.vars);
+  return (
+    <div
+      data-lane={g?.name}
+      data-state={state}
+      data-now={isActor ? 'true' : undefined}
+      className={`flex min-w-0 items-center gap-2 whitespace-nowrap rounded-lg border-2 px-2.5 ${box}`}
+      style={{ height: `${CALL_REM}rem` }}
+    >
+      <span className={`relative top-0.5 w-14 flex-none font-hand text-base font-bold leading-none ${quiet ? 'text-muted' : 'text-ink'}`}>{g?.name}</span>
+      <span className={`inline-flex min-w-0 items-center gap-1 text-sm ${stateTone}`}>
+        <Icon size={14} aria-hidden className="flex-none" />
+        <span className="truncate" title={stateWords(g)}>{stateWords(g)}</span>
+      </span>
+      <span className="ml-auto flex flex-none items-center gap-3 font-mono text-sm text-muted">
+        {vars && !quiet && <span className="hidden sm:inline" title={vars}>{Object.entries(g.vars).map(([k, v]) => <span key={k}>{k} = <span className="font-bold text-ink">{String(v)}</span></span>)}</span>}
+        {!quiet && state !== 'stopped' && typeof g?.line === 'number' && <span className={waiting ? 'hidden sm:inline' : ''}>line {g.line}</span>}
+      </span>
+    </div>
+  );
+}
+
 export function Lanes({ goroutines, actor, reserve, clock }) {
   const list = arr(goroutines);
+  const thin = reserve >= MANY_LANES;
+  const [item, gap] = thin ? [CALL_REM, CALL_GAP_REM] : [LANE_REM, LANE_GAP_REM];
+  const Row = thin ? ThinLane : Lane;
   return (
     <section aria-label="Goroutines" className="shrink-0">
       <div className="flex items-start justify-between gap-3">
@@ -75,8 +110,8 @@ export function Lanes({ goroutines, actor, reserve, clock }) {
           </span>
         )}
       </div>
-      <div className="grid grid-cols-1 content-start" style={{ height: stack(reserve, LANE_REM, LANE_GAP_REM), gap: `${LANE_GAP_REM}rem` }}>
-        {list.map((g, i) => <Lane key={g?.name ?? i} g={g} isActor={g?.name === actor} />)}
+      <div className="grid grid-cols-1 content-start" style={{ height: stack(reserve, item, gap), gap: `${gap}rem` }}>
+        {list.map((g, i) => <Row key={g?.name ?? i} g={g} isActor={g?.name === actor} />)}
       </div>
     </section>
   );

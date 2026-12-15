@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CalendarCheck, ExternalLink, FileCode2, FileQuestion, Play } from 'lucide-react';
 import { fetchConcept } from '../api.js';
 import { conceptsHref } from '../router.js';
@@ -8,6 +8,9 @@ import CodeViewer from '../components/CodeViewer.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ConceptPlayer from '../components/ConceptPlayer.jsx';
 import ConceptDiagram from '../components/ConceptDiagram.jsx';
+import ApproachSwitch from '../components/ApproachSwitch.jsx';
+import VersionCompare from '../components/VersionCompare.jsx';
+import { numberWord } from '../approaches.js';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../components/PageParts.jsx';
 
@@ -16,9 +19,6 @@ const SECTIONS = [
   { id: 'player', label: 'Run it' },
   { id: 'code', label: 'Your code' },
 ];
-
-// constant, so the section bar does not re-observe on every render
-const SECTIONS_NO_CODE = SECTIONS.filter((s) => s.id !== 'code');
 
 // "concurrency/channelsum/main.go" -> "channelsum"
 function tabLabel(p) {
@@ -69,7 +69,7 @@ function YourCode({ files }) {
           <div role="tablist" aria-label="Your Go files" className="flex flex-wrap gap-1">
             {files.map((x, i) => (
               <button
-                key={x.path}
+                key={`${x.path}@${x.commit ?? ''}`}
                 role="tab"
                 type="button"
                 aria-selected={x === f}
@@ -84,7 +84,10 @@ function YourCode({ files }) {
           </div>
         ) : <span />}
         <div className="flex items-center gap-3">
-          <code className="font-mono text-sm text-muted">LEARN_GO/{f.path}</code>
+          <span className="text-sm text-muted">
+            <code className="font-mono">LEARN_GO/{f.path}</code>
+            {f.commit && <> as it was in commit <code className="font-mono">{f.commit}</code></>}
+          </span>
           {has && <CopyButton text={f.code} />}
         </div>
       </div>
@@ -94,10 +97,12 @@ function YourCode({ files }) {
         ) : (
           <div className="px-6 py-12 text-center">
             <FileCode2 className="mx-auto mb-3 text-dim" size={28} aria-hidden />
-            <p className="font-bold text-ink">This file isn't here yet.</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+            <p className="font-bold text-ink">{f.commit ? 'This older version could not be read.' : "This file isn't here yet."}</p>
+            {f.commit ? (
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Git did not find commit <code className="font-mono">{f.commit}</code> in your LEARN_GO folder.</p>
+            ) : <p className="mx-auto mt-1 max-w-md text-sm text-muted">
               Save your Go file at <code className="rounded bg-ghost px-1.5 py-0.5 font-mono text-[15px] text-now-ink">LEARN_GO/{f.path}</code> and refresh this page.
-            </p>
+            </p>}
           </div>
         )}
       </div>
@@ -105,16 +110,29 @@ function YourCode({ files }) {
   );
 }
 
+const capital = (s) => String(s).replace(/^./, (x) => x.toUpperCase());
+
 function Page({ c }) {
   useEffect(() => { document.title = `${c.title} · Study Journal`; }, [c.title]);
-  const rules = Array.isArray(c.rules) ? c.rules : [];
-  const guaranteed = Array.isArray(c.guaranteed) ? c.guaranteed : [];
-  const varies = Array.isArray(c.varies) ? c.varies : [];
-  const files = Array.isArray(c.learnerCode) ? c.learnerCode : [];
+  // A concept the learner programmed more than once has versions; everything below the header belongs to one of them.
+  const versions = Array.isArray(c.versions) && c.versions.length > 1 ? c.versions : null;
+  const [vi, setVi] = useState(0);
+  const v = versions ? versions[Math.min(vi, versions.length - 1)] : c;
+  const rules = Array.isArray(v.rules) ? v.rules : [];
+  const guaranteed = Array.isArray(v.guaranteed) ? v.guaranteed : [];
+  const varies = Array.isArray(v.varies) ? v.varies : [];
+  const files = Array.isArray(v.learnerCode) ? v.learnerCode : [];
   // diagram must be a real object with panels, or the section is left out
-  const hasDiagram = Array.isArray(c.diagram?.panels) && c.diagram.panels.length > 0;
+  const hasDiagram = Array.isArray(v.diagram?.panels) && v.diagram.panels.length > 0;
   // no linked files (the learner read a program without saving one): no "Your code" section
-  const sections = files.length ? SECTIONS : SECTIONS_NO_CODE;
+  const hasCode = files.length > 0;
+  const count = versions?.length ?? 0;
+  // memo, so the section bar does not re-observe on every render
+  const sections = useMemo(() => [
+    ...(count ? [{ id: 'versions', label: `${capital(numberWord(count))} versions` }] : []),
+    ...SECTIONS.filter((s) => hasCode || s.id !== 'code'),
+  ], [count, hasCode]);
+  const versionSwitch = versions ? <ApproachSwitch approaches={versions} value={vi} onChange={setVi} label="Version" /> : null;
 
   return (
     <div className="pb-28">
@@ -151,25 +169,31 @@ function Page({ c }) {
       <SectionNav sections={sections} />
 
       <main className="wrap mt-12 space-y-24">
-        <Section id="idea" title="Idea">
-          <div className={c.rust ? 'grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'max-w-5xl'}>
-            <div className="text-[18px]"><MiniMarkdown text={c.explanation} /></div>
-            {c.rust && (
+        {versions && (
+          <Section id="versions" title={`${capital(numberWord(count))} versions`}>
+            <VersionCompare versions={versions} comparison={c.comparison} value={vi} onPick={(i) => { setVi(i); scrollToId('idea'); }} />
+          </Section>
+        )}
+
+        <Section id="idea" title="Idea" aside={versionSwitch}>
+          <div className={v.rust ? 'grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'max-w-5xl'}>
+            <div className="text-[18px]"><MiniMarkdown text={v.explanation} /></div>
+            {v.rust && (
               <div className="panel self-start p-5">
                 <h3 className="mb-2 text-base font-bold text-ink">In Rust</h3>
-                <p className="leading-relaxed text-muted"><InlineText text={c.rust} /></p>
+                <p className="leading-relaxed text-muted"><InlineText text={v.rust} /></p>
               </div>
             )}
           </div>
 
           {hasDiagram && (
             <div className="mt-8">
-              {typeof c.diagram.title === 'string' && c.diagram.title && (
-                <h3 className="mb-4 text-base font-bold text-ink">{c.diagram.title}</h3>
+              {typeof v.diagram.title === 'string' && v.diagram.title && (
+                <h3 className="mb-4 text-base font-bold text-ink">{v.diagram.title}</h3>
               )}
-              <ConceptDiagram diagram={c.diagram} />
-              {typeof c.diagram.caption === 'string' && c.diagram.caption && (
-                <p className="mt-3 max-w-5xl leading-relaxed text-muted"><InlineText text={c.diagram.caption} /></p>
+              <ConceptDiagram diagram={v.diagram} />
+              {typeof v.diagram.caption === 'string' && v.diagram.caption && (
+                <p className="mt-3 max-w-5xl leading-relaxed text-muted"><InlineText text={v.diagram.caption} /></p>
               )}
             </div>
           )}
@@ -190,8 +214,8 @@ function Page({ c }) {
 
         </Section>
 
-        <Section id="player" title="Run it" tight>
-          <ConceptPlayer key={c.slug} concept={c} />
+        <Section id="player" title="Run it" tight aside={versionSwitch}>
+          <ConceptPlayer key={`${c.slug}:${v.id ?? ''}`} concept={v} />
           {(guaranteed.length > 0 || varies.length > 0) && (
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               {guaranteed.length > 0 && <BulletPanel title="Always the same" items={guaranteed} />}
@@ -201,8 +225,8 @@ function Page({ c }) {
         </Section>
 
         {files.length > 0 && (
-          <Section id="code" title="Your code" subtitle="Read live from your LEARN_GO folder.">
-            <YourCode key={c.slug} files={files} />
+          <Section id="code" title="Your code" subtitle="Read live from your LEARN_GO folder." aside={versionSwitch}>
+            <YourCode key={`${c.slug}:${v.id ?? ''}`} files={files} />
           </Section>
         )}
       </main>

@@ -1,6 +1,6 @@
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Lock, LockOpen } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Lock, LockOpen, Users } from 'lucide-react';
 import { Chip, SectionTitle, Waiters } from './Goroutines.jsx';
-import { accessWords, mapEntries, waitingForLock } from './goroutineHelpers.js';
+import { accessWords, mapEntries, waitingForGroup, waitingForLock } from './goroutineHelpers.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -51,6 +51,19 @@ function Access({ access, side, stack, noName }) {
       </div>
     );
   }
+  if (stack && typeof access.key === 'string' && typeof access.value === 'string') {
+    // a key and its value are too long for one line in a half-width box
+    return (
+      <div className="flex flex-col whitespace-nowrap text-sm font-bold text-now-ink">
+        <span className="flex items-center gap-1.5">
+          <Chip tone="now">{access.by}</Chip>
+          <Arrow write={write} side={side} />
+          {write ? 'sets' : 'reads'} [&quot;{access.key}&quot;]
+        </span>
+        <span>{write ? 'to' : 'and gets'} {access.value}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-now-ink">
       {!noName && <Chip tone="now">{access.by}</Chip>}
@@ -78,7 +91,7 @@ function Cell({ m, big, stepKey }) {
 }
 
 /** The keys of a map[string]bool as chips: the key in use is blue, a key just set flashes. */
-function KeyChips({ m, stepKey }) {
+function KeyChips({ m, stepKey, tight }) {
   const keys = mapEntries(m?.value).map((e) => e.key);
   const a = m?.access;
   const wrote = a?.op === 'write';
@@ -92,7 +105,7 @@ function KeyChips({ m, stepKey }) {
             key={now && wrote ? `${k}-${stepKey}` : k}
             data-key={k}
             data-now={now ? 'true' : undefined}
-            className={`inline-block h-7 max-w-full truncate whitespace-nowrap rounded-full border-2 px-2.5 font-mono text-sm font-bold leading-6 ${
+            className={`inline-block h-7 max-w-full truncate whitespace-nowrap rounded-full border-2 ${tight ? 'px-1.5' : 'px-2.5'} font-mono text-sm font-bold leading-6 ${
               now ? 'border-solid border-now bg-now text-on-now' : 'border-solid border-stroke-dim bg-board text-ink'
             } ${now && wrote ? 'changed' : ''}`}
           >
@@ -147,6 +160,17 @@ function VariableBox({ m, wide, stepKey, byCall }) {
   // half width: name and value on top, then room for two lines, so the value stays in place in every step.
   // A map's type is left out (its value already says map); the tooltip has it.
   const isMap = String(m.type || '').startsWith('map[');
+  if (m.type === 'map[string]bool') {
+    return (
+      <div data-memory={name} className={`${frame} flex flex-col overflow-hidden py-1`} style={style}>
+        <div className="flex h-9 flex-none items-center gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap" title={`${desc}: ${m.value}`} role="group" aria-label={`keys of ${name}`}>
+          <span className="mr-1 flex-none font-hand text-lg font-bold text-ink">{name}</span>
+          <KeyChips m={m} stepKey={stepKey} tight />
+        </div>
+        <div className="mt-1"><Access access={a} stack /></div>
+      </div>
+    );
+  }
   return (
     <div data-memory={name} className={`${frame} flex flex-col overflow-hidden py-1`} style={style}>
       <div className="flex h-9 flex-none items-center gap-2 whitespace-nowrap" title={desc}>
@@ -205,10 +229,23 @@ function LockBox({ mu, goroutines, half }) {
   );
 }
 
-/** Two or three locks as thin rows that together fill the same height. */
-function LockRows({ list, reserve, goroutines }) {
+/** A WaitGroup as a thin row: who waits for it, and how many goroutines are not finished yet. */
+function GroupRow({ w, goroutines }) {
+  const waiting = waitingForGroup(goroutines, w.name);
   return (
-    <div className="grid" style={{ height: `${BOX_REM}rem`, gridTemplateRows: `repeat(${reserve}, minmax(0, 1fr))`, gap: `${ROW_GAP_REM}rem` }}>
+    <div data-waitgroup={w.name} data-count={w.count} className={`flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border-2 bg-board px-2 text-sm ${w.count > 0 ? 'border-now' : 'border-line'}`}>
+      <Users size={16} aria-hidden className={`flex-none ${w.count > 0 ? 'text-now' : 'text-muted'}`} />
+      <span className="font-hand text-base font-bold leading-none text-ink">{w.name}</span>
+      {waiting.map((n) => <Chip key={n} tight>{n}</Chip>)}
+      <span className={`ml-auto flex-none ${w.count > 0 ? 'text-now-ink' : 'text-muted'}`}><b className="font-mono tabular-nums">{w.count}</b> not finished</span>
+    </div>
+  );
+}
+
+/** Two or three locks and WaitGroups as thin rows that together fill the same height. */
+function LockRows({ list, groups, reserve, reserveGroups, goroutines }) {
+  return (
+    <div className="grid" style={{ height: `${BOX_REM}rem`, gridTemplateRows: `repeat(${reserve + reserveGroups}, minmax(0, 1fr))`, gap: `${ROW_GAP_REM}rem` }}>
       {Array.from({ length: reserve }, (_, i) => {
         const mu = list[i];
         if (!mu) return <div key={i} />;
@@ -230,26 +267,28 @@ function LockRows({ list, reserve, goroutines }) {
           </div>
         );
       })}
+      {Array.from({ length: reserveGroups }, (_, i) => (groups[i] ? <GroupRow key={groups[i].name} w={groups[i]} goroutines={goroutines} /> : <div key={`g${i}`} />))}
     </div>
   );
 }
 
-/** "Shared by all goroutines" (or "by every call"): variables on the left, locks on the right. Shown only when the trace uses either. */
-export default function SharedMemory({ memory, mutexes, goroutines, reserveMemory = 0, reserveMutexes = 0, stepKey, byCall = false }) {
-  if (reserveMemory <= 0 && reserveMutexes <= 0) return null;
+/** "Shared by all goroutines" (or "by every call"): variables on the left, locks and WaitGroups on the right. Shown only when the trace uses any. */
+export default function SharedMemory({ memory, mutexes, waitGroups, goroutines, reserveMemory = 0, reserveMutexes = 0, reserveGroups = 0, stepKey, byCall = false }) {
+  const reserveRight = reserveMutexes + reserveGroups;
+  if (reserveMemory <= 0 && reserveRight <= 0) return null;
   const title = byCall ? 'Shared by every call' : 'Shared by all goroutines';
   const mem = arr(memory);
   const mus = arr(mutexes);
-  const both = reserveMemory > 0 && reserveMutexes > 0;
+  const both = reserveMemory > 0 && reserveRight > 0;
   const variables = reserveMemory > 0 && (
     reserveMemory === 1
       ? <VariableBox m={mem[0]} wide={!both} stepKey={stepKey} byCall={byCall} />
       : <MemoryRows list={mem} reserve={reserveMemory} stepKey={stepKey} />
   );
-  const locks = reserveMutexes > 0 && (
-    reserveMutexes === 1
+  const locks = reserveRight > 0 && (
+    reserveMutexes === 1 && reserveGroups === 0
       ? <LockBox mu={mus[0]} goroutines={goroutines} half={both} />
-      : <LockRows list={mus} reserve={reserveMutexes} goroutines={goroutines} />
+      : <LockRows list={mus} groups={arr(waitGroups)} reserve={reserveMutexes} reserveGroups={reserveGroups} goroutines={goroutines} />
   );
   return (
     <section aria-label={title} className="shrink-0">

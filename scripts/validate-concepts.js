@@ -13,9 +13,9 @@ const isStrList = (a) => Array.isArray(a) && a.length > 0 && a.every(isStr);
 const STATES = ["running", "ready", "blocked", "sleeping", "done", "stopped"];
 const TIMER_TYPE = "<-chan time.Time"; // from time.Tick or time.After: a timer sends, not a goroutine
 const DEADLOCK_HEAD = "fatal error: all goroutines are asleep - deadlock!";
-const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(no cases\)|sync\.Mutex\.Lock)\]:$/;
+const GOROUTINE_HEAD = /^goroutine 1 \[(chan send|chan receive|select|select \(no cases\)|sync\.Mutex\.Lock|sync\.WaitGroup\.Wait)\]:$/;
 const CRASH_HEAD = "fatal error: ";
-const OPS = ["send", "receive", "lock"];
+const OPS = ["send", "receive", "lock", "wait"];
 
 // [{ key, val }] from the text Go prints for a map: "map[/:true /cmd/:true]". The key ends at the last colon.
 function mapEntries(text) {
@@ -38,6 +38,7 @@ function isRealDate(s) {
 function blockKind(waitingFor) {
   if (waitingFor.length > 1) return "select";
   if (waitingFor[0]?.op === "lock") return "sync.Mutex.Lock";
+  if (waitingFor[0]?.op === "wait") return "sync.WaitGroup.Wait";
   return waitingFor[0]?.op === "send" ? "chan send" : "chan receive";
 }
 
@@ -61,7 +62,14 @@ function checkGoroutines(s, ctx, err) {
     else if (blocked && !g.waitingFor.length) err(`${gn}: waitingFor must not be empty`);
     else if (blocked) {
       g.waitingFor.forEach((w) => {
-        if (!isObj(w) || !OPS.includes(w.op)) err(`${gn}: waitingFor op must be send, receive or lock`);
+        if (!isObj(w) || !OPS.includes(w.op)) err(`${gn}: waitingFor op must be send, receive, lock or wait`);
+        else if (w.op === "wait") {
+          const wg = Array.isArray(s.waitGroups) ? s.waitGroups.find((x) => x?.name === w.waitGroup) : undefined;
+          if (w.channel !== undefined || w.mutex !== undefined) err(`${gn}: waitingFor wait needs a waitGroup, not a channel or a mutex`);
+          else if (!isStr(w.waitGroup)) err(`${gn}: waitingFor wait needs a waitGroup name`);
+          else if (!wg) err(`${gn}: waitingFor waitGroup "${w.waitGroup}" does not exist in this step`);
+          else if (wg.count === 0) err(`${gn}: waits for waitGroup "${w.waitGroup}", but its count is 0`);
+        }
         else if (w.op === "lock") {
           const mu = Array.isArray(s.mutexes) ? s.mutexes.find((m) => m?.name === w.mutex) : undefined;
           if (w.channel !== undefined) err(`${gn}: waitingFor lock needs a mutex, not a channel`);
@@ -112,7 +120,7 @@ function checkWaiting(s, err) {
   const chan = (name) => s.channels.find((c) => c?.name === name);
   const waiting = s.goroutines.filter((g) => g?.state === "blocked" && Array.isArray(g.waitingFor));
   for (const g of waiting) {
-    if (g.waitingFor.length !== 1 || g.waitingFor[0]?.op === "lock") continue;
+    if (g.waitingFor.length !== 1 || ["lock", "wait"].includes(g.waitingFor[0]?.op)) continue;
     const { op, channel } = g.waitingFor[0] ?? {};
     const c = chan(channel);
     if (!c || !Array.isArray(c.values)) continue;
@@ -261,6 +269,17 @@ function checkMutexes(s, err) {
   });
 }
 
+// WaitGroups: shape of one step.
+function checkWaitGroups(s, err) {
+  const names = new Set();
+  s.waitGroups.forEach((w, i) => {
+    if (!isObj(w) || !isStr(w.name)) return err(`waitGroup ${i + 1} needs a name`);
+    if (names.has(w.name)) err(`duplicate waitGroup name "${w.name}"`);
+    names.add(w.name);
+    if (!isInt(w.count) || w.count < 0) err(`waitGroup "${w.name}": count must be a whole number, 0 or more`);
+  });
+}
+
 // Rules that compare a step with the one before it.
 function checkChange(s, prev, err) {
   const pg = prev.goroutines;
@@ -294,6 +313,15 @@ function checkSharedChange(s, prev, err) {
       if (m?.name !== pm?.name) return err(`memory order changed at position ${i + 1}`);
       // only a write that names its value (not one still in the middle) may change the value
       if (m.value !== pm.value && !(m.access?.op === "write" && typeof m.access.value === "string")) err(`memory "${m.name}": value changed from "${pm.value}" to "${m.value}" without a write`);
+    });
+  }
+  if (Array.isArray(prev.waitGroups) && Array.isArray(s.waitGroups)) {
+    prev.waitGroups.forEach((pw, i) => {
+      const w = s.waitGroups[i];
+      if (w?.name !== pw?.name) return err(`waitGroup "${pw?.name}" disappeared or moved`);
+      // Done takes off exactly one; wg.Go and Done are the work of the actor
+      if (w.count < pw.count - 1) err(`waitGroup "${w.name}": the count fell from ${pw.count} to ${w.count}, but one step can only take off 1`);
+      if (w.count !== pw.count && s.actor === null) err(`waitGroup "${w.name}": the count changed, but nobody acted`);
     });
   }
   if (Array.isArray(prev.mutexes) && Array.isArray(s.mutexes)) {
@@ -360,9 +388,9 @@ function checkStep(s, i, steps, ctx, err) {
   if (s.clock !== undefined && (typeof s.clock !== "number" || !Number.isFinite(s.clock))) err(`clock must be a number`);
 
   const channelsOk = checkChannels(s, err);
-  // memory and mutexes: in all steps of a trace or in none
+  // memory, mutexes and waitGroups: in all steps of a trace or in none
   const listsOk = {};
-  for (const f of ["memory", "mutexes"]) {
+  for (const f of ["memory", "mutexes", "waitGroups"]) {
     if (s[f] !== undefined && !Array.isArray(s[f])) { err(`"${f}" must be an array`); listsOk[f] = false; }
     else if (ctx[f] && s[f] === undefined) { err(`"${f}" must be in all steps of a trace or in none`); listsOk[f] = false; }
     else listsOk[f] = s[f] !== undefined;
@@ -377,6 +405,7 @@ function checkStep(s, i, steps, ctx, err) {
     checkCalls(s, steps[i - 1], ctx, err);
   }
   if (listsOk.mutexes) checkMutexes(s, err);
+  if (listsOk.waitGroups) checkWaitGroups(s, err);
   if (listsOk.memory) checkClash(s, steps[i - 1], err);
 
   const actor = s.goroutines.find((g) => g?.name === s.actor);
@@ -418,15 +447,68 @@ function checkTrace(t, ti, concept, ids, errors) {
     hasClock: t.steps[0]?.clock !== undefined,
     memory: t.steps.some((s) => s?.memory !== undefined),
     mutexes: t.steps.some((s) => s?.mutexes !== undefined),
+    waitGroups: t.steps.some((s) => s?.waitGroups !== undefined),
     calls: t.steps.some((s) => s?.calls !== undefined),
   };
   t.steps.forEach((s, i) => checkStep(s, i, t.steps, ctx, (m) => errors.push(`${tn} step ${i + 1}: ${m}`)));
 }
 
+// What one version of a concept needs; a concept without versions has it at the top level.
+const CONTENT = ["explanation", "diagram", "rules", "rust", "guaranteed", "varies", "program", "traces", "learnerCodePath"];
+
+function checkContent(c, err, errors, warnings, where) {
+  for (const f of ["explanation", "program"]) if (!isStr(c[f])) err(`"${f}" must be a non-empty string`);
+  if (c.rust !== undefined && !isStr(c.rust)) err(`"rust" must be a non-empty string when present`);
+  if (c.diagram !== undefined) checkDiagram(c.diagram, err);
+  for (const f of ["rules", "guaranteed", "varies"]) {
+    if (!isStrList(c[f])) err(`"${f}" must be a non-empty array of strings`);
+  }
+  if (!Array.isArray(c.traces) || c.traces.length < 1 || c.traces.length > 3) err(`"traces" needs 1 to 3 traces`);
+  else {
+    const ids = new Set();
+    const mine = [];
+    c.traces.forEach((t, ti) => checkTrace(t, ti, c, ids, mine));
+    errors.push(...mine.map((m) => where + m));
+  }
+  // optional: the learner may have read a program without saving a file. { path, commit } is an older state of a file.
+  if (c.learnerCodePath === undefined) return;
+  const paths = Array.isArray(c.learnerCodePath) ? c.learnerCodePath : [c.learnerCodePath];
+  const old = (p) => isObj(p) && isStr(p.path) && typeof p.commit === "string" && /^[0-9a-f]{7,40}$/.test(p.commit);
+  if (!paths.length || !paths.every((p) => isStr(p) || old(p))) return err(`"learnerCodePath" must be a path, { path, commit } or a non-empty array of them`);
+  for (const p of paths) {
+    const file = isStr(p) ? p : p.path;
+    if (!fs.existsSync(path.resolve(goDir, file))) warnings.push(`${where}learnerCodePath "${file}" not found in ../LEARN_GO`);
+  }
+}
+
+// Two or more versions of the learner's program on one page, oldest first, and a table that compares them.
+function checkVersions(c, errors, warnings) {
+  const err = (m) => errors.push(m);
+  for (const f of CONTENT) if (c[f] !== undefined) err(`"${f}" belongs inside each version, not next to "versions"`);
+  if (!Array.isArray(c.versions) || c.versions.length < 2 || c.versions.length > 4) return err(`"versions" needs 2 to 4 versions`);
+  const ids = new Set();
+  c.versions.forEach((v, i) => {
+    const where = `version "${v?.id ?? i + 1}": `;
+    const verr = (m) => err(where + m);
+    if (!isObj(v)) return verr("must be an object");
+    for (const f of ["id", "name", "summary"]) if (!isStr(v[f])) verr(`"${f}" must be a non-empty string`);
+    if (ids.has(v.id)) verr("duplicate id");
+    ids.add(v.id);
+    if (!isRealDate(v.date)) verr(`"date" must be a real date (YYYY-MM-DD)`);
+    checkContent(v, verr, errors, warnings, where);
+  });
+  const rows = c.comparison?.rows;
+  if (!isObj(c.comparison) || !Array.isArray(rows) || !rows.length) return err(`"comparison" needs a non-empty array "rows"`);
+  if (c.comparison.summary !== undefined && !isStr(c.comparison.summary)) err("comparison.summary must be a non-empty string when present");
+  rows.forEach((r, i) => {
+    if (!isObj(r) || !isStr(r.label) || !isStrList(r.values) || r.values.length !== c.versions.length) err(`comparison.rows[${i}] needs a label and one text per version`);
+  });
+}
+
 // `seenNumbers` (number -> file) lets the caller catch a number used by two concept files.
 export function checkConcept(c, fileName, errors, warnings, seenNumbers = new Map()) {
   const err = (m) => errors.push(m);
-  for (const f of ["slug", "title", "summary", "explanation", "program"]) {
+  for (const f of ["slug", "title", "summary"]) {
     if (!isStr(c[f])) err(`"${f}" must be a non-empty string`);
   }
   if (c.slug !== path.basename(fileName, ".json")) err(`slug "${c.slug}" does not match file name`);
@@ -436,22 +518,9 @@ export function checkConcept(c, fileName, errors, warnings, seenNumbers = new Ma
   if (!isRealDate(c.taughtOn)) err(`"taughtOn" must be a real date (YYYY-MM-DD)`);
   if (!isObj(c.tour) || !isStr(c.tour.page) || !isStr(c.tour.url)) err(`"tour" needs page and url`);
   else if (!c.tour.url.startsWith("https://go.dev/tour/")) err(`tour.url must start with https://go.dev/tour/`);
-  if (c.rust !== undefined && !isStr(c.rust)) err(`"rust" must be a non-empty string when present`);
-  if (c.diagram !== undefined) checkDiagram(c.diagram, err);
-  for (const f of ["rules", "guaranteed", "varies"]) {
-    if (!isStrList(c[f])) err(`"${f}" must be a non-empty array of strings`);
-  }
-  // optional: the learner may have read a program without saving a file
-  const paths = c.learnerCodePath === undefined ? [] : Array.isArray(c.learnerCodePath) ? c.learnerCodePath : [c.learnerCodePath];
-  if (c.learnerCodePath !== undefined && (!paths.length || !paths.every(isStr))) err(`"learnerCodePath" must be a path or a non-empty array of paths`);
-
-  if (!Array.isArray(c.traces) || c.traces.length < 1 || c.traces.length > 3) err(`"traces" needs 1 to 3 traces`);
+  if (c.versions !== undefined) checkVersions(c, errors, warnings);
   else {
-    const ids = new Set();
-    c.traces.forEach((t, ti) => checkTrace(t, ti, c, ids, errors));
-  }
-
-  for (const p of paths) {
-    if (isStr(p) && !fs.existsSync(path.resolve(goDir, p))) warnings.push(`learnerCodePath "${p}" not found in ../LEARN_GO`);
+    if (c.comparison !== undefined) err(`"comparison" is only used together with "versions"`);
+    checkContent(c, err, errors, warnings, "");
   }
 }
