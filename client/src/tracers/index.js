@@ -17,7 +17,7 @@
 import { bestTimeToBuyAndSellStockTracer } from "./best-time-to-buy-and-sell-stock.js";
 import { containsDuplicateTracer } from "./contains-duplicate.js";
 import { groupAnagramsTracer } from "./group-anagrams.js";
-import { twoSumBruteTracer, twoSumMapTracer } from "./two-sum.js";
+import { twoSumBruteTracer, twoSumMapTracer, twoSumOnePassTracer } from "./two-sum.js";
 import { validAnagramTracer } from "./valid-anagram.js";
 import { validPalindromeTracer } from "./valid-palindrome.js";
 
@@ -29,6 +29,7 @@ const TRACERS = {
   "group-anagrams": groupAnagramsTracer,
   "two-sum/brute-force": twoSumBruteTracer,
   "two-sum/map": twoSumMapTracer,
+  "two-sum/one-pass": twoSumOnePassTracer,
   "valid-anagram": validAnagramTracer,
   "valid-palindrome": validPalindromeTracer,
 };

@@ -79,6 +79,8 @@ When the learner coded two or more approaches (example: `data/problems/two-sum.j
 
 - `approaches`: `[{ id, name, learnerFunc, summary, steps[], time, space, note, solutions, traces }]`, from the first idea to the best one (the problem list shows the time and space of the last).
   - `learnerFunc` is the name of the learner's own function. "My Go" shows only that function, cut live out of `learnerCodePath`.
+  - `learnerCommit` (optional): a commit of `../LEARN_DSA`, for an approach that the learner has since replaced in the file. "My Go" then shows the function as it was in that commit (read with `git show`, which changes nothing).
+  - `date` (optional): the day the learner wrote it, shown on the card.
   - `note` is one line for the comparison table.
   - Every approach needs the same traces: same `id`, `title` and `input`, in the same order. That way the input stays when the learner switches.
 - `comparison`: `{ summary, growth: { note, sizes[], rows: [{ approach, unit, counts[] }] }, alternatives[] }`. `growth` is a small table of the work for different input sizes, one row per approach.

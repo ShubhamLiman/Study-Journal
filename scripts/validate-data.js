@@ -126,8 +126,10 @@ function checkApproaches(p, err, warnings) {
     (Array.isArray(a.traces) ? a.traces : []).forEach((t) => { if (!isObj(t?.input)) aerr(`trace "${t?.id}" needs an input`); });
     checkTracer(p.slug, { id: a.id, traces: Array.isArray(a.traces) ? a.traces : [] }, aerr, warnings);
     if (!isStr(a.note)) aerr("needs a note for the comparison table");
+    if (a.learnerCommit !== undefined && !/^[0-9a-f]{7,40}$/.test(a.learnerCommit)) aerr("learnerCommit must be a commit hash");
+    if (a.date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(a.date)) aerr("date must be YYYY-MM-DD");
     if (!isStr(a.learnerFunc)) aerr("needs learnerFunc");
-    else if (code !== null && !code.includes(`func ${a.learnerFunc}(`)) warnings.push(`${an}: func ${a.learnerFunc} not found in ${p.learnerCodePath}`);
+    else if (a.learnerCommit === undefined && code !== null && !code.includes(`func ${a.learnerFunc}(`)) warnings.push(`${an}: func ${a.learnerFunc} not found in ${p.learnerCodePath}`);
   });
   const c = p.comparison;
   if (!isObj(c)) return err(`"comparison" missing`);

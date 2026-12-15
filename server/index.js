@@ -66,7 +66,13 @@ app.get("/api/problems", (req, res) => {
 app.get("/api/problems/:slug", (req, res) => {
   const problem = loadProblems().find((p) => p.slug === req.params.slug);
   if (!problem) return res.status(404).json({ error: "Problem not found" });
-  res.json({ ...problem, learnerCode: readLearnerCode(learnDir, problem.learnerCodePath) });
+  // an approach the learner has since replaced is read from an older commit
+  const old = (a) => (a?.learnerCommit ? { ...a, learnerCode: readOldLearnerCode(learnDir, problem.learnerCodePath, a.learnerCommit) } : a);
+  res.json({
+    ...problem,
+    ...(Array.isArray(problem.approaches) ? { approaches: problem.approaches.map(old) } : {}),
+    learnerCode: readLearnerCode(learnDir, problem.learnerCodePath),
+  });
 });
 
 app.get("/api/concepts", (req, res) => {

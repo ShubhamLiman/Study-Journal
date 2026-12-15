@@ -1,5 +1,6 @@
 import { Play } from 'lucide-react';
 import { InlineText } from './MiniMarkdown.jsx';
+import { fmtDate } from './PageParts.jsx';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const toNum = (s) => Number(String(s ?? '').replace(/[^0-9.]/g, ''));
@@ -29,6 +30,7 @@ function ApproachCard({ a, n, onRun }) {
             <Complexity label="Time" value={a.time} />
             <Complexity label="Space" value={a.space} />
           </div>
+          {a.date && <div className="mt-1 text-sm text-dim">Written {fmtDate(a.date)}</div>}
         </div>
       </div>
       {a.summary && <p className="leading-relaxed text-ink"><InlineText text={a.summary} /></p>}
@@ -104,7 +106,7 @@ export default function ApproachCompare({ approaches, comparison, onRun }) {
     <>
       {cmp.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink"><InlineText text={cmp.summary} /></p>}
 
-      <div className="mt-8 grid gap-5 lg:grid-cols-2">
+      <div className={`mt-8 grid gap-5 ${approaches.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
         {approaches.map((a, i) => <ApproachCard key={a.id ?? i} a={a} n={i + 1} onRun={() => onRun(i)} />)}
       </div>
 
@@ -125,7 +127,7 @@ export default function ApproachCompare({ approaches, comparison, onRun }) {
             <tbody>
               {approaches.map((a, i) => (
                 <tr key={a.id ?? i} className="border-t border-line bg-now-soft">
-                  <td className="border-l-4 border-now px-4 py-3 font-bold text-now-ink">
+                  <td className="whitespace-nowrap border-l-4 border-now px-4 py-3 font-bold text-now-ink">
                     {a.name} <span className="ml-1 rounded border border-now px-1.5 text-xs">mine</span>
                   </td>
                   <td className="px-4 py-3"><Mono className="whitespace-nowrap text-ink">{a.time}</Mono></td>

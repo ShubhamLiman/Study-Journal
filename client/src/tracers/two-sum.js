@@ -1,5 +1,5 @@
-// Tracers for "Two Sum", one per approach: brute force and map lookup (two passes).
-// Both take the same input, so the page can play the same numbers with either approach.
+// Tracers for "Two Sum", one per approach: brute force, a map in two passes and a map in one pass.
+// All take the same input, so the page can play the same numbers with each approach.
 // Pure JavaScript, no browser APIs (the validator imports it in Node).
 
 const MAX_COUNT = 8; // all cells of nums stay visible, and brute force stays under 85 steps
@@ -26,6 +26,16 @@ const MAP = {
   self: { go: 9, rust: 11, python: 8, java: 13 }, //     if j != i
   found: { go: 10, rust: 12, python: 9, java: 14 }, //   return []int{i, j}
   none: { go: 14, rust: 16, python: 10, java: 18 }, //   return nil
+};
+const ONE = {
+  start: { go: 1, rust: 3, python: 1, java: 5 }, //      func twoSum(nums []int, target int) []int
+  create: { go: 2, rust: 4, python: 2, java: 6 }, //     index := make(map[int]int)
+  loop: { go: 3, rust: 5, python: 3, java: 7 }, //       for i, v := range nums
+  need: { go: 4, rust: 6, python: 4, java: 8 }, //       need := target - v
+  lookup: { go: 5, rust: 7, python: 5, java: 9 }, //     if j, ok := index[need]; ok
+  found: { go: 6, rust: 8, python: 6, java: 10 }, //     return []int{j, i}
+  store: { go: 8, rust: 10, python: 7, java: 12 }, //    index[v] = i
+  none: { go: 10, rust: 12, python: 8, java: 14 }, //    return nil
 };
 
 const EXAMPLE = "[3, 2, 4], 6";
@@ -115,11 +125,12 @@ function runBrute({ nums, target }) {
   return { label: label(nums, target, []), steps };
 }
 
-function runMap({ nums, target }) {
+// Collects the steps of an approach with a map. Every step carries the full state; the map is drawn
+// from the step that creates it. hlKey: the key of the map to highlight.
+function mapRecorder(nums, target) {
   const steps = [];
-  const index = new Map(); // value -> index; null while it does not exist yet
+  const index = new Map(); // value -> index
   let created = false;
-  // Every step carries the full state. hlKey: the key of the map to highlight.
   const push = (lines, explain, { i, need, j, hlKey, check, returned = null } = {}) => {
     const vars = { target };
     const pointers = {};
@@ -133,9 +144,13 @@ function runMap({ nums, target }) {
     step.returned = returned;
     steps.push(step);
   };
+  return { steps, index, push, create: () => { created = true; } };
+}
 
+function runMap({ nums, target }) {
+  const { steps, index, push, create } = mapRecorder(nums, target);
   push(MAP.start, `Find two numbers in nums that add up to ${target}, and return their indices.`);
-  created = true;
+  create();
   push(MAP.create, "Make an empty map called index. It will remember where each number is.");
   for (let i = 0; i < nums.length; i++) {
     const v = nums[i];
@@ -174,6 +189,42 @@ function runMap({ nums, target }) {
   return { label: label(nums, target, []), steps };
 }
 
+function runOnePass({ nums, target }) {
+  const { steps, index, push, create } = mapRecorder(nums, target);
+  push(ONE.start, `Find two numbers in nums that add up to ${target}, and return their indices.`);
+  create();
+  push(ONE.create, "Make an empty map called index. It will remember the numbers we have passed.");
+  for (let i = 0; i < nums.length; i++) {
+    const v = nums[i];
+    push(ONE.loop, `Take ${v}, at index ${i}.`, { i });
+    const need = target - v;
+    push(ONE.need, `Its partner must be ${minus(target, v)} = ${need}.`, { i, need });
+    const j = index.get(need);
+    const hit = j !== undefined;
+    push(ONE.lookup, hit
+      ? `Is ${need} in the map? Yes, we passed it at index ${j}.`
+      : need === v
+        ? `Is ${need} in the map? No: this ${v} itself is not in there yet.`
+        : i === 0
+          ? `Is ${need} in the map? No, the map is still empty.`
+          : `Is ${need} in the map? No, we have not passed a ${need} so far.`, {
+      i, need, j, hlKey: hit ? need : undefined, check: { expr: `index has ${need}`, value: hit },
+    });
+    if (hit) {
+      push(ONE.found, `${need} + ${v} = ${target}, so return the indices ${j} and ${i}.`, { i, need, j, hlKey: need, returned: [j, i] });
+      return { label: label(nums, target, [j, i]), steps };
+    }
+    const before = index.get(v);
+    index.set(v, i);
+    push(ONE.store, before === undefined
+      ? `${i === 0 ? "Only now, after the lookup, write" : "Write"} down that ${v} is at index ${i}.`
+      : `${v} is already in the map, at index ${before}. The new index ${i} replaces it.`, { i, need, hlKey: v });
+  }
+  push(ONE.loop, "No numbers are left, so every number has been looked at once.");
+  push(ONE.none, "The puzzle promises an answer, but this input has none. Return an empty result.", { returned: [] });
+  return { label: label(nums, target, []), steps };
+}
+
 const input = {
   inputName: "nums, target",
   placeholder: EXAMPLE,
@@ -183,3 +234,4 @@ const input = {
 
 export const twoSumBruteTracer = { ...input, run: runBrute };
 export const twoSumMapTracer = { ...input, run: runMap };
+export const twoSumOnePassTracer = { ...input, run: runOnePass };

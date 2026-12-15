@@ -83,7 +83,9 @@ function NotFound() {
 
 function Solutions({ problem, approach, multi }) {
   const sol = approach?.solutions || {};
-  const mineWhole = problem.learnerCode;
+  // an approach that is no longer in the learner's file brings its own, older code
+  const mineWhole = approach?.learnerCode !== undefined ? approach.learnerCode : problem.learnerCode;
+  const commit = approach?.learnerCommit;
   const wholeOk = typeof mineWhole === 'string';
   const fn = multi && wholeOk ? extractFunc(mineWhole, approach?.learnerFunc) : null;
   const [whole, setWhole] = useState(false);
@@ -130,6 +132,7 @@ function Solutions({ problem, approach, multi }) {
           <span>
             <Mono className="text-sm text-ink">LEARN_DSA/{problem.learnerCodePath || '<problem>/main.go'}</Mono>
             {fn !== null && !whole && <> · <Mono className="text-sm text-ink">func {approach.learnerFunc}</Mono></>}
+            {commit && <> as it was in commit <Mono className="text-sm">{commit}</Mono></>}
           </span>
           {fn === null ? (
             <span>I could not find this function, so the whole file is shown.</span>
@@ -150,10 +153,12 @@ function Solutions({ problem, approach, multi }) {
         ) : t.id === 'mine' ? (
           <div className="px-6 py-12 text-center">
             <FileCode2 className="mx-auto mb-3 text-dim" size={28} aria-hidden />
-            <p className="font-bold text-ink">Your own solution isn't here yet.</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-muted">
+            <p className="font-bold text-ink">{commit ? 'This older solution could not be read.' : "Your own solution isn't here yet."}</p>
+            {commit ? (
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Git did not find commit <Mono>{commit}</Mono> in your LEARN_DSA folder.</p>
+            ) : <p className="mx-auto mt-1 max-w-md text-sm text-muted">
               Save your Go file at <Mono className="rounded bg-ghost px-1.5 py-0.5 text-now-ink">LEARN_DSA/{problem.learnerCodePath || '<problem>/main.go'}</Mono> and refresh this page.
-            </p>
+            </p>}
           </div>
         ) : (
           <p className="px-6 py-12 text-center text-muted">No {t.label} solution recorded.</p>
