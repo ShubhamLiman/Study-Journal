@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Braces, CalendarCheck, Clock, Layers, Search, Sparkles, Trophy, X, Database } from 'lucide-react';
+import { fetchProblems } from '../api.js';
+import { useAsync } from '../useAsync.js';
 import { problemHref } from '../router.js';
 import DifficultyBadge, { DIFF_DOT } from '../components/DifficultyBadge.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
+import { ListPage } from '../components/PageParts.jsx';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 
@@ -69,7 +72,7 @@ function Row({ p }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h3 className="text-lg font-bold text-ink group-hover:text-now">{p.title}</h3>
+            <h2 className="text-lg font-bold text-ink group-hover:text-now">{p.title}</h2>
             <DifficultyBadge difficulty={p.difficulty} />
             {p.pattern && (
               <span className="rounded-full border-2 border-pattern px-2.5 py-0.5 text-xs font-bold text-pattern">
@@ -100,8 +103,9 @@ function Row({ p }) {
   );
 }
 
-// The content of the "DSA problems" section; Home loads the data and passes it in.
-export default function ProblemList({ status, data, error, retry }) {
+/** The DSA problems page. */
+export default function ProblemList() {
+  const { status, data, error, retry } = useAsync(fetchProblems, []);
   const [q, setQ] = useState('');
   const [diff, setDiff] = useState(null);
   const [pattern, setPattern] = useState(null);
@@ -136,7 +140,7 @@ export default function ProblemList({ status, data, error, retry }) {
   const filtering = q || diff || pattern;
 
   return (
-    <>
+    <ListPage title="DSA problems" subtitle="Problems I have solved, each one with a run to watch step by step.">
       {status === 'loading' && <Loading label="Loading problems…" />}
       {status === 'error' && <ErrorState message={error?.message} onRetry={retry} />}
 
@@ -204,7 +208,7 @@ export default function ProblemList({ status, data, error, retry }) {
           {problems.length === 0 ? (
             <div className="panel px-8 py-16 text-center">
               <Braces size={30} className="mx-auto mb-4 text-now" aria-hidden />
-              <h3 className="text-xl font-bold text-ink">No problems recorded yet</h3>
+              <h2 className="text-xl font-bold text-ink">No problems recorded yet</h2>
               <p className="mx-auto mt-2 max-w-md text-muted">
                 Solve your first problem and ask your tutor to add it to the journal. It will show up here with its approach, code and visualizer.
               </p>
@@ -221,6 +225,6 @@ export default function ProblemList({ status, data, error, retry }) {
           )}
         </>
       )}
-    </>
+    </ListPage>
   );
 }

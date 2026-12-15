@@ -2,8 +2,8 @@
 
 A small local website for studying, in two parts:
 
-- **DSA problems** (`#/problems/<slug>`): problems already solved.
-- **Go concepts** (`#/concepts/<slug>`): Go ideas already taught, starting with concurrency, each with a player that shows every goroutine and channel step by step.
+- **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
+- **Go concepts** (`#/concepts`, one concept at `#/concepts/<slug>`): Go ideas already taught, starting with concurrency, each with a player that shows every goroutine and channel step by step.
 
 Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load. Concept pages do the same with `../LEARN_GO`. The site only ever reads those two folders.
 
@@ -51,7 +51,8 @@ The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark 
 - Colours are named tokens in `client/src/index.css` (`page`, `board`, `ink`, `muted`, `dim`, `line`, `ghost`, `stroke`, `now`, `now-soft`, `true`, `false`, ...). Light values are in `@theme`; dark values are set again under `[data-theme=dark]`. Components use only these names (`bg-board`, `text-now`), never raw colours, so both themes stay in step.
 - "now" (blue) always means where the program is now: the running line, the pointed-at cell, the timeline position. Green is true, red is false. Amber (`wait`) is a goroutine that is blocked or sleeping.
 - Fonts: Atkinson Hyperlegible Next (text), JetBrains Mono (code), Kalam (handwriting, only for notes and labels drawn on the board).
-- Shared classes (`.board`, `.panel`, `.hand`, `.hand-loop`, `.code-line`) live in `@layer components`, so utility classes can override them.
+- Shared classes (`.wrap`, `.board`, `.panel`, `.hand`, `.hand-loop`, `.code-line`) live in `@layer components`, so utility classes can override them.
+- Every page is as wide as `.wrap` in `client/src/index.css`: 80% of the window, and never less than 69rem when the window has room for it.
 - Code colours come from shiki: `github-light-default` and `github-dark-dimmed` (`client/src/highlight.js`).
 - The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra. A variable that is there from the first step, such as `target`, is an input and gets no note.
 
@@ -70,7 +71,7 @@ API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/
 
 When the learner coded two or more approaches (example: `data/problems/two-sum.json`), the page compares them, and a switch picks the one to run and to read. In the JSON, `approaches` and `comparison` take the place of `approach`, `solutions` and `traces`:
 
-- `approaches`: `[{ id, name, learnerFunc, summary, steps[], time, space, note, solutions, traces }]`, from the first idea to the best one (the home page shows the time and space of the last).
+- `approaches`: `[{ id, name, learnerFunc, summary, steps[], time, space, note, solutions, traces }]`, from the first idea to the best one (the problem list shows the time and space of the last).
   - `learnerFunc` is the name of the learner's own function. "My Go" shows only that function, cut live out of `learnerCodePath`.
   - `note` is one line for the comparison table.
   - Every approach needs the same traces: same `id`, `title` and `input`, in the same order. That way the input stays when the learner switches.
@@ -171,7 +172,7 @@ If you change the rules in `scripts/validate-concepts.js`, run `node scripts/tes
 
 ### Concept schema
 
-- `slug` (same as the file name), `number` (order in A Tour of Go), `title`, `summary` (one line for the home page), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
+- `slug` (same as the file name), `number` (order in A Tour of Go), `title`, `summary` (one line for the concept list), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
 - `learnerCodePath` (optional): a path relative to `../LEARN_GO`, or an array of paths. Leave it out when the learner read the program but has no file of their own; the page then has no "Your code" section.
 - `diagram` (optional): the still picture, described below.
 - `explanation`: the same tiny markdown as `statement`. `rules`: array of one-line strings. `rust` (optional): one line of contrast with Rust.

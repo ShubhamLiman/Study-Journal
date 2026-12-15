@@ -9,6 +9,7 @@ import CopyButton from '../components/CopyButton.jsx';
 import Visualizer from '../components/Visualizer.jsx';
 import ApproachSwitch from '../components/ApproachSwitch.jsx';
 import ApproachCompare from '../components/ApproachCompare.jsx';
+import { problemsHref } from '../router.js';
 import { getTracer } from '../tracers/index.js';
 import { approachesOf, extractFunc, numberWord } from '../approaches.js';
 import { ErrorState, Loading } from '../components/Status.jsx';
@@ -73,7 +74,7 @@ function NotFound() {
       <FileQuestion className="mx-auto mb-5 text-dim" size={36} aria-hidden />
       <h1 className="text-2xl font-bold text-ink">Problem not found</h1>
       <p className="mt-2 text-muted">There is no problem with that address in your journal.</p>
-      <a href="#/" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90">
+      <a href={problemsHref} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90">
         <ArrowLeft size={15} aria-hidden /> Back to all problems
       </a>
     </div>
@@ -225,8 +226,8 @@ function Page({ p }) {
 
   return (
     <div className="pb-28">
-      <div className="mx-auto max-w-6xl px-6 pt-8">
-        <BackLink>All problems</BackLink>
+      <div className="wrap pt-8">
+        <BackLink href={problemsHref}>All problems</BackLink>
 
         <header className="mt-6">
           {p.number != null && <div className="font-mono text-sm tabular-nums text-dim">#{p.number}</div>}
@@ -265,18 +266,30 @@ function Page({ p }) {
 
       <SectionNav sections={multi ? SECTIONS_MULTI : SECTIONS} />
 
-      <main className="mx-auto mt-12 max-w-6xl space-y-24 px-6">
+      <main className="wrap mt-12 space-y-24">
         <Section id="problem" title="Problem">
-          <div className="max-w-3xl text-[18px]"><MiniMarkdown text={p.statement} /></div>
+          <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="text-[18px]"><MiniMarkdown text={p.statement} /></div>
+            {constraints.length > 0 && (
+              <div className="panel self-start p-5">
+                <h3 className="mb-3 text-base font-bold text-ink">Constraints</h3>
+                <ul className="space-y-2">
+                  {constraints.map((c, i) => (
+                    <li key={i} className="flex items-start gap-2.5"><span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-dim" aria-hidden /><Mono className="min-w-0 text-ink">{c}</Mono></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
 
           {examples.length > 0 && (
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
+            <div className={`mt-8 grid gap-5 md:grid-cols-2 ${examples.length === 3 ? 'xl:grid-cols-3' : ''}`}>
               {examples.map((ex, i) => (
                 <div key={i} className="panel p-5">
                   <div className="mb-3 text-sm font-bold text-dim">Example {i + 1}</div>
                   <dl className="space-y-3 font-mono text-sm">
-                    <div><dt className="font-sans text-sm text-dim">Input</dt><dd className="mt-0.5 rounded-lg bg-ghost px-3 py-1.5 text-ink">{ex.input}</dd></div>
-                    <div><dt className="font-sans text-sm text-dim">Output</dt><dd className="mt-0.5 rounded-lg bg-now-soft px-3 py-1.5 text-now-ink">{ex.output}</dd></div>
+                    <div><dt className="font-sans text-sm text-dim">Input</dt><dd className="mt-0.5 rounded-lg wrap-anywhere bg-ghost px-3 py-1.5 text-ink">{ex.input}</dd></div>
+                    <div><dt className="font-sans text-sm text-dim">Output</dt><dd className="mt-0.5 rounded-lg wrap-anywhere bg-now-soft px-3 py-1.5 text-now-ink">{ex.output}</dd></div>
                   </dl>
                   {ex.explanation && <p className="mt-3 text-sm leading-relaxed text-muted">{ex.explanation}</p>}
                 </div>
@@ -284,16 +297,6 @@ function Page({ p }) {
             </div>
           )}
 
-          {constraints.length > 0 && (
-            <div className="mt-8">
-              <h3 className="mb-3 text-base font-bold text-ink">Constraints</h3>
-              <ul className="space-y-2">
-                {constraints.map((c, i) => (
-                  <li key={i} className="flex items-start gap-2.5"><span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-dim" aria-hidden /><Mono className="text-ink">{c}</Mono></li>
-                ))}
-              </ul>
-            </div>
-          )}
         </Section>
 
         <Section id="tests" title="Test cases" subtitle="Inputs I check the solution against, including edge cases.">
@@ -334,9 +337,9 @@ function Page({ p }) {
             <>
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
                 <div>
-                  {ap.summary && <p className="max-w-3xl text-[18px] leading-relaxed text-ink">{ap.summary}</p>}
+                  {ap.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink">{ap.summary}</p>}
                   {Array.isArray(ap.steps) && ap.steps.length > 0 && (
-                    <ol className="mt-6 space-y-4">
+                    <ol className="mt-6 max-w-5xl space-y-4">
                       {ap.steps.map((s, i) => (
                         <li key={i} className="flex gap-3.5">
                           <span className="hand grid h-8 w-8 flex-none place-items-center font-hand font-bold text-now">{i + 1}</span>
@@ -432,8 +435,8 @@ export default function ProblemPage({ slug }) {
   if (status === 'error') {
     if (error?.status === 404) return <NotFound />;
     return (
-      <div className="mx-auto max-w-5xl px-6 pt-8">
-        <BackLink>All problems</BackLink>
+      <div className="wrap pt-8">
+        <BackLink href={problemsHref}>All problems</BackLink>
         <ErrorState message={error?.message} onRetry={retry} />
       </div>
     );

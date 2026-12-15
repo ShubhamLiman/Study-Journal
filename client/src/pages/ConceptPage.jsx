@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, CalendarCheck, ExternalLink, FileCode2, FileQuestion, Play } from 'lucide-react';
 import { fetchConcept } from '../api.js';
+import { conceptsHref } from '../router.js';
 import { useAsync } from '../useAsync.js';
 import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
 import CodeViewer from '../components/CodeViewer.jsx';
@@ -32,8 +33,8 @@ function NotFound() {
       <FileQuestion className="mx-auto mb-5 text-dim" size={36} aria-hidden />
       <h1 className="text-2xl font-bold text-ink">Concept not found</h1>
       <p className="mt-2 text-muted">There is no concept with that address in your journal.</p>
-      <a href="#/" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90">
-        <ArrowLeft size={15} aria-hidden /> Back to the journal
+      <a href={conceptsHref} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90">
+        <ArrowLeft size={15} aria-hidden /> Back to all Go concepts
       </a>
     </div>
   );
@@ -117,13 +118,13 @@ function Page({ c }) {
 
   return (
     <div className="pb-28">
-      <div className="mx-auto max-w-6xl px-6 pt-8">
-        <BackLink>All concepts and problems</BackLink>
+      <div className="wrap pt-8">
+        <BackLink href={conceptsHref}>All Go concepts</BackLink>
 
         <header className="mt-6">
           {c.number != null && <div className="font-mono text-sm tabular-nums text-dim">Go concept #{c.number}</div>}
           <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{c.title}</h1>
-          {c.summary && <p className="mt-3 max-w-3xl text-lg text-muted">{c.summary}</p>}
+          {c.summary && <p className="mt-3 max-w-5xl text-lg text-muted">{c.summary}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             {c.taughtOn && (
               <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> Learned {fmtDate(c.taughtOn)}</span>
@@ -149,9 +150,17 @@ function Page({ c }) {
 
       <SectionNav sections={sections} />
 
-      <main className="mx-auto mt-12 max-w-6xl space-y-24 px-6">
+      <main className="wrap mt-12 space-y-24">
         <Section id="idea" title="Idea">
-          <div className="max-w-3xl text-[18px]"><MiniMarkdown text={c.explanation} /></div>
+          <div className={c.rust ? 'grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'max-w-5xl'}>
+            <div className="text-[18px]"><MiniMarkdown text={c.explanation} /></div>
+            {c.rust && (
+              <div className="panel self-start p-5">
+                <h3 className="mb-2 text-base font-bold text-ink">In Rust</h3>
+                <p className="leading-relaxed text-muted"><InlineText text={c.rust} /></p>
+              </div>
+            )}
+          </div>
 
           {hasDiagram && (
             <div className="mt-8">
@@ -160,7 +169,7 @@ function Page({ c }) {
               )}
               <ConceptDiagram diagram={c.diagram} />
               {typeof c.diagram.caption === 'string' && c.diagram.caption && (
-                <p className="mt-3 max-w-3xl leading-relaxed text-muted"><InlineText text={c.diagram.caption} /></p>
+                <p className="mt-3 max-w-5xl leading-relaxed text-muted"><InlineText text={c.diagram.caption} /></p>
               )}
             </div>
           )}
@@ -168,7 +177,7 @@ function Page({ c }) {
           {rules.length > 0 && (
             <div className="mt-8">
               <h3 className="mb-4 text-base font-bold text-ink">Key rules</h3>
-              <ol className="max-w-3xl space-y-4">
+              <ol className="grid gap-x-12 gap-y-4 lg:grid-cols-2">
                 {rules.map((r, i) => (
                   <li key={i} className="flex gap-3.5">
                     <span className="hand grid h-8 w-8 flex-none place-items-center font-hand font-bold text-now">{i + 1}</span>
@@ -179,12 +188,6 @@ function Page({ c }) {
             </div>
           )}
 
-          {c.rust && (
-            <div className="panel mt-8 max-w-3xl p-5">
-              <h3 className="mb-2 text-base font-bold text-ink">In Rust</h3>
-              <p className="leading-relaxed text-muted"><InlineText text={c.rust} /></p>
-            </div>
-          )}
         </Section>
 
         <Section id="player" title="Run it" tight>
@@ -215,8 +218,8 @@ export default function ConceptPage({ slug }) {
   if (status === 'error') {
     if (error?.status === 404) return <NotFound />;
     return (
-      <div className="mx-auto max-w-5xl px-6 pt-8">
-        <BackLink>All concepts and problems</BackLink>
+      <div className="wrap pt-8">
+        <BackLink href={conceptsHref}>All Go concepts</BackLink>
         <ErrorState message={error?.message} onRetry={retry} />
       </div>
     );

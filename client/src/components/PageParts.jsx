@@ -63,7 +63,7 @@ export function SectionNav({ sections }) {
 
   return (
     <nav aria-label="Sections" className="sticky top-0 z-20 mt-8 border-b border-line bg-page/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl gap-5 overflow-x-auto px-6">
+      <div className="wrap flex gap-5 overflow-x-auto">
         {sections.map((s) => (
           <a
             key={s.id}
@@ -82,7 +82,21 @@ export function SectionNav({ sections }) {
   );
 }
 
-export function BackLink({ children, href = '#/' }) {
+/** The frame of the two list pages: a big title, one line about it, then the list. */
+export function ListPage({ title, subtitle, children }) {
+  useEffect(() => { document.title = `${title} · Study Journal`; window.scrollTo(0, 0); }, [title]);
+  return (
+    <main className="wrap pb-28 pt-12">
+      <header className="mb-10">
+        <h1 className="text-4xl font-bold text-ink sm:text-5xl">{title}</h1>
+        {subtitle && <p className="mt-3 max-w-5xl text-lg text-muted">{subtitle}</p>}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+export function BackLink({ children, href }) {
   return (
     <a href={href} className="inline-flex min-h-9 items-center gap-1.5 text-sm text-now hover:underline">
       <ArrowLeft size={15} aria-hidden /> {children}

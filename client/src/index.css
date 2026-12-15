@@ -94,6 +94,9 @@
   border-[3px], hover:border-now ...) always win over them.
 */
 @layer components {
+  /* the width of every page: 80% of the window, but never less than 69rem, because the player needs the
+     room. A window too small for that uses its whole width, minus a small margin. */
+  .wrap { width: max(80%, min(69rem, 100% - 3rem)); margin-inline: auto; }
   /* a board: the whiteboard surface with its frame */
   .board {
     background: var(--color-board);

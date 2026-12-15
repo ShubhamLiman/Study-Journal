@@ -102,7 +102,7 @@ export default function ApproachCompare({ approaches, comparison, onRun }) {
   const alts = arr(cmp.alternatives);
   return (
     <>
-      {cmp.summary && <p className="max-w-3xl text-[18px] leading-relaxed text-ink"><InlineText text={cmp.summary} /></p>}
+      {cmp.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink"><InlineText text={cmp.summary} /></p>}
 
       <div className="mt-8 grid gap-5 lg:grid-cols-2">
         {approaches.map((a, i) => <ApproachCard key={a.id ?? i} a={a} n={i + 1} onRun={() => onRun(i)} />)}
