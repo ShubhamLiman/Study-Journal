@@ -2,37 +2,12 @@
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const problemsDir = path.join(root, "data", "problems");
-const conceptsDir = path.join(root, "data", "concepts");
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
 const goDir = path.resolve(root, "..", "LEARN_GO");
 const prod = process.argv.includes("--prod");
 const port = Number(process.env.PORT) || 5180;
-
-// Read every JSON file in a data folder (called per request, so new files show up live).
-function loadJsonDir(dir) {
-  let files = [];
-  try {
-    files = fs.readdirSync(dir).filter((f) => f.endsWith(".json"));
-  } catch {
-    return [];
-  }
-  const items = [];
-  for (const file of files) {
-    try {
-      items.push(JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")));
-    } catch (err) {
-      console.warn(`Skipping ${file}: ${err.message}`);
-    }
-  }
-  return items.sort((a, b) => a.number - b.number);
-}
-
-const loadProblems = () => loadJsonDir(problemsDir);
-const loadConcepts = () => loadJsonDir(conceptsDir);
 
 // True when target is a real child of base (base itself does not count).
 function isInside(base, target) {
@@ -57,26 +32,15 @@ function readLearnerCode(rootDir, relPath) {
 
 const app = express();
 
-// One line per problem for the list. With several approaches, time/space are the last (best) one's.
-function summarize(p) {
-  const list = Array.isArray(p.approaches) ? p.approaches.filter((a) => a && typeof a === "object") : [];
-  const best = list.length ? list[list.length - 1] : p.approach;
-  return {
-    slug: p.slug,
-    number: p.number,
-    title: p.title,
-    difficulty: p.difficulty,
-    pattern: p.pattern,
-    tags: p.tags,
-    solvedOn: p.solvedOn,
-    time: best?.time,
-    space: best?.space,
-    ...(list.length ? { approaches: list.map((a) => ({ name: a.name, time: a.time, space: a.space })) } : {}),
-  };
-}
+// The frontend asks for /api/....json, because a host without a server has real files with those names
+// (scripts/export-api.js). Here the ending is optional.
+app.use("/api", (req, res, next) => {
+  req.url = req.url.replace(/\.json(?=$|\?)/, "");
+  next();
+});
 
 app.get("/api/problems", (req, res) => {
-  res.json(loadProblems().map(summarize));
+  res.json(loadProblems().map(summarizeProblem));
 });
 
 app.get("/api/problems/:slug", (req, res) => {
@@ -86,16 +50,7 @@ app.get("/api/problems/:slug", (req, res) => {
 });
 
 app.get("/api/concepts", (req, res) => {
-  res.json(
-    loadConcepts().map((c) => ({
-      slug: c.slug,
-      number: c.number,
-      title: c.title,
-      summary: c.summary,
-      taughtOn: c.taughtOn,
-      tour: c.tour,
-    }))
-  );
+  res.json(loadConcepts().map(summarizeConcept));
 });
 
 app.get("/api/concepts/:slug", (req, res) => {

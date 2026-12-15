@@ -1,0 +1,28 @@
+// Writes every API answer as a file into dist/api, so the built site also works on a host that only
+// serves files (Vercel). Runs at the end of "npm run build". The learner's own code is left out on
+// purpose: it lives in other folders and is only shown by the local server.
+import fs from "node:fs";
+import path from "node:path";
+import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "../server/data.js";
+
+const out = path.join(root, "dist", "api");
+
+function write(name, value) {
+  const file = path.join(out, `${name}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value));
+}
+
+const problems = loadProblems();
+const concepts = loadConcepts();
+if (!problems.length || !concepts.length) {
+  console.error("export-api: no problems or no concepts found in data/");
+  process.exit(1);
+}
+
+fs.rmSync(out, { recursive: true, force: true });
+write("problems", problems.map(summarizeProblem));
+write("concepts", concepts.map(summarizeConcept));
+for (const p of problems) write(`problems/${p.slug}`, p);
+for (const c of concepts) write(`concepts/${c.slug}`, c);
+console.log(`dist/api: ${problems.length} problems and ${concepts.length} concepts written`);

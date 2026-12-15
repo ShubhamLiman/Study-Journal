@@ -26,7 +26,11 @@ npm.cmd run build      # builds the frontend into dist/
 npm.cmd start          # serves dist/ and the API on http://localhost:5180
 ```
 
-Check the data files:
+## Online copy
+
+The site also runs on Vercel, which only serves files. So `npm run build` ends with `scripts/export-api.js`, which writes every API answer into `dist/api/` as a `.json` file, and the frontend always asks for those names. `vercel.json` holds the settings. The online copy leaves out "My Go" and "Your code", because those are read live from folders on the laptop.
+
+## Check the data files
 
 ```powershell
 npm.cmd run validate
@@ -36,6 +40,8 @@ npm.cmd run validate
 
 ```
 server/index.js            Express server: /api routes + Vite (dev) or dist/ (prod)
+server/data.js             reads data/; shared by the server and the export
+scripts/export-api.js      writes dist/api/*.json for the online copy
 scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js)
 data/problems/<slug>.json  one file per problem
 data/concepts/<slug>.json  one file per Go concept

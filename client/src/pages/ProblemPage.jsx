@@ -90,14 +90,15 @@ function Solutions({ problem, approach, multi }) {
   const showWhole = !multi || whole || fn === null;
   const mineCode = wholeOk ? (showWhole ? mineWhole : fn) : mineWhole;
   const tabs = [
-    { id: 'mine', label: 'My Go', lang: 'go', code: mineCode },
+    // null: the local server found no file yet. undefined: the hosted copy, which never has it.
+    ...(mineWhole === undefined ? [] : [{ id: 'mine', label: 'My Go', lang: 'go', code: mineCode }]),
     { id: 'go', label: 'Go', lang: 'go', code: sol.go },
     { id: 'rust', label: 'Rust', lang: 'rust', code: sol.rust },
     { id: 'python', label: 'Python', lang: 'python', code: sol.python },
     { id: 'java', label: 'Java', lang: 'java', code: sol.java },
   ];
   const [tab, setTab] = useState(wholeOk ? 'mine' : 'go');
-  const t = tabs.find((x) => x.id === tab) || tabs[1];
+  const t = tabs.find((x) => x.id === tab) || tabs[0];
   const has = typeof t.code === 'string';
   const showFile = multi && t.id === 'mine' && has;
 

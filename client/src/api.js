@@ -1,3 +1,4 @@
+// The .json endings are real files on a host without a server; the local server accepts them too.
 async function getJson(url) {
   let res;
   try {
@@ -17,7 +18,7 @@ async function getJson(url) {
   return body;
 }
 
-export const fetchProblems = () => getJson('/api/problems');
-export const fetchProblem = (slug) => getJson(`/api/problems/${encodeURIComponent(slug)}`);
-export const fetchConcepts = () => getJson('/api/concepts');
-export const fetchConcept = (slug) => getJson(`/api/concepts/${encodeURIComponent(slug)}`);
+export const fetchProblems = () => getJson('/api/problems.json');
+export const fetchProblem = (slug) => getJson(`/api/problems/${encodeURIComponent(slug)}.json`);
+export const fetchConcepts = () => getJson('/api/concepts.json');
+export const fetchConcept = (slug) => getJson(`/api/concepts/${encodeURIComponent(slug)}.json`);

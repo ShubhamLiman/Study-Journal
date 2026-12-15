@@ -6,7 +6,7 @@
   "description": "Local study site: solved DSA problems in four languages and Go concepts, each with step-by-step traces.",
   "scripts": {
     "dev": "node server/index.js",
-    "build": "vite build",
+    "build": "vite build && node scripts/export-api.js",
     "start": "node server/index.js --prod",
     "validate": "node scripts/validate-data.js"
   },
