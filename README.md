@@ -3,7 +3,7 @@
 A small local website for studying, in two parts:
 
 - **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
-- **Go concepts** (`#/concepts`, one concept at `#/concepts/<slug>`): Go ideas already taught, starting with concurrency, each with a player that shows every goroutine and channel step by step.
+- **Go concepts** (`#/concepts`, one concept at `#/concepts/<slug>`): Go ideas already taught, grouped by course. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
 
 Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load. Concept pages do the same with `../LEARN_GO`. The site only ever reads those two folders.
 
@@ -42,7 +42,7 @@ npm.cmd run validate
 server/index.js            Express server: /api routes + Vite (dev) or dist/ (prod)
 server/data.js             reads data/; shared by the server and the export
 scripts/export-api.js      writes dist/api/*.json for the online copy
-scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js)
+scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js, test pages in validate-tests.js)
 data/problems/<slug>.json  one file per problem
 data/concepts/<slug>.json  one file per Go concept
 client/                    React frontend
@@ -180,6 +180,33 @@ When the learner writes the program again in a better way, keep both versions on
 - `comparison`: `{ summary?, rows: [{ label, values }] }`, with one text in `values` for each version.
 - The file in `../LEARN_GO` holds only the newest version. For an older one, `learnerCodePath` is `{ "path": "...", "commit": "15b8c80" }`: the server reads the file as it was in that commit (`git show`, which changes nothing).
 
+### A page about tests (Learn Go with Tests)
+
+A chapter of Learn Go with Tests is one page with `"kind": "test"` (example: `data/concepts/go-test.json`). Its player shows both files, the tests, `got` and `want` letter by letter, and the terminal. A track on top holds every moment of the chapter: rounds of red, green and (if there was one) refactor, as the learner really did them.
+
+When the learner goes on with the same chapter, add the new rounds to its page. A new chapter gets a new page with the next `number`.
+
+1. Read the commits in `../LEARN_GO/lgwt` and the session log. A stage that was committed is the learner's own code; one in between is put together from the log.
+2. Put the files of every stage in a scratch folder and run `go test` (or `go test -v`) there. Copy the output into `output` exactly.
+3. Write the steps in the order things really happen. With `-v`, `t.Errorf` prints at once, without it when the test ends, and the result lines of subtests come after the line of their test. To be sure, add a print in front of every line of a copy and compare.
+
+In the JSON, the fields below take the place of `tour`, `program`, `traces`, `guaranteed` and `varies`:
+
+- `chapter`: `{ page, url }`.
+- `rounds`: 1 to 6 of `{ title, stages }`. A stage is `{ id, phase, note, command, files, steps }`: `phase` is `red`, `green` or `refactor`, `note` says in one line what changed, `command` is `go test` or `go test -v`, and `files` is the test file and then the code file, each `{ name, code }`. The page marks the lines that are new compared with the stage before.
+- `programNote` (optional): one line under the player. `reading`: `[{ text, meaning }]`, lines of output and what they say.
+
+A step is one line that runs, or one thing `go test` does itself, with the FULL state after it:
+
+- `file` and `line`: what runs now; both `null` when `go test` acts (building, the final result). `explain`: at most 110 characters.
+- `tests`: the tests that have started: `{ name, depth, state, failed? }`. `depth` is 0 for a test and 1 for a subtest, `state` is `running`, `waiting` (for a subtest) or `done`, and `failed` is `true` from the moment `t.Errorf` marks it.
+- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared.
+- `call` (only while the tested function runs): `{ text, line, returned? }`, the call, the line of the test that waits, and the answer.
+- `notes`: `{ file, line, text, tone }`, handwriting beside the code; `tone` is `var`, `true` or `false`.
+- `output`: every line printed so far. `ending`, on the last step only: `{ "kind": "pass" }`, `fail` or `build-failed`.
+
+The rules are checked by `scripts/validate-tests.js`; after changing them, run `node scripts/test-validate-tests.js`.
+
 ### Trace rules
 
 - One step is one event by one goroutine: it runs one line, or does one channel operation. The step carries the FULL state after that event.
@@ -188,7 +215,7 @@ When the learner writes the program again in a better way, keep both versions on
 
 ### Concept schema
 
-- `slug` (same as the file name), `number` (order in A Tour of Go), `title`, `summary` (one line for the concept list), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
+- `slug` (same as the file name), `number` (the order in which it was learned), `title`, `summary` (one line for the concept list), `tour`: `{ page, url }`, `taughtOn`: `YYYY-MM-DD`, from `SESSION_LOG.md`.
 - `learnerCodePath` (optional): a path relative to `../LEARN_GO`, `{ path, commit }` for an older state of a file, or an array of these. Leave it out when the learner read the program but has no file of their own; the page then has no "Your code" section.
 - `diagram` (optional): the still picture, described below.
 - `explanation`: the same tiny markdown as `statement`. `rules`: array of one-line strings. `rust` (optional): one line of contrast with Rust.
@@ -241,4 +268,5 @@ The `diagram` has a `title`, a `caption` (one or two sentences) and one to three
 Other kinds of panels, with the same `title`, `tone` and `result` (see `web-crawler.json`):
 
 - `"kind": "graph"`: boxes and arrows. `columns` and `rows` set the grid, `nodes` are `{ id, label, x, y, note? }` and `edges` are `{ from, to, back?, bend? }`. A `back` edge is drawn as a dashed red curve. `tone` may be `plain`.
+- `"kind": "cycle"`: 2 to 4 steps that start again, on a row of its own (see `go-test.json`). `steps` are `{ label, text, tone }`, with `tone` `red`, `green` or `now`. The panel's `tone` may be `plain`.
 - `"kind": "tree"`: who calls whom, in call order. `nodes` are `{ depth, label, note, tone? }`, with `tone` `stop` (returns at once) or `bad`.

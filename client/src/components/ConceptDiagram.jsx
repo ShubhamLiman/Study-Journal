@@ -1,9 +1,10 @@
-import { AlertTriangle, Check, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Check, ChevronRight } from 'lucide-react';
 import { graphLayout, graphWords } from './goroutineHelpers.js';
 
 // A still picture, one to three panels side by side. A panel is a timeline (default): time runs left to
 // right, one row per goroutine or shared variable, in plain HTML and CSS grid so the text stays real text.
-// Or a graph (boxes and arrows, SVG) or a tree (who calls whom, plain HTML). A broken diagram renders nothing.
+// Or a graph (boxes and arrows, SVG), a tree (who calls whom, plain HTML) or a cycle (steps that start again,
+// on a row of its own). A broken diagram renders nothing.
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 const isInt = (n) => Number.isInteger(n);
@@ -18,7 +19,9 @@ const ROW_REM = 2.75;
 
 const TONE_WORDS = { hold: 'holds the lock', pass: 'handed over', wait: 'waits', bad: 'goes wrong' };
 
+const KINDS = ['graph', 'tree', 'cycle'];
 const TREE_TONES = ['stop', 'bad'];
+const CYCLE_TONES = { red: 'border-false text-false', green: 'border-true text-true', now: 'border-now text-now' };
 const INDENT_REM = 1.125; // one level of a tree
 const TREE_ROW_REM = 1.75;
 
@@ -53,12 +56,18 @@ function cleanTree(p) {
   return { nodes };
 }
 
+function cleanCycle(p) {
+  const steps = arr(p?.steps).filter((s) => str(s?.label)).slice(0, 4);
+  return { steps: steps.map((s) => ({ label: s.label, text: str(s.text), tone: CYCLE_TONES[s.tone] ? s.tone : 'now' })) };
+}
+
 function cleanPanels(diagram) {
   return arr(diagram?.panels).slice(0, 3).map((p) => {
-    const kind = p?.kind === 'graph' || p?.kind === 'tree' ? p.kind : 'timeline';
-    const head = { kind, title: str(p?.title), bad: p?.tone === 'bad', plain: kind === 'graph' && p?.tone === 'plain', result: str(p?.result) };
+    const kind = KINDS.includes(p?.kind) ? p.kind : 'timeline';
+    const head = { kind, title: str(p?.title), bad: p?.tone === 'bad', plain: (kind === 'graph' || kind === 'cycle') && p?.tone === 'plain', result: str(p?.result) };
     if (kind === 'graph') return { ...head, ...cleanGraph(p) };
     if (kind === 'tree') return { ...head, ...cleanTree(p) };
+    if (kind === 'cycle') return { ...head, ...cleanCycle(p) };
     const columns = isInt(p?.columns) ? Math.min(12, Math.max(2, p.columns)) : 6;
     const rows = arr(p?.rows).map((r) => ({
       label: str(r?.label),
@@ -154,7 +163,7 @@ function Frame({ p, index, children }) {
   const Icon = p.bad ? AlertTriangle : Check;
   const tone = p.bad ? 'text-false' : 'text-true';
   return (
-    <figure className="panel m-0 flex min-w-0 flex-col p-4" data-panel={index + 1} data-kind={p.kind} data-tone={p.bad ? 'bad' : p.plain ? 'plain' : 'good'}>
+    <figure className={`panel m-0 flex min-w-0 flex-col p-4 ${p.kind === 'cycle' ? 'col-span-full' : ''}`} data-panel={index + 1} data-kind={p.kind} data-tone={p.bad ? 'bad' : p.plain ? 'plain' : 'good'}>
       <figcaption className="mb-3 flex items-center gap-2">
         {!p.plain && <Icon size={20} className={`flex-none ${tone}`} aria-hidden />}
         <span className="font-hand text-xl font-bold leading-tight text-ink">{p.title}</span>
@@ -162,7 +171,7 @@ function Frame({ p, index, children }) {
       </figcaption>
       {children}
       {p.result && (
-        <p className={`mt-auto pt-3 text-base font-bold ${p.plain ? 'text-ink' : tone}`} aria-hidden>
+        <p className={`mt-auto text-base font-bold ${p.kind === 'cycle' ? 'pt-1 text-center' : 'pt-3'} ${p.plain ? 'text-ink' : tone}`} aria-hidden>
           {p.result}
         </p>
       )}
@@ -278,20 +287,55 @@ function Tree({ p }) {
   );
 }
 
+// Steps that start again from the first one. The way back is drawn under the boxes; on a narrow screen the
+// boxes stand under each other and the result line says it in words.
+function Cycle({ p }) {
+  const n = p.steps.length;
+  return (
+    <div className="mx-auto w-full max-w-4xl">
+      <ol className="m-0 flex list-none flex-col items-stretch gap-2 p-0 md:flex-row md:gap-3">
+        {p.steps.map((s, i) => (
+          <li key={i} className="contents">
+            <div className={`hand flex min-w-0 flex-1 flex-col items-center bg-board px-4 py-3 text-center ${CYCLE_TONES[s.tone]}`}>
+              <span className="font-hand text-2xl font-bold leading-tight">{s.label}</span>
+              {s.text && <span className="mt-1 leading-snug text-ink">{s.text}</span>}
+            </div>
+            {i < n - 1 && (
+              <span className="flex flex-none items-center justify-center text-stroke" aria-hidden>
+                <ArrowRight size={26} className="hidden md:block" />
+                <ArrowDown size={22} className="md:hidden" />
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+      {n > 1 && (
+        <div className="relative hidden h-9 md:block" aria-hidden style={{ marginInline: `${50 / n}%` }}>
+          <div className="absolute inset-x-0 bottom-2 top-1 rounded-b-2xl border-x-2 border-b-2 border-dashed border-stroke-dim" />
+          <ArrowUp size={22} className="absolute -left-2.5 -top-1 bg-board text-stroke-dim" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Panel({ p, index }) {
   return (
     <Frame p={p} index={index}>
-      {p.kind === 'graph' ? <Graph p={p} /> : p.kind === 'tree' ? <Tree p={p} /> : <Timeline p={p} />}
+      {p.kind === 'graph' ? <Graph p={p} /> : p.kind === 'tree' ? <Tree p={p} /> : p.kind === 'cycle' ? <Cycle p={p} /> : <Timeline p={p} />}
     </Frame>
   );
 }
 
+const drawable = (p) => (p.kind === 'timeline' ? p.rows : p.kind === 'cycle' ? p.steps : p.nodes).length > 0;
+
 export default function ConceptDiagram({ diagram }) {
   let panels = [];
-  try { panels = cleanPanels(diagram).filter((p) => (p.kind === 'timeline' ? p.rows.length > 0 : p.nodes.length > 0)); } catch { panels = []; }
+  try { panels = cleanPanels(diagram).filter(drawable); } catch { panels = []; }
   if (!panels.length) return null;
+  const beside = panels.filter((p) => p.kind !== 'cycle').length; // a cycle takes the whole row
   return (
-    <div className={`grid items-stretch gap-5 ${panels.length === 2 ? 'xl:grid-cols-2' : panels.length > 2 ? 'xl:grid-cols-3' : ''}`} data-diagram>
+    <div className={`grid items-stretch gap-5 ${beside === 2 ? 'xl:grid-cols-2' : beside > 2 ? 'xl:grid-cols-3' : ''}`} data-diagram>
       {panels.map((p, i) => <Panel key={i} p={p} index={i} />)}
     </div>
   );

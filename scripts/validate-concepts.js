@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkDiagram } from "./validate-diagram.js";
+import { checkTestContent } from "./validate-tests.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const goDir = path.resolve(root, "..", "LEARN_GO");
@@ -456,11 +457,18 @@ function checkTrace(t, ti, concept, ids, errors) {
 // What one version of a concept needs; a concept without versions has it at the top level.
 const CONTENT = ["explanation", "diagram", "rules", "rust", "guaranteed", "varies", "program", "traces", "learnerCodePath"];
 
-function checkContent(c, err, errors, warnings, where) {
-  for (const f of ["explanation", "program"]) if (!isStr(c[f])) err(`"${f}" must be a non-empty string`);
+// What every page has, whatever its player shows.
+function checkIdea(c, err) {
+  if (!isStr(c.explanation)) err(`"explanation" must be a non-empty string`);
   if (c.rust !== undefined && !isStr(c.rust)) err(`"rust" must be a non-empty string when present`);
   if (c.diagram !== undefined) checkDiagram(c.diagram, err);
-  for (const f of ["rules", "guaranteed", "varies"]) {
+  if (!isStrList(c.rules)) err(`"rules" must be a non-empty array of strings`);
+}
+
+function checkContent(c, err, errors, warnings, where) {
+  checkIdea(c, err);
+  if (!isStr(c.program)) err(`"program" must be a non-empty string`);
+  for (const f of ["guaranteed", "varies"]) {
     if (!isStrList(c[f])) err(`"${f}" must be a non-empty array of strings`);
   }
   if (!Array.isArray(c.traces) || c.traces.length < 1 || c.traces.length > 3) err(`"traces" needs 1 to 3 traces`);
@@ -470,7 +478,11 @@ function checkContent(c, err, errors, warnings, where) {
     c.traces.forEach((t, ti) => checkTrace(t, ti, c, ids, mine));
     errors.push(...mine.map((m) => where + m));
   }
-  // optional: the learner may have read a program without saving a file. { path, commit } is an older state of a file.
+  checkLearnerCode(c, err, warnings, where);
+}
+
+// optional: the learner may have read a program without saving a file. { path, commit } is an older state of a file.
+function checkLearnerCode(c, err, warnings, where) {
   if (c.learnerCodePath === undefined) return;
   const paths = Array.isArray(c.learnerCodePath) ? c.learnerCodePath : [c.learnerCodePath];
   const old = (p) => isObj(p) && isStr(p.path) && typeof p.commit === "string" && /^[0-9a-f]{7,40}$/.test(p.commit);
@@ -516,6 +528,13 @@ export function checkConcept(c, fileName, errors, warnings, seenNumbers = new Ma
   else if (seenNumbers.has(c.number)) err(`number ${c.number} is already used by ${seenNumbers.get(c.number)}`);
   else seenNumbers.set(c.number, fileName);
   if (!isRealDate(c.taughtOn)) err(`"taughtOn" must be a real date (YYYY-MM-DD)`);
+  if (c.kind !== undefined && c.kind !== "test") err(`"kind" must be "test" when present`);
+  // a page about tests (Learn Go with Tests) has rounds of "go test" runs instead of goroutine traces
+  if (c.kind === "test") {
+    checkIdea(c, err);
+    checkTestContent(c, err);
+    return checkLearnerCode(c, err, warnings, "");
+  }
   if (!isObj(c.tour) || !isStr(c.tour.page) || !isStr(c.tour.url)) err(`"tour" needs page and url`);
   else if (!c.tour.url.startsWith("https://go.dev/tour/")) err(`tour.url must start with https://go.dev/tour/`);
   if (c.versions !== undefined) checkVersions(c, errors, warnings);

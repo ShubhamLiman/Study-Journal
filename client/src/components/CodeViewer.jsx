@@ -18,8 +18,9 @@ const TAG_TONE = {
  * activeLine / doneLines (Set of 1-based numbers) and notes ({ line: [{ text, tone }] })
  * are optional and used by the visualizer. lineRem = height of one line in rem.
  * tags ({ line: [{ text, tone: 'now' | 'wait' | 'plain' }] }) are small chips after the code (concept player).
+ * newLines (Set of 1-based numbers) get a + in the gutter: lines that are new in this version of the file (test player).
  */
-export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, tags = null, lineRem = 2, maxHeight = null, label }) {
+export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, tags = null, newLines = null, lineRem = 2, maxHeight = null, label }) {
   const lines = useTokens(code, lang);
   const boxRef = useRef(null);
   const activeRef = useRef(null);
@@ -77,7 +78,9 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
               aria-current={active ? 'step' : undefined}
             >
               <span className="gutter">
-                {active ? <ArrowRight size={12} strokeWidth={3} className="text-now" aria-hidden /> : null}
+                {active
+                  ? <ArrowRight size={12} strokeWidth={3} className="text-now" aria-hidden />
+                  : newLines?.has(n) ? <span className="font-bold text-pattern" title="New in this version">+</span> : null}
                 {n}
               </span>
               <span className="text">

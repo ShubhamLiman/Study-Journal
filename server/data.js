@@ -49,5 +49,5 @@ export function summarizeProblem(p) {
 // One line per concept for the list.
 export function summarizeConcept(c) {
   const versions = Array.isArray(c.versions) ? { versions: c.versions.length } : {};
-  return { slug: c.slug, number: c.number, title: c.title, summary: c.summary, taughtOn: c.taughtOn, tour: c.tour, ...versions };
+  return { slug: c.slug, number: c.number, title: c.title, summary: c.summary, taughtOn: c.taughtOn, tour: c.tour, chapter: c.chapter, ...versions };
 }

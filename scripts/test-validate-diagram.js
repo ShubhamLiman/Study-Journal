@@ -45,7 +45,7 @@ const cases = [
   ["panels is a string", (d) => { d.panels = "x"; }, "1 to 3 panels"],
   ["panel kind timeline is the default", (d) => { d.panels[0].kind = "timeline"; }, null],
   ["panel kind unknown", (d) => { d.panels[0].kind = "pie"; }, "kind must be one of timeline, graph, tree"],
-  ["plain tone on a timeline", (d) => { d.panels[0].tone = "plain"; }, `tone "plain" is only for a graph panel`],
+  ["plain tone on a timeline", (d) => { d.panels[0].tone = "plain"; }, `tone "plain" is only for a graph or a cycle panel`],
   ["panel tone unknown", (d) => { d.panels[0].tone = "ok"; }, "diagram panel 1: tone must be good or bad"],
   ["panel title missing", (d) => { delete d.panels[1].title; }, "diagram panel 2:"],
   ["columns 1", (d) => { d.panels[0].columns = 1; }, "columns must be an integer from 2 to 12"],
@@ -113,7 +113,7 @@ const kindCases = [
   ["graph tone may be good", (d) => { gp(d).tone = "good"; }, null],
   ["graph tone may be bad", (d) => { gp(d).tone = "bad"; }, null],
   ["graph tone unknown", (d) => { gp(d).tone = "blue"; }, "tone must be good, bad or plain"],
-  ["plain tone on a tree", (d) => { tp(d).tone = "plain"; }, `tone "plain" is only for a graph panel`],
+  ["plain tone on a tree", (d) => { tp(d).tone = "plain"; }, `tone "plain" is only for a graph or a cycle panel`],
   ["tree tone unknown", (d) => { tp(d).tone = "plain-ish"; }, "tone must be good or bad"],
   ["graph title missing", (d) => { delete gp(d).title; }, "diagram panel 1:"],
   ["graph result missing", (d) => { delete gp(d).result; }, `"result" must be a non-empty string`],
@@ -169,6 +169,35 @@ const kindCases = [
   ["tree tone unknown", (d) => { tp(d).nodes[1].tone = "good"; }, "tone must be stop or bad"],
 ];
 
+// ---- a cycle panel ----
+const cycle = {
+  title: "One small step at a time",
+  caption: "Then start again.",
+  panels: [{
+    kind: "cycle", title: "Red, green, refactor", tone: "plain", result: "Then start again",
+    steps: [
+      { label: "Red", text: "Write a test and watch it fail.", tone: "red" },
+      { label: "Green", text: "Make it pass.", tone: "green" },
+      { label: "Refactor", text: "Tidy the code.", tone: "now" },
+    ],
+  }],
+};
+const cp = (d) => d.panels[0];
+const cycleCases = [
+  ["cycle tone may be good", (d) => { cp(d).tone = "good"; }, null],
+  ["cycle tone unknown", (d) => { cp(d).tone = "red"; }, "tone must be good, bad or plain"],
+  ["cycle result missing", (d) => { delete cp(d).result; }, `"result" must be a non-empty string`],
+  ["cycle without steps", (d) => { delete cp(d).steps; }, "2 to 4 steps"],
+  ["cycle with one step", (d) => { cp(d).steps.length = 1; }, "2 to 4 steps"],
+  ["cycle with five steps", (d) => { cp(d).steps.push(cp(d).steps[0], cp(d).steps[1]); }, "2 to 4 steps"],
+  ["cycle step is null", (d) => { cp(d).steps[1] = null; }, "step 2: must be an object"],
+  ["cycle label empty", (d) => { cp(d).steps[0].label = ""; }, `step 1: "label" must be a non-empty string`],
+  ["cycle label too long", (d) => { cp(d).steps[0].label = "x".repeat(15); }, "longer than 14 characters"],
+  ["cycle text missing", (d) => { delete cp(d).steps[2].text; }, `step 3: "text" must be a non-empty string`],
+  ["cycle text too long", (d) => { cp(d).steps[2].text = "x".repeat(61); }, "text is longer than 60"],
+  ["cycle step tone unknown", (d) => { cp(d).steps[2].tone = "blue"; }, "tone must be one of red, green, now"],
+];
+
 let failed = 0;
 const report = (ok, name, extra = "") => {
   if (!ok) failed += 1;
@@ -178,6 +207,7 @@ const report = (ok, name, extra = "") => {
 const suites = [
   { label: "correct timeline example", base: original, list: cases },
   { label: "correct graph, tree and timeline example", base: kinds, list: kindCases },
+  { label: "correct cycle example", base: cycle, list: cycleCases },
 ];
 let total = 0;
 for (const { label, base, list } of suites) {

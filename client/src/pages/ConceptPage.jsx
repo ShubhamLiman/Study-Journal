@@ -7,6 +7,7 @@ import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
 import CodeViewer from '../components/CodeViewer.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import ConceptPlayer from '../components/ConceptPlayer.jsx';
+import TestPlayer from '../components/TestPlayer.jsx';
 import ConceptDiagram from '../components/ConceptDiagram.jsx';
 import ApproachSwitch from '../components/ApproachSwitch.jsx';
 import VersionCompare from '../components/VersionCompare.jsx';
@@ -20,10 +21,11 @@ const SECTIONS = [
   { id: 'code', label: 'Your code' },
 ];
 
-// "concurrency/channelsum/main.go" -> "channelsum"
-function tabLabel(p) {
+// "concurrency/channelsum/main.go" -> "channelsum"; the file name when all files are in the same folder
+function tabLabel(p, files) {
+  const folder = (x) => String(x).split('/').slice(0, -1).join('/');
   const parts = String(p).split('/');
-  return parts.length > 1 ? parts[parts.length - 2] : parts[0];
+  return parts.length > 1 && files.some((f) => folder(f.path) !== folder(p)) ? parts[parts.length - 2] : parts[parts.length - 1];
 }
 
 function NotFound() {
@@ -78,7 +80,7 @@ function YourCode({ files }) {
                   x === f ? 'bg-ink font-bold text-board dark:bg-frame dark:text-ink' : 'text-muted hover:bg-ghost hover:text-ink'
                 }`}
               >
-                {tabLabel(x.path)}
+                {tabLabel(x.path, files)}
               </button>
             ))}
           </div>
@@ -110,6 +112,23 @@ function YourCode({ files }) {
   );
 }
 
+/** Lines of "go test" output, and what each one says. */
+function ReadingOutput({ rows }) {
+  return (
+    <div className="mt-10">
+      <h3 className="mb-4 text-base font-bold text-ink">Reading the output of go test</h3>
+      <dl className="panel m-0 divide-y divide-line">
+        {rows.map((r, i) => (
+          <div key={i} className="grid gap-x-8 gap-y-1 px-5 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <dt className="whitespace-pre-wrap break-words font-mono text-[15px] text-ink [tab-size:4]">{r.text}</dt>
+            <dd className="m-0 leading-relaxed text-ink"><InlineText text={r.meaning} /></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
 const capital = (s) => String(s).replace(/^./, (x) => x.toUpperCase());
 
 function Page({ c }) {
@@ -127,6 +146,9 @@ function Page({ c }) {
   // no linked files (the learner read a program without saving one): no "Your code" section
   const hasCode = files.length > 0;
   const count = versions?.length ?? 0;
+  const isTest = c.kind === 'test'; // a page of Learn Go with Tests: its player runs "go test"
+  const reading = isTest && Array.isArray(c.reading) ? c.reading : [];
+  const lesson = isTest ? c.chapter : c.tour;
   // memo, so the section bar does not re-observe on every render
   const sections = useMemo(() => [
     ...(count ? [{ id: 'versions', label: `${capital(numberWord(count))} versions` }] : []),
@@ -147,9 +169,9 @@ function Page({ c }) {
             {c.taughtOn && (
               <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> Learned {fmtDate(c.taughtOn)}</span>
             )}
-            {c.tour?.url && (
-              <a href={c.tour.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-now hover:underline">
-                A Tour of Go: {c.tour.page || 'lesson'} <ExternalLink size={13} aria-hidden />
+            {lesson?.url && (
+              <a href={lesson.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-now hover:underline">
+                {isTest ? 'Learn Go with Tests' : 'A Tour of Go'}: {lesson.page || 'lesson'} <ExternalLink size={13} aria-hidden />
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
             )}
@@ -215,7 +237,8 @@ function Page({ c }) {
         </Section>
 
         <Section id="player" title="Run it" tight aside={versionSwitch}>
-          <ConceptPlayer key={`${c.slug}:${v.id ?? ''}`} concept={v} />
+          {isTest ? <TestPlayer concept={c} /> : <ConceptPlayer key={`${c.slug}:${v.id ?? ''}`} concept={v} />}
+          {reading.length > 0 && <ReadingOutput rows={reading} />}
           {(guaranteed.length > 0 || varies.length > 0) && (
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               {guaranteed.length > 0 && <BulletPanel title="Always the same" items={guaranteed} />}

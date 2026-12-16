@@ -1,5 +1,5 @@
 // Checks for the optional "diagram" of a concept (the still picture above the player: one to three panels,
-// each a timeline (default), a graph of boxes and arrows, or a tree of calls).
+// each a timeline (default), a graph of boxes and arrows, a tree of calls, or a cycle of steps).
 // Used by validate-concepts.js and test-validate-diagram.js. Never throws on wrong types.
 const isInt = (n) => Number.isInteger(n);
 const isStr = (s) => typeof s === "string" && s.trim().length > 0;
@@ -7,11 +7,13 @@ const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
 const BLOCK_TONES = ["hold", "pass", "wait", "bad"];
 const MAX_RESULT = 60;
 const MAX_TEXT = 22;
-const KINDS = ["timeline", "graph", "tree"];
+const KINDS = ["timeline", "graph", "tree", "cycle"];
 const MAX_LABEL = 14; // a box in a graph, a line in a tree
 const MAX_GRAPH_NOTE = 16;
 const MAX_TREE_NOTE = 20;
 const TREE_TONES = ["stop", "bad"];
+const CYCLE_TONES = ["red", "green", "now"];
+const MAX_CYCLE_TEXT = 60;
 
 function checkBlocks(row, columns, at, err) {
   if (!Array.isArray(row.blocks) || !row.blocks.length) return err(`${at}: needs at least one block`);
@@ -116,20 +118,34 @@ function checkTree(p, at, err) {
   });
 }
 
+function checkCycle(p, at, err) {
+  if (!Array.isArray(p.steps) || p.steps.length < 2 || p.steps.length > 4) return err(`${at}: steps must be an array of 2 to 4 steps`);
+  p.steps.forEach((s, j) => {
+    const st = `${at}, step ${j + 1}`;
+    if (!isObj(s)) return err(`${st}: must be an object`);
+    if (!isStr(s.label)) err(`${st}: "label" must be a non-empty string`);
+    else if (s.label.length > MAX_LABEL) err(`${st}: label "${s.label}" is longer than ${MAX_LABEL} characters`);
+    if (!isStr(s.text)) err(`${st}: "text" must be a non-empty string`);
+    else if (s.text.length > MAX_CYCLE_TEXT) err(`${st}: text is longer than ${MAX_CYCLE_TEXT} characters`);
+    if (!CYCLE_TONES.includes(s.tone)) err(`${st}: tone must be one of ${CYCLE_TONES.join(", ")}`);
+  });
+}
+
 function checkPanel(p, i, err) {
   const at = `diagram panel ${i + 1}`;
   if (!isObj(p)) return err(`${at}: must be an object`);
   if (p.kind !== undefined && !KINDS.includes(p.kind)) return err(`${at}: kind must be one of ${KINDS.join(", ")}`);
   const kind = p.kind ?? "timeline";
   if (!isStr(p.title)) err(`${at}: "title" must be a non-empty string`);
-  if (p.tone === "plain" && kind !== "graph") err(`${at}: tone "plain" is only for a graph panel`);
-  else if (kind === "graph" ? !["good", "bad", "plain"].includes(p.tone) : !["good", "bad"].includes(p.tone)) {
-    err(kind === "graph" ? `${at}: tone must be good, bad or plain` : `${at}: tone must be good or bad`);
+  const mayBePlain = kind === "graph" || kind === "cycle";
+  if (p.tone === "plain" && !mayBePlain) err(`${at}: tone "plain" is only for a graph or a cycle panel`);
+  else if (mayBePlain ? !["good", "bad", "plain"].includes(p.tone) : !["good", "bad"].includes(p.tone)) {
+    err(mayBePlain ? `${at}: tone must be good, bad or plain` : `${at}: tone must be good or bad`);
   }
   if (kind !== "timeline") {
     if (!isStr(p.result)) err(`${at}: "result" must be a non-empty string`);
     else if (p.result.length > MAX_RESULT) err(`${at}: result is longer than ${MAX_RESULT} characters`);
-    return kind === "graph" ? checkGraph(p, at, err) : checkTree(p, at, err);
+    return (kind === "graph" ? checkGraph : kind === "cycle" ? checkCycle : checkTree)(p, at, err);
   }
   const columnsOk = isInt(p.columns) && p.columns >= 2 && p.columns <= 12;
   if (!columnsOk) err(`${at}: columns must be an integer from 2 to 12`);
