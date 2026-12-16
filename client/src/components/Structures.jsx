@@ -185,8 +185,8 @@ function SetView({ s, prev, stepKey }) {
   );
 }
 
-// A single letter reads better without quotes when it stands alone in a small box.
-const bare = (v) => (typeof v === 'string' && /^[a-z]$/i.test(v) ? v : fmt(v));
+// A single letter or sign reads better without quotes when it stands alone in a small box. A digit keeps them.
+const bare = (v) => (typeof v === 'string' && /^[^\s\d]$/.test(v) ? v : fmt(v));
 const SHORT = 4;
 
 /** A small box with the key on top and the value below (maps, and the 26 counters). */
@@ -450,29 +450,44 @@ function BarsView({ s, stepKey }) {
   );
 }
 
+const STACK_ROWS = 6; // a higher pile shows its top 5 and how many are below them
+const STACK_GAP_REM = 0.25;
+
+/**
+ * A pile in an open box: the last value is on top. `size` is the highest it gets in this run; that much
+ * room is kept free from the start, so the floor never moves and the pile grows upwards.
+ */
 function StackView({ s, prev, stepKey }) {
   const values = arr(s.values);
   const pv = prev ? arr(prev.values) : null;
-  const top = [...values].map((v, i) => ({ v, i })).reverse(); // top first
+  const size = Math.max(1, values.length, Number.isInteger(s.size) ? s.size : 0);
+  const rows = Math.min(size, STACK_ROWS);
+  const rowRem = rows <= 3 ? 2.75 : rows === 4 ? 2 : 1.375;
+  const below = values.length > STACK_ROWS ? values.length - (STACK_ROWS - 1) : 0;
+  const shown = values.map((v, i) => ({ v, i })).slice(below).reverse(); // top first
   return (
-    <div className="min-w-0 max-w-full">
-      <Title name={s.name} kind="stack" desc={`${values.length} ${values.length === 1 ? 'item' : 'items'}`} />
-      {values.length === 0 ? (
-        <div className="font-mono text-sm text-dim">empty</div>
-      ) : (
-        <div className="inline-flex min-w-28 flex-col gap-1.5 rounded-b-xl border-x-2 border-b-2 border-stroke p-2">
-          {top.map(({ v, i }) => {
-            const hl = inList(s.highlight, v);
-            const changed = pv && (i >= pv.length || !same(pv[i], v));
-            return (
-              <div key={`${i}-${changed ? stepKey : 'x'}`} className="flex items-center gap-3">
-                <div className={`${cell(hl, changed)} min-w-24 flex-1`} data-now={hl ? 'true' : undefined}>{fmt(v)}</div>
-                {i === values.length - 1 && <span className="font-hand text-now">top</span>}
+    <div className="min-w-0 max-w-full pr-14">
+      <Title name={s.name} kind="stack" desc={values.length === 0 ? 'empty' : countOf(values.length, 'item', 'items')} />
+      <div className="box-content flex w-24 flex-col justify-end rounded-b-xl border-x-2 border-b-2 border-stroke p-1.5" style={{ height: `${rows * rowRem + (rows - 1) * STACK_GAP_REM}rem`, gap: `${STACK_GAP_REM}rem` }}>
+        {shown.map(({ v, i }) => {
+          const hl = inList(s.highlight, i);
+          const changed = pv && (i >= pv.length || !same(pv[i], v));
+          return (
+            <div key={`${i}-${changed ? stepKey : 'x'}`} className="relative flex-none" style={{ height: `${rowRem}rem` }}>
+              <div
+                data-now={hl ? 'true' : undefined}
+                className={`hand grid h-full w-full place-items-center font-mono leading-none ${rowRem < 2 ? 'text-sm' : ''} ${hl ? `${HL_BORDER} bg-now-soft font-bold text-now-ink` : 'text-ink'} ${changed ? 'changed' : ''}`}
+              >
+                {bare(v)}
               </div>
-            );
-          })}
-        </div>
-      )}
+              {i === values.length - 1 && (
+                <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-hand text-base font-bold leading-none text-now">← top</span>
+              )}
+            </div>
+          );
+        })}
+        {below > 0 && <div className="grid flex-none place-items-center text-xs text-dim" style={{ height: `${rowRem}rem` }}>{below} more below</div>}
+      </div>
     </div>
   );
 }

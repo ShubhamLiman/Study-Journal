@@ -136,7 +136,7 @@ Structure kinds:
 - `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters. More than 12 letters get narrower cells, so that two pointers stay in view. `inline: true` lets another drawing stand beside it.
 - `set`: `{ kind, name, values, highlight: [values] }`
 - `map`: `{ kind, name, entries: [[key, value], ...], highlight: [keys] }`. Short keys and values (up to 4 characters) are drawn as small boxes, key on top and value below; longer ones as a table. Two maps sit side by side.
-- `stack`: `{ kind, name, values (bottom first), highlight: [indices] }`
+- `stack`: `{ kind, name, values (bottom first), highlight: [indices], size? }`. Drawn as a pile with the last value on top. `size` is the highest the pile gets in the whole run: that much room stays free, so the drawing does not move.
 - `words`: `{ kind, name, values, highlight: [index], done }`. A row of words; the first `done` words are dimmed.
 - `counts`: `{ kind, name, entries: [["a", 1], ...], highlight: [letters] }`. The 26 counters of a word; list only letters above 0, in alphabetical order.
 - `groups`: `{ kind, name, entries: [{ key?, words }], highlight: [index] }`. One row per group; `key` is a list of letter counts like `entries` above, and is left out for an answer list.

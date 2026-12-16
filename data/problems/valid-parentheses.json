@@ -1,0 +1,230 @@
+{
+  "slug": "valid-parentheses",
+  "number": 7,
+  "title": "Valid Parentheses",
+  "difficulty": "Easy",
+  "pattern": "Stack",
+  "tags": [
+    "string",
+    "stack"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/valid-parentheses/"
+  },
+  "solvedOn": "2026-12-16",
+  "learnerCodePath": "validparentheses/main.go",
+  "statement": "You are given a text `s` that contains only brackets: `(` `)` `{` `}` `[` `]`. Decide whether all the brackets fit together.\n\n- Every opening bracket is closed by a bracket of the **same type**.\n- They are closed in the right **order**: the bracket that was opened last is closed first.\n- Every closing bracket has an opening bracket before it.\n\nReturn `true` if all of this holds, and `false` if not.",
+  "constraints": [
+    "1 <= s.length <= 10^4",
+    "s contains only ( ) { } [ ]"
+  ],
+  "examples": [
+    {
+      "input": "s = \"([])\"",
+      "output": "true",
+      "explanation": "The square brackets open last and close first. Then the round ones close."
+    },
+    {
+      "input": "s = \"(]\"",
+      "output": "false",
+      "explanation": "A round bracket cannot be closed by a square one."
+    },
+    {
+      "input": "s = \"([)]\"",
+      "output": "false",
+      "explanation": "Every bracket has a partner, but the round one closes while the square one is still open."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "\"()\"",
+      "expected": "true",
+      "note": "one pair"
+    },
+    {
+      "input": "\"()[]{}\"",
+      "expected": "true",
+      "note": "three pairs side by side"
+    },
+    {
+      "input": "\"(]\"",
+      "expected": "false",
+      "note": "wrong type"
+    },
+    {
+      "input": "\"([])\"",
+      "expected": "true",
+      "note": "one pair inside another"
+    },
+    {
+      "input": "\"([)]\"",
+      "expected": "false",
+      "note": "wrong order: counting the brackets would not find this"
+    },
+    {
+      "input": "\"())\"",
+      "expected": "false",
+      "note": "my own: one closing bracket too many"
+    },
+    {
+      "input": "\"(((((\"",
+      "expected": "false",
+      "note": "my own: opened, but never closed"
+    },
+    {
+      "input": "\")\"",
+      "expected": "false",
+      "note": "my own: nothing to close, the stack is empty"
+    },
+    {
+      "input": "\"\"",
+      "expected": "true",
+      "note": "my own: empty text (the task promises at least 1 character)"
+    },
+    {
+      "input": "\"{[()]}\"",
+      "expected": "true",
+      "note": "three levels deep"
+    }
+  ],
+  "approach": {
+    "summary": "Read the text once and keep the brackets that are still open on a stack. A stack is a pile: you can only add or take away at the top. That is exactly the rule here, because the bracket that was opened last must be closed first.",
+    "steps": [
+      "An opening bracket goes on top of the stack.",
+      "A closing bracket must fit the bracket on top. If it does, take that one off: the pair is finished.",
+      "If it does not fit, the type or the order is wrong: return false. The same if the stack is empty, because then there is nothing to close.",
+      "When all characters are read, the stack must be empty. Anything left on it was opened but never closed.",
+      "The map says which opening bracket each closing one needs. My own code compares the three pairs one by one with ==, which does the same.",
+      "In Go a slice is all you need for a stack: append adds at the end, stack[len(stack)-1] looks at the top, and stack[:len(stack)-1] takes it off."
+    ],
+    "time": "O(n)",
+    "space": "O(n)",
+    "alternatives": [
+      {
+        "name": "Put the expected closing bracket on the stack",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "For ( put ) on the stack. A closing bracket must then simply equal the top. Same idea, with a shorter comparison."
+      },
+      {
+        "name": "Delete (), [] and {} again and again",
+        "time": "O(n²)",
+        "space": "O(n)",
+        "note": "If nothing is left at the end, the text is valid. Easy to understand, but every round reads the whole text again."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func isValid(s string) bool {\n\tpairs := map[byte]byte{\n\t\t')': '(', '}': '{', ']': '[',\n\t}\n\tstack := []byte{}\n\tfor i := 0; i < len(s); i++ {\n\t\tc := s[i]\n\t\tneed, closing := pairs[c]\n\t\tif !closing {\n\t\t\tstack = append(stack, c)\n\t\t\tcontinue\n\t\t}\n\t\tn := len(stack)\n\t\tif n == 0 || stack[n-1] != need {\n\t\t\treturn false\n\t\t}\n\t\tstack = stack[:n-1]\n\t}\n\treturn len(stack) == 0\n}",
+    "rust": "use std::collections::HashMap;\n\nfn is_valid(s: &str) -> bool {\n    let pairs = HashMap::from([\n        (b')', b'('), (b'}', b'{'), (b']', b'['),\n    ]);\n    let mut stack = Vec::new();\n    for c in s.bytes() {\n        let need = pairs.get(&c);\n        if need.is_none() {\n            stack.push(c);\n            continue;\n        }\n        if stack.last() != need {\n            return false;\n        }\n        stack.pop();\n    }\n    stack.is_empty()\n}",
+    "python": "def is_valid(s: str) -> bool:\n    pairs = {\")\": \"(\", \"}\": \"{\", \"]\": \"[\"}\n    stack = []\n    for c in s:\n        need = pairs.get(c)\n        if need is None:\n            stack.append(c)\n            continue\n        if not stack or stack[-1] != need:\n            return False\n        stack.pop()\n    return not stack",
+    "java": "import java.util.ArrayDeque;\nimport java.util.Deque;\nimport java.util.Map;\n\nclass Solution {\n    public boolean isValid(String s) {\n        Map<Character, Character> pairs =\n            Map.of(')', '(', '}', '{', ']', '[');\n        Deque<Character> stack = new ArrayDeque<>();\n        for (char c : s.toCharArray()) {\n            if (!pairs.containsKey(c)) {\n                stack.push(c);\n                continue;\n            }\n            char need = pairs.get(c);\n            if (stack.isEmpty()\n                    || stack.peek() != need) {\n                return false;\n            }\n            stack.pop();\n        }\n        return stack.isEmpty();\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "all-fit",
+      "title": "All pairs fit",
+      "label": "\"([]){}\"  →  true",
+      "input": {
+        "s": "([]){}"
+      },
+      "steps": [
+        {"lines":{"go":2,"rust":4,"python":2,"java":7},"explain":"Write down which opening bracket belongs to each closing one.","vars":{},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{},"highlight":[]},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":5,"rust":7,"python":3,"java":9},"explain":"Start with an empty stack. It will hold the brackets that are still open.","vars":{},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 0: \"(\".","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"(\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":0,"c":"("},"check":{"expr":"\"(\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"(\" on top of the stack. It must be closed before anything below it.","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":["("],"highlight":[0],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 1: \"[\".","vars":{"i":1,"c":"["},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"[\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":1,"c":"["},"check":{"expr":"\"[\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"[\" on top of the stack. It must be closed before anything below it.","vars":{"i":1,"c":"["},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 2: \"]\".","vars":{"i":2,"c":"]"},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \"]\" one of the closing brackets in pairs? Yes, and it needs \"[\" on top.","vars":{"i":2,"c":"]","need":"["},"check":{"expr":"\"]\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":["]"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"On top is \"[\", exactly what \"]\" needs.","vars":{"i":2,"c":"]","need":"["},"check":{"expr":"\"[\" != \"[\"","value":false},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":["]"]}],"returned":null},
+        {"lines":{"go":17,"rust":17,"python":11,"java":20},"explain":"Take \"[\" off the stack. This pair is finished.","vars":{"i":2,"c":"]","need":"["},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":["]"]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 3: \")\".","vars":{"i":3,"c":")"},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":3},"highlight":[3]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \")\" one of the closing brackets in pairs? Yes, and it needs \"(\" on top.","vars":{"i":3,"c":")","need":"("},"check":{"expr":"\")\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":3},"highlight":[3]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"On top is \"(\", exactly what \")\" needs.","vars":{"i":3,"c":")","need":"("},"check":{"expr":"\"(\" != \"(\"","value":false},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":3},"highlight":[3]},{"kind":"stack","name":"stack","values":["("],"highlight":[0],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":17,"rust":17,"python":11,"java":20},"explain":"Take \"(\" off the stack. This pair is finished.","vars":{"i":3,"c":")","need":"("},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":3},"highlight":[3]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 4: \"{\".","vars":{"i":4,"c":"{"},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":4},"highlight":[4]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"{\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":4,"c":"{"},"check":{"expr":"\"{\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":4},"highlight":[4]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"{\" on top of the stack. It must be closed before anything below it.","vars":{"i":4,"c":"{"},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":4},"highlight":[4]},{"kind":"stack","name":"stack","values":["{"],"highlight":[0],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 5: \"}\".","vars":{"i":5,"c":"}"},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":5},"highlight":[5]},{"kind":"stack","name":"stack","values":["{"],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \"}\" one of the closing brackets in pairs? Yes, and it needs \"{\" on top.","vars":{"i":5,"c":"}","need":"{"},"check":{"expr":"\"}\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":5},"highlight":[5]},{"kind":"stack","name":"stack","values":["{"],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":["}"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"On top is \"{\", exactly what \"}\" needs.","vars":{"i":5,"c":"}","need":"{"},"check":{"expr":"\"{\" != \"{\"","value":false},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":5},"highlight":[5]},{"kind":"stack","name":"stack","values":["{"],"highlight":[0],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":["}"]}],"returned":null},
+        {"lines":{"go":17,"rust":17,"python":11,"java":20},"explain":"Take \"{\" off the stack. This pair is finished.","vars":{"i":5,"c":"}","need":"{"},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{"i":5},"highlight":[5]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":["}"]}],"returned":null},
+        {"lines":{"go":6,"rust":8,"python":4,"java":10},"explain":"Every bracket has been looked at.","vars":{},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":19,"rust":19,"python":12,"java":22},"explain":"The stack is empty, so nothing is left open: return true.","vars":{},"check":{"expr":"stack is empty","value":true},"structures":[{"kind":"string","name":"s","value":"([]){}","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":true}
+      ]
+    },
+    {
+      "id": "wrong-order",
+      "title": "Wrong order",
+      "label": "\"([)]\"  →  false",
+      "input": {
+        "s": "([)]"
+      },
+      "steps": [
+        {"lines":{"go":2,"rust":4,"python":2,"java":7},"explain":"Write down which opening bracket belongs to each closing one.","vars":{},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{},"highlight":[]},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":5,"rust":7,"python":3,"java":9},"explain":"Start with an empty stack. It will hold the brackets that are still open.","vars":{},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 0: \"(\".","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"(\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":0,"c":"("},"check":{"expr":"\"(\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"(\" on top of the stack. It must be closed before anything below it.","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":["("],"highlight":[0],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 1: \"[\".","vars":{"i":1,"c":"["},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"[\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":1,"c":"["},"check":{"expr":"\"[\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"[\" on top of the stack. It must be closed before anything below it.","vars":{"i":1,"c":"["},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 2: \")\".","vars":{"i":2,"c":")"},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \")\" one of the closing brackets in pairs? Yes, and it needs \"(\" on top.","vars":{"i":2,"c":")","need":"("},"check":{"expr":"\")\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"On top is \"[\", but \")\" needs \"(\". They do not fit.","vars":{"i":2,"c":")","need":"("},"check":{"expr":"\"[\" != \"(\"","value":true},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":15,"rust":15,"python":10,"java":18},"explain":"\"[\" was opened last, so it has to be closed first. Return false.","vars":{"i":2,"c":")","need":"("},"structures":[{"kind":"string","name":"s","value":"([)]","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","["],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":false}
+      ]
+    },
+    {
+      "id": "never-closed",
+      "title": "Never closed",
+      "label": "\"(()\"  →  false",
+      "input": {
+        "s": "(()"
+      },
+      "steps": [
+        {"lines":{"go":2,"rust":4,"python":2,"java":7},"explain":"Write down which opening bracket belongs to each closing one.","vars":{},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{},"highlight":[]},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":5,"rust":7,"python":3,"java":9},"explain":"Start with an empty stack. It will hold the brackets that are still open.","vars":{},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 0: \"(\".","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"(\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":0,"c":"("},"check":{"expr":"\"(\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"(\" on top of the stack. It must be closed before anything below it.","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":["("],"highlight":[0],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 1: \"(\".","vars":{"i":1,"c":"("},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"(\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":1,"c":"("},"check":{"expr":"\"(\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"(\" on top of the stack. It must be closed before anything below it.","vars":{"i":1,"c":"("},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["(","("],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 2: \")\".","vars":{"i":2,"c":")"},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \")\" one of the closing brackets in pairs? Yes, and it needs \"(\" on top.","vars":{"i":2,"c":")","need":"("},"check":{"expr":"\")\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"On top is \"(\", exactly what \")\" needs.","vars":{"i":2,"c":")","need":"("},"check":{"expr":"\"(\" != \"(\"","value":false},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["(","("],"highlight":[1],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":17,"rust":17,"python":11,"java":20},"explain":"Take \"(\" off the stack. This pair is finished.","vars":{"i":2,"c":")","need":"("},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":6,"rust":8,"python":4,"java":10},"explain":"Every bracket has been looked at.","vars":{},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":19,"rust":19,"python":12,"java":22},"explain":"The stack is not empty: 1 bracket was never closed. Return false.","vars":{},"check":{"expr":"stack is empty","value":false},"structures":[{"kind":"string","name":"s","value":"(()","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":2},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":false}
+      ]
+    },
+    {
+      "id": "one-too-many",
+      "title": "One too many",
+      "label": "\"())\"  →  false",
+      "input": {
+        "s": "())"
+      },
+      "steps": [
+        {"lines":{"go":2,"rust":4,"python":2,"java":7},"explain":"Write down which opening bracket belongs to each closing one.","vars":{},"structures":[{"kind":"string","name":"s","value":"())","pointers":{},"highlight":[]},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":5,"rust":7,"python":3,"java":9},"explain":"Start with an empty stack. It will hold the brackets that are still open.","vars":{},"structures":[{"kind":"string","name":"s","value":"())","pointers":{},"highlight":[]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 0: \"(\".","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":11},"explain":"Is \"(\" one of the closing brackets in pairs? No, so it opens one.","vars":{"i":0,"c":"("},"check":{"expr":"\"(\" closes","value":false},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":10,"rust":11,"python":7,"java":12},"explain":"Put \"(\" on top of the stack. It must be closed before anything below it.","vars":{"i":0,"c":"("},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":0},"highlight":[0]},{"kind":"stack","name":"stack","values":["("],"highlight":[0],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 1: \")\".","vars":{"i":1,"c":")"},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \")\" one of the closing brackets in pairs? Yes, and it needs \"(\" on top.","vars":{"i":1,"c":")","need":"("},"check":{"expr":"\")\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"On top is \"(\", exactly what \")\" needs.","vars":{"i":1,"c":")","need":"("},"check":{"expr":"\"(\" != \"(\"","value":false},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":["("],"highlight":[0],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":17,"rust":17,"python":11,"java":20},"explain":"Take \"(\" off the stack. This pair is finished.","vars":{"i":1,"c":")","need":"("},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":1},"highlight":[1]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":7,"rust":8,"python":4,"java":10},"explain":"Look at character 2: \")\".","vars":{"i":2,"c":")"},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[]}],"returned":null},
+        {"lines":{"go":8,"rust":9,"python":5,"java":15},"explain":"Is \")\" one of the closing brackets in pairs? Yes, and it needs \"(\" on top.","vars":{"i":2,"c":")","need":"("},"check":{"expr":"\")\" closes","value":true},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":14,"rust":14,"python":9,"java":16},"explain":"Is there an open bracket on the stack? No, it is empty.","vars":{"i":2,"c":")","need":"("},"check":{"expr":"stack is empty","value":true},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":null},
+        {"lines":{"go":15,"rust":15,"python":10,"java":18},"explain":"There is nothing for \")\" to close, so return false.","vars":{"i":2,"c":")","need":"("},"structures":[{"kind":"string","name":"s","value":"())","pointers":{"i":2},"highlight":[2]},{"kind":"stack","name":"stack","values":[],"highlight":[],"size":1},{"kind":"map","name":"pairs","entries":[[")","("],["}","{"],["]","["]],"highlight":[")"]}],"returned":false}
+      ]
+    }
+  ]
+}

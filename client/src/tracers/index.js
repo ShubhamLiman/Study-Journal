@@ -20,6 +20,7 @@ import { groupAnagramsTracer } from "./group-anagrams.js";
 import { twoSumBruteTracer, twoSumMapTracer, twoSumOnePassTracer } from "./two-sum.js";
 import { validAnagramTracer } from "./valid-anagram.js";
 import { validPalindromeTracer } from "./valid-palindrome.js";
+import { validParenthesesTracer } from "./valid-parentheses.js";
 
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
@@ -32,6 +33,7 @@ const TRACERS = {
   "two-sum/one-pass": twoSumOnePassTracer,
   "valid-anagram": validAnagramTracer,
   "valid-palindrome": validPalindromeTracer,
+  "valid-parentheses": validParenthesesTracer,
 };
 
 /** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */

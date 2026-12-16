@@ -179,6 +179,7 @@ function checkRuns(p, err) {
           case "stack":
             if (!Array.isArray(d.values)) return err(`${dn}: ${d.kind} needs values array`);
             hl.forEach((i) => { if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: highlight index ${i} out of range`); });
+            if (d.kind === "stack" && d.size !== undefined && (!isInt(d.size) || d.size < Math.max(1, d.values.length))) err(`${dn}: size must be a whole number, at least 1 and not smaller than the stack`);
             if (d.kind === "array" && d.pointers !== undefined) {
               if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
               else for (const [k, i] of Object.entries(d.pointers)) if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: pointer "${k}"=${i} out of range`);
