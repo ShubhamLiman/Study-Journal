@@ -1,18 +1,15 @@
 // Breaks a correct "go test" concept one rule at a time and checks the right error appears.
-// Usage: node scripts/test-validate-tests.js [path to a go-test.json]
-// Without a path it reads data/concepts/go-test.json.
+// Usage: node scripts/test-validate-tests.js
+// It breaks copies of data/concepts/go-test.json and, for examples and checks of numbers, integers.json.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkTestContent } from "./validate-tests.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const file = process.argv[2] ? path.resolve(process.argv[2]) : path.join(root, "data", "concepts", "go-test.json");
-if (!fs.existsSync(file)) {
-  console.log(`FAIL cannot find ${file}`);
-  process.exit(1);
-}
-const original = JSON.parse(fs.readFileSync(file, "utf8"));
+const load = (name) => JSON.parse(fs.readFileSync(path.join(root, "data", "concepts", name), "utf8"));
+const original = load("go-test.json");
+const integers = load("integers.json");
 
 function run(d) {
   const errors = [];
@@ -59,11 +56,11 @@ const cases = [
   ["reading meaning missing", (d) => { delete d.reading[2].meaning; }, `reading 3: "meaning" must be a non-empty string`],
 
   // ---- rounds ----
-  ["rounds missing", (d) => { delete d.rounds; }, `"rounds" must be an array of 1 to 6`],
-  ["rounds empty", (d) => { d.rounds = []; }, `"rounds" must be an array of 1 to 6`],
-  ["rounds is an object", (d) => { d.rounds = {}; }, `"rounds" must be an array of 1 to 6`],
-  ["six rounds are fine", (d) => { d.rounds.push(cloneRound(d.rounds[0], 1), cloneRound(d.rounds[1], 2), cloneRound(d.rounds[0], 3)); }, null],
-  ["seven rounds", (d) => { d.rounds.push(cloneRound(d.rounds[0], 1), cloneRound(d.rounds[1], 2), cloneRound(d.rounds[0], 3), cloneRound(d.rounds[1], 4)); }, `"rounds" must be an array of 1 to 6`],
+  ["rounds missing", (d) => { delete d.rounds; }, `"rounds" must be an array of 1 to 8`],
+  ["rounds empty", (d) => { d.rounds = []; }, `"rounds" must be an array of 1 to 8`],
+  ["rounds is an object", (d) => { d.rounds = {}; }, `"rounds" must be an array of 1 to 8`],
+  ["eight rounds are fine", (d) => { d.rounds.push(cloneRound(d.rounds[0], 1), cloneRound(d.rounds[1], 2)); }, null],
+  ["nine rounds", (d) => { d.rounds.push(cloneRound(d.rounds[0], 1), cloneRound(d.rounds[1], 2), cloneRound(d.rounds[0], 3)); }, `"rounds" must be an array of 1 to 8`],
   ["round is null", (d) => { d.rounds[0] = null; }, "round 1: must be an object"],
   ["round title missing", (d) => { delete d.rounds[1].title; }, `round 2: "title" must be a non-empty string`],
   ["round without stages", (d) => { d.rounds[1].stages = []; }, "round 2: \"stages\" must be an array of 1 to 4 stages"],
@@ -76,8 +73,9 @@ const cases = [
   ["stage id missing", (d) => { delete A(d).id; }, `"id" must be a non-empty string`],
   ["stage id repeated in another round", (d) => { B(d).id = "r1-red"; }, `duplicate stage id "r1-red"`],
   ["stage phase unknown", (d) => { A(d).phase = "blue"; }, "phase must be one of red, green, refactor"],
-  ["first stage of a round is green", (d) => { A(d).phase = "green"; }, "the first stage of a round must be red"],
-  ["first stage of the second round is refactor", (d) => { B(d).phase = "refactor"; }, "the first stage of a round must be red"],
+  ["first stage of a round is green", (d) => { A(d).phase = "green"; }, "the first stage of a round cannot be green"],
+  ["first stage of all is refactor", (d) => { A(d).phase = "refactor"; }, "a refactor stage must come after a green stage"],
+  ["a round may start with a refactor after a green one", (d) => { d.rounds.length = 4; }, null],
   ["refactor straight after red", (d) => { AG(d).phase = "refactor"; }, "a refactor stage must come after a green stage"],
   ["refactor after refactor is fine", (d) => { d.rounds[1].stages.push(cloneStage(BR(d), "r2-refactor-2")); }, null],
   ["green after green is fine", (d) => { d.rounds[1].stages.push(cloneStage(BG(d), "r2-green-2")); }, null],
@@ -98,11 +96,11 @@ const cases = [
   ["code file name ends in _test.go", (d) => { code(A(d)).name = "other_test.go"; }, "must not end in _test.go"],
   ["both files have one name", (d) => { code(A(d)).name = testFile(A(d)).name; }, "both files are called"],
   ["Windows line ends", (d) => { testFile(A(d)).code = testFile(A(d)).code.replaceAll("\n", "\r\n"); }, "Windows line ends"],
-  ["code line 61 wide", (d) => { code(A(d)).code += `\n// ${"x".repeat(58)}`; }, "is 61 characters wide"],
+  ["code line 63 wide", (d) => { code(A(d)).code += `\n// ${"x".repeat(60)}`; }, "is 63 characters wide"],
   ["code line 60 wide is fine", (d) => { code(A(d)).code += `\n// ${"x".repeat(57)}`; }, null],
-  ["a tab counts as 4: 58 characters with a tab", (d) => { code(A(d)).code += `\n\t${"x".repeat(57)}`; }, "is 61 characters wide"],
+  ["a tab counts as 4: 60 characters with a tab", (d) => { code(A(d)).code += `\n\t${"x".repeat(59)}`; }, "is 63 characters wide"],
   ["a tab counts as 4: 60 wide is fine", (d) => { code(A(d)).code += `\n\t${"x".repeat(56)}`; }, null],
-  ["test file line too wide", (d) => { testFile(A(d)).code += `\n\t\t\t${"x".repeat(50)}`; }, "hello_test.go\", line 13: is 62 characters wide"],
+  ["test file line too wide", (d) => { testFile(A(d)).code += `\n\t\t\t${"x".repeat(51)}`; }, "hello_test.go\", line 13: is 63 characters wide"],
 
   // ---- steps in general ----
   ["steps missing", (d) => { delete A(d).steps; }, `"steps" must be an array of at least 2 steps`],
@@ -179,8 +177,8 @@ const cases = [
   ["want value not in quotes on its line", (d) => { each(A(d), 5, 9, (s) => { s.compare.want = "Hello, wurld"; }); }, "does not appear in quotes on its line"],
   ["got = counts like got :=", (d) => { testFile(A(d)).code = testFile(A(d)).code.replace("got := Hello()", "got = Hello()"); }, null],
   ["got changes to another value", (d) => { A(d).steps[7].compare.got = "hello wurld"; }, `compare.got changed from "hello world" to "hello wurld"`],
-  ["got goes back to null", (d) => { A(d).steps[6].compare.got = null; }, "compare.got went back to null, but no subtest starts in this step"],
-  ["want goes back to null", (d) => { A(d).steps[6].compare.want = null; }, "compare.want went back to null, but no subtest starts in this step"],
+  ["got goes back to null", (d) => { A(d).steps[6].compare.got = null; }, "compare.got went back to null, but no test starts in this step"],
+  ["want goes back to null", (d) => { A(d).steps[6].compare.want = null; }, "compare.want went back to null, but no test starts in this step"],
 
   // ---- call ----
   ["call is a string", (d) => { A(d).steps[2].call = "Hello()"; }, `"call" must be an object`],
@@ -250,14 +248,65 @@ const cases = [
 
 // ---- wrong types must be reported, never thrown ----
 // Every few values of the sample are replaced by something of the wrong type, one at a time.
-function junkRuns() {
+// ---- rounds, helpers and skipped steps (the later rounds of go-test.json) ----
+const H0 = stageAt(3, 0), NOHELP = stageAt(3, 1), HELP = stageAt(3, 2), CALLS = stageAt(4, 1), S = stageAt(4, 2), SW = stageAt(5, 2);
+const skips = (stage) => stage.steps.find((s) => s.skipped && s.tests.length > 2);
+cases.push(
+  ["round date missing is fine", (d) => { delete d.rounds[0].date; }, null],
+  ["round date is not a date", (d) => { d.rounds[0].date = "2026-02-31"; }, `round 1: "date" must be a real date`],
+  ["updatedOn is not a date", (d) => { d.updatedOn = "17 Dec"; }, `"updatedOn" must be a real date`],
+  ["updatedOn is optional", (d) => { delete d.updatedOn; }, null],
+  ["commit is not a hash", (d) => { H0(d).commit = "latest"; }, `"commit" must be a commit hash`],
+  ["label empty", (d) => { HELP(d).label = ""; }, `"label" must be 1 to 20 characters`],
+  ["label too long", (d) => { HELP(d).label = "x".repeat(21); }, `"label" must be 1 to 20 characters`],
+  ["label is optional", (d) => { delete HELP(d).label; }, null],
+  ["focus unknown", (d) => { HELP(d).focus = "code"; }, `"focus" must be "test"`],
+  ["an experiment may pass", (d) => { H0(d).phase = "try"; }, null],
+  ["names without want", (d) => { A(d).names = { got: "got" }; }, `"names" needs got and want`],
+  ["names that the test does not use", (d) => { A(d).names = { got: "sum", want: "expected" }; }, `compare.got is set in a step whose line has no "sum :="`],
+
+  ["skipped is false", (d) => { S(d).steps[3].skipped = false; }, "skipped must be true when present"],
+  ["the go test tool skips lines", (d) => { S(d).steps[0].skipped = true; }, "a step of the go test tool cannot skip lines"],
+  ["several tests at once without skipping", (d) => { delete skips(S(d)).skipped; }, "a new test must be named in quotes"],
+  ["a skipping step still needs the start of every test", (d) => { mapLines(S(d), (l) => l.replace("=== RUN   TestHello/empty", "=== RUN   TestHello/full")); }, "so the output needs the line"],
+  ["a skipping step cannot fail a test", (d) => { const i = S(d).steps.indexOf(skips(S(d))); each(S(d), i, S(d).steps.length - 1, (s) => { s.tests[0].failed = true; s.tests[1].failed = true; }); }, "turns failed in a step whose line has no t.Error"],
+
+  ["waits is empty", (d) => { SW(d).steps.find((s) => s.waits).waits = []; }, `"waits" must be a non-empty array`],
+  ["waits for a line that does not exist", (d) => { SW(d).steps.find((s) => s.waits).waits[0].line = 99; }, "line 99 is not a line of hello.go"],
+  ["waits in another file", (d) => { SW(d).steps.find((s) => s.waits).waits[0].file = "main.go"; }, "wait 1: file must be hello_test.go or hello.go"],
+  ["waits item is null", (d) => { SW(d).steps.find((s) => s.waits).waits[0] = null; }, "wait 1: must be an object"],
+  ["the line that runs cannot wait", (d) => { const s = SW(d).steps.find((x) => x.waits); s.waits[0].line = s.line; }, "so it cannot wait"],
+
+  ["with t.Helper() the message names the calling line", (d) => { mapLines(HELP(d), (l) => l.replace("hello_test.go:10:", "hello_test.go:8:")); }, "which has no t.Error or t.Fatal and calls no helper"],
+  ["without t.Helper() the calling line is wrong", (d) => { mapLines(NOHELP(d), (l) => l.replace("hello_test.go:22:", "hello_test.go:10:")); }, "which has no t.Error or t.Fatal and calls no helper"],
+  ["a compiler message in the code file needs no call", (d) => { d.rounds = [d.rounds[0], { title: "x", stages: [CALLS(d)] }]; }, null],
+  ["a normal step in the code file needs a call", (d) => { delete S(d).steps.find((s) => s.file === "hello.go").call; }, `a step in hello.go needs a "call"`],
+);
+
+// ---- integers.json: numbers, other names than got and want, two checks in one test, and an example ----
+const U = stageAt(0, 0), STUB = stageAt(0, 1), BOTH = stageAt(1, 1), SEVEN = stageAt(2, 0), SIX = stageAt(2, 1);
+const at = (stage, line, nth = 0) => stage.steps.filter((s) => s.file === "adder_test.go" && s.line === line)[nth];
+const intCases = [
+  ["a number must be on its line", (d) => { const i = STUB(d).steps.indexOf(at(STUB(d), 7)); each(STUB(d), i, STUB(d).steps.length - 1, (s) => { s.compare.want = "5"; }); }, "compare.want \"5\" does not appear in quotes on its line"],
+  ["a second check may give sum a new value", (d) => d, null],
+  ["sum changes on a line that does not set it", (d) => { const i = BOTH(d).steps.indexOf(at(BOTH(d), 17)); each(BOTH(d), i, BOTH(d).steps.length - 1, (s) => { s.compare.got = "1"; }); }, "compare.got changed from \"0\" to \"1\""],
+  ["the answer must arrive in sum", (d) => { const s = at(STUB(d), 6, 1); s.compare.got = "3"; }, "compare.got must be the answer 0"],
+  ["undefined name: no test may start", (d) => { U(d).steps[1].tests = [{ name: "TestIntegers", depth: 0, state: "running" }]; }, "a build-failed stage cannot have started a test"],
+  ["an example fails at its Output comment only", (d) => { at(SEVEN(d), 26).tests[1].failed = true; }, "turns failed in a step whose line has no t.Error"],
+  ["the Output comment says something else", (d) => { each(SEVEN(d), 7, 8, (s) => { s.compare.want = "8"; }); }, "compare.want \"8\" is not in the Output comment"],
+  ["what an example printed is set on another line", (d) => { at(SIX(d), 25, 1).compare.got = "6"; }, "compare.got is set in a step whose line has no \"printed :=\""],
+  ["an example needs its result line", (d) => { dropLines(SIX(d), (l) => l.startsWith("--- PASS: ExampleAdd")); }, "for ExampleAdd, which passed"],
+  ["an example needs its start line", (d) => { dropLines(SIX(d), (l) => l.startsWith("=== RUN   ExampleAdd")); }, "so the output needs the line \"=== RUN   ExampleAdd\""],
+];
+
+function junkRuns(base) {
   const junk = [null, 7, "text", [], {}];
   const paths = [];
   const walk = (node, p) => {
     if (node === null || typeof node !== "object") return;
     for (const k of Object.keys(node)) { paths.push([...p, k]); walk(node[k], [...p, k]); }
   };
-  walk(original, []);
+  walk(base, []);
   const stride = Math.max(1, Math.floor((paths.length * junk.length) / 4000));
   let runs = 0;
   let n = 0;
@@ -265,13 +314,13 @@ function junkRuns() {
     for (const j of junk) {
       n += 1;
       if (n % stride) continue;
-      const d = structuredClone(original);
+      const d = structuredClone(base);
       let at = d;
       for (const k of p.slice(0, -1)) at = at[k];
       at[p[p.length - 1]] = structuredClone(j);
       runs += 1;
       try { run(d); } catch (e) { return { runs, bad: `${p.join(".")} = ${JSON.stringify(j)}: ${e.message}` }; }
-      const gone = structuredClone(original);
+      const gone = structuredClone(base);
       let g = gone;
       for (const k of p.slice(0, -1)) g = g[k];
       if (Array.isArray(g)) g.splice(Number(p[p.length - 1]), 1); else delete g[p[p.length - 1]];
@@ -289,12 +338,14 @@ const report = (ok, name, extra = "") => {
   console.log(`${ok ? "pass" : "FAIL"} ${name}${extra}`);
 };
 
-let total = 1;
-const clean = run(structuredClone(original));
-report(clean.length === 0, `the unchanged data (${path.basename(file)}) passes`, clean.length ? `: ${clean.slice(0, 5).join(" | ")}` : "");
-for (const [name, change, expected] of cases) {
+let total = 2;
+for (const base of [original, integers]) {
+  const clean = run(structuredClone(base));
+  report(clean.length === 0, `the unchanged data (${base.slug}.json) passes`, clean.length ? `: ${clean.slice(0, 5).join(" | ")}` : "");
+}
+for (const [name, change, expected, base] of [...cases.map((c) => [...c, original]), ...intCases.map((c) => [...c, integers])]) {
   total += 1;
-  let copy = structuredClone(original);
+  let copy = structuredClone(base);
   let errors;
   try {
     const replaced = change(copy);
@@ -309,9 +360,11 @@ for (const [name, change, expected] of cases) {
   if (hit && errors.length > 1) alsoOthers += 1;
   report(hit, name, hit ? (errors.length > 1 ? ` (+${errors.length - 1} more)` : "") : `: wanted "${expected}", got ${errors.length ? errors.slice(0, 3).join(" | ") : "no errors"}`);
 }
-total += 1;
-const fuzz = junkRuns();
-report(fuzz.bad === null, `wrong types and removed values never throw (${fuzz.runs} runs)`, fuzz.bad ? `: ${fuzz.bad}` : "");
+for (const base of [original, integers]) {
+  total += 1;
+  const fuzz = junkRuns(base);
+  report(fuzz.bad === null, `${base.slug}.json: wrong types and removed values never throw (${fuzz.runs} runs)`, fuzz.bad ? `: ${fuzz.bad}` : "");
+}
 
 console.log(`\n${total - failed}/${total} passed. ${alsoOthers} of the broken cases also trigger other messages (shown as "+n more").`);
 process.exit(failed ? 1 : 0);

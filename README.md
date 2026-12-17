@@ -190,11 +190,17 @@ When the learner goes on with the same chapter, add the new rounds to its page. 
 1. Read the commits in `../LEARN_GO/lgwt` and the session log. A stage that was committed is the learner's own code; one in between is put together from the log.
 2. Put the files of every stage in a scratch folder and run `go test` (or `go test -v`) there. Copy the output into `output` exactly.
 3. Write the steps in the order things really happen. With `-v`, `t.Errorf` prints at once, without it when the test ends, and the result lines of subtests come after the line of their test. To be sure, add a print in front of every line of a copy and compare.
+4. An example (`func ExampleAdd`) is a test without `t`: `got` is what it prints (set it on the `fmt.Print` line), `want` is what its `// Output:` comment says (on that line, where it also passes or fails).
 
 In the JSON, the fields below take the place of `tour`, `program`, `traces`, `guaranteed` and `varies`:
 
 - `chapter`: `{ page, url }`.
-- `rounds`: 1 to 6 of `{ title, stages }`. A stage is `{ id, phase, note, command, files, steps }`: `phase` is `red`, `green` or `refactor`, `note` says in one line what changed, `command` is `go test` or `go test -v`, and `files` is the test file and then the code file, each `{ name, code }`. The page marks the lines that are new compared with the stage before.
+- `rounds`: 1 to 8 of `{ title, date, stages }`, one per lesson. A stage is `{ id, phase, note, command, files, steps }`: `phase` is `red`, `green`, `refactor` or `try` (an experiment, which may end in any way), `note` says in one line what changed, `command` is `go test` or `go test -v`, and `files` is the test file and then the code file, each `{ name, code }`. The page marks the lines that are new compared with the stage before. Optional in a stage:
+  - `commit`: the learner's commit in `../LEARN_GO` that has exactly this code. The page shows it.
+  - `label`: the name of an experiment on its tab, for example `With t.Helper()`.
+  - `names`: `{ got, want }`, what the test calls the two values, for example `sum` and `expected`.
+  - `focus`: `"test"` gives the test file more room, when the stage is about the test itself.
+- `updatedOn` (optional): the day the learner went on with this chapter.
 - `programNote` (optional): one line under the player. `reading`: `[{ text, meaning }]`, lines of output and what they say.
 
 A step is one line that runs, or one thing `go test` does itself, with the FULL state after it:
@@ -204,6 +210,8 @@ A step is one line that runs, or one thing `go test` does itself, with the FULL 
 - `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared.
 - `call` (only while the tested function runs): `{ text, line, returned? }`, the call, the line of the test that waits, and the answer.
 - `notes`: `{ file, line, text, tone }`, handwriting beside the code; `tone` is `var`, `true` or `false`.
+- `waits` (optional): `[{ file, line }]`, lines that wait while something they called is running, such as a helper. The line of `call` is marked anyway.
+- `skipped: true` (optional): lines that work as before ran between the step before and this one, and are not shown. Such a step may pass whole tests at once.
 - `output`: every line printed so far. `ending`, on the last step only: `{ "kind": "pass" }`, `fail` or `build-failed`.
 
 The rules are checked by `scripts/validate-tests.js`; after changing them, run `node scripts/test-validate-tests.js`.

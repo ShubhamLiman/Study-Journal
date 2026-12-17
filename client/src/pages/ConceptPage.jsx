@@ -167,7 +167,7 @@ function Page({ c }) {
           {c.summary && <p className="mt-3 max-w-5xl text-lg text-muted">{c.summary}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             {c.taughtOn && (
-              <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> Learned {fmtDate(c.taughtOn)}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> Learned {fmtDate(c.taughtOn)}{c.updatedOn && `, continued ${fmtDate(c.updatedOn)}`}</span>
             )}
             {lesson?.url && (
               <a href={lesson.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-now hover:underline">

@@ -1,4 +1,4 @@
-// Checks for a concept of kind "test" (the "go test" page: rounds of red, green and refactor stages,
+// Checks for a concept of kind "test" (a "go test" page: rounds of red, green, refactor and try stages,
 // each with a test file, a code file and the steps of one `go test` run).
 // Used by validate-concepts.js and test-validate-tests.js. Never throws on wrong types.
 const isInt = (n) => Number.isInteger(n);
@@ -6,20 +6,37 @@ const isStr = (s) => typeof s === "string" && s.trim().length > 0;
 const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
 const URL_START = "https://quii.gitbook.io/learn-go-with-tests/";
 const NOT_USED = ["tour", "program", "traces", "guaranteed", "varies", "versions", "comparison"];
-const PHASES = ["red", "green", "refactor"];
+const PHASES = ["red", "green", "refactor", "try"]; // try: an experiment, it may end in any way
 const COMMANDS = ["go test", "go test -v"];
 const STATES = ["running", "waiting", "done"];
 const NOTE_TONES = ["var", "true", "false"];
 const ENDINGS = ["pass", "fail", "build-failed"];
-const END_OF = { red: ["fail", "build-failed"], green: ["pass"], refactor: ["pass"] }; // what each phase may end in
+const END_OF = { red: ["fail", "build-failed"], green: ["pass"], refactor: ["pass"], try: ENDINGS }; // what each phase may end in
 const MAX_NOTE = 110; // the note under the track
 const MAX_EXPLAIN = 110;
-const MAX_WIDTH = 60; // wider lines do not fit the code pane
+const MAX_LABEL = 20; // the name of an experiment, on its tab
+const MAX_WIDTH = 62; // wider lines do not fit the code pane
 const TAB_WIDTH = 4;
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const quote = (s) => `"${s}"`;
 const words = (list) => list.join(", ");
+const hasError = (line) => /t\.(Error|Fatal)/.test(line);
+const isOutputComment = (line) => /^\s*\/\/ Output:/.test(line); // what an example must print
+
+function isRealDate(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// The functions of the test file that start with t.Helper(): their failures are reported at the line that calls them.
+function helpers(lines) {
+  return lines.flatMap((l, i) => {
+    const m = /^func (\w+)\(/.exec(l);
+    return m && /^\s*t\.Helper\(\)/.test(lines[i + 1] ?? "") ? [m[1]] : [];
+  });
+}
 
 // "TestHello/saying_hello_to_people": the test, a slash, the subtest with spaces as underscores.
 function fullName(tests, j) {
@@ -94,8 +111,9 @@ function checkTests(s, prev, sat, ctx, err) {
     const failedNow = t.failed === true;
     if (before === undefined) {
       if (!ctx.files) return;
+      // a step that skips ahead may pass whole tests
       if (ctx.fileName !== ctx.testName) err(`${tt}: a new test may only appear in a step in ${ctx.testName}`);
-      else if (!ctx.lineText.includes(quote(t.name)) && !ctx.lineText.includes(`func ${t.name}(`)) {
+      else if (!ctx.skipped && !ctx.lineText.includes(quote(t.name)) && !ctx.lineText.includes(`func ${t.name}(`)) {
         err(`${tt}: a new test must be named in quotes or as "func ${t.name}(" on the line that starts it`);
       }
     } else {
@@ -106,12 +124,12 @@ function checkTests(s, prev, sat, ctx, err) {
       if (before.state === "done" && before.failed !== true && failedNow) err(`${tt}: was done and passed in the step before, but is failed now`);
     }
     const newlyFailed = failedNow && !(before && before.failed === true);
-    if (newlyFailed && !/t\.(Error|Fatal)/.test(ctx.lineText)) err(`${tt}: turns failed in a step whose line has no t.Error or t.Fatal`);
+    if (newlyFailed && !hasError(ctx.lineText) && !(isOutputComment(ctx.lineText) && t.name.startsWith("Example"))) err(`${tt}: turns failed in a step whose line has no t.Error or t.Fatal`);
   });
   return tests;
 }
 
-function checkCompare(s, prev, sat, ctx, startsSubtest, err) {
+function checkCompare(s, prev, sat, ctx, startsTest, err) {
   const c = s.compare;
   if (!isObj(c)) return err(`${sat}: "compare" must be an object`), null;
   let usable = true;
@@ -128,13 +146,17 @@ function checkCompare(s, prev, sat, ctx, startsSubtest, err) {
   for (const k of ["got", "want"]) {
     const before = prev[k];
     const now = c[k];
-    if (before === now) continue;
-    if (before === null) {
-      if (!new RegExp(`\\b${k}\\s*:?=`).test(ctx.lineText)) err(`${sat}: compare.${k} is set in a step whose line has no "${k} :=" or "${k} ="`);
-      else if (k === "want" && !ctx.lineText.includes(quote(now))) err(`${sat}: compare.want ${quote(now)} does not appear in quotes on its line`);
-    } else if (now === null) {
-      if (!startsSubtest) err(`${sat}: compare.${k} went back to null, but no subtest starts in this step`);
-    } else err(`${sat}: compare.${k} changed from ${quote(before)} to ${quote(now)}`);
+    if (before === now || ctx.skipped) continue;
+    const name = ctx.names[k]; // what the test calls it: got and want, or for example sum and expected
+    const assigned = new RegExp(`\\b${escape(name)}\\s*:?=`).test(ctx.lineText);
+    if (now === null) {
+      if (!startsTest) err(`${sat}: compare.${k} went back to null, but no test starts in this step`);
+    } else if (k === "got" ? /\bfmt\.Print/.test(ctx.lineText) : isOutputComment(ctx.lineText)) {
+      // an example: got is what it prints, want is what its comment says
+      if (k === "want" && !ctx.lineText.includes(now)) err(`${sat}: compare.want ${quote(now)} is not in the Output comment`);
+    } else if (!assigned) {
+      err(before === null ? `${sat}: compare.${k} is set in a step whose line has no "${name} :=" or "${name} ="` : `${sat}: compare.${k} changed from ${quote(before)} to ${quote(now)}`);
+    } else if (k === "want" && !ctx.lineText.includes(quote(now)) && !new RegExp(`= ${escape(now)}$`).test(ctx.lineText)) err(`${sat}: compare.want ${quote(now)} does not appear in quotes on its line`);
   }
   return c;
 }
@@ -143,7 +165,7 @@ function checkCall(s, prev, sat, ctx, got, err) {
   const inCode = ctx.fileName === ctx.codeName;
   const call = s.call;
   if (call === undefined) {
-    if (inCode) err(`${sat}: a step in ${ctx.codeName} needs a "call"`);
+    if (inCode && !ctx.broken) err(`${sat}: a step in ${ctx.codeName} needs a "call"`); // a compiler message has no call
   } else if (!isObj(call)) err(`${sat}: "call" must be an object`);
   else {
     if (!isStr(call.text)) err(`${sat}: call.text must be a non-empty string`);
@@ -164,9 +186,24 @@ function checkCall(s, prev, sat, ctx, got, err) {
   if (answered) {
     if (!(ctx.fileName === ctx.testName && ctx.line === answered.line)) err(`${sat}: the step after "returned" must be on line ${answered.line} of ${ctx.testName}`);
     const said = answered.returned.replace(/^"(.*)"$/s, "$1");
-    if (got !== said) err(`${sat}: compare.got must be the answer ${answered.returned} the step before returned (it is ${got === null ? "null" : quote(got)})`);
+    const kept = new RegExp(`\\b${escape(ctx.names.got)}\\s*:?=`).test(ctx.lineText); // an example has no got of its own
+    if (kept && got !== said) err(`${sat}: compare.got must be the answer ${answered.returned} the step before returned (it is ${got === null ? "null" : quote(got)})`);
   }
   return call;
+}
+
+// Lines that wait while something they called is running, such as a helper.
+function checkWaits(s, sat, ctx, err) {
+  if (s.waits === undefined) return;
+  if (!Array.isArray(s.waits) || !s.waits.length) return err(`${sat}: "waits" must be a non-empty array when present`);
+  s.waits.forEach((w, j) => {
+    const wt = `${sat}, wait ${j + 1}`;
+    if (!isObj(w)) return err(`${wt}: must be an object`);
+    const file = ctx.files && [ctx.files.test, ctx.files.code].find((f) => f.name === w.file);
+    if (ctx.files && !file) err(`${wt}: file must be ${ctx.testName} or ${ctx.codeName}`);
+    else if (!isInt(w.line) || w.line < 1 || (file && w.line > file.lines.length)) err(`${wt}: line ${JSON.stringify(w.line)} is not a line of ${w.file}`);
+    else if (w.file === ctx.fileName && w.line === ctx.line) err(`${wt}: line ${w.line} runs in this step, so it cannot wait`);
+  });
 }
 
 function checkNotes(s, sat, ctx, err) {
@@ -203,7 +240,7 @@ function checkOutput(s, prev, sat, err) {
   return s.output;
 }
 
-function checkStep(s, i, count, prev, files, sat, err) {
+function checkStep(s, i, count, prev, files, stage, sat, err) {
   if (!isObj(s)) return err(`${sat}: must be an object`), null;
   const first = i === 0;
   const last = i === count - 1;
@@ -211,7 +248,12 @@ function checkStep(s, i, count, prev, files, sat, err) {
   else if (s.explain.length > MAX_EXPLAIN) err(`${sat}: explain is longer than ${MAX_EXPLAIN} characters`);
 
   // file and line: what runs now (both null when the tool itself acts)
-  const ctx = { files, testName: files?.test.name ?? null, codeName: files?.code.name ?? null, fileName: null, line: null, lineText: "" };
+  const ctx = {
+    files, testName: files?.test.name ?? null, codeName: files?.code.name ?? null, fileName: null, line: null, lineText: "",
+    skipped: s.skipped === true, broken: stage.broken, names: stage.names,
+  };
+  if (s.skipped !== undefined && s.skipped !== true) err(`${sat}: skipped must be true when present`);
+  else if (s.skipped && s.file === null) err(`${sat}: a step of the go test tool cannot skip lines`);
   if (s.file === null) {
     if (s.line !== null) err(`${sat}: line must be null when file is null`);
     if (!first && !last) err(`${sat}: only the first and last step may have file null`);
@@ -226,9 +268,10 @@ function checkStep(s, i, count, prev, files, sat, err) {
   }
 
   const tests = checkTests(s, prev?.tests, sat, ctx, err);
-  const startsSubtest = !!tests && !!prev?.tests && tests.some((t, j) => t.depth === 1 && prev.tests[j] === undefined);
-  const compare = checkCompare(s, prev?.compare, sat, ctx, startsSubtest, err);
+  const startsTest = !!tests && !!prev?.tests && tests.length > prev.tests.length;
+  const compare = checkCompare(s, prev?.compare, sat, ctx, startsTest, err);
   const call = checkCall(s, prev, sat, ctx, compare ? compare.got : null, err);
+  checkWaits(s, sat, ctx, err);
   checkNotes(s, sat, ctx, err);
   const output = checkOutput(s, prev?.output, sat, err);
 
@@ -268,12 +311,14 @@ function checkEnd(stage, steps, files, at, err) {
     if (set) err(`${at}: a build-failed stage cannot set got or want`);
   }
   if (kind === "fail" && out) {
-    // a failed check prints its line: that line must really have t.Error or t.Fatal
+    // a failed check prints its line: that line must really have t.Error or t.Fatal, or call a helper with t.Helper()
+    const names = files ? helpers(files.test.lines) : [];
+    const reports = (text) => hasError(text) || names.some((h) => text.includes(`${h}(t`));
     for (const l of out) {
       for (const m of l.matchAll(/(\S*_test\.go):(\d+):/g)) {
         const n = Number(m[2]);
         const text = files ? files.test.lines[n - 1] : undefined;
-        if (files && !/t\.(Error|Fatal)/.test(text ?? "")) err(`${lat}: output line ${JSON.stringify(l.trim())} points to line ${n} of ${files.test.name}, which has no t.Error or t.Fatal`);
+        if (files && !reports(text ?? "")) err(`${lat}: output line ${JSON.stringify(l.trim())} points to line ${n} of ${files.test.name}, which has no t.Error or t.Fatal and calls no helper`);
       }
     }
   }
@@ -310,17 +355,24 @@ function checkStage(stage, at, round, ctx, err) {
   else if (ctx.ids.has(stage.id)) err(`${at}: duplicate stage id "${stage.id}"`);
   else ctx.ids.add(stage.id);
   if (!PHASES.includes(stage.phase)) err(`${at}: phase must be one of ${words(PHASES)}`);
-  else if (ctx.before === null && stage.phase !== "red") err(`${at}: the first stage of a round must be red (it is ${stage.phase})`);
+  else if (ctx.first && stage.phase === "green") err(`${at}: the first stage of a round cannot be green`);
   else if (stage.phase === "refactor" && !["green", "refactor"].includes(ctx.before)) err(`${at}: a refactor stage must come after a green stage`);
   if (!isStr(stage.note)) err(`${at}: "note" must be a non-empty string`);
   else if (stage.note.length > MAX_NOTE) err(`${at}: note is longer than ${MAX_NOTE} characters`);
+  if (stage.label !== undefined && (!isStr(stage.label) || stage.label.length > MAX_LABEL)) err(`${at}: "label" must be 1 to ${MAX_LABEL} characters when present`);
+  if (stage.commit !== undefined && !/^[0-9a-f]{7,40}$/.test(stage.commit)) err(`${at}: "commit" must be a commit hash`);
+  if (stage.focus !== undefined && stage.focus !== "test") err(`${at}: "focus" must be "test" when present`);
+  const named = isObj(stage.names) && isStr(stage.names.got) && isStr(stage.names.want);
+  if (stage.names !== undefined && !named) err(`${at}: "names" needs got and want`);
   if (!COMMANDS.includes(stage.command)) err(`${at}: command must be ${COMMANDS.map(quote).join(" or ")}`);
   ctx.before = PHASES.includes(stage.phase) ? stage.phase : "";
+  ctx.first = false;
   const files = checkFiles(stage, at, err);
   if (!Array.isArray(stage.steps) || stage.steps.length < 2) return err(`${at}: "steps" must be an array of at least 2 steps (the build and the result)`);
   let prev = START;
+  const about = { broken: stage.steps.at(-1)?.ending?.kind === "build-failed", names: named ? stage.names : { got: "got", want: "want" } };
   stage.steps.forEach((s, i) => {
-    prev = checkStep(s, i, stage.steps.length, prev, files, `${at}, step ${i + 1}`, err);
+    prev = checkStep(s, i, stage.steps.length, prev, files, about, `${at}, step ${i + 1}`, err);
   });
   checkEnd(stage, stage.steps, files, at, err);
 }
@@ -329,8 +381,9 @@ function checkRound(round, i, ctx, err) {
   const at = `round ${i + 1}`;
   if (!isObj(round)) return err(`${at}: must be an object`);
   if (!isStr(round.title)) err(`${at}: "title" must be a non-empty string`);
+  if (round.date !== undefined && !isRealDate(round.date)) err(`${at}: "date" must be a real date (YYYY-MM-DD)`);
   if (!Array.isArray(round.stages) || round.stages.length < 1 || round.stages.length > 4) return err(`${at}: "stages" must be an array of 1 to 4 stages`);
-  ctx.before = null;
+  ctx.first = true;
   round.stages.forEach((st, j) => checkStage(st, `${at}, stage ${isObj(st) && isStr(st.id) ? quote(st.id) : j + 1}`, round, ctx, err));
 }
 
@@ -346,6 +399,7 @@ export function checkTestContent(c, err) {
       err(`chapter: "url" must start with ${URL_START}`);
     }
   }
+  if (c.updatedOn !== undefined && !isRealDate(c.updatedOn)) err(`"updatedOn" must be a real date (YYYY-MM-DD)`);
   if (c.programNote !== undefined && !isStr(c.programNote)) err(`"programNote" must be a non-empty string when present`);
   if (!Array.isArray(c.reading) || !c.reading.length) err(`"reading" must be a non-empty array`);
   else {
@@ -355,7 +409,7 @@ export function checkTestContent(c, err) {
       if (!isStr(r.meaning)) err(`reading ${i + 1}: "meaning" must be a non-empty string`);
     });
   }
-  if (!Array.isArray(c.rounds) || c.rounds.length < 1 || c.rounds.length > 6) return err(`"rounds" must be an array of 1 to 6 rounds`);
+  if (!Array.isArray(c.rounds) || c.rounds.length < 1 || c.rounds.length > 8) return err(`"rounds" must be an array of 1 to 8 rounds`);
   const ctx = { ids: new Set(), before: null };
   c.rounds.forEach((r, i) => checkRound(r, i, ctx, err));
 }

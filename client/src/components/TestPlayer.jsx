@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { FastForward } from 'lucide-react';
 import PlaybackControls from './PlaybackControls.jsx';
-import { CodePane, ComparePanel, TestsPanel, Terminal, Track, phaseWord } from './TestParts.jsx';
+import { CodePane, ComparePanel, RoundTabs, StageTabs, TestsPanel, Terminal, stageWord } from './TestParts.jsx';
 import { InlineText } from './MiniMarkdown.jsx';
+import { fmtDate } from './PageParts.jsx';
 import usePlayback from '../usePlayback.js';
-import { flatStages, maxTests, newLines } from '../testRun.js';
+import { flatStages, longestLine, maxTests, newLines } from '../testRun.js';
 
 const PREDICT_KEY = 'dsa-site:predict';
 // Fixed height on wide screens so the controls never move between steps.
-const BODY_H = 'lg:h-[clamp(26rem,calc(100dvh-22rem),48rem)]';
+const BODY_H = 'lg:h-[clamp(26rem,calc(100dvh-22.5rem),48rem)]';
+const LONG_LINE = 59; // characters that fit the code column as it normally is
 const NEXT_BTN = 'min-h-11 rounded-xl border-2 border-now bg-now px-4 font-bold text-on-now transition hover:opacity-90';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -97,19 +100,24 @@ export default function TestPlayer({ concept }) {
   if (!stage || !testFile) return <p className="panel p-6 text-muted">No test run is available for this concept yet.</p>;
 
   const call = cur.call && typeof cur.call === 'object' ? cur.call : null;
-  const tagsFor = (i) => {
-    // the test line that waits for the code under test
-    if (call && i === 0 && Number.isInteger(call.line)) return { [call.line]: [{ text: 'waits for the answer', tone: 'wait' }] };
-    return {};
-  };
+  // lines that wait: the test for the code under test, and whatever else a step names in "waits" (a helper, for example)
+  const waits = [
+    ...(call ? [{ file: testFile.name, line: call.line }] : []),
+    ...arr(cur.waits),
+  ];
+  const tagsFor = (name) => Object.fromEntries(waits.filter((w) => w?.file === name && Number.isInteger(w.line)).map((w) => [w.line, [{ text: 'waits', tone: 'wait' }]]));
   const lineIn = (name) => (cur.file === name && Number.isInteger(cur.line) ? cur.line : null);
   const buildFailed = steps[last]?.ending?.kind === 'build-failed';
+
+  // long code lines get a wider column (the same for every stage, so that nothing jumps)
+  const columns = longestLine(stages) > LONG_LINE ? 'lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
+  const skips = stages.some((s) => s.steps.some((x) => x?.skipped));
 
   const next = stages[idx + 1];
   const atEnd = at >= last;
   const nextBtn = atEnd && next ? (
     <button type="button" onClick={() => changeStage(idx + 1)} className={NEXT_BTN}>
-      {next.roundNo !== stage.roundNo ? 'Next round' : 'Next'}: {phaseWord(next.phase)}
+      {next.roundNo !== stage.roundNo ? 'Next round' : 'Next'}: {stageWord(next)}
     </button>
   ) : null;
 
@@ -136,26 +144,31 @@ export default function TestPlayer({ concept }) {
   return (
     <div ref={rootRef} className="space-y-3">
       <div className="board">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
-          <Track stages={stages} index={idx} onSelect={changeStage} />
+        <div className="border-b border-line px-3 py-1.5">
+          <RoundTabs stages={stages} index={idx} onSelect={changeStage} />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-1">
+          <StageTabs stages={stages} index={idx} onSelect={changeStage} />
           <PredictSwitch checked={predict} onChange={changePredict} />
         </div>
 
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-1 text-sm">
           <span className="rounded-full border border-stroke-dim px-2.5 font-mono text-muted">{stage.command || 'go test'}</span>
           {stage.note && <span className="text-ink"><InlineText text={stage.note} /></span>}
+          {stage.commit && <span className="text-muted sm:ml-auto">your commit <code className="font-mono">{stage.commit}</code>{stage.roundDate && `, ${fmtDate(stage.roundDate).replace(/ \d{4}$/, '')}`}</span>}
         </div>
 
-        <div className={`grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] ${BODY_H}`}>
-          {/* both files stay in view; on wide screens they share the height about 12 to 9 and scroll on their own.
-              The left column is a little wider, so that a line with t.Run fits. */}
-          <div className="grid min-w-0 gap-1 p-2 lg:h-full lg:min-h-0 lg:grid-rows-[minmax(0,12fr)_minmax(0,9fr)]">
+        <div className={`grid ${columns} ${BODY_H}`}>
+          {/* both files stay in view; on wide screens they share the height about 12 to 9 and scroll on their own
+              (focus: "test" gives the test file more, when the stage is about the test itself).
+              The left column is the wider one, so that a line with t.Run fits. */}
+          <div className={`grid min-w-0 gap-1 p-2 lg:h-full lg:min-h-0 ${stage.focus === 'test' ? 'lg:grid-rows-[minmax(0,15fr)_minmax(0,6fr)]' : 'lg:grid-rows-[minmax(0,12fr)_minmax(0,9fr)]'}`}>
             {[testFile, codeFile].map((f, i) => f && (
               <CodePane
                 key={f.name ?? i}
                 file={f}
                 activeLine={lineIn(f.name)}
-                tags={tagsFor(i)}
+                tags={tagsFor(f.name)}
                 notes={notesFor(cur.notes, f.name)}
                 newLines={fresh[i]}
                 call={i === 1 ? call : null}
@@ -171,10 +184,11 @@ export default function TestPlayer({ concept }) {
           >
             {/* two lines are always reserved, so what is below never moves (the validator limits the length) */}
             <p aria-live="polite" className="min-h-[3.3rem] shrink-0 text-lg font-bold leading-snug text-ink">
+              {cur.skipped && <FastForward size={18} className="mr-1.5 inline-block align-[-0.15em] text-muted" aria-label="Skips ahead:" />}
               {cur.explain ? <InlineText text={cur.explain} /> : 'No explanation for this step.'}
             </p>
             <TestsPanel tests={cur.tests} reserve={reserve} buildFailed={buildFailed && arr(cur.tests).length === 0 && at === last} />
-            <ComparePanel compare={cur.compare} />
+            <ComparePanel compare={cur.compare} names={stage.names} />
             <Terminal command={stage.command} output={cur.output} previous={prevOutput} resetKey={stage.id ?? idx} />
           </div>
         </div>
@@ -185,6 +199,7 @@ export default function TestPlayer({ concept }) {
 
       <p className="text-sm text-muted">
         Blue is the line that runs now, amber is waiting. A <span className="font-bold text-pattern">+</span> marks a line that is new in this stage.
+        {skips && <> <FastForward size={14} className="inline-block align-[-0.15em]" aria-label="The double arrow" /> skips lines that work as before.</>}
         {typeof concept?.programNote === 'string' && concept.programNote && <> {concept.programNote}</>}
         {' '}
         <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause

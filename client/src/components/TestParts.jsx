@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronRight, Hourglass, Play, Wrench, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronRight, FlaskConical, Hourglass, Play, Wrench, X } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import { SectionTitle } from './Goroutines.jsx';
 import { compareLetters, splitOutput, testWords } from '../testRun.js';
@@ -12,56 +12,67 @@ const PHASE = {
   red: { word: 'Red', Icon: X, color: 'text-false' },
   green: { word: 'Green', Icon: Check, color: 'text-true' },
   refactor: { word: 'Refactor', Icon: Wrench, color: 'text-now' },
+  try: { word: 'Try it', Icon: FlaskConical, color: 'text-pattern' },
 };
 const phaseOf = (p) => PHASE[p] || PHASE.red;
 
 // Fixed sizes: the player reserves room for the most tests of a stage, so nothing moves.
-const TEST_ROW_REM = 1.75;
+const testRow = (rows) => (rows > 3 ? 1.4 : 1.75); // rem; lower rows for many tests leave more room for the terminal
 const TEST_GAP_REM = 0.125;
 const LETTER_REM = 2;
 
 const stack = (n, item, gap) => `${n * item + Math.max(0, n - 1) * gap}rem`;
 
-/** The word of a phase, as used in "Next: Green". */
-export const phaseWord = (phase) => phaseOf(phase).word;
+/** The name of a stage, as used in "Next: Green": its own label (for an experiment), or the word of its phase. */
+export const stageWord = (stage) => stage?.label || phaseOf(stage?.phase).word;
 
-/** The track: one group of stage tabs per round. `stages` is the flat list; `index` the selected one. */
-export function Track({ stages, index, onSelect }) {
-  const groups = [];
+const TAB = 'inline-flex items-center gap-1.5 border-2 text-sm transition';
+const TAB_ON = 'border-now bg-now-soft font-bold text-now-ink';
+const TAB_OFF = 'border-transparent text-muted hover:bg-ghost hover:text-ink';
+
+/** One tab per round, with a small icon for each of its stages. Opens the round at its first stage. */
+export function RoundTabs({ stages, index, onSelect }) {
+  const rounds = [];
   stages.forEach((s, i) => {
-    if (s.firstInRound || !groups.length) groups.push({ no: s.roundNo, title: s.roundTitle, items: [] });
-    groups[groups.length - 1].items.push({ s, i });
+    if (s.firstInRound || !rounds.length) rounds.push({ no: s.roundNo, title: s.roundTitle, first: i, phases: [] });
+    rounds[rounds.length - 1].phases.push(s.phase);
   });
   return (
-    <div role="tablist" aria-label="Stage" className="flex min-w-0 flex-wrap items-end gap-x-5 gap-y-2">
-      {groups.map((g) => (
-        <div key={g.no}>
-          <div className="mb-1 text-sm leading-none text-muted">{g.no} {g.title}</div>
-          <div className="flex items-center gap-0.5">
-            {g.items.map(({ s, i }, k) => {
-              const { word, Icon, color } = phaseOf(s.phase);
-              const on = i === index;
-              return (
-                <span key={s.id ?? i} className="flex items-center gap-0.5">
-                  {k > 0 && <ChevronRight size={16} className="text-dim" aria-hidden />}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={on}
-                    onClick={() => onSelect(i)}
-                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3 text-sm transition ${
-                      on ? 'border-now bg-now-soft font-bold text-now-ink' : 'border-transparent text-muted hover:bg-ghost hover:text-ink'
-                    }`}
-                  >
-                    <Icon size={15} strokeWidth={on ? 3 : 2.5} className={color} aria-hidden />
-                    {word}
-                  </button>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      ))}
+    <div role="tablist" aria-label="Round" className="flex min-w-0 flex-wrap gap-1">
+      {rounds.map((r) => {
+        const on = r.no === stages[index]?.roundNo;
+        return (
+          <button key={r.no} type="button" role="tab" aria-selected={on} onClick={() => onSelect(r.first)} className={`${TAB} min-h-9 rounded-lg px-2.5 ${on ? TAB_ON : TAB_OFF}`}>
+            <span>{r.no} {r.title}</span>
+            <span className="ml-0.5 flex items-center gap-px" aria-hidden>
+              {r.phases.map((p, k) => { const { Icon, color } = phaseOf(p); return <Icon key={k} size={12} strokeWidth={3} className={color} />; })}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The stages of the round that is open: red, green, refactor, and things to try. */
+export function StageTabs({ stages, index, onSelect }) {
+  const no = stages[index]?.roundNo;
+  const items = stages.map((s, i) => ({ s, i })).filter(({ s }) => s.roundNo === no);
+  return (
+    <div role="tablist" aria-label="Stage" className="flex min-w-0 flex-wrap items-center gap-0.5">
+      {items.map(({ s, i }, k) => {
+        const { Icon, color } = phaseOf(s.phase);
+        const on = i === index;
+        return (
+          <span key={s.id ?? i} className="flex items-center gap-0.5">
+            {k > 0 && <ChevronRight size={16} className="text-dim" aria-hidden />}
+            <button type="button" role="tab" aria-selected={on} onClick={() => onSelect(i)} className={`${TAB} min-h-9 rounded-full px-3 ${on ? TAB_ON : TAB_OFF}`}>
+              <Icon size={15} strokeWidth={on ? 3 : 2.5} className={color} aria-hidden />
+              {stageWord(s)}
+            </button>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -99,7 +110,7 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
           </span>
         )}
       </div>
-      <div className="min-h-0 flex-1 [tab-size:4] [&>div]:py-1! lg:[&>div]:h-full lg:[&>div]:max-h-none!">
+      <div className="min-h-0 flex-1 [tab-size:4] [&_.gutter]:w-11 [&_.text]:pr-0 [&>div]:py-1! lg:[&>div]:h-full lg:[&>div]:max-h-none!">
         <CodeViewer
           key={`${resetKey}-${file?.name}`}
           code={typeof file?.code === 'string' ? file.code : ''}
@@ -121,12 +132,13 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
 export function TestsPanel({ tests, reserve, buildFailed }) {
   const list = arr(tests);
   const rows = Math.max(1, reserve);
+  const rowRem = testRow(rows);
   return (
     <section aria-label="Tests" className="shrink-0">
       <SectionTitle>Tests</SectionTitle>
-      <div className="box-content flex flex-col rounded-xl border border-line px-3 py-0.5" style={{ height: stack(rows, TEST_ROW_REM, TEST_GAP_REM), gap: `${TEST_GAP_REM}rem` }}>
+      <div className="box-content flex flex-col rounded-xl border border-line px-3 py-0.5" style={{ height: stack(rows, rowRem, TEST_GAP_REM), gap: `${TEST_GAP_REM}rem` }}>
         {list.length === 0 ? (
-          <div className="flex items-center text-muted" style={{ height: `${TEST_ROW_REM}rem` }}>
+          <div className="flex items-center text-muted" style={{ height: `${rowRem}rem` }}>
             {buildFailed ? 'No test could run' : 'No test has started yet'}
           </div>
         ) : (
@@ -138,7 +150,7 @@ export function TestsPanel({ tests, reserve, buildFailed }) {
                 key={`${t?.name}-${i}`}
                 data-now={t?.state === 'running' ? 'true' : undefined}
                 className="flex shrink-0 items-center justify-between gap-3"
-                style={{ height: `${TEST_ROW_REM}rem`, paddingLeft: `${(Number(t?.depth) || 0) * 1.25}rem` }}
+                style={{ height: `${rowRem}rem`, paddingLeft: `${(Number(t?.depth) || 0) * 1.25}rem` }}
               >
                 <span className="min-w-0 truncate font-mono text-sm font-bold text-ink" title={t?.name}>{t?.name}</span>
                 <span className={`flex flex-none items-center gap-1.5 text-sm font-bold ${TONE_TEXT[tone]}`}>
@@ -172,11 +184,11 @@ function Letter({ ch, state }) {
   );
 }
 
-function LetterRow({ label, value, state, diffAt }) {
+function LetterRow({ label, width, value, state, diffAt }) {
   const chars = value == null ? null : Array.from(value);
   return (
     <div className="flex items-center gap-1" style={{ height: `${LETTER_REM}rem` }}>
-      <span className="w-10 flex-none font-mono text-sm text-dim">{label}</span>
+      <span className="flex-none font-mono text-sm text-dim" style={{ width }}>{label}</span>
       {chars === null ? (
         <span className="text-muted">not set yet</span>
       ) : (
@@ -191,8 +203,14 @@ function LetterRow({ label, value, state, diffAt }) {
   );
 }
 
-/** got above want, one box per letter, and the result beside the title: always the same height. */
-export function ComparePanel({ compare }) {
+/**
+ * got above want, one box per letter, and the result beside the title: always the same height.
+ * names: what the test calls them, for example { got: 'sum', want: 'expected' }.
+ */
+export function ComparePanel({ compare, names }) {
+  const gotName = names?.got || 'got';
+  const wantName = names?.want || 'want';
+  const width = `${Math.max(gotName.length, wantName.length) * 0.5625 + 0.25}rem`;
   const got = typeof compare?.got === 'string' ? compare.got : null;
   const want = typeof compare?.want === 'string' ? compare.want : null;
   const result = compare?.result;
@@ -200,17 +218,17 @@ export function ComparePanel({ compare }) {
   const diffAt = compared && result === 'different' ? compareLetters(got, want) : -1;
   const rowState = compared ? (result === 'same' ? 'same' : 'different') : 'quiet';
   return (
-    <section aria-label="got and want" className="shrink-0">
+    <section aria-label={`${gotName} and ${wantName}`} className="shrink-0">
       <div className="flex items-start justify-between gap-3">
-        <SectionTitle>got and want</SectionTitle>
+        <SectionTitle>{gotName} and {wantName}</SectionTitle>
         <p className="text-sm font-bold leading-none" aria-live="polite">
           {compared && result === 'same' && <span className="text-true">the same</span>}
-          {compared && result === 'different' && <span className="text-false">{diffAt >= 0 ? `first difference at letter ${diffAt + 1}` : 'different'}</span>}
+          {compared && result === 'different' && <span className="text-false">{diffAt >= 0 ? (names ? 'different' : `first difference at letter ${diffAt + 1}`) : 'different'}</span>}
         </p>
       </div>
       <div className="flex flex-col gap-1 rounded-xl border border-line px-3 py-1.5">
-        <LetterRow label="got" value={got} state={rowState} diffAt={diffAt} />
-        <LetterRow label="want" value={want} state={rowState} diffAt={diffAt} />
+        <LetterRow label={gotName} width={width} value={got} state={rowState} diffAt={diffAt} />
+        <LetterRow label={wantName} width={width} value={want} state={rowState} diffAt={diffAt} />
       </div>
     </section>
   );

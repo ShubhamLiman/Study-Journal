@@ -42,7 +42,7 @@ export function compareLetters(got, want) {
   return a.length === b.length ? -1 : n;
 }
 
-/** Every usable stage of every round, in order, with its round: { ...stage, roundIdx, roundNo, roundTitle, firstInRound }. */
+/** Every usable stage of every round, in order, with its round: { ...stage, roundIdx, roundNo, roundTitle, roundDate, firstInRound }. */
 export function flatStages(rounds) {
   const out = [];
   let roundNo = 0;
@@ -51,10 +51,17 @@ export function flatStages(rounds) {
     if (!stages.length) return;
     roundNo += 1;
     stages.forEach((s, k) => {
-      out.push({ ...s, roundIdx, roundNo, roundTitle: String(round.title ?? ''), firstInRound: k === 0 });
+      out.push({ ...s, roundIdx, roundNo, roundTitle: String(round.title ?? ''), roundDate: round.date, firstInRound: k === 0 });
     });
   });
   return out;
+}
+
+/** The length of the longest code line of all stages, with a tab drawn 4 wide. */
+export function longestLine(stages) {
+  let max = 0;
+  for (const s of arr(stages)) for (const f of arr(s?.files)) for (const l of String(f?.code ?? '').split('\n')) max = Math.max(max, l.replace(/\t/g, '    ').length);
+  return max;
 }
 
 /** The most tests any step of the stage shows at once: the player reserves room for them. */

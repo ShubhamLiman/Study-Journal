@@ -9,11 +9,12 @@
     "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/hello-world"
   },
   "taughtOn": "2026-12-16",
+  "updatedOn": "2026-12-17",
   "learnerCodePath": [
     "lgwt/hello/hello_test.go",
     "lgwt/hello/hello.go"
   ],
-  "explanation": "A **test** is a small function that checks another function for you. It calls your function, keeps the answer in `got`, and compares it with `want`, the answer you expect. If they are the same, the test stays silent. If not, it calls `t.Errorf`, and the test fails.\n\nNothing has to be registered. `go test` finds a test by its name:\n\n- The file name ends in `_test.go`, in the same folder and package as the code.\n- The function name starts with `Test`.\n- It takes one parameter, `t *testing.T`.\n\n**Write the test before the code.** This way of working is called test-driven development, and it goes round in small steps. **Red:** write a test for the next thing the code should do, and watch it fail. **Green:** write just enough code to make it pass. **Refactor:** tidy the code while the test keeps passing.\n\nOne test can hold several cases. `t.Run(\"a name\", func(t *testing.T) { ... })` starts a **subtest**, and each one passes or fails on its own. `go test -v` lists them all.\n\nOn 16 Dec your first test did its job at once: `Hello` returned \"hello world\", the test wanted \"Hello, world\", and it failed. Below, you can step through that moment and the six steps that followed.",
+  "explanation": "A **test** is a small function that checks another function for you. It calls your function, keeps the answer in `got`, and compares it with `want`, the answer you expect. If they are the same, the test stays silent. If not, it calls `t.Errorf`, and the test fails.\n\nNothing has to be registered. `go test` finds a test by its name:\n\n- The file name ends in `_test.go`, in the same folder and package as the code.\n- The function name starts with `Test`.\n- It takes one parameter, `t *testing.T`.\n\n**Write the test before the code.** This way of working is called test-driven development, and it goes round in small steps. **Red:** write a test for the next thing the code should do, and watch it fail. **Green:** write just enough code to make it pass. **Refactor:** tidy the code while the test keeps passing.\n\nOne test can hold several cases. `t.Run(\"a name\", func(t *testing.T) { ... })` starts a **subtest**, and each one passes or fails on its own. `go test -v` lists them all.\n\nWhen every subtest repeats the same check, move it into a **helper**. Yours is `assertCorrectMessage(t, got, want)`. It starts with `t.Helper()`, and that line matters: without it, every failure points to the same place inside the helper. With it, the message names the line of the test that failed.\n\nEach round below is one lesson, in the order of your commits. On 16 Dec your very first test did its job at once: `Hello` returned \"hello world\", the test wanted \"Hello, world\", and it failed. On 17 Dec came the helper, Spanish and French.",
   "diagram": {
     "title": "One small step at a time, and what a test does in each",
     "caption": "`Hello` gives its answer back instead of printing it. That is why a test can check it, and `main` can still print it.",
@@ -166,12 +167,15 @@
     "Let a function **return** its result and let `main` print it. A test can check a returned value, but not easily what was printed.",
     "`[build failed]` means the code does not compile, so no test ran at all. `--- FAIL` means a test ran and did not like the answer.",
     "If one subtest fails, the test around it fails too.",
-    "A refactor changes how the code looks, never what it does. The tests tell you if you broke something."
+    "A refactor changes how the code looks, never what it does. The tests tell you if you broke something.",
+    "A helper takes `t testing.TB` instead of `t *testing.T`. That type fits both tests and benchmarks.",
+    "When a function gets a new parameter, the compiler lists every call that has to change."
   ],
   "rust": "Rust keeps these tests in the same file as the code, in a module marked `#[cfg(test)]`, with `#[test]` on each function. `cargo test` runs them. You have not reached this yet: it is chapter 11 of the Book.",
   "rounds": [
     {
       "title": "Say hello",
+      "date": "2026-12-16",
       "stages": [
         {
           "id": "r1-red",
@@ -432,6 +436,7 @@
           "phase": "green",
           "note": "You correct the text in `Hello`. The test stays as it is.",
           "command": "go test",
+          "commit": "f1c6dcf",
           "files": [
             {
               "name": "hello_test.go",
@@ -650,6 +655,7 @@
     },
     {
       "title": "Use the name",
+      "date": "2026-12-16",
       "stages": [
         {
           "id": "r2-red",
@@ -1005,6 +1011,7 @@
           "phase": "refactor",
           "note": "\"Hello, \" moves into a constant with a name. The test does not change.",
           "command": "go test",
+          "commit": "0e6fc68",
           "files": [
             {
               "name": "hello_test.go",
@@ -1259,6 +1266,7 @@
     },
     {
       "title": "No name given",
+      "date": "2026-12-16",
       "stages": [
         {
           "id": "r3-red",
@@ -2021,6 +2029,7 @@
           "phase": "green",
           "note": "An empty name becomes \"World\" before the greeting is put together.",
           "command": "go test -v",
+          "commit": "e37aadb",
           "files": [
             {
               "name": "hello_test.go",
@@ -2867,9 +2876,5395 @@
           ]
         }
       ]
+    },
+    {
+      "title": "One helper",
+      "date": "2026-12-17",
+      "stages": [
+        {
+          "id": "r4-refactor",
+          "phase": "refactor",
+          "note": "The check was in every subtest. Now it is in one helper, `assertCorrectMessage`.",
+          "command": "go test -v",
+          "commit": "f840c71",
+          "focus": "test",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nfunc Hello(name string) string {\n\n\tconst englishHelloPrefix = \"Hello, \"\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 6,
+              "explain": "The first subtest starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "It calls `Hello(\"Chris\")`, as before.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "call": {
+                "text": "Hello(\"Chris\")",
+                "line": 7
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 12,
+              "explain": "`Hello` works as before and returns \"Hello, Chris\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "call": {
+                "text": "Hello(\"Chris\")",
+                "line": 7,
+                "returned": "\"Hello, Chris\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "got = \"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 8,
+              "explain": "And this is the answer it wants.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "got = \"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 10,
+              "explain": "One line instead of three: the helper gets `t`, `got` and `want`, and checks them.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 21,
+              "explain": "`t.Helper()` says: I am only a helper. If something fails, name the line that called me.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 22,
+              "explain": "The same check as before: are they different? No, so it says nothing.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 22,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 11,
+              "explain": "Back in the subtest. Nothing is left to do, so it passes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 17,
+              "explain": "The second subtest uses the same helper, and passes too.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 18,
+              "explain": "`TestHello` ends. Both subtests passed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green: the tests are shorter and check the same things.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/hello\t0.475s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r4-without",
+          "phase": "try",
+          "note": "What is `t.Helper()` for? Leave it out, and break the first subtest: it wants Bob.",
+          "command": "go test -v",
+          "label": "Without t.Helper()",
+          "focus": "test",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\")\n\t\twant := \"Hello, Bob\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nfunc Hello(name string) string {\n\n\tconst englishHelloPrefix = \"Hello, \"\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 6,
+              "explain": "The first subtest starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "It calls `Hello(\"Chris\")`, as before.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "call": {
+                "text": "Hello(\"Chris\")",
+                "line": 7
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 12,
+              "explain": "`Hello` works as before and returns \"Hello, Chris\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "call": {
+                "text": "Hello(\"Chris\")",
+                "line": 7,
+                "returned": "\"Hello, Chris\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "got = \"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 8,
+              "explain": "Broken on purpose: the test now wants \"Hello, Bob\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "got = \"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 10,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 21,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 21,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 22,
+              "explain": "The message says line 22. That is inside the helper, not in the test that failed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:22: got \"Hello, Chris\" want \"Hello, Bob\""
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 11,
+              "explain": "The subtest ends. It failed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:22: got \"Hello, Chris\" want \"Hello, Bob\""
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 17,
+              "explain": "The second subtest passes. If it failed, its message would say line 22 as well.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:22: got \"Hello, Chris\" want \"Hello, Bob\"",
+                "=== RUN   TestHello/empty_name_says_World"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 18,
+              "explain": "`TestHello` ends. One subtest failed, so it fails.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:22: got \"Hello, Chris\" want \"Hello, Bob\"",
+                "=== RUN   TestHello/empty_name_says_World",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- FAIL: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "It fails as it should, but line 22 does not tell you which test to look at.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:22: got \"Hello, Chris\" want \"Hello, Bob\"",
+                "=== RUN   TestHello/empty_name_says_World",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- FAIL: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/hello\t0.423s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r4-with",
+          "phase": "try",
+          "note": "The same broken subtest, but now the helper starts with `t.Helper()`.",
+          "command": "go test -v",
+          "label": "With t.Helper()",
+          "focus": "test",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\")\n\t\twant := \"Hello, Bob\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nfunc Hello(name string) string {\n\n\tconst englishHelloPrefix = \"Hello, \"\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 6,
+              "explain": "The first subtest starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "It calls `Hello(\"Chris\")`, as before.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "call": {
+                "text": "Hello(\"Chris\")",
+                "line": 7
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 12,
+              "explain": "`Hello` works as before and returns \"Hello, Chris\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "call": {
+                "text": "Hello(\"Chris\")",
+                "line": 7,
+                "returned": "\"Hello, Chris\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "got = \"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 8,
+              "explain": "Still broken on purpose: it wants \"Hello, Bob\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "got = \"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 10,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 21,
+              "explain": "`t.Helper()` says: I am only a helper. If something fails, name the line that called me.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 22,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 22,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 23,
+              "explain": "Now the message says line 10: the line of the test that failed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:10: got \"Hello, Chris\" want \"Hello, Bob\""
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 11,
+              "explain": "The subtest ends. It failed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Bob",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:10: got \"Hello, Chris\" want \"Hello, Bob\""
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 17,
+              "explain": "The second subtest passes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:10: got \"Hello, Chris\" want \"Hello, Bob\"",
+                "=== RUN   TestHello/empty_name_says_World"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 18,
+              "explain": "`TestHello` ends. One subtest failed, so it fails.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:10: got \"Hello, Chris\" want \"Hello, Bob\"",
+                "=== RUN   TestHello/empty_name_says_World",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- FAIL: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "The same mistake, but line 10 takes you straight to it.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "    hello_test.go:10: got \"Hello, Chris\" want \"Hello, Bob\"",
+                "=== RUN   TestHello/empty_name_says_World",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- FAIL: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/hello\t0.428s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Spanish",
+      "date": "2026-12-17",
+      "stages": [
+        {
+          "id": "r5-args",
+          "phase": "red",
+          "note": "The test comes first: a third subtest passes a language, but `Hello` takes only a name.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nfunc Hello(name string) string {\n\n\tconst englishHelloPrefix = \"Hello, \"\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `hello.go` and `hello_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 20,
+              "explain": "The new subtest passes two strings, but `Hello` takes only one.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 20,
+                  "text": "two go in",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 5,
+                  "text": "takes one",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/hello [example/lgwt/hello.test]",
+                ".\\hello_test.go:20:26: too many arguments in call to Hello",
+                "\thave (string, string)",
+                "\twant (string)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: it does not compile, so no test ran. `have` is what you gave, `want` is what `Hello` takes.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 20,
+                  "text": "two go in",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 5,
+                  "text": "takes one",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/hello [example/lgwt/hello.test]",
+                ".\\hello_test.go:20:26: too many arguments in call to Hello",
+                "\thave (string, string)",
+                "\twant (string)",
+                "FAIL\texample/lgwt/hello [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r5-calls",
+          "phase": "red",
+          "note": "`Hello` takes a language now, so every older call has too few arguments.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nfunc Hello(name, language string) string {\n\n\tconst englishHelloPrefix = \"Hello, \"\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `hello.go` and `hello_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello.go",
+              "line": 17,
+              "explain": "Now `main` is wrong: it still calls `Hello` with one string.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 17,
+                  "text": "one is missing",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/hello [example/lgwt/hello.test]",
+                ".\\hello.go:17:20: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 7,
+              "explain": "So is the first subtest.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 17,
+                  "text": "one is missing",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "one is missing",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/hello [example/lgwt/hello.test]",
+                ".\\hello.go:17:20: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)",
+                ".\\hello_test.go:7:16: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 13,
+              "explain": "And the second one. The compiler lists every call you still have to change.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 17,
+                  "text": "one is missing",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "one is missing",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello_test.go",
+                  "line": 13,
+                  "text": "one is missing",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/hello [example/lgwt/hello.test]",
+                ".\\hello.go:17:20: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)",
+                ".\\hello_test.go:7:16: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)",
+                ".\\hello_test.go:13:16: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still red, but the compiler has written your to-do list: three calls to change.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 17,
+                  "text": "one is missing",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello_test.go",
+                  "line": 7,
+                  "text": "one is missing",
+                  "tone": "false"
+                },
+                {
+                  "file": "hello_test.go",
+                  "line": 13,
+                  "text": "one is missing",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/hello [example/lgwt/hello.test]",
+                ".\\hello.go:17:20: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)",
+                ".\\hello_test.go:7:16: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)",
+                ".\\hello_test.go:13:16: not enough arguments in call to Hello",
+                "\thave (string)",
+                "\twant (string, string)",
+                "FAIL\texample/lgwt/hello [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r5-red",
+          "phase": "red",
+          "note": "All calls pass a language now (`\"\"` for none). It compiles, but `Hello` ignores it.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\", \"\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\", \"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nfunc Hello(name, language string) string {\n\n\tconst englishHelloPrefix = \"Hello, \"\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\", \"\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 17,
+              "explain": "The first two subtests pass as before. They give `\"\"` as the language.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 19,
+              "explain": "The new subtest starts: Elodie wants to be greeted in Spanish.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 20,
+              "explain": "It calls `Hello` with \"Elodie\" and \"Spanish\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 5,
+              "explain": "`Hello` gets two values now: `name` and `language`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 5,
+                  "text": "\"Elodie\", \"Spanish\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 12,
+              "explain": "It does not look at `language` yet, so it greets in English.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 5,
+                  "text": "\"Elodie\", \"Spanish\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20,
+                "returned": "\"Hello, Elodie\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 20,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 20,
+                  "text": "got = \"Hello, Elodie\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 21,
+              "explain": "It wants \"Hola, Elodie\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 20,
+                  "text": "got = \"Hello, Elodie\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 23,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 29,
+              "explain": "In the helper: are they different? Yes, from the second letter on.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 29,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 23
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 30,
+              "explain": "`t.Errorf` marks it as failed. The message says line 23, in the Spanish subtest.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "    hello_test.go:23: got \"Hello, Elodie\" want \"Hola, Elodie\""
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 24,
+              "explain": "The Spanish subtest ends. It failed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "    hello_test.go:23: got \"Hello, Elodie\" want \"Hola, Elodie\""
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 25,
+              "explain": "`TestHello` ends, and it fails because of that one subtest.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "    hello_test.go:23: got \"Hello, Elodie\" want \"Hola, Elodie\"",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- FAIL: TestHello/hello_in_spanish (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red for the right reason: it runs, and only the Spanish greeting is wrong.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Elodie",
+                "want": "Hola, Elodie",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "    hello_test.go:23: got \"Hello, Elodie\" want \"Hola, Elodie\"",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- FAIL: TestHello/hello_in_spanish (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/hello\t0.413s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r5-green",
+          "phase": "green",
+          "note": "`Hello` checks for Spanish. The fixed texts are constants at the top of the file.",
+          "command": "go test -v",
+          "commit": "16ef642",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\", \"\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\", \"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nconst (\n\tspanish            = \"Spanish\"\n\tenglishHelloPrefix = \"Hello, \"\n\tspanishHelloPrefix = \"Hola, \"\n)\n\nfunc Hello(name, language string) string {\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\n\tif language == spanish {\n\t\treturn spanishHelloPrefix + name\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\", \"Spanish\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 17,
+              "explain": "The first two subtests still pass.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 19,
+              "explain": "The new subtest starts: Elodie wants to be greeted in Spanish.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 20,
+              "explain": "It calls `Hello` with \"Elodie\" and \"Spanish\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 11,
+              "explain": "`name` is \"Elodie\" and `language` is \"Spanish\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 11,
+                  "text": "\"Elodie\", \"Spanish\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 17,
+              "explain": "Is `language` the same as the constant `spanish`? Yes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 11,
+                  "text": "\"Elodie\", \"Spanish\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 17,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello.go",
+              "line": 18,
+              "explain": "So it returns the Spanish greeting with the name.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 11,
+                  "text": "\"Elodie\", \"Spanish\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "call": {
+                "text": "Hello(\"Elodie\", \"Spanish\")",
+                "line": 20,
+                "returned": "\"Hola, Elodie\""
+              }
+            },
+            {
+              "file": "hello_test.go",
+              "line": 20,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 20,
+                  "text": "got = \"Hola, Elodie\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 21,
+              "explain": "It wants \"Hola, Elodie\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": "Hola, Elodie"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 20,
+                  "text": "got = \"Hola, Elodie\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 23,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": "Hola, Elodie"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 29,
+              "explain": "In the helper: are they different? No.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": "Hola, Elodie",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 29,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 23
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 24,
+              "explain": "The Spanish subtest passes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": "Hola, Elodie",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 25,
+              "explain": "`TestHello` ends. All three subtests passed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": "Hola, Elodie",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green: Spanish works, and English still does.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hola, Elodie",
+                "want": "Hola, Elodie",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/hello\t0.418s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "French",
+      "date": "2026-12-17",
+      "stages": [
+        {
+          "id": "r6-red",
+          "phase": "red",
+          "note": "The next language, again test first: Lauren wants to be greeted in French.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\", \"\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\", \"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in french\", func(t *testing.T) {\n\t\tgot := Hello(\"Lauren\", \"French\")\n\t\twant := \"Bonjour, Lauren\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nconst (\n\tspanish            = \"Spanish\"\n\tenglishHelloPrefix = \"Hello, \"\n\tspanishHelloPrefix = \"Hola, \"\n)\n\nfunc Hello(name, language string) string {\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\n\tif language == spanish {\n\t\treturn spanishHelloPrefix + name\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\", \"Spanish\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 24,
+              "explain": "The first three subtests pass as before.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 26,
+              "explain": "The new subtest starts: Lauren wants to be greeted in French.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 27,
+              "explain": "It calls `Hello` with \"Lauren\" and \"French\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 11,
+              "explain": "`name` is \"Lauren\" and `language` is \"French\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 11,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 17,
+              "explain": "Is it Spanish? No. And nothing here asks about French.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 11,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 17,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello.go",
+              "line": 20,
+              "explain": "So `Hello` falls back to English.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 11,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27,
+                "returned": "\"Hello, Lauren\""
+              }
+            },
+            {
+              "file": "hello_test.go",
+              "line": 27,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 27,
+                  "text": "got = \"Hello, Lauren\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 28,
+              "explain": "It wants \"Bonjour, Lauren\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 27,
+                  "text": "got = \"Hello, Lauren\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 30,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 36,
+              "explain": "In the helper: are they different? Yes, from the first letter.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 36,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 30
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 37,
+              "explain": "The subtest is marked as failed, and the message says line 30.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "    hello_test.go:30: got \"Hello, Lauren\" want \"Bonjour, Lauren\""
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 30
+                }
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 31,
+              "explain": "The French subtest ends. It failed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "    hello_test.go:30: got \"Hello, Lauren\" want \"Bonjour, Lauren\""
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 32,
+              "explain": "`TestHello` ends, and it fails because of that one subtest.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "    hello_test.go:30: got \"Hello, Lauren\" want \"Bonjour, Lauren\"",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "    --- FAIL: TestHello/hello_in_french (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `Hello` does not know French yet.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "Hello, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "    hello_test.go:30: got \"Hello, Lauren\" want \"Bonjour, Lauren\"",
+                "--- FAIL: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "    --- FAIL: TestHello/hello_in_french (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/hello\t0.429s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r6-green",
+          "phase": "green",
+          "note": "Just enough to pass: one more `if`, for French.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\", \"\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\", \"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in french\", func(t *testing.T) {\n\t\tgot := Hello(\"Lauren\", \"French\")\n\t\twant := \"Bonjour, Lauren\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport \"fmt\"\n\nconst (\n\tfrench             = \"French\"\n\tspanish            = \"Spanish\"\n\tenglishHelloPrefix = \"Hello, \"\n\tspanishHelloPrefix = \"Hola, \"\n\tfrenchHelloPrefix  = \"Bonjour, \"\n)\n\nfunc Hello(name, language string) string {\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\n\tif language == spanish {\n\t\treturn spanishHelloPrefix + name\n\t}\n\tif language == french {\n\t\treturn frenchHelloPrefix + name\n\t}\n\treturn englishHelloPrefix + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\", \"Spanish\"))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 24,
+              "explain": "The first three subtests still pass.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 26,
+              "explain": "The new subtest starts: Lauren wants to be greeted in French.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 27,
+              "explain": "It calls `Hello` with \"Lauren\" and \"French\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 13,
+              "explain": "`name` is \"Lauren\" and `language` is \"French\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 13,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 19,
+              "explain": "Is it Spanish? No.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 13,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 19,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello.go",
+              "line": 22,
+              "explain": "Is it French? Yes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 13,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 22,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 23,
+              "explain": "So it returns the French greeting with the name.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 13,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27,
+                "returned": "\"Bonjour, Lauren\""
+              }
+            },
+            {
+              "file": "hello_test.go",
+              "line": 27,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 27,
+                  "text": "\"Bonjour, Lauren\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 28,
+              "explain": "It wants \"Bonjour, Lauren\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 27,
+                  "text": "\"Bonjour, Lauren\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 30,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 36,
+              "explain": "In the helper: are they different? No.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 36,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 30
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 31,
+              "explain": "The French subtest passes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 32,
+              "explain": "`TestHello` ends. All four subtests passed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "    --- PASS: TestHello/hello_in_french (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. But every new language would add another `if` to `Hello`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "    --- PASS: TestHello/hello_in_french (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/hello\t0.428s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "r6-refactor",
+          "phase": "refactor",
+          "note": "Choosing the greeting moves into its own function, `greetingPrefix`, with a `switch`.",
+          "command": "go test -v",
+          "commit": "df2dfa1",
+          "files": [
+            {
+              "name": "hello_test.go",
+              "code": "package main\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n\tt.Run(\"saying hello to people\", func(t *testing.T) {\n\t\tgot := Hello(\"Chris\", \"\")\n\t\twant := \"Hello, Chris\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\tt.Run(\"empty name says World\", func(t *testing.T) {\n\t\tgot := Hello(\"\", \"\")\n\t\twant := \"Hello, World\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in spanish\", func(t *testing.T) {\n\t\tgot := Hello(\"Elodie\", \"Spanish\")\n\t\twant := \"Hola, Elodie\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n\n\tt.Run(\"hello in french\", func(t *testing.T) {\n\t\tgot := Hello(\"Lauren\", \"French\")\n\t\twant := \"Bonjour, Lauren\"\n\n\t\tassertCorrectMessage(t, got, want)\n\t})\n}\n\nfunc assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}"
+            },
+            {
+              "name": "hello.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n)\n\nconst (\n\tfrench             = \"French\"\n\tspanish            = \"Spanish\"\n\tenglishHelloPrefix = \"Hello, \"\n\tspanishHelloPrefix = \"Hola, \"\n\tfrenchHelloPrefix  = \"Bonjour, \"\n)\n\nfunc greetingPrefix(language string) string {\n\tswitch language {\n\tcase spanish:\n\t\treturn spanishHelloPrefix\n\tcase french:\n\t\treturn frenchHelloPrefix\n\tdefault:\n\t\treturn englishHelloPrefix\n\t}\n}\n\nfunc Hello(name, language string) string {\n\n\tif name == \"\" {\n\t\tname = \"World\"\n\t}\n\n\treturn greetingPrefix(language) + name\n\n}\n\nfunc main() {\n\tfmt.Println(Hello(\"Chris\", spanish))\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `hello.go` and `hello_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "hello_test.go",
+              "line": 5,
+              "explain": "`TestHello` starts.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 24,
+              "explain": "The first three subtests still pass.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 26,
+              "explain": "The new subtest starts: Lauren wants to be greeted in French.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 27,
+              "explain": "It calls `Hello` with \"Lauren\" and \"French\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 26,
+              "explain": "`name` is \"Lauren\" and `language` is \"French\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 26,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              }
+            },
+            {
+              "file": "hello.go",
+              "line": 32,
+              "explain": "To build the answer, `Hello` first asks `greetingPrefix` for the right greeting.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 26,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              },
+              "skipped": true
+            },
+            {
+              "file": "hello.go",
+              "line": 15,
+              "explain": "`greetingPrefix` has one job: find the greeting for a language.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 26,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 15,
+                  "text": "\"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              },
+              "waits": [
+                {
+                  "file": "hello.go",
+                  "line": 32
+                }
+              ]
+            },
+            {
+              "file": "hello.go",
+              "line": 16,
+              "explain": "`switch` compares `language` with each `case`, from top to bottom.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 26,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 15,
+                  "text": "\"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              },
+              "waits": [
+                {
+                  "file": "hello.go",
+                  "line": 32
+                }
+              ]
+            },
+            {
+              "file": "hello.go",
+              "line": 20,
+              "explain": "`spanish` does not fit, `french` does. Return the French greeting.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 26,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 15,
+                  "text": "\"French\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "hello.go",
+                  "line": 20,
+                  "text": "\"Bonjour, \"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27
+              },
+              "waits": [
+                {
+                  "file": "hello.go",
+                  "line": 32
+                }
+              ]
+            },
+            {
+              "file": "hello.go",
+              "line": 32,
+              "explain": "Back in `Hello`: the greeting and the name are joined and returned.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello.go",
+                  "line": 26,
+                  "text": "\"Lauren\", \"French\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "call": {
+                "text": "Hello(\"Lauren\", \"French\")",
+                "line": 27,
+                "returned": "\"Bonjour, Lauren\""
+              }
+            },
+            {
+              "file": "hello_test.go",
+              "line": 27,
+              "explain": "The answer goes into `got`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 27,
+                  "text": "\"Bonjour, Lauren\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 28,
+              "explain": "It wants \"Bonjour, Lauren\".",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 27,
+                  "text": "\"Bonjour, Lauren\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 30,
+              "explain": "The helper gets `t`, `got` and `want`, and does the check.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 36,
+              "explain": "In the helper: are they different? No.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "hello_test.go",
+                  "line": 36,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ],
+              "waits": [
+                {
+                  "file": "hello_test.go",
+                  "line": 30
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "hello_test.go",
+              "line": 31,
+              "explain": "The French subtest passes.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french"
+              ]
+            },
+            {
+              "file": "hello_test.go",
+              "line": 32,
+              "explain": "`TestHello` ends. All four subtests passed.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "    --- PASS: TestHello/hello_in_french (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green. `Hello` is short again, and a new language is one more `case`.",
+              "tests": [
+                {
+                  "name": "TestHello",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "saying hello to people",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "empty name says World",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in spanish",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "hello in french",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Bonjour, Lauren",
+                "want": "Bonjour, Lauren",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestHello",
+                "=== RUN   TestHello/saying_hello_to_people",
+                "=== RUN   TestHello/empty_name_says_World",
+                "=== RUN   TestHello/hello_in_spanish",
+                "=== RUN   TestHello/hello_in_french",
+                "--- PASS: TestHello (0.00s)",
+                "    --- PASS: TestHello/saying_hello_to_people (0.00s)",
+                "    --- PASS: TestHello/empty_name_says_World (0.00s)",
+                "    --- PASS: TestHello/hello_in_spanish (0.00s)",
+                "    --- PASS: TestHello/hello_in_french (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/hello\t0.470s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
-  "programNote": "This is your code from 16 Dec. Only the second subtest has a shorter name here, so that it fits.",
+  "programNote": "This is your code from 16 and 17 Dec. The stages without a commit are put together from your session log. Some subtests have a shorter name here, so that they fit.",
   "reading": [
     {
       "text": "=== RUN   TestHello",
@@ -2898,6 +8293,10 @@
     {
       "text": "FAIL\texample/lgwt/hello [build failed]",
       "meaning": "The code does not compile, so no test ran. The lines above it say why."
+    },
+    {
+      "text": ".\\hello.go:17:20: not enough arguments in call to Hello\n\thave (string)\n\twant (string, string)",
+      "meaning": "A message from the compiler: file, line and column. `have` is what the call gives, `want` is what the function takes."
     }
   ]
 }

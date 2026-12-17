@@ -1,0 +1,2452 @@
+{
+  "slug": "integers",
+  "number": 13,
+  "kind": "test",
+  "title": "Integers: more checks, and examples",
+  "summary": "Why one check is not enough, and how an example can explain a function and test it at the same time.",
+  "chapter": {
+    "page": "Integers",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/integers"
+  },
+  "taughtOn": "2026-12-17",
+  "learnerCodePath": [
+    "lgwt/integers/adder_test.go",
+    "lgwt/integers/adder.go"
+  ],
+  "explanation": "This chapter writes `Add`, a very simple function, so that all the attention goes to the tests.\n\nIts package is called `integers`, not `main`, and it has no `main` function. You cannot run it as a program. It is a **library**: code for other code to use. `go test` can still run its tests.\n\n**One check is not enough.** If the test only asks for 2 + 2, an `Add` that always returns 4 passes. A second check, 1 + 5, makes that cheat impossible: the easiest way to pass both is to really add. Adding checks until only the right code passes is called **triangulation**.\n\n**An example is a test too.** A function whose name starts with `Example` shows how to use your code. Its last comment, `// Output: 6`, says what it must print. `go test` runs it and compares, so the example can never quietly become wrong.\n\n**Comments become documentation.** A comment right above a function, starting with its name, is what `go doc Add` shows.",
+  "diagram": {
+    "title": "Two versions of Add, with one check and with two",
+    "caption": "With one check, the cheat and the real function look the same. The second check tells them apart.",
+    "panels": [
+      {
+        "title": "Only 2 + 2",
+        "tone": "bad",
+        "columns": 6,
+        "result": "Both pass: the test cannot see the cheat",
+        "rows": [
+          {
+            "label": "return 4",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 3,
+                "text": "2 + 2 gives 4"
+              },
+              {
+                "from": 4,
+                "to": 6,
+                "text": "passes",
+                "tone": "bad"
+              }
+            ]
+          },
+          {
+            "label": "x + y",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 3,
+                "text": "2 + 2 gives 4"
+              },
+              {
+                "from": 4,
+                "to": 6,
+                "text": "passes"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Then also 1 + 5",
+        "tone": "good",
+        "columns": 6,
+        "result": "Only the function that really adds passes",
+        "rows": [
+          {
+            "label": "return 4",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 3,
+                "text": "1 + 5 gives 4",
+                "tone": "bad"
+              },
+              {
+                "from": 4,
+                "to": 6,
+                "text": "fails"
+              }
+            ]
+          },
+          {
+            "label": "x + y",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 3,
+                "text": "1 + 5 gives 6"
+              },
+              {
+                "from": 4,
+                "to": 6,
+                "text": "passes"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "`undefined: Add` means that the test uses a name that does not exist yet. That is a good first red.",
+    "Then write just enough to compile, for example `return 0`, and read the failure message before you write the real code.",
+    "`t.Errorf` does not stop a test. If two checks in one test fail, you get two messages.",
+    "`%d` prints a number, like `%q` prints a string in quotes.",
+    "An example has no `t`. It prints something, and `// Output:` says what that must be."
+  ],
+  "rust": "In Rust, a comment with `///` above a function is its documentation, and `cargo test` runs the code examples inside it too. You have not reached this yet: it is in chapter 14 of the Book.",
+  "rounds": [
+    {
+      "title": "Add two numbers",
+      "date": "2026-12-17",
+      "stages": [
+        {
+          "id": "i1-undefined",
+          "phase": "red",
+          "note": "The test comes first. There is no `Add` yet, only an empty package.",
+          "command": "go test",
+          "names": {
+            "got": "sum",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport \"testing\"\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `adder.go` and `adder_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The compiler stops here: nothing called `Add` exists yet.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "what is Add?",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/integers [example/lgwt/integers.test]",
+                ".\\adder_test.go:6:9: undefined: Add"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. Next, write just enough to make it compile.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "what is Add?",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/integers [example/lgwt/integers.test]",
+                ".\\adder_test.go:6:9: undefined: Add",
+                "FAIL\texample/lgwt/integers [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i1-stub",
+          "phase": "red",
+          "note": "Just enough to compile: `Add` exists, but it always returns 0.",
+          "command": "go test",
+          "names": {
+            "got": "sum",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport \"testing\"\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\nfunc Add(x, y int) int {\n\treturn 0\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `adder.go` and `adder_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 5,
+              "explain": "`TestIntegers` starts.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The test asks `Add` for 2 + 2.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 3,
+              "explain": "Inside `Add`, `x` is 2 and `y` is 2.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 2, y = 2",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 4,
+              "explain": "It returns 0, whatever it gets.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 2, y = 2",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6,
+                "returned": "0"
+              }
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The answer, 0, goes into `sum`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 7,
+              "explain": "`expected` is 4.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 9,
+              "explain": "Are `sum` and `expected` different? Yes.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "adder_test.go",
+                  "line": 9,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 10,
+              "explain": "`t.Errorf` marks the test as failed. In the message, `%d` stands for a number.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 12,
+              "explain": "The test ends. `go test` prints that it failed, with your message.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestIntegers (0.00s)",
+                "    adder_test.go:10: expected '4' but got '0'"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red, but a better red: the code compiles, and the test says what is wrong.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestIntegers (0.00s)",
+                "    adder_test.go:10: expected '4' but got '0'",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/integers\t0.420s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i1-cheat",
+          "phase": "try",
+          "note": "Can a wrong `Add` pass this test? Let it always return 4.",
+          "command": "go test",
+          "names": {
+            "got": "sum",
+            "want": "expected"
+          },
+          "label": "The cheat",
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport \"testing\"\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\nfunc Add(x, y int) int {\n\treturn 4\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `adder.go` and `adder_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 5,
+              "explain": "`TestIntegers` starts.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The test asks `Add` for 2 + 2.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 3,
+              "explain": "Inside `Add`, `x` is 2 and `y` is 2.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 2, y = 2",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 4,
+              "explain": "It returns 4. It never looks at `x` or `y`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 2, y = 2",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6,
+                "returned": "4"
+              }
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The answer, 4, goes into `sum`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 7,
+              "explain": "`expected` is 4.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 9,
+              "explain": "Are they different? No. The test has nothing to say.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 4",
+                  "tone": "var"
+                },
+                {
+                  "file": "adder_test.go",
+                  "line": 9,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 12,
+              "explain": "The test ends, and it passes.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green, but `Add` does not add. One check is not enough to find out.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "PASS",
+                "ok  \texample/lgwt/integers\t0.428s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A second check",
+      "date": "2026-12-17",
+      "stages": [
+        {
+          "id": "i2-red",
+          "phase": "red",
+          "note": "The test now also asks for 1 + 5. `Add` still always returns 4.",
+          "command": "go test",
+          "names": {
+            "got": "sum",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport \"testing\"\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n\n\tsum = Add(1, 5)\n\texpected = 6\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\nfunc Add(x, y int) int {\n\treturn 4\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `adder.go` and `adder_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 5,
+              "explain": "`TestIntegers` starts.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 9,
+              "explain": "The first check passes, as before: 2 + 2 gives 4.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 9,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "adder_test.go",
+              "line": 13,
+              "explain": "The second check asks `Add` for 1 + 5.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 3,
+              "explain": "Inside `Add`, `x` is 1 and `y` is 5.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 4,
+              "explain": "It returns 4 again.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13,
+                "returned": "4"
+              }
+            },
+            {
+              "file": "adder_test.go",
+              "line": 13,
+              "explain": "`sum` gets the new answer, 4.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 14,
+              "explain": "This time `expected` is 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "6"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 16,
+              "explain": "Are they different? Yes: the cheat is found.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 4",
+                  "tone": "var"
+                },
+                {
+                  "file": "adder_test.go",
+                  "line": 16,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 17,
+              "explain": "`t.Errorf` marks the test as failed.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 19,
+              "explain": "The test ends, and it fails because of the second check.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestIntegers (0.00s)",
+                "    adder_test.go:17: expected '6' but got '4'"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red. No fixed number can be right for both 2 + 2 and 1 + 5.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestIntegers (0.00s)",
+                "    adder_test.go:17: expected '6' but got '4'",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/integers\t0.500s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i2-both",
+          "phase": "try",
+          "note": "What if both checks fail? Let `Add` return 0 again.",
+          "command": "go test",
+          "names": {
+            "got": "sum",
+            "want": "expected"
+          },
+          "label": "Two failures",
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport \"testing\"\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n\n\tsum = Add(1, 5)\n\texpected = 6\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\nfunc Add(x, y int) int {\n\treturn 0\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `adder.go` and `adder_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 5,
+              "explain": "`TestIntegers` starts.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 9,
+              "explain": "The first check: 2 + 2 gives 0, but 4 is expected.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 9,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "adder_test.go",
+              "line": 10,
+              "explain": "The test is marked as failed, but `t.Errorf` does not stop it.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 13,
+              "explain": "So the second check runs too.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 3,
+              "explain": "Inside `Add`, `x` is 1 and `y` is 5.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 4,
+              "explain": "It returns 0 again.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13,
+                "returned": "0"
+              }
+            },
+            {
+              "file": "adder_test.go",
+              "line": 13,
+              "explain": "`sum` gets the new answer, 0.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "4"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 14,
+              "explain": "Here `expected` is 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "6"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 16,
+              "explain": "Are they different? Yes, again.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "adder_test.go",
+                  "line": 16,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 17,
+              "explain": "That makes a second message for the same test.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 19,
+              "explain": "The test ends. One test failed, and it has two messages.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestIntegers (0.00s)",
+                "    adder_test.go:10: expected '4' but got '0'",
+                "    adder_test.go:17: expected '6' but got '0'"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "`t.Errorf` lets a test go on, so one run shows you every check that fails.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "6",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestIntegers (0.00s)",
+                "    adder_test.go:10: expected '4' but got '0'",
+                "    adder_test.go:17: expected '6' but got '0'",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/integers\t0.498s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i2-green",
+          "phase": "green",
+          "note": "Now `Add` really adds: `return x + y`.",
+          "command": "go test",
+          "names": {
+            "got": "sum",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport \"testing\"\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n\n\tsum = Add(1, 5)\n\texpected = 6\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\nfunc Add(x, y int) int {\n\treturn x + y\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `adder.go` and `adder_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 5,
+              "explain": "`TestIntegers` starts.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The test asks `Add` for 2 + 2.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 3,
+              "explain": "Inside `Add`, `x` is 2 and `y` is 2.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 2, y = 2",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 4,
+              "explain": "It returns 2 + 2, which is 4.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 2, y = 2",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(2, 2)",
+                "line": 6,
+                "returned": "4"
+              }
+            },
+            {
+              "file": "adder_test.go",
+              "line": 6,
+              "explain": "The answer, 4, goes into `sum`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 7,
+              "explain": "`expected` is 4.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 9,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 6,
+                  "text": "sum = 4",
+                  "tone": "var"
+                },
+                {
+                  "file": "adder_test.go",
+                  "line": 9,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 13,
+              "explain": "The second check asks for 1 + 5.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 3,
+              "explain": "Inside `Add`, `x` is 1 and `y` is 5.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 4,
+              "explain": "It returns 1 + 5, which is 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "4",
+                "want": "4",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 3,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 13,
+                "returned": "6"
+              }
+            },
+            {
+              "file": "adder_test.go",
+              "line": 13,
+              "explain": "`sum` gets the new answer, 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "4"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 6",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 14,
+              "explain": "And `expected` is 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "6"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 6",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 16,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "6",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 13,
+                  "text": "sum = 6",
+                  "tone": "var"
+                },
+                {
+                  "file": "adder_test.go",
+                  "line": 16,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 19,
+              "explain": "The test ends. Both checks passed.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "6",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green, and this time for the right reason.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "6",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "PASS",
+                "ok  \texample/lgwt/integers\t0.436s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "An example",
+      "date": "2026-12-17",
+      "stages": [
+        {
+          "id": "i3-seven",
+          "phase": "try",
+          "note": "`ExampleAdd` shows how to use `Add`. Its last comment is wrong on purpose: 7.",
+          "command": "go test -v",
+          "names": {
+            "got": "printed",
+            "want": "Output"
+          },
+          "label": "Wrong comment",
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n\n\tsum = Add(1, 5)\n\texpected = 6\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}\n\nfunc ExampleAdd() {\n\tsum := Add(1, 5)\n\tfmt.Println(sum)\n\t// Output: 7\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\n// Add takes two integers and returns the sum of them.\nfunc Add(x, y int) int {\n\treturn x + y\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 22,
+              "explain": "`TestIntegers` runs first. Both of its checks pass.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "adder_test.go",
+              "line": 24,
+              "explain": "Then the example. `go test` finds it because its name starts with `Example`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ]
+            },
+            {
+              "file": "adder_test.go",
+              "line": 25,
+              "explain": "It shows how to use `Add`: give it two numbers.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 25
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 5,
+              "explain": "`Add` returns 1 + 5, which is 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 4,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 25,
+                "returned": "6"
+              },
+              "skipped": true
+            },
+            {
+              "file": "adder_test.go",
+              "line": 25,
+              "explain": "The answer goes into `sum`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 25,
+                  "text": "sum = 6",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ]
+            },
+            {
+              "file": "adder_test.go",
+              "line": 26,
+              "explain": "It prints 6. This does not go to your terminal: `go test` catches it.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 25,
+                  "text": "sum = 6",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ]
+            },
+            {
+              "file": "adder_test.go",
+              "line": 27,
+              "explain": "The comment says the output must be 7, but the example printed 6. It fails.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "7",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd",
+                "--- FAIL: ExampleAdd (0.00s)",
+                "got:",
+                "6",
+                "want:",
+                "7"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "So an example is a test as well: it cannot quietly go out of date.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "7",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd",
+                "--- FAIL: ExampleAdd (0.00s)",
+                "got:",
+                "6",
+                "want:",
+                "7",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/integers\t0.444s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "i3-green",
+          "phase": "green",
+          "note": "The comment says 6. `Add` has a comment too, and `go doc` shows it.",
+          "command": "go test -v",
+          "names": {
+            "got": "printed",
+            "want": "Output"
+          },
+          "commit": "88b1904",
+          "files": [
+            {
+              "name": "adder_test.go",
+              "code": "package integers\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestIntegers(t *testing.T) {\n\tsum := Add(2, 2)\n\texpected := 4\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n\n\tsum = Add(1, 5)\n\texpected = 6\n\n\tif sum != expected {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", expected, sum)\n\t}\n}\n\nfunc ExampleAdd() {\n\tsum := Add(1, 5)\n\tfmt.Println(sum)\n\t// Output: 6\n}"
+            },
+            {
+              "name": "adder.go",
+              "code": "package integers\n\n// Add takes two integers and returns the sum of them.\nfunc Add(x, y int) int {\n\treturn x + y\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "adder_test.go",
+              "line": 22,
+              "explain": "`TestIntegers` runs first. Both of its checks pass.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "adder_test.go",
+              "line": 24,
+              "explain": "Then the example. `go test` finds it because its name starts with `Example`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ]
+            },
+            {
+              "file": "adder_test.go",
+              "line": 25,
+              "explain": "It shows how to use `Add`: give it two numbers.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 25
+              }
+            },
+            {
+              "file": "adder.go",
+              "line": 5,
+              "explain": "`Add` returns 1 + 5, which is 6.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder.go",
+                  "line": 4,
+                  "text": "x = 1, y = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ],
+              "call": {
+                "text": "Add(1, 5)",
+                "line": 25,
+                "returned": "6"
+              },
+              "skipped": true
+            },
+            {
+              "file": "adder_test.go",
+              "line": 25,
+              "explain": "The answer goes into `sum`.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 25,
+                  "text": "sum = 6",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ]
+            },
+            {
+              "file": "adder_test.go",
+              "line": 26,
+              "explain": "It prints 6. This does not go to your terminal: `go test` catches it.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "adder_test.go",
+                  "line": 25,
+                  "text": "sum = 6",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd"
+              ]
+            },
+            {
+              "file": "adder_test.go",
+              "line": 27,
+              "explain": "The comment says what the output must be: 6. It is, so the example passes.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "6",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd",
+                "--- PASS: ExampleAdd (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. The example explains `Add`, and `go test` makes sure that it stays true.",
+              "tests": [
+                {
+                  "name": "TestIntegers",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleAdd",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "6",
+                "want": "6",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestIntegers",
+                "--- PASS: TestIntegers (0.00s)",
+                "=== RUN   ExampleAdd",
+                "--- PASS: ExampleAdd (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/integers\t0.462s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "programNote": "This is your code from 17 Dec. The stages without a commit are put together from your session log.",
+  "reading": [
+    {
+      "text": ".\\adder_test.go:6:9: undefined: Add",
+      "meaning": "File, line and column, then what is wrong: there is nothing called `Add`."
+    },
+    {
+      "text": "    adder_test.go:10: expected '4' but got '0'\n    adder_test.go:17: expected '6' but got '0'",
+      "meaning": "Two messages from one test. Each one names the line of its own `t.Errorf`."
+    },
+    {
+      "text": "=== RUN   ExampleAdd",
+      "meaning": "The example runs like a test. You see this line only with `-v`."
+    },
+    {
+      "text": "--- FAIL: ExampleAdd (0.00s)\ngot:\n6\nwant:\n7",
+      "meaning": "`got` is what the example printed. `want` is what its `// Output:` comment says."
+    },
+    {
+      "text": "$ go doc Add\npackage integers // import \"example/lgwt/integers\"\n\nfunc Add(x, y int) int\n    Add takes two integers and returns the sum of them.",
+      "meaning": "`go doc` shows the function and the comment above it, without opening the file."
+    }
+  ]
+}
