@@ -185,6 +185,22 @@ function checkRuns(p, err) {
               else for (const [k, i] of Object.entries(d.pointers)) if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: pointer "${k}"=${i} out of range`);
             }
             break;
+          case "range": {
+            const n = Array.isArray(d.values) ? d.values.length : 0;
+            if (!n) return err(`${dn}: range needs a non-empty values array`);
+            if (d.target !== undefined && !isScalar(d.target)) err(`${dn}: target must be a number, string or boolean`);
+            const inside = (i) => isInt(i) && i >= 0 && i < n;
+            hl.forEach((i) => { if (!inside(i)) err(`${dn}: highlight index ${i} out of range`); });
+            if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
+            else for (const [k, i] of Object.entries(d.pointers)) if (!inside(i)) err(`${dn}: pointer "${k}"=${i} out of range`);
+            // an end may stand one place outside the list
+            if (!isObj(d.ends) || Object.keys(d.ends).length > 2) err(`${dn}: ends must be an object with at most two names`);
+            else for (const [k, i] of Object.entries(d.ends)) if (!isInt(i) || i < -1 || i > n) err(`${dn}: end "${k}"=${i} must be -1 to ${n}`);
+            if (!Array.isArray(d.rounds) || !d.rounds.every((r) => Array.isArray(r) && r.length === 2 && r.every(inside) && r[0] <= r[1])) err(`${dn}: rounds must be a list of [first, last] indices`);
+            else d.rounds.forEach((r, ri) => { if (ri && (r[0] < d.rounds[ri - 1][0] || r[1] > d.rounds[ri - 1][1])) err(`${dn}: round ${ri + 1} is not inside the round before`); });
+            if (!isInt(d.size) || d.size < Math.max(1, d.rounds?.length ?? 0)) err(`${dn}: size must be a whole number, at least 1 and not smaller than the number of rounds`);
+            break;
+          }
           case "bars": {
             if (!Array.isArray(d.values) || !d.values.length || !d.values.every((v) => Number.isFinite(v) && v >= 0)) return err(`${dn}: bars needs a non-empty values array of numbers that are 0 or more`);
             const inside = (i) => isInt(i) && i >= 0 && i < d.values.length;

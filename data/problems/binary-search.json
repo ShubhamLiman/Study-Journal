@@ -1,0 +1,3198 @@
+{
+  "slug": "binary-search",
+  "number": 8,
+  "title": "Binary Search",
+  "difficulty": "Easy",
+  "pattern": "Binary Search",
+  "tags": [
+    "array",
+    "binary search"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/binary-search/"
+  },
+  "solvedOn": "2026-12-17",
+  "learnerCodePath": "binarysearch/main.go",
+  "statement": "You are given a list of numbers `nums` and a number `target`.\n\n- `nums` is **sorted** from small to big.\n- No value is in it twice.\n\nReturn the index of `target` in `nums`, or `-1` if it is not there. Your solution must take **O(log n)** time, so checking the values one by one is too slow.",
+  "constraints": [
+    "1 <= nums.length <= 10^4",
+    "-10^4 < nums[i], target < 10^4",
+    "All values in nums are different",
+    "nums is sorted from small to big"
+  ],
+  "examples": [
+    {
+      "input": "nums = [-1, 0, 3, 5, 9, 12], target = 9",
+      "output": "4",
+      "explanation": "9 is at index 4."
+    },
+    {
+      "input": "nums = [-1, 0, 3, 5, 9, 12], target = 2",
+      "output": "-1",
+      "explanation": "2 would belong between 0 and 3, but it is not in the list."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[-1, 0, 3, 5, 9, 12], 9",
+      "expected": "4",
+      "note": "found after two looks"
+    },
+    {
+      "input": "[-1, 0, 3, 5, 9, 12], 2",
+      "expected": "-1",
+      "note": "not there, but between two values that are"
+    },
+    {
+      "input": "[5], 5",
+      "expected": "0",
+      "note": "one value: p1 and p2 start at the same place"
+    },
+    {
+      "input": "[-1, 0, 3, 5, 9, 12], -1",
+      "expected": "0",
+      "note": "my own: the first value"
+    },
+    {
+      "input": "[-1, 0, 3, 5, 9, 12], 12",
+      "expected": "5",
+      "note": "my own: the last value"
+    },
+    {
+      "input": "[5], 3",
+      "expected": "-1",
+      "note": "one value, and it is not the target"
+    },
+    {
+      "input": "[2, 4], 1",
+      "expected": "-1",
+      "note": "smaller than everything: p2 ends at -1"
+    },
+    {
+      "input": "[2, 4], 7",
+      "expected": "-1",
+      "note": "bigger than everything: p1 ends past the last index"
+    }
+  ],
+  "approach": {
+    "summary": "The list is sorted, so one look at the middle value tells you in which half the target must be. Forget the other half, and do the same again with what is left.",
+    "steps": [
+      "p1 and p2 mark the part that is still possible. At the start that is the whole list.",
+      "Look at the value in the middle, nums[mid]. If it is the target, return mid.",
+      "If it is smaller than the target, everything up to mid is too small: p1 = mid + 1. If it is bigger, everything from mid on is too big: p2 = mid - 1.",
+      "The + 1 and - 1 matter. mid has already been checked, and if it stayed in the part, the loop could go on forever.",
+      "Go on while p1 <= p2. With < instead, a single last value would never be looked at, and [5] with target 5 would give -1.",
+      "Every round leaves at most half of the values, and that is what O(log n) means: 1,000 values need at most 10 rounds, 1,000,000 at most 20.",
+      "My own code has mid := (p1 + p2) / 2, which gives the same number. p1 + (p2-p1)/2 is the careful way to write it: in Java, p1 + p2 can become too big for an int when a list is extremely long."
+    ],
+    "time": "O(log n)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Check every value, one by one",
+        "time": "O(n)",
+        "space": "O(1)",
+        "note": "It also works when the list is not sorted, but it may have to look at all n values. Too slow for this task."
+      },
+      {
+        "name": "Binary search with recursion",
+        "time": "O(log n)",
+        "space": "O(log n)",
+        "note": "The function calls itself with one half. The same looks, but every open call takes some memory. The loop needs none."
+      },
+      {
+        "name": "slices.BinarySearch(nums, target)",
+        "time": "O(log n)",
+        "space": "O(1)",
+        "note": "Ready-made in Go: it gives the index and whether the value was found. In an interview you write it yourself."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func search(nums []int, target int) int {\n\tp1 := 0\n\tp2 := len(nums) - 1\n\tfor p1 <= p2 {\n\t\tmid := p1 + (p2-p1)/2\n\t\tif nums[mid] == target {\n\t\t\treturn mid\n\t\t}\n\t\tif nums[mid] < target {\n\t\t\tp1 = mid + 1\n\t\t} else {\n\t\t\tp2 = mid - 1\n\t\t}\n\t}\n\treturn -1\n}",
+    "rust": "fn search(nums: &[i32], target: i32) -> i32 {\n    let mut p1 = 0;\n    let mut p2 = nums.len() as i32 - 1;\n    while p1 <= p2 {\n        let mid = p1 + (p2 - p1) / 2;\n        if nums[mid as usize] == target {\n            return mid;\n        }\n        if nums[mid as usize] < target {\n            p1 = mid + 1;\n        } else {\n            p2 = mid - 1;\n        }\n    }\n    -1\n}",
+    "python": "def search(nums: list[int], target: int) -> int:\n    p1 = 0\n    p2 = len(nums) - 1\n    while p1 <= p2:\n        mid = p1 + (p2 - p1) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            p1 = mid + 1\n        else:\n            p2 = mid - 1\n    return -1",
+    "java": "class Solution {\n    public int search(int[] nums, int target) {\n        int p1 = 0;\n        int p2 = nums.length - 1;\n        while (p1 <= p2) {\n            int mid = p1 + (p2 - p1) / 2;\n            if (nums[mid] == target) {\n                return mid;\n            }\n            if (nums[mid] < target) {\n                p1 = mid + 1;\n            } else {\n                p2 = mid - 1;\n            }\n        }\n        return -1;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "found",
+      "title": "Found",
+      "label": "[-1, 0, 3, 5, 9, 12], 9  →  4",
+      "input": {
+        "nums": [
+          -1,
+          0,
+          3,
+          5,
+          9,
+          12
+        ],
+        "target": 9
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "p1 marks the start of the part we still search: index 0.",
+          "vars": {
+            "p1": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "p2 marks its end: the last index, 5.",
+          "vars": {
+            "p1": 0,
+            "p2": 5
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "6 values are still possible, from index 0 to 5.",
+          "vars": {
+            "p1": 0,
+            "p2": 5
+          },
+          "check": {
+            "expr": "0 <= 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 0 and 5 is 2 (2.5, rounded down).",
+          "vars": {
+            "p1": 0,
+            "p2": 5,
+            "mid": 2
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 3. That is not 9.",
+          "vars": {
+            "p1": 0,
+            "p2": 5,
+            "mid": 2
+          },
+          "check": {
+            "expr": "3 == 9",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "3 is smaller than 9, so 9 can only be to the right of it.",
+          "vars": {
+            "p1": 0,
+            "p2": 5,
+            "mid": 2
+          },
+          "check": {
+            "expr": "3 < 9",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 9,
+            "java": 11
+          },
+          "explain": "Move p1 just past the middle, to 3. Indices 0 to 2 are out.",
+          "vars": {
+            "p1": 3,
+            "p2": 5,
+            "mid": 2
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 3,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "3 values are still possible, from index 3 to 5.",
+          "vars": {
+            "p1": 3,
+            "p2": 5
+          },
+          "check": {
+            "expr": "3 <= 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 3,
+                "p2": 5
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  3,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 3 and 5 is 4.",
+          "vars": {
+            "p1": 3,
+            "p2": 5,
+            "mid": 4
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 3,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 4
+              },
+              "highlight": [
+                4
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  3,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 9. That is the target.",
+          "vars": {
+            "p1": 3,
+            "p2": 5,
+            "mid": 4
+          },
+          "check": {
+            "expr": "9 == 9",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 3,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 4
+              },
+              "highlight": [
+                4
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  3,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Found it: return its index, 4.",
+          "vars": {
+            "p1": 3,
+            "p2": 5,
+            "mid": 4
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 9,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 3,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 4
+              },
+              "highlight": [
+                4
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  3,
+                  5
+                ]
+              ],
+              "size": 2
+            }
+          ],
+          "returned": 4
+        }
+      ]
+    },
+    {
+      "id": "not-there",
+      "title": "Not there",
+      "label": "[-1, 0, 3, 5, 9, 12], 2  →  -1",
+      "input": {
+        "nums": [
+          -1,
+          0,
+          3,
+          5,
+          9,
+          12
+        ],
+        "target": 2
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "p1 marks the start of the part we still search: index 0.",
+          "vars": {
+            "p1": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "p2 marks its end: the last index, 5.",
+          "vars": {
+            "p1": 0,
+            "p2": 5
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "6 values are still possible, from index 0 to 5.",
+          "vars": {
+            "p1": 0,
+            "p2": 5
+          },
+          "check": {
+            "expr": "0 <= 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 0 and 5 is 2 (2.5, rounded down).",
+          "vars": {
+            "p1": 0,
+            "p2": 5,
+            "mid": 2
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 3. That is not 2.",
+          "vars": {
+            "p1": 0,
+            "p2": 5,
+            "mid": 2
+          },
+          "check": {
+            "expr": "3 == 2",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "3 is bigger than 2, so 2 can only be to the left of it.",
+          "vars": {
+            "p1": 0,
+            "p2": 5,
+            "mid": 2
+          },
+          "check": {
+            "expr": "3 < 2",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 5
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move p2 just before the middle, to 1. Indices 2 to 5 are out.",
+          "vars": {
+            "p1": 0,
+            "p2": 1,
+            "mid": 2
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 2
+              },
+              "highlight": [
+                2
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "2 values are still possible, from index 0 to 1.",
+          "vars": {
+            "p1": 0,
+            "p2": 1
+          },
+          "check": {
+            "expr": "0 <= 1",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 1
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 0 and 1 is 0 (0.5, rounded down).",
+          "vars": {
+            "p1": 0,
+            "p2": 1,
+            "mid": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is -1. That is not 2.",
+          "vars": {
+            "p1": 0,
+            "p2": 1,
+            "mid": 0
+          },
+          "check": {
+            "expr": "-1 == 2",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "-1 is smaller than 2, so 2 can only be to the right of it.",
+          "vars": {
+            "p1": 0,
+            "p2": 1,
+            "mid": 0
+          },
+          "check": {
+            "expr": "-1 < 2",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 9,
+            "java": 11
+          },
+          "explain": "Move p1 just past the middle, to 1. Index 0 is out.",
+          "vars": {
+            "p1": 1,
+            "p2": 1,
+            "mid": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 1,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "One value is still possible, at index 1.",
+          "vars": {
+            "p1": 1,
+            "p2": 1
+          },
+          "check": {
+            "expr": "1 <= 1",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 1,
+                "p2": 1
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "It is also the middle: mid is 1.",
+          "vars": {
+            "p1": 1,
+            "p2": 1,
+            "mid": 1
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 1,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 1
+              },
+              "highlight": [
+                1
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 0. That is not 2.",
+          "vars": {
+            "p1": 1,
+            "p2": 1,
+            "mid": 1
+          },
+          "check": {
+            "expr": "0 == 2",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 1,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 1
+              },
+              "highlight": [
+                1
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "0 is smaller than 2, so 2 can only be to the right of it.",
+          "vars": {
+            "p1": 1,
+            "p2": 1,
+            "mid": 1
+          },
+          "check": {
+            "expr": "0 < 2",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 1,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 1
+              },
+              "highlight": [
+                1
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 9,
+            "java": 11
+          },
+          "explain": "Move p1 just past the middle, to 2. Index 1 is out.",
+          "vars": {
+            "p1": 2,
+            "p2": 1,
+            "mid": 1
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 2,
+                "p2": 1
+              },
+              "pointers": {
+                "mid": 1
+              },
+              "highlight": [
+                1
+              ],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "p1 has passed p2, so there is nothing left to search.",
+          "vars": {
+            "p1": 2,
+            "p2": 1
+          },
+          "check": {
+            "expr": "2 <= 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 2,
+                "p2": 1
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 12,
+            "java": 16
+          },
+          "explain": "2 is not in nums: return -1.",
+          "vars": {
+            "p1": 2,
+            "p2": 1
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 2,
+              "values": [
+                -1,
+                0,
+                3,
+                5,
+                9,
+                12
+              ],
+              "ends": {
+                "p1": 2,
+                "p2": 1
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  5
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  1,
+                  1
+                ]
+              ],
+              "size": 3
+            }
+          ],
+          "returned": -1
+        }
+      ]
+    },
+    {
+      "id": "one-value",
+      "title": "One value",
+      "label": "[5], 5  →  0",
+      "input": {
+        "nums": [
+          5
+        ],
+        "target": 5
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "p1 marks the start of the part we still search: index 0.",
+          "vars": {
+            "p1": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 5,
+              "values": [
+                5
+              ],
+              "ends": {
+                "p1": 0
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 1
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "p2 marks its end: the last index, 0.",
+          "vars": {
+            "p1": 0,
+            "p2": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 5,
+              "values": [
+                5
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 0
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 1
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "One value is still possible, at index 0.",
+          "vars": {
+            "p1": 0,
+            "p2": 0
+          },
+          "check": {
+            "expr": "0 <= 0",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 5,
+              "values": [
+                5
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 0
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "size": 1
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "It is also the middle: mid is 0.",
+          "vars": {
+            "p1": 0,
+            "p2": 0,
+            "mid": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 5,
+              "values": [
+                5
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 0
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "size": 1
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 5. That is the target.",
+          "vars": {
+            "p1": 0,
+            "p2": 0,
+            "mid": 0
+          },
+          "check": {
+            "expr": "5 == 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 5,
+              "values": [
+                5
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 0
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "size": 1
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Found it: return its index, 0.",
+          "vars": {
+            "p1": 0,
+            "p2": 0,
+            "mid": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 5,
+              "values": [
+                5
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 0
+              },
+              "pointers": {
+                "mid": 0
+              },
+              "highlight": [
+                0
+              ],
+              "rounds": [
+                [
+                  0,
+                  0
+                ]
+              ],
+              "size": 1
+            }
+          ],
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "id": "long-list",
+      "title": "15 values",
+      "label": "[2, 4, 7, 10, 13, 18, 21, 25, 30, 34, 41, 47, 52, 60, 75], 52  →  12",
+      "input": {
+        "nums": [
+          2,
+          4,
+          7,
+          10,
+          13,
+          18,
+          21,
+          25,
+          30,
+          34,
+          41,
+          47,
+          52,
+          60,
+          75
+        ],
+        "target": 52
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "p1 marks the start of the part we still search: index 0.",
+          "vars": {
+            "p1": 0
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 0
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "p2 marks its end: the last index, 14.",
+          "vars": {
+            "p1": 0,
+            "p2": 14
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 14
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "15 values are still possible, from index 0 to 14.",
+          "vars": {
+            "p1": 0,
+            "p2": 14
+          },
+          "check": {
+            "expr": "0 <= 14",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 14
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 0 and 14 is 7.",
+          "vars": {
+            "p1": 0,
+            "p2": 14,
+            "mid": 7
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 7
+              },
+              "highlight": [
+                7
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 25. That is not 52.",
+          "vars": {
+            "p1": 0,
+            "p2": 14,
+            "mid": 7
+          },
+          "check": {
+            "expr": "25 == 52",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 7
+              },
+              "highlight": [
+                7
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "25 is smaller than 52, so 52 can only be to the right of it.",
+          "vars": {
+            "p1": 0,
+            "p2": 14,
+            "mid": 7
+          },
+          "check": {
+            "expr": "25 < 52",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 0,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 7
+              },
+              "highlight": [
+                7
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 9,
+            "java": 11
+          },
+          "explain": "Move p1 just past the middle, to 8. Indices 0 to 7 are out.",
+          "vars": {
+            "p1": 8,
+            "p2": 14,
+            "mid": 7
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 8,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 7
+              },
+              "highlight": [
+                7
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "7 values are still possible, from index 8 to 14.",
+          "vars": {
+            "p1": 8,
+            "p2": 14
+          },
+          "check": {
+            "expr": "8 <= 14",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 8,
+                "p2": 14
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 8 and 14 is 11.",
+          "vars": {
+            "p1": 8,
+            "p2": 14,
+            "mid": 11
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 8,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 11
+              },
+              "highlight": [
+                11
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 47. That is not 52.",
+          "vars": {
+            "p1": 8,
+            "p2": 14,
+            "mid": 11
+          },
+          "check": {
+            "expr": "47 == 52",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 8,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 11
+              },
+              "highlight": [
+                11
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "47 is smaller than 52, so 52 can only be to the right of it.",
+          "vars": {
+            "p1": 8,
+            "p2": 14,
+            "mid": 11
+          },
+          "check": {
+            "expr": "47 < 52",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 8,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 11
+              },
+              "highlight": [
+                11
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 9,
+            "java": 11
+          },
+          "explain": "Move p1 just past the middle, to 12. Indices 8 to 11 are out.",
+          "vars": {
+            "p1": 12,
+            "p2": 14,
+            "mid": 11
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 11
+              },
+              "highlight": [
+                11
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "3 values are still possible, from index 12 to 14.",
+          "vars": {
+            "p1": 12,
+            "p2": 14
+          },
+          "check": {
+            "expr": "12 <= 14",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 14
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "The middle of 12 and 14 is 13.",
+          "vars": {
+            "p1": 12,
+            "p2": 14,
+            "mid": 13
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 13
+              },
+              "highlight": [
+                13
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 60. That is not 52.",
+          "vars": {
+            "p1": 12,
+            "p2": 14,
+            "mid": 13
+          },
+          "check": {
+            "expr": "60 == 52",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 13
+              },
+              "highlight": [
+                13
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 10
+          },
+          "explain": "60 is bigger than 52, so 52 can only be to the left of it.",
+          "vars": {
+            "p1": 12,
+            "p2": 14,
+            "mid": 13
+          },
+          "check": {
+            "expr": "60 < 52",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 14
+              },
+              "pointers": {
+                "mid": 13
+              },
+              "highlight": [
+                13
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 11,
+            "java": 13
+          },
+          "explain": "Move p2 just before the middle, to 12. Indices 13 to 14 are out.",
+          "vars": {
+            "p1": 12,
+            "p2": 12,
+            "mid": 13
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 12
+              },
+              "pointers": {
+                "mid": 13
+              },
+              "highlight": [
+                13
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 5
+          },
+          "explain": "One value is still possible, at index 12.",
+          "vars": {
+            "p1": 12,
+            "p2": 12
+          },
+          "check": {
+            "expr": "12 <= 12",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 12
+              },
+              "pointers": {},
+              "highlight": [],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ],
+                [
+                  12,
+                  12
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 5,
+            "java": 6
+          },
+          "explain": "It is also the middle: mid is 12.",
+          "vars": {
+            "p1": 12,
+            "p2": 12,
+            "mid": 12
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 12
+              },
+              "pointers": {
+                "mid": 12
+              },
+              "highlight": [
+                12
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ],
+                [
+                  12,
+                  12
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 7
+          },
+          "explain": "The middle value is 52. That is the target.",
+          "vars": {
+            "p1": 12,
+            "p2": 12,
+            "mid": 12
+          },
+          "check": {
+            "expr": "52 == 52",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 12
+              },
+              "pointers": {
+                "mid": 12
+              },
+              "highlight": [
+                12
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ],
+                [
+                  12,
+                  12
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 8
+          },
+          "explain": "Found it: return its index, 12.",
+          "vars": {
+            "p1": 12,
+            "p2": 12,
+            "mid": 12
+          },
+          "structures": [
+            {
+              "kind": "range",
+              "name": "nums",
+              "target": 52,
+              "values": [
+                2,
+                4,
+                7,
+                10,
+                13,
+                18,
+                21,
+                25,
+                30,
+                34,
+                41,
+                47,
+                52,
+                60,
+                75
+              ],
+              "ends": {
+                "p1": 12,
+                "p2": 12
+              },
+              "pointers": {
+                "mid": 12
+              },
+              "highlight": [
+                12
+              ],
+              "rounds": [
+                [
+                  0,
+                  14
+                ],
+                [
+                  8,
+                  14
+                ],
+                [
+                  12,
+                  14
+                ],
+                [
+                  12,
+                  12
+                ]
+              ],
+              "size": 4
+            }
+          ],
+          "returned": 12
+        }
+      ]
+    }
+  ]
+}

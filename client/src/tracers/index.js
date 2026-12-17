@@ -15,6 +15,7 @@
 // label and steps exactly; scripts/validate-data.js checks this.
 
 import { bestTimeToBuyAndSellStockTracer } from "./best-time-to-buy-and-sell-stock.js";
+import { binarySearchTracer } from "./binary-search.js";
 import { containsDuplicateTracer } from "./contains-duplicate.js";
 import { groupAnagramsTracer } from "./group-anagrams.js";
 import { twoSumBruteTracer, twoSumMapTracer, twoSumOnePassTracer } from "./two-sum.js";
@@ -26,6 +27,7 @@ import { validParenthesesTracer } from "./valid-parentheses.js";
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
 const TRACERS = {
   "best-time-to-buy-and-sell-stock": bestTimeToBuyAndSellStockTracer,
+  "binary-search": binarySearchTracer,
   "contains-duplicate": containsDuplicateTracer,
   "group-anagrams": groupAnagramsTracer,
   "two-sum/brute-force": twoSumBruteTracer,

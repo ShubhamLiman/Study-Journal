@@ -450,6 +450,105 @@ function BarsView({ s, stepKey }) {
   );
 }
 
+// a run with more rounds gets lower bars, so that the whole drawing fits the column
+const roundSize = (rows) => (rows <= 3 ? { bar: 1.375, gap: 0.25 } : rows === 4 ? { bar: 1.125, gap: 0.1875 } : { bar: 1, gap: 0.125 });
+
+/**
+ * A sorted list that is searched by halving. `ends` are the two pointers around the part that is still
+ * possible (drawn below, and they may stand one place outside the list); everything outside them fades.
+ * `pointers` (mid) are drawn above. Under it one bar per round: the part that was possible at its start.
+ * `size` is the number of rounds of the whole run, so room for all bars is free from the start.
+ * `target` (optional) is the value that is looked for, named in the title.
+ */
+function RangeView({ s, stepKey }) {
+  const values = arr(s.values);
+  const n = values.length;
+  const above = pointersByIndex(s);
+  const below = pointersByIndex({ pointers: s.ends });
+  const at = Object.values(s.ends && typeof s.ends === 'object' ? s.ends : {});
+  // only with both ends there is a part to search
+  const [lo, hi] = at.length === 2 ? at : [0, n - 1];
+  const inside = (i) => i >= lo && i <= hi;
+  const rounds = arr(s.rounds).filter((r) => Array.isArray(r) && r.length === 2);
+  const rows = Math.max(1, rounds.length, Number.isInteger(s.size) ? s.size : 0);
+  const { bar, gap } = roundSize(rows);
+  const left = Math.max(0, hi - lo + 1);
+  // follow the middle; before there is one, the two ends
+  const boxRef = useFollowPointer(s, n, Object.keys(above).length ? above : below, stepKey);
+  const dense = n > 10;
+  // one narrow column before and after the values, for an end that has left the list
+  const columns = { gridTemplateColumns: `1.5rem repeat(${n}, minmax(1.625rem, 3rem)) 1.5rem` };
+  return (
+    <div className="min-w-0 max-w-full">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm text-dim">
+        <span className="font-hand text-lg font-bold text-ink">{s.name}</span>
+        {s.target !== undefined && <span>looking for <span className="font-mono text-base font-bold tabular-nums text-ink">{fmt(s.target)}</span>,</span>}
+        <span>{at.length === 2 ? `${left} of ${countOf(n, 'value', 'values')} still possible` : countOf(n, 'value', 'values')}</span>
+      </div>
+      <div ref={boxRef} className="relative overflow-x-auto pb-1">
+        <div className="grid" style={columns}>
+          {values.map((v, i) => {
+            const hl = inList(s.highlight, i);
+            const look = hl
+              ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink'
+              : inside(i) ? 'border-2 border-stroke text-ink' : 'border-2 border-dashed border-line bg-ghost text-dim';
+            return (
+              <div key={i} data-idx={i} className="flex min-w-0 flex-col items-center" style={{ gridColumn: i + 2, gridRow: 1 }} title={inside(i) ? undefined : 'ruled out'}>
+                <div className="flex h-8.5 flex-col items-center justify-end">
+                  <PointerNames names={above[i]} />
+                </div>
+                <div
+                  data-now={hl ? 'true' : undefined}
+                  className={`grid w-[calc(100%-0.25rem)] place-items-center rounded-lg font-mono tabular-nums transition-colors duration-200 ${dense ? 'h-8 text-xs' : 'h-9 text-base'} ${look}`}
+                >
+                  {fmt(v)}
+                </div>
+                <div className="mt-0.5 h-5 font-mono text-xs leading-5 tabular-nums text-dim">{i}</div>
+              </div>
+            );
+          })}
+          {Object.keys(below).map((k) => (
+            <div key={k} data-end={k} className="flex h-8.5 flex-col items-center whitespace-nowrap font-hand text-base font-bold leading-none text-now" style={{ gridColumn: Number(k) + 2, gridRow: 2 }}>
+              <span className="rotate-180"><PointerArrow /></span>
+              {below[k].join(', ')}
+            </div>
+          ))}
+          {/* keeps the row of the ends as high when there are none yet */}
+          <div className="h-8.5" style={{ gridColumn: 1, gridRow: 2 }} aria-hidden />
+        </div>
+
+        <div className="mt-1 text-sm leading-snug text-dim">Still possible, round by round</div>
+        <div className="mt-0.5 flex flex-col" style={{ height: `${rows * bar + (rows - 1) * gap}rem`, gap: `${gap}rem` }}>
+          {rounds.map(([a, b], i) => {
+            const now = i === rounds.length - 1;
+            const count = b - a + 1;
+            const text = countOf(count, 'value', 'values');
+            const fits = count >= 3;
+            // a shorter bar has its text beside it, on the side with more room (a short list has free room on its right)
+            const onRight = n <= 4 || a + b < n - 1;
+            const label = <span className={`whitespace-nowrap font-hand font-bold leading-none ${rows > 3 ? 'text-sm' : 'text-base'}`}>{text}</span>;
+            const tone = now ? 'text-now-ink' : 'text-muted';
+            return (
+              <div key={i} className="grid items-stretch" style={{ ...columns, height: `${bar}rem` }}>
+                <div
+                  className={`relative mx-0.5 grid place-items-center rounded-md border-2 ${now ? 'border-now bg-now-soft' : 'border-stroke-dim bg-ghost'} ${tone}`}
+                  style={{ gridColumn: `${a + 2} / ${b + 3}` }}
+                  aria-label={`Round ${i + 1}: ${text}, index ${a} to ${b}`}
+                  role="img"
+                >
+                  {fits ? label : (
+                    <span className={`absolute top-1/2 -translate-y-1/2 ${onRight ? 'left-full ml-2.5' : 'right-full mr-2.5'}`}>{label}</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const STACK_ROWS = 6; // a higher pile shows its top 5 and how many are below them
 const STACK_GAP_REM = 0.25;
 
@@ -501,10 +600,10 @@ function Fallback({ s }) {
   );
 }
 
-const RENDERERS = { array: ArrayView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
+const RENDERERS = { array: ArrayView, range: RangeView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
 
-// Words, plain strings, bars and the main list of groups take a whole row; an inline string shares it.
-const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || s.kind === 'bars' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
+// Words, plain strings, ranges, bars and the main list of groups take a whole row; an inline string shares it.
+const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || s.kind === 'range' || s.kind === 'bars' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
 
 /** half: take at most half the row, so two maps always sit side by side. */
 export default function StructureCard({ s, prev, stepKey, half = false }) {
