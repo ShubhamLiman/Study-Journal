@@ -549,12 +549,90 @@ function RangeView({ s, stepKey }) {
   );
 }
 
+/** Two arrows between neighbours a and b: the top one for a -> b, the bottom one for b -> a. */
+function Link({ right, left, compact }) {
+  const w = compact ? 'w-5' : 'w-7';
+  return (
+    <div className={`relative flex h-10 flex-none flex-col justify-center gap-1 ${w}`} aria-hidden>
+      <svg viewBox="0 0 28 8" className={`h-2 w-full ${right ? 'text-stroke' : 'invisible'}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" preserveAspectRatio="none">
+        <path d="M1 4 H26 M21 1 L26 4 L21 7" />
+      </svg>
+      <svg viewBox="0 0 28 8" className={`h-2 w-full ${left ? 'text-now' : 'invisible'}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" preserveAspectRatio="none">
+        <path d="M27 4 H2 M7 1 L2 4 L7 7" />
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * A linked list. The nodes stay where they were in the input; only their arrows change, so a reversal
+ * shows as arrows that turn around one by one. A node is [value | next]; a slash in next means nil.
+ * Pointers (head, p, ...) stand above their node; a pointer that is nil points to the nil box at the end.
+ * `next` may only be a neighbour (or null), so every arrow can be drawn between two neighbours.
+ */
+function ListView({ s, prev, stepKey }) {
+  const nodes = arr(s.nodes).filter((n) => n && Number.isInteger(n.id));
+  const index = new Map(nodes.map((n, i) => [n.id, i]));
+  const pointers = s.pointers && typeof s.pointers === 'object' ? s.pointers : {};
+  const at = {}; // index (or 'nil') -> names
+  for (const [k, id] of Object.entries(pointers)) {
+    const key = id === null ? 'nil' : index.get(id);
+    if (key !== undefined) (at[key] ||= []).push(k);
+  }
+  const compact = nodes.length > 4;
+  const pn = prev ? new Map(arr(prev.nodes).map((n) => [n?.id, n?.next])) : null;
+  const boxRef = useFollowPointer({ highlight: arr(s.highlight).map((id) => index.get(id)) }, nodes.length, {}, stepKey);
+  const cell = compact ? 'w-8 text-sm' : 'w-10';
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="list" desc={nodes.length === 0 ? 'no nodes' : countOf(nodes.length, 'node', 'nodes')} />
+      <div ref={boxRef} className="relative flex flex-nowrap items-start overflow-x-auto px-1 pb-1">
+        {nodes.map((n, i) => {
+          const hl = inList(s.highlight, n.id);
+          const changed = pn && pn.get(n.id) !== n.next;
+          const after = nodes[i + 1];
+          return (
+            <div key={n.id} className="flex flex-none items-start">
+              <div data-idx={i} className="flex flex-col items-center">
+                <div className="flex h-10 flex-col items-center justify-end"><PointerNames names={at[i]} /></div>
+                <div
+                  data-now={hl ? 'true' : undefined}
+                  className={`flex h-10 overflow-hidden rounded-lg font-mono tabular-nums transition-colors duration-200 ${hl ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink' : 'border-2 border-stroke text-ink'} ${changed ? 'changed' : ''}`}
+                  title={n.next === null ? `${fmt(n.val)}, next is nil` : undefined}
+                >
+                  <span className={`grid place-items-center ${cell}`}>{fmt(n.val)}</span>
+                  <span className={`relative w-4 border-l-2 ${hl ? 'border-now' : 'border-stroke'}`}>
+                    {n.next === null
+                      ? <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden><path d="M0 10 L10 0" stroke="currentColor" strokeWidth="1.5" /></svg>
+                      : <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" aria-hidden />}
+                  </span>
+                </div>
+              </div>
+              {after && (
+                <div className="mt-10">
+                  <Link right={n.next === after.id} left={after.next === n.id} compact={compact} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+        {/* where the pointers that are nil point */}
+        <div className="ml-3 flex flex-none flex-col items-center">
+          <div className="flex h-10 flex-col items-center justify-end"><PointerNames names={at.nil} /></div>
+          <div className="grid h-10 place-items-center rounded-lg border-2 border-dashed border-stroke-dim px-1.5 font-mono text-sm text-muted">nil</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const STACK_ROWS = 6; // a higher pile shows its top 5 and how many are below them
 const STACK_GAP_REM = 0.25;
 
 /**
  * A pile in an open box: the last value is on top. `size` is the highest it gets in this run; that much
  * room is kept free from the start, so the floor never moves and the pile grows upwards.
+ * `plain: true` writes text values as they are, without quotes (for labels such as "head = 4").
  */
 function StackView({ s, prev, stepKey }) {
   const values = arr(s.values);
@@ -567,7 +645,7 @@ function StackView({ s, prev, stepKey }) {
   return (
     <div className="min-w-0 max-w-full pr-14">
       <Title name={s.name} kind="stack" desc={values.length === 0 ? 'empty' : countOf(values.length, 'item', 'items')} />
-      <div className="box-content flex w-24 flex-col justify-end rounded-b-xl border-x-2 border-b-2 border-stroke p-1.5" style={{ height: `${rows * rowRem + (rows - 1) * STACK_GAP_REM}rem`, gap: `${STACK_GAP_REM}rem` }}>
+      <div className={`box-content flex ${s.plain ? 'w-28' : 'w-24'} flex-col justify-end rounded-b-xl border-x-2 border-b-2 border-stroke p-1.5`} style={{ height: `${rows * rowRem + (rows - 1) * STACK_GAP_REM}rem`, gap: `${STACK_GAP_REM}rem` }}>
         {shown.map(({ v, i }) => {
           const hl = inList(s.highlight, i);
           const changed = pv && (i >= pv.length || !same(pv[i], v));
@@ -575,9 +653,9 @@ function StackView({ s, prev, stepKey }) {
             <div key={`${i}-${changed ? stepKey : 'x'}`} className="relative flex-none" style={{ height: `${rowRem}rem` }}>
               <div
                 data-now={hl ? 'true' : undefined}
-                className={`hand grid h-full w-full place-items-center font-mono leading-none ${rowRem < 2 ? 'text-sm' : ''} ${hl ? `${HL_BORDER} bg-now-soft font-bold text-now-ink` : 'text-ink'} ${changed ? 'changed' : ''}`}
+                className={`hand grid h-full w-full place-items-center whitespace-nowrap font-mono leading-none ${rowRem < 2 || s.plain ? 'text-sm' : ''} ${hl ? `${HL_BORDER} bg-now-soft font-bold text-now-ink` : 'text-ink'} ${changed ? 'changed' : ''}`}
               >
-                {bare(v)}
+                {s.plain && typeof v === 'string' ? v : bare(v)}
               </div>
               {i === values.length - 1 && (
                 <span className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap font-hand text-base font-bold leading-none text-now">← top</span>
@@ -600,10 +678,10 @@ function Fallback({ s }) {
   );
 }
 
-const RENDERERS = { array: ArrayView, range: RangeView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
+const RENDERERS = { array: ArrayView, range: RangeView, list: ListView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
 
 // Words, plain strings, ranges, bars and the main list of groups take a whole row; an inline string shares it.
-const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || s.kind === 'range' || s.kind === 'bars' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
+const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || s.kind === 'range' || s.kind === 'list' || s.kind === 'bars' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));
 
 /** half: take at most half the row, so two maps always sit side by side. */
 export default function StructureCard({ s, prev, stepKey, half = false }) {

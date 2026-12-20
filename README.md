@@ -85,6 +85,7 @@ When the learner coded two or more approaches (example: `data/problems/two-sum.j
   - Every approach needs the same traces: same `id`, `title` and `input`, in the same order. That way the input stays when the learner switches.
 - `comparison`: `{ summary, growth: { note, sizes[], rows: [{ approach, unit, counts[] }] }, alternatives[] }`. `growth` is a small table of the work for different input sizes, one row per approach.
 - Write one tracer per approach and register it as `"<slug>/<approach-id>"`. All of them must accept the same input.
+- `noSolution` (optional): `{ rust: "why" }` for a language in which the approach does not work as it is. That language then has no solution and no line numbers, and its Solutions tab shows the reason (example: the recursive approach of `reverse-linked-list.json`).
 
 ### Trace and line-number rules
 
@@ -132,12 +133,13 @@ A step:
 Structure kinds:
 
 - `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`
+- `list`: `{ kind, name, nodes: [{ id, val, next }], pointers: { name: id or null }, highlight: [ids] }`. A linked list (see `reverse-linked-list.json`). The nodes are drawn in the order given and never move; `next` is the id of a neighbour or `null`, so a reversal shows as arrows that turn around. A pointer that is `null` points to the nil box at the end.
 - `range`: `{ kind, name, target?, values, ends: { p1: index, p2: index }, pointers: { mid: index }, highlight: [indices], rounds: [[first, last], ...], size }`. A sorted list that is searched by halving (see `binary-search.json`). `ends` mark the part that is still possible and may stand one place outside the list (-1 or the length); values outside them fade. `rounds` is that part at the start of every round so far, drawn as a bar, and `size` is the number of rounds in the whole run, so the drawing does not move. `target` is the value that is looked for, named in the title.
 - `bars`: `{ kind, name, values, pointers, highlight: [indices], labels?: { value, index }, compare?: [a, b] }`. A chart with one bar per value (0 or more), on its own row. `labels` names the two rows of numbers under the bars, for example `price` and `day`. `compare` (with a before b) draws a line from the top of bar a to bar b, and marks the part of b above it with the difference.
 - `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters. More than 12 letters get narrower cells, so that two pointers stay in view. `inline: true` lets another drawing stand beside it.
 - `set`: `{ kind, name, values, highlight: [values] }`
 - `map`: `{ kind, name, entries: [[key, value], ...], highlight: [keys] }`. Short keys and values (up to 4 characters) are drawn as small boxes, key on top and value below; longer ones as a table. Two maps sit side by side.
-- `stack`: `{ kind, name, values (bottom first), highlight: [indices], size? }`. Drawn as a pile with the last value on top. `size` is the highest the pile gets in the whole run: that much room stays free, so the drawing does not move.
+- `stack`: `{ kind, name, values (bottom first), highlight: [indices], size? }`. Drawn as a pile with the last value on top. `size` is the highest the pile gets in the whole run: that much room stays free, so the drawing does not move. `plain: true` writes text values without quotes, for labels such as `head = 4` (the open calls of a recursion).
 - `words`: `{ kind, name, values, highlight: [index], done }`. A row of words; the first `done` words are dimmed.
 - `counts`: `{ kind, name, entries: [["a", 1], ...], highlight: [letters] }`. The 26 counters of a word; list only letters above 0, in alphabetical order.
 - `groups`: `{ kind, name, entries: [{ key?, words }], highlight: [index] }`. One row per group; `key` is a list of letter counts like `entries` above, and is left out for an answer list.

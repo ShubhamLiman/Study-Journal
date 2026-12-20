@@ -118,7 +118,7 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
     return set;
   }, [steps, step, effLang]);
 
-  const notes = useMemo(() => computeNotes(steps, step, effLang), [steps, step, effLang]);
+  const notes = useMemo(() => computeNotes(steps, step, effLang, solutions[effLang]), [steps, step, effLang, solutions]);
 
   // If the state column overflows, keep the "now" items in view inside it (never scrolls the page).
   // When they don't all fit at once, the topmost one wins.
@@ -246,8 +246,9 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
                   <p className="mt-1 text-xl font-bold leading-snug text-ink">{cur.explain || 'No explanation for this step.'}</p>
                 </div>
 
-                {(vars.length > 0 || check || hasReturned) && (
-                  <div className="flex flex-wrap items-center gap-2">
+                {/* always there, also when empty, so that the drawings below never jump up */}
+                {(
+                  <div className="flex min-h-[1.9375rem] flex-wrap items-center gap-2">
                     {vars.map(([k, v]) => {
                       const changed = prev && !same(prev.vars?.[k], v);
                       return (

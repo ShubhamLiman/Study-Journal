@@ -1,0 +1,5212 @@
+{
+  "slug": "reverse-linked-list",
+  "number": 9,
+  "title": "Reverse Linked List",
+  "difficulty": "Easy",
+  "pattern": "Linked List",
+  "tags": [
+    "linked list",
+    "recursion"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/reverse-linked-list/"
+  },
+  "solvedOn": "2026-12-18",
+  "learnerCodePath": "reverselinkedlist/main.go",
+  "statement": "You are given `head`, the first node of a **singly linked list**. Reverse the list and return the head of the reversed list.\n\nA singly linked list is a chain of nodes. Each node holds a value (`Val`) and a pointer to the next node (`Next`). The last node's `Next` is `nil`, and an empty list is just a `nil` head.",
+  "constraints": [
+    "The list has 0 to 5000 nodes",
+    "-5000 <= Node.val <= 5000"
+  ],
+  "examples": [
+    {
+      "input": "head = 1 -> 2 -> 3 -> 4 -> 5",
+      "output": "5 -> 4 -> 3 -> 2 -> 1",
+      "explanation": "Every arrow turns around, and the old last node becomes the head."
+    },
+    {
+      "input": "head = 1 -> 2",
+      "output": "2 -> 1"
+    },
+    {
+      "input": "head = (empty)",
+      "output": "(empty)",
+      "explanation": "Nothing to reverse: the answer is nil."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "1 -> 2 -> 3 -> 4 -> 5",
+      "expected": "5 -> 4 -> 3 -> 2 -> 1",
+      "note": "every arrow turns"
+    },
+    {
+      "input": "1 -> 2",
+      "expected": "2 -> 1",
+      "note": "the smallest list that changes"
+    },
+    {
+      "input": "(empty)",
+      "expected": "(empty)",
+      "note": "head is nil: no node to touch"
+    },
+    {
+      "input": "1",
+      "expected": "1",
+      "note": "my own: one node is already reversed"
+    },
+    {
+      "input": "1 -> 2 -> 1",
+      "expected": "1 -> 2 -> 1",
+      "note": "my own: reads the same both ways, so a wrong answer could look right"
+    }
+  ],
+  "approaches": [
+    {
+      "id": "loop",
+      "name": "Turn the arrows, one by one",
+      "date": "2026-12-18",
+      "learnerFunc": "reverseList",
+      "summary": "Walk along the list once and turn every arrow around. Before you turn a node's arrow, **save where it pointed**, or the rest of the list is lost.",
+      "steps": [
+        "p is the part that is already reversed, and h is the node you are at. At the start, p is nil (nothing is reversed) and h is the head.",
+        "Save the rest first: t = h.Next. Once h.Next changes, t is the only way to reach the rest of the list.",
+        "Turn the arrow: h.Next = p. Now h points back to the reversed part.",
+        "Move both on: p = h, then h = t.",
+        "When h is nil, every arrow is turned and p is the new head. The old head is now the last node, which is why you use the returned value.",
+        "Many solutions call these three prev, curr and next. In Rust, take() moves the next node out of the Box, because a node can only have one owner."
+      ],
+      "time": "O(n)",
+      "space": "O(1)",
+      "note": "One pass with three pointers, and no extra memory.",
+      "solutions": {
+        "go": "type ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\nfunc reverseList(head *ListNode) *ListNode {\n\th := head\n\tvar p *ListNode\n\tfor h != nil {\n\t\tt := h.Next\n\t\th.Next = p\n\t\tp = h\n\t\th = t\n\t}\n\treturn p\n}",
+        "rust": "type List = Option<Box<ListNode>>;\n\npub struct ListNode {\n    pub val: i32,\n    pub next: List,\n}\n\nfn reverse_list(head: List) -> List {\n    let mut h = head;\n    let mut p = None;\n    while let Some(mut node) = h {\n        let t = node.next.take();\n        node.next = p;\n        p = Some(node);\n        h = t;\n    }\n    p\n}",
+        "python": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\ndef reverse_list(head):\n    h = head\n    p = None\n    while h is not None:\n        t = h.next\n        h.next = p\n        p = h\n        h = t\n    return p",
+        "java": "class ListNode {\n    int val;\n    ListNode next;\n}\n\nclass Solution {\n    public ListNode reverseList(ListNode head) {\n        ListNode h = head;\n        ListNode p = null;\n        while (h != null) {\n            ListNode t = h.next;\n            h.next = p;\n            p = h;\n            h = t;\n        }\n        return p;\n    }\n}"
+      },
+      "traces": [
+        {
+          "id": "five",
+          "title": "Five nodes",
+          "label": "[1, 2, 3, 4, 5]  →  [5, 4, 3, 2, 1]",
+          "input": {
+            "vals": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "rust": 9,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "h starts at the head, node 1.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "rust": 10,
+                "python": 9,
+                "java": 9
+              },
+              "explain": "p is the part that is already reversed. Nothing is reversed yet, so it is nil.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 1, so there is an arrow to turn.",
+              "vars": {
+                "h": 1
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t: node 2. Soon 1 will not point there.",
+              "vars": {
+                "h": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null,
+                    "t": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 1's arrow around: it points to p, which is nil. It is the new end.",
+              "vars": {
+                "h": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null,
+                    "t": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 1.",
+              "vars": {
+                "h": 1,
+                "p": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": 0,
+                    "t": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to the rest, saved in t: node 2.",
+              "vars": {
+                "h": 2,
+                "p": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 2, so there is an arrow to turn.",
+              "vars": {
+                "h": 2,
+                "p": 1,
+                "t": 2
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t: node 3. Soon 2 will not point there.",
+              "vars": {
+                "h": 2,
+                "p": 1,
+                "t": 3
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": 2
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 2's arrow around: it now points back to 1.",
+              "vars": {
+                "h": 2,
+                "p": 1,
+                "t": 3
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": 2
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 2.",
+              "vars": {
+                "h": 2,
+                "p": 2,
+                "t": 3
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 1,
+                    "t": 2
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to the rest, saved in t: node 3.",
+              "vars": {
+                "h": 3,
+                "p": 2,
+                "t": 3
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 2,
+                    "p": 1,
+                    "t": 2
+                  },
+                  "highlight": [
+                    2
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 3, so there is an arrow to turn.",
+              "vars": {
+                "h": 3,
+                "p": 2,
+                "t": 3
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 2,
+                    "p": 1,
+                    "t": 2
+                  },
+                  "highlight": [
+                    2
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t: node 4. Soon 3 will not point there.",
+              "vars": {
+                "h": 3,
+                "p": 2,
+                "t": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 2,
+                    "p": 1,
+                    "t": 3
+                  },
+                  "highlight": [
+                    2
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 3's arrow around: it now points back to 2.",
+              "vars": {
+                "h": 3,
+                "p": 2,
+                "t": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 2,
+                    "p": 1,
+                    "t": 3
+                  },
+                  "highlight": [
+                    2
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 3.",
+              "vars": {
+                "h": 3,
+                "p": 3,
+                "t": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 2,
+                    "p": 2,
+                    "t": 3
+                  },
+                  "highlight": [
+                    2
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to the rest, saved in t: node 4.",
+              "vars": {
+                "h": 4,
+                "p": 3,
+                "t": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 3,
+                    "p": 2,
+                    "t": 3
+                  },
+                  "highlight": [
+                    3
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 4, so there is an arrow to turn.",
+              "vars": {
+                "h": 4,
+                "p": 3,
+                "t": 4
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 3,
+                    "p": 2,
+                    "t": 3
+                  },
+                  "highlight": [
+                    3
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t: node 5. Soon 4 will not point there.",
+              "vars": {
+                "h": 4,
+                "p": 3,
+                "t": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 3,
+                    "p": 2,
+                    "t": 4
+                  },
+                  "highlight": [
+                    3
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 4's arrow around: it now points back to 3.",
+              "vars": {
+                "h": 4,
+                "p": 3,
+                "t": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 3,
+                    "p": 2,
+                    "t": 4
+                  },
+                  "highlight": [
+                    3
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 4.",
+              "vars": {
+                "h": 4,
+                "p": 4,
+                "t": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 3,
+                    "p": 3,
+                    "t": 4
+                  },
+                  "highlight": [
+                    3
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to the rest, saved in t: node 5.",
+              "vars": {
+                "h": 5,
+                "p": 4,
+                "t": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 4,
+                    "p": 3,
+                    "t": 4
+                  },
+                  "highlight": [
+                    4
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 5, so there is an arrow to turn.",
+              "vars": {
+                "h": 5,
+                "p": 4,
+                "t": 5
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 4,
+                    "p": 3,
+                    "t": 4
+                  },
+                  "highlight": [
+                    4
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t. After 5 there is nothing: t is nil.",
+              "vars": {
+                "h": 5,
+                "p": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 4,
+                    "p": 3,
+                    "t": null
+                  },
+                  "highlight": [
+                    4
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 5's arrow around: it now points back to 4.",
+              "vars": {
+                "h": 5,
+                "p": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 4,
+                    "p": 3,
+                    "t": null
+                  },
+                  "highlight": [
+                    4
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 5.",
+              "vars": {
+                "h": 5,
+                "p": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 4,
+                    "p": 4,
+                    "t": null
+                  },
+                  "highlight": [
+                    4
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to t, which is nil.",
+              "vars": {
+                "p": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 4,
+                    "t": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is nil: every arrow has been turned around.",
+              "vars": {
+                "p": 5
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 4,
+                    "t": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 15,
+                "rust": 17,
+                "python": 15,
+                "java": 16
+              },
+              "explain": "Return p, the new head: 5 -> 4 -> 3 -> 2 -> 1. head still points to 1, now the end.",
+              "vars": {
+                "p": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 4,
+                    "t": null
+                  },
+                  "highlight": [
+                    4
+                  ]
+                }
+              ],
+              "returned": [
+                5,
+                4,
+                3,
+                2,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "two",
+          "title": "Two nodes",
+          "label": "[1, 2]  →  [2, 1]",
+          "input": {
+            "vals": [
+              1,
+              2
+            ]
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "rust": 9,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "h starts at the head, node 1.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "rust": 10,
+                "python": 9,
+                "java": 9
+              },
+              "explain": "p is the part that is already reversed. Nothing is reversed yet, so it is nil.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 1, so there is an arrow to turn.",
+              "vars": {
+                "h": 1
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t: node 2. Soon 1 will not point there.",
+              "vars": {
+                "h": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null,
+                    "t": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 1's arrow around: it points to p, which is nil. It is the new end.",
+              "vars": {
+                "h": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null,
+                    "t": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 1.",
+              "vars": {
+                "h": 1,
+                "p": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": 0,
+                    "t": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to the rest, saved in t: node 2.",
+              "vars": {
+                "h": 2,
+                "p": 1,
+                "t": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 2, so there is an arrow to turn.",
+              "vars": {
+                "h": 2,
+                "p": 1,
+                "t": 2
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t. After 2 there is nothing: t is nil.",
+              "vars": {
+                "h": 2,
+                "p": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": null
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 2's arrow around: it now points back to 1.",
+              "vars": {
+                "h": 2,
+                "p": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 0,
+                    "t": null
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 2.",
+              "vars": {
+                "h": 2,
+                "p": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 1,
+                    "p": 1,
+                    "t": null
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to t, which is nil.",
+              "vars": {
+                "p": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 1,
+                    "t": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is nil: every arrow has been turned around.",
+              "vars": {
+                "p": 2
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 1,
+                    "t": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 15,
+                "rust": 17,
+                "python": 15,
+                "java": 16
+              },
+              "explain": "Return p, the new head: 2 -> 1. head still points to 1, now the end.",
+              "vars": {
+                "p": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 1,
+                    "t": null
+                  },
+                  "highlight": [
+                    1
+                  ]
+                }
+              ],
+              "returned": [
+                2,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "one",
+          "title": "One node",
+          "label": "[1]  →  [1]",
+          "input": {
+            "vals": [
+              1
+            ]
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "rust": 9,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "h starts at the head, node 1.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "rust": 10,
+                "python": 9,
+                "java": 9
+              },
+              "explain": "p is the part that is already reversed. Nothing is reversed yet, so it is nil.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is at node 1, so there is an arrow to turn.",
+              "vars": {
+                "h": 1
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "rust": 12,
+                "python": 11,
+                "java": 11
+              },
+              "explain": "Save the rest in t. After 1 there is nothing: t is nil.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null,
+                    "t": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "rust": 13,
+                "python": 12,
+                "java": 12
+              },
+              "explain": "Turn 1's arrow around: it points to p, which is nil. It is the new end.",
+              "vars": {
+                "h": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": null,
+                    "t": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "rust": 14,
+                "python": 13,
+                "java": 13
+              },
+              "explain": "The reversed part now starts at 1.",
+              "vars": {
+                "h": 1,
+                "p": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": 0,
+                    "p": 0,
+                    "t": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "rust": 15,
+                "python": 14,
+                "java": 14
+              },
+              "explain": "h moves on to t, which is nil.",
+              "vars": {
+                "p": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 0,
+                    "t": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is nil: every arrow has been turned around.",
+              "vars": {
+                "p": 1
+              },
+              "check": {
+                "expr": "h != nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 0,
+                    "t": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 15,
+                "rust": 17,
+                "python": 15,
+                "java": 16
+              },
+              "explain": "Return p: the one node, which was already reversed.",
+              "vars": {
+                "p": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "h": null,
+                    "p": 0,
+                    "t": null
+                  },
+                  "highlight": [
+                    0
+                  ]
+                }
+              ],
+              "returned": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "empty",
+          "title": "Empty list",
+          "label": "[]  →  []",
+          "input": {
+            "vals": []
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "rust": 9,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "The list is empty: head is nil, so h starts at nil.",
+              "vars": {},
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [],
+                  "pointers": {
+                    "head": null,
+                    "h": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "rust": 10,
+                "python": 9,
+                "java": 9
+              },
+              "explain": "p is the part that is already reversed. Nothing is reversed yet, so it is nil.",
+              "vars": {},
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [],
+                  "pointers": {
+                    "head": null,
+                    "h": null,
+                    "p": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 11,
+                "python": 10,
+                "java": 10
+              },
+              "explain": "h is nil, so the loop does not run at all.",
+              "vars": {},
+              "check": {
+                "expr": "h != nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [],
+                  "pointers": {
+                    "head": null,
+                    "h": null,
+                    "p": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 15,
+                "rust": 17,
+                "python": 15,
+                "java": 16
+              },
+              "explain": "Return p: nil, an empty list.",
+              "vars": {},
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [],
+                  "pointers": {
+                    "head": null,
+                    "h": null,
+                    "p": null
+                  },
+                  "highlight": []
+                }
+              ],
+              "returned": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recursive",
+      "name": "Recursion: trust the call",
+      "date": "2026-12-20",
+      "learnerFunc": "reverseListRecursive",
+      "summary": "Let the same function reverse **everything after the head**. Then hang the head at the end of the reversed part.",
+      "steps": [
+        "Base case: an empty list or a single node is already reversed. Return it as it is.",
+        "Otherwise call reverseList(head.Next) and trust it: it reverses the rest and returns the new head.",
+        "head.Next still points to the old second node, which is now the end of the reversed part. head.Next.Next = head makes that node point back to head.",
+        "head.Next = nil cuts the old arrow. Without it, head and the second node would point at each other forever.",
+        "Return newHead. Every call passes on the same node: the old last node.",
+        "Each call waits for the one below it, so at the deepest point one call per node is open. That is O(n) memory for the call stack."
+      ],
+      "time": "O(n)",
+      "space": "O(n)",
+      "note": "Short, but it keeps one open call for every node.",
+      "noSolution": {
+        "rust": "In Rust a node owns the next node through a `Box`, and a value can have only one owner. `head.next.next = head` would give the head a second owner, so the compiler does not allow it. In Rust you write the loop (the first approach), or a recursion that passes the reversed part along as a second parameter."
+      },
+      "solutions": {
+        "go": "type ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\nfunc reverseList(head *ListNode) *ListNode {\n\tif head == nil || head.Next == nil {\n\t\treturn head\n\t}\n\tnewHead := reverseList(head.Next)\n\thead.Next.Next = head\n\thead.Next = nil\n\treturn newHead\n}",
+        "python": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\ndef reverse_list(head):\n    if head is None or head.next is None:\n        return head\n    new_head = reverse_list(head.next)\n    head.next.next = head\n    head.next = None\n    return new_head",
+        "java": "class ListNode {\n    int val;\n    ListNode next;\n}\n\nclass Solution {\n    public ListNode reverseList(ListNode head) {\n        if (head == null\n                || head.next == null) {\n            return head;\n        }\n        ListNode newHead = reverseList(head.next);\n        head.next.next = head;\n        head.next = null;\n        return newHead;\n    }\n}"
+      },
+      "traces": [
+        {
+          "id": "five",
+          "title": "Five nodes",
+          "label": "[1, 2, 3, 4, 5]  →  [5, 4, 3, 2, 1]",
+          "input": {
+            "vals": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Is this the end? No: 1 still has a next node.",
+              "vars": {
+                "head": 1
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Trust the call: reverseList(2) reverses everything after 1.",
+              "vars": {
+                "head": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Is this the end? No: 2 still has a next node.",
+              "vars": {
+                "head": 2
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Trust the call: reverseList(3) reverses everything after 2.",
+              "vars": {
+                "head": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Is this the end? No: 3 still has a next node.",
+              "vars": {
+                "head": 3
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 2
+                  },
+                  "highlight": [
+                    2
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3"
+                  ],
+                  "highlight": [
+                    2
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Trust the call: reverseList(4) reverses everything after 3.",
+              "vars": {
+                "head": 3
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 2
+                  },
+                  "highlight": [
+                    2
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3"
+                  ],
+                  "highlight": [
+                    2
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Is this the end? No: 4 still has a next node.",
+              "vars": {
+                "head": 4
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 3
+                  },
+                  "highlight": [
+                    3
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4"
+                  ],
+                  "highlight": [
+                    3
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Trust the call: reverseList(5) reverses everything after 4.",
+              "vars": {
+                "head": 4
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 3
+                  },
+                  "highlight": [
+                    3
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4"
+                  ],
+                  "highlight": [
+                    3
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Does 5 have a next node? No: one node is already reversed.",
+              "vars": {
+                "head": 5
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 4
+                  },
+                  "highlight": [
+                    4
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4",
+                    "head = 5"
+                  ],
+                  "highlight": [
+                    4
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "python": 9,
+                "java": 10
+              },
+              "explain": "So return it. 5 will be the new head.",
+              "vars": {
+                "head": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 4
+                  },
+                  "highlight": [
+                    4
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4",
+                    "head = 5"
+                  ],
+                  "highlight": [
+                    4
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Back in the call for 4: everything after it is reversed, and newHead is 5.",
+              "vars": {
+                "head": 4,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 3,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    3
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4"
+                  ],
+                  "highlight": [
+                    3
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "python": 11,
+                "java": 13
+              },
+              "explain": "5 is now the end of the reversed part. Make it point back to 4.",
+              "vars": {
+                "head": 4,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 4
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 3,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    4
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4"
+                  ],
+                  "highlight": [
+                    3
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "python": 12,
+                "java": 14
+              },
+              "explain": "Cut 4's old arrow. Otherwise 4 and 5 would point at each other.",
+              "vars": {
+                "head": 4,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": null
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 3,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    3
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4"
+                  ],
+                  "highlight": [
+                    3
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "python": 13,
+                "java": 15
+              },
+              "explain": "Return newHead, 5, to the call that waits for it.",
+              "vars": {
+                "head": 4,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": null
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 3,
+                    "newHead": 4
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3",
+                    "head = 4"
+                  ],
+                  "highlight": [
+                    3
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Back in the call for 3: everything after it is reversed, and newHead is 5.",
+              "vars": {
+                "head": 3,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": null
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 2,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    2
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3"
+                  ],
+                  "highlight": [
+                    2
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "python": 11,
+                "java": 13
+              },
+              "explain": "4 is now the end of the reversed part. Make it point back to 3.",
+              "vars": {
+                "head": 3,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 3
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 2,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    3
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3"
+                  ],
+                  "highlight": [
+                    2
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "python": 12,
+                "java": 14
+              },
+              "explain": "Cut 3's old arrow. Otherwise 3 and 4 would point at each other.",
+              "vars": {
+                "head": 3,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": null
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 2,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    2
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3"
+                  ],
+                  "highlight": [
+                    2
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "python": 13,
+                "java": 15
+              },
+              "explain": "Return newHead, 5, to the call that waits for it.",
+              "vars": {
+                "head": 3,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": null
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 2,
+                    "newHead": 4
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2",
+                    "head = 3"
+                  ],
+                  "highlight": [
+                    2
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Back in the call for 2: everything after it is reversed, and newHead is 5.",
+              "vars": {
+                "head": 2,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": null
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "python": 11,
+                "java": 13
+              },
+              "explain": "3 is now the end of the reversed part. Make it point back to 2.",
+              "vars": {
+                "head": 2,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 2
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    2
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "python": 12,
+                "java": 14
+              },
+              "explain": "Cut 2's old arrow. Otherwise 2 and 3 would point at each other.",
+              "vars": {
+                "head": 2,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "python": 13,
+                "java": 15
+              },
+              "explain": "Return newHead, 5, to the call that waits for it.",
+              "vars": {
+                "head": 2,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1,
+                    "newHead": 4
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Back in the call for 1: everything after it is reversed, and newHead is 5.",
+              "vars": {
+                "head": 1,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "python": 11,
+                "java": 13
+              },
+              "explain": "2 is now the end of the reversed part. Make it point back to 1.",
+              "vars": {
+                "head": 1,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "python": 12,
+                "java": 14
+              },
+              "explain": "Cut 1's old arrow. Otherwise 1 and 2 would point at each other.",
+              "vars": {
+                "head": 1,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 4
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "python": 13,
+                "java": 15
+              },
+              "explain": "Return newHead, 5: the whole list is reversed.",
+              "vars": {
+                "head": 1,
+                "newHead": 5
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    },
+                    {
+                      "id": 2,
+                      "val": 3,
+                      "next": 1
+                    },
+                    {
+                      "id": 3,
+                      "val": 4,
+                      "next": 2
+                    },
+                    {
+                      "id": 4,
+                      "val": 5,
+                      "next": 3
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 4
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 5
+                }
+              ],
+              "returned": [
+                5,
+                4,
+                3,
+                2,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "two",
+          "title": "Two nodes",
+          "label": "[1, 2]  →  [2, 1]",
+          "input": {
+            "vals": [
+              1,
+              2
+            ]
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Is this the end? No: 1 still has a next node.",
+              "vars": {
+                "head": 1
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Trust the call: reverseList(2) reverses everything after 1.",
+              "vars": {
+                "head": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Does 2 have a next node? No: one node is already reversed.",
+              "vars": {
+                "head": 2
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "python": 9,
+                "java": 10
+              },
+              "explain": "So return it. 2 will be the new head.",
+              "vars": {
+                "head": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1",
+                    "head = 2"
+                  ],
+                  "highlight": [
+                    1
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 10,
+                "python": 10,
+                "java": 12
+              },
+              "explain": "Back in the call for 1: everything after it is reversed, and newHead is 2.",
+              "vars": {
+                "head": 1,
+                "newHead": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 11,
+                "python": 11,
+                "java": 13
+              },
+              "explain": "2 is now the end of the reversed part. Make it point back to 1.",
+              "vars": {
+                "head": 1,
+                "newHead": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": 1
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 1
+                  },
+                  "highlight": [
+                    1
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 12,
+                "python": 12,
+                "java": 14
+              },
+              "explain": "Cut 1's old arrow. Otherwise 1 and 2 would point at each other.",
+              "vars": {
+                "head": 1,
+                "newHead": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 1
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 13,
+                "python": 13,
+                "java": 15
+              },
+              "explain": "Return newHead, 2: the whole list is reversed.",
+              "vars": {
+                "head": 1,
+                "newHead": 2
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    },
+                    {
+                      "id": 1,
+                      "val": 2,
+                      "next": 0
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0,
+                    "newHead": 1
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 2
+                }
+              ],
+              "returned": [
+                2,
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "one",
+          "title": "One node",
+          "label": "[1]  →  [1]",
+          "input": {
+            "vals": [
+              1
+            ]
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Does 1 have a next node? No: one node is already reversed.",
+              "vars": {
+                "head": 1
+              },
+              "check": {
+                "expr": "head.Next == nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 1
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "python": 9,
+                "java": 10
+              },
+              "explain": "So return it. 1 will be the new head.",
+              "vars": {
+                "head": 1
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [
+                    {
+                      "id": 0,
+                      "val": 1,
+                      "next": null
+                    }
+                  ],
+                  "pointers": {
+                    "head": 0
+                  },
+                  "highlight": [
+                    0
+                  ]
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = 1"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 1
+                }
+              ],
+              "returned": [
+                1
+              ]
+            }
+          ]
+        },
+        {
+          "id": "empty",
+          "title": "Empty list",
+          "label": "[]  →  []",
+          "input": {
+            "vals": []
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 7,
+                "python": 8,
+                "java": 8
+              },
+              "explain": "Is the list empty? Yes, head is nil.",
+              "vars": {},
+              "check": {
+                "expr": "head == nil",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [],
+                  "pointers": {
+                    "head": null
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = nil"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 1
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 8,
+                "python": 9,
+                "java": 10
+              },
+              "explain": "So return head: nil.",
+              "vars": {},
+              "structures": [
+                {
+                  "kind": "list",
+                  "name": "list",
+                  "nodes": [],
+                  "pointers": {
+                    "head": null
+                  },
+                  "highlight": []
+                },
+                {
+                  "kind": "stack",
+                  "name": "open calls",
+                  "plain": true,
+                  "values": [
+                    "head = nil"
+                  ],
+                  "highlight": [
+                    0
+                  ],
+                  "size": 1
+                }
+              ],
+              "returned": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "comparison": {
+    "summary": "Both turn every arrow around once, so both take O(n) time. The loop needs three pointers. The recursion needs one open call for each node, so its memory grows with the list.",
+    "growth": {
+      "note": "Memory at the deepest point. The recursion is fine in Go for 5,000 nodes, but Python stops at about 1,000 nested calls by default, so there the recursive version fails for a long list.",
+      "sizes": [
+        "5 nodes",
+        "1,000 nodes",
+        "5,000 nodes"
+      ],
+      "rows": [
+        {
+          "approach": "loop",
+          "unit": "pointers",
+          "counts": [
+            "3",
+            "3",
+            "3"
+          ]
+        },
+        {
+          "approach": "recursive",
+          "unit": "open calls",
+          "counts": [
+            "5",
+            "1,000",
+            "5,000"
+          ]
+        }
+      ]
+    },
+    "alternatives": [
+      {
+        "name": "Copy the values out, then rebuild",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "Works, but it makes new nodes instead of turning the arrows of the old ones, and needs memory for every value."
+      },
+      {
+        "name": "Put the nodes on a stack",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "Push every node, then pop them and link them up. The same idea as the recursion, with your own stack."
+      }
+    ]
+  }
+}

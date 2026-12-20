@@ -3,7 +3,7 @@ import { ArrowLeft, Clock, Database, ExternalLink, CalendarCheck, FileQuestion, 
 import { fetchProblem } from '../api.js';
 import { useAsync } from '../useAsync.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
-import MiniMarkdown from '../components/MiniMarkdown.jsx';
+import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
 import CodeViewer from '../components/CodeViewer.jsx';
 import CopyButton from '../components/CopyButton.jsx';
 import Visualizer from '../components/Visualizer.jsx';
@@ -159,6 +159,12 @@ function Solutions({ problem, approach, multi }) {
             ) : <p className="mx-auto mt-1 max-w-md text-sm text-muted">
               Save your Go file at <Mono className="rounded bg-ghost px-1.5 py-0.5 text-now-ink">LEARN_DSA/{problem.learnerCodePath || '<problem>/main.go'}</Mono> and refresh this page.
             </p>}
+          </div>
+        ) : typeof approach?.noSolution?.[t.id] === 'string' ? (
+          // a language where this approach does not work as it is: say why
+          <div className="mx-auto max-w-3xl px-6 py-10">
+            <p className="font-bold text-ink">No {t.label} version of this approach.</p>
+            <p className="mt-2 leading-relaxed text-ink"><InlineText text={approach.noSolution[t.id]} /></p>
           </div>
         ) : (
           <p className="px-6 py-12 text-center text-muted">No {t.label} solution recorded.</p>

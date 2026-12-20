@@ -143,12 +143,17 @@ function checkApproaches(p, err, warnings) {
   });
 }
 
-// solutions in four languages, and the traces that run them (of a problem, or of one approach)
+// solutions in four languages, and the traces that run them (of a problem, or of one approach).
+// A language can be left out when noSolution says why (the approach does not work there as it is).
 function checkRuns(p, err) {
   const lineCount = {};
+  const skipped = (l) => isObj(p.noSolution) && isStr(p.noSolution[l]);
+  if (p.noSolution !== undefined && (!isObj(p.noSolution) || !Object.entries(p.noSolution).every(([l, t]) => LANGS.includes(l) && isStr(t)))) err(`noSolution must map languages to a reason`);
+  const langs = LANGS.filter((l) => !skipped(l));
   if (!isObj(p.solutions)) err(`"solutions" missing`);
   else for (const l of LANGS) {
-    if (!isStr(p.solutions[l])) err(`solutions.${l} must be a non-empty string`);
+    if (skipped(l)) { if (p.solutions[l] !== undefined) err(`solutions.${l} is there, but noSolution says there is none`); }
+    else if (!isStr(p.solutions[l])) err(`solutions.${l} must be a non-empty string`);
     else lineCount[l] = p.solutions[l].split("\n").length;
   }
 
@@ -162,6 +167,7 @@ function checkRuns(p, err) {
       const sn = `${tn} step ${si + 1}`;
       if (!isObj(s.lines)) err(`${sn}: "lines" missing`);
       else for (const l of LANGS) {
+        if (!langs.includes(l)) { if (s.lines[l] !== undefined) err(`${sn}: lines.${l} given, but there is no ${l} solution`); continue; }
         const n = s.lines[l];
         if (!isInt(n) || n < 1 || (lineCount[l] && n > lineCount[l])) err(`${sn}: lines.${l}=${n} not in 1..${lineCount[l]}`);
       }
@@ -179,12 +185,25 @@ function checkRuns(p, err) {
           case "stack":
             if (!Array.isArray(d.values)) return err(`${dn}: ${d.kind} needs values array`);
             hl.forEach((i) => { if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: highlight index ${i} out of range`); });
+            if (d.kind === "stack" && d.plain !== undefined && d.plain !== true) err(`${dn}: plain must be true when present`);
+            if (d.kind === "stack" && !d.values.every(isScalar)) err(`${dn}: stack values must be numbers, strings or booleans`);
             if (d.kind === "stack" && d.size !== undefined && (!isInt(d.size) || d.size < Math.max(1, d.values.length))) err(`${dn}: size must be a whole number, at least 1 and not smaller than the stack`);
             if (d.kind === "array" && d.pointers !== undefined) {
               if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
               else for (const [k, i] of Object.entries(d.pointers)) if (!isInt(i) || i < 0 || i >= d.values.length) err(`${dn}: pointer "${k}"=${i} out of range`);
             }
             break;
+          case "list": {
+            // nodes keep their place; next may only point to a neighbour, so every arrow can be drawn
+            if (!Array.isArray(d.nodes) || !d.nodes.every((n) => isObj(n) && isInt(n.id) && isScalar(n.val) && n.val !== null && (n.next === null || isInt(n.next)))) return err(`${dn}: list needs nodes [{ id, val, next }]`);
+            const pos = new Map(d.nodes.map((n, i) => [n.id, i]));
+            if (pos.size !== d.nodes.length) err(`${dn}: node ids must be different`);
+            d.nodes.forEach((n, i) => { if (n.next !== null && Math.abs((pos.get(n.next) ?? -9) - i) !== 1) err(`${dn}: node ${n.id} points to ${n.next}, which is not its neighbour`); });
+            hl.forEach((id) => { if (!pos.has(id)) err(`${dn}: highlight ${id} is not a node`); });
+            if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
+            else for (const [k, id] of Object.entries(d.pointers)) if (id !== null && !pos.has(id)) err(`${dn}: pointer "${k}" points to ${id}, which is not a node`);
+            break;
+          }
           case "range": {
             const n = Array.isArray(d.values) ? d.values.length : 0;
             if (!n) return err(`${dn}: range needs a non-empty values array`);
