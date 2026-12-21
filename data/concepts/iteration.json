@@ -1,0 +1,5162 @@
+{
+  "slug": "iteration",
+  "number": 14,
+  "kind": "test",
+  "title": "Iteration: loops, benchmarks and examples",
+  "summary": "A for loop that repeats a string, a benchmark that times it, and why strings.Builder beats +=.",
+  "chapter": {
+    "page": "Iteration",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/iteration"
+  },
+  "taughtOn": "2026-12-21",
+  "learnerCodePath": [
+    "lgwt/iteration/repeat_test.go",
+    "lgwt/iteration/repeat.go"
+  ],
+  "explanation": "This chapter writes `Repeat`, which repeats a string a number of times, and uses it to show three tools.\n\n**A `for` loop.** Go has one loop keyword. `for i := 0; i < 5; i++ { }` has three parts: a start (`i := 0`), a condition checked before every turn (`i < 5`), and a step after every turn (`i++`). When the condition is false, the loop ends, even before the first turn.\n\n**A benchmark** is a function `BenchmarkRepeat(b *testing.B)`. Inside, `for b.Loop() { }` runs the code again and again until Go can time it reliably. Plain `go test` skips benchmarks; `go test -bench=.` runs them, and `-benchmem` adds how much memory one run asks for.\n\n**Why `+=` is slow.** A Go string can never change, so `repeated += s` makes a new string and copies the old letters into it, every turn. A `strings.Builder` keeps one buffer and adds to its end. The benchmark shows the difference: 4 allocations per call instead of 1.\n\n**An example** with an output comment is a test too. Without the comment it is only compiled, never run.",
+  "diagram": {
+    "title": "Timing a function, and what makes it slow",
+    "caption": "`b.Loop()` repeats the call until the timing is reliable. `-benchmem` shows that `+=` asks for new memory on almost every turn, while a Builder grows one buffer.",
+    "panels": [
+      {
+        "title": "What b.Loop() does",
+        "tone": "good",
+        "columns": 6,
+        "result": "Time ÷ runs: 22.52 ns for one call",
+        "rows": [
+          {
+            "label": "b.Loop()",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "yes"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "yes"
+              },
+              {
+                "from": 3,
+                "to": 5,
+                "text": "yes, millions of times"
+              },
+              {
+                "from": 6,
+                "to": 6,
+                "text": "no",
+                "tone": "hold"
+              }
+            ]
+          },
+          {
+            "label": "Repeat",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "runs"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "runs"
+              },
+              {
+                "from": 3,
+                "to": 5,
+                "text": "runs again and again"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "repeated += s",
+        "tone": "bad",
+        "columns": 5,
+        "result": "4 new strings for one call: 4 allocs/op",
+        "rows": [
+          {
+            "label": "memory",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "a"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "aa",
+                "tone": "bad"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "aaa",
+                "tone": "bad"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "aaaa",
+                "tone": "bad"
+              },
+              {
+                "from": 5,
+                "to": 5,
+                "text": "aaaaa",
+                "tone": "bad"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "strings.Builder",
+        "tone": "good",
+        "columns": 5,
+        "result": "One buffer, one allocation: 1 allocs/op",
+        "rows": [
+          {
+            "label": "buffer",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "a"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "aa"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "aaa"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "aaaa"
+              },
+              {
+                "from": 5,
+                "to": 5,
+                "text": "aaaaa"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "`for i := 0; i < n; i++ { }`: start, condition, step. If the condition is false at the start, the body never runs.",
+    "`go test` compiles benchmarks but does not run them. `go test -bench=.` runs them all; `-benchmem` adds B/op and allocs/op.",
+    "In a benchmark, the answer of the call is thrown away: only the time counts.",
+    "Strings never change in Go. `+=` builds a new one each time; `strings.Builder` adds to one buffer.",
+    "`have (string, number)` / `want (string)`: what you passed, and what the function takes.",
+    "An example runs only if it ends with an output comment. Go reads `Output:` in any case."
+  ],
+  "rust": "In Rust, `for i in 0..5 { }` counts from 0 to 4 like this loop, and a `String` grows its own buffer when you call `push_str`, much like `strings.Builder`.",
+  "rounds": [
+    {
+      "title": "Repeat a letter",
+      "date": "2026-12-21",
+      "stages": [
+        {
+          "id": "it1-undefined",
+          "phase": "red",
+          "note": "The test comes first. It asks for `Repeat(\"a\")`, which does not exist yet.",
+          "command": "go test",
+          "names": {
+            "got": "repeat",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\trepeat := Repeat(\"a\")\n\texpected := \"aaaaa\"\n\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `repeat.go` and `repeat_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 6,
+              "explain": "The compiler stops here: nothing called `Repeat` exists yet.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "what is Repeat?",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:6:12: undefined: Repeat"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. Next, just enough code to compile.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "what is Repeat?",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:6:12: undefined: Repeat",
+                "FAIL\texample/lgwt/iteration [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "it1-empty",
+          "phase": "red",
+          "note": "Just enough to compile: `Repeat` returns an empty string.",
+          "command": "go test",
+          "names": {
+            "got": "repeat",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\trepeat := Repeat(\"a\")\n\texpected := \"aaaaa\"\n\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nfunc Repeat(s string) string {\n\treturn \"\"\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `repeat.go` and `repeat_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 5,
+              "explain": "`TestRepeat` starts.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 6,
+              "explain": "The test asks `Repeat` for \"a\". Five of them are expected back.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 3,
+              "explain": "Inside `Repeat`, `s` is \"a\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 3,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 4,
+              "explain": "Just enough to compile: it returns an empty string. There is no loop yet.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 3,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6,
+                "returned": "\"\""
+              }
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 6,
+              "explain": "The answer goes into `repeat`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 7,
+              "explain": "`expected` is \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "aaaaa"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 9,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "aaaaa",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 9,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 10,
+              "explain": "`t.Errorf` fails the test. `%q` puts quotes around a string, so the empty answer shows as \"\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "aaaaa",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 9,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 12,
+              "explain": "The test ends. `go test` prints that it failed, with your message.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "aaaaa",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestRepeat (0.00s)",
+                "    repeat_test.go:10: expected \"aaaaa\" but got \"\""
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red, and the message says exactly what is missing.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "aaaaa",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestRepeat (0.00s)",
+                "    repeat_test.go:10: expected \"aaaaa\" but got \"\"",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/iteration\t0.430s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "it1-green",
+          "phase": "green",
+          "note": "A `for` loop adds \"a\" five times. The count is a constant, `countRepeat`.",
+          "command": "go test",
+          "names": {
+            "got": "repeat",
+            "want": "expected"
+          },
+          "commit": "fb49b2b",
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\trepeat := Repeat(\"a\")\n\texpected := \"aaaaa\"\n\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nconst countRepeat = 5\n\nfunc Repeat(s string) string {\n\tvar repeated string\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated += s\n\t}\n\treturn repeated\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 5,
+              "explain": "`TestRepeat` starts.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 6,
+              "explain": "The test asks `Repeat` for \"a\". Five of them are expected back.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 5,
+              "explain": "Inside `Repeat`, `s` is \"a\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 6,
+              "explain": "`repeated` starts as an empty string.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i` starts at 0. Is 0 < 5? Yes, so the body runs.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "0 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 9,
+              "explain": "`+=` sticks \"a\" on: `repeated` is \"a\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "0 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i++` made `i` 1. 1 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "1 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 9,
+              "explain": "`+=` makes a new string, \"aa\". The old one is copied into it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "1 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i++` made `i` 2. 2 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "2 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 9,
+              "explain": "`+=` makes a new string, \"aaa\". The old one is copied into it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "2 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i++` made `i` 3. 3 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "3 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 9,
+              "explain": "`+=` makes a new string, \"aaaa\". The old one is copied into it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "3 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i++` made `i` 4. 4 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "4 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 9,
+              "explain": "`+=` makes a new string, \"aaaaa\". The old one is copied into it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "4 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i` is 5 now. 5 < 5 is false: the loop is done.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "5 < 5 → false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`Repeat` returns \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "repeated = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "5 < 5 → false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 6,
+                "returned": "\"aaaaa\""
+              }
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 6,
+              "explain": "The answer goes into `repeat`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 7,
+              "explain": "`expected` is \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 9,
+              "explain": "Are they different? No. The test has nothing to say.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 6,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 9,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 12,
+              "explain": "The test ends, and it passed.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. Go has only one loop keyword, `for`: start, condition, step.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "PASS",
+                "ok  \texample/lgwt/iteration\t0.427s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "How fast is it?",
+      "date": "2026-12-21",
+      "stages": [
+        {
+          "id": "it2-plus",
+          "phase": "try",
+          "note": "A benchmark times `Repeat`. Here it still uses `+=`, as in round 1.",
+          "command": "go test -bench=. -benchmem",
+          "label": "With +=",
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\trepeat := Repeat(\"a\")\n\texpected := \"aaaaa\"\n\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat(\"a\")\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nconst countRepeat = 5\n\nfunc Repeat(s string) string {\n\tvar repeated string\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated += s\n\t}\n\treturn repeated\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -bench=.` builds the test program. Tests still run first, then the benchmarks.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 12,
+              "explain": "`TestRepeat` runs first and passes. Without `-v`, a passing test prints nothing.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 13,
+              "explain": "Then `BenchmarkRepeat` starts. Its `b *testing.B` can run code many times and time it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "`b.Loop()` asks: run it once more? Yes. It says yes until the timing is reliable.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 15,
+              "explain": "Each turn calls `Repeat(\"a\")`: the code being timed.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 5,
+              "explain": "Inside `Repeat`, `s` is \"a\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "The loop runs 5 times. Each `+=` makes a new, longer string and copies the old letters into it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "5 < 5 → false",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "repeated = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15,
+                "returned": "\"aaaaa\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 15,
+              "explain": "The answer is thrown away. A benchmark only cares how long the call took.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "`b.Loop()` said yes 13,067,581 times in all, then no.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 17,
+              "explain": "Done. Go prints the machine, the runs, the time for one run and, with `-benchmem`, the memory.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "90.09 ns/op, 4 allocs/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/iteration",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkRepeat-8   \t13067581\t        90.09 ns/op\t      16 B/op\t       4 allocs/op"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "4 allocs/op: every call asks for new memory 4 times. That is what `strings.Builder` fixes.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "90.09 ns/op, 4 allocs/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/iteration",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkRepeat-8   \t13067581\t        90.09 ns/op\t      16 B/op\t       4 allocs/op",
+                "PASS",
+                "ok  \texample/lgwt/iteration\t1.613s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "it2-builder",
+          "phase": "refactor",
+          "note": "`strings.Builder` writes into one buffer. Same answer, so `TestRepeat` stays green.",
+          "command": "go test -bench=. -benchmem",
+          "commit": "3f91d7e",
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\trepeat := Repeat(\"a\")\n\texpected := \"aaaaa\"\n\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat(\"a\")\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nimport \"strings\"\n\nconst countRepeat = 5\n\nfunc Repeat(s string) string {\n\tvar repeated strings.Builder\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated.WriteString(s)\n\t}\n\treturn repeated.String()\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -bench=.` builds the test program. Tests still run first, then the benchmarks.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 12,
+              "explain": "`TestRepeat` runs first and passes. Without `-v`, a passing test prints nothing.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 13,
+              "explain": "Then `BenchmarkRepeat` starts. Its `b *testing.B` can run code many times and time it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "`b.Loop()` asks: run it once more? Yes. It says yes until the timing is reliable.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 15,
+              "explain": "Each turn calls `Repeat(\"a\")`: the code being timed.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 7,
+              "explain": "Inside `Repeat`, `s` is \"a\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`repeated` is a `strings.Builder`: a buffer that grows as you write to it. It starts empty.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 10,
+              "explain": "`i` starts at 0. Is 0 < 5? Yes, so the body runs.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "0 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`WriteString` adds \"a\" to the buffer: it holds \"a\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "0 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"a\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 10,
+              "explain": "`i++` made `i` 1. 1 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "1 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`WriteString` adds \"a\" to the buffer: it holds \"aa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "1 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 10,
+              "explain": "`i++` made `i` 2. 2 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "2 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`WriteString` adds \"a\" to the buffer: it holds \"aaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "2 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 10,
+              "explain": "`i++` made `i` 3. 3 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "3 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`WriteString` adds \"a\" to the buffer: it holds \"aaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "3 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 10,
+              "explain": "`i++` made `i` 4. 4 < 5, so once more.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "4 < 5 → true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`WriteString` adds \"a\" to the buffer: it holds \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "4 < 5 → true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 10,
+              "explain": "`i` is 5 now. 5 < 5 is false: the loop is done.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "5 < 5 → false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 13,
+              "explain": "`String()` gives the letters in the buffer: \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 7,
+                  "text": "s = \"a\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 11,
+                  "text": "holds \"aaaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 10,
+                  "text": "5 < 5 → false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "Repeat(\"a\")",
+                "line": 15,
+                "returned": "\"aaaaa\""
+              }
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 15,
+              "explain": "The answer is thrown away. A benchmark only cares how long the call took.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "`b.Loop()` said yes 53,041,033 times in all, then no.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 17,
+              "explain": "Done. Go prints the machine and the numbers again.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "22.52 ns/op, 1 allocs/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/iteration",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkRepeat-8   \t53041033\t        22.52 ns/op\t       8 B/op\t       1 allocs/op"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "1 allocs/op instead of 4, and about 4 times faster: 22.52 ns instead of 90.09.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkRepeat",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "22.52 ns/op, 1 allocs/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/iteration",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkRepeat-8   \t53041033\t        22.52 ns/op\t       8 B/op\t       1 allocs/op",
+                "PASS",
+                "ok  \texample/lgwt/iteration\t1.631s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Choose the count",
+      "date": "2026-12-21",
+      "stages": [
+        {
+          "id": "it3-red",
+          "phase": "red",
+          "note": "The tests now pass the count: `Repeat(\"b\", 4)`. `Repeat` still takes one parameter.",
+          "command": "go test",
+          "names": {
+            "got": "repeat",
+            "want": "expected"
+          },
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\tt.Run(\"Repeat a 5 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"a\", 5)\n\t\texpected := \"aaaaa\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat b 4 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"b\", 4)\n\t\texpected := \"bbbb\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat c 0 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"c\", 0)\n\t\texpected := \"\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n}\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat(\"a\", 5)\n\t}\n}\n\nfunc assertCorrectMessage(t testing.TB, repeat, expected string) {\n\tt.Helper()\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nimport \"strings\"\n\nconst countRepeat = 5\n\nfunc Repeat(s string) string {\n\tvar repeated strings.Builder\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated.WriteString(s)\n\t}\n\treturn repeated.String()\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `repeat.go` and `repeat_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 7,
+              "explain": "Two arguments, but `Repeat` takes one. `have` is what you pass, `want` what it takes.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "one too many",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:7:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "The same for the second subtest.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "one too many",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:7:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:14:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 21,
+              "explain": "And the third.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "one too many",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:7:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:14:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:21:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 29,
+              "explain": "The benchmark is compiled too, even though plain `go test` does not run it.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 29,
+                  "text": "one too many",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:7:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:14:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:21:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:29:15: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: four places call `Repeat` the new way. The compiler lists them all.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "one too many",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 29,
+                  "text": "one too many",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/iteration [example/lgwt/iteration.test]",
+                ".\\repeat_test.go:7:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:14:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:21:25: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                ".\\repeat_test.go:29:15: too many arguments in call to Repeat",
+                "\thave (string, number)",
+                "\twant (string)",
+                "FAIL\texample/lgwt/iteration [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "it3-green",
+          "phase": "green",
+          "note": "`Repeat(s string, countRepeat int)`: the count is a parameter now. A helper does the check.",
+          "command": "go test -v",
+          "names": {
+            "got": "repeat",
+            "want": "expected"
+          },
+          "commit": "38aa53e",
+          "focus": "test",
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport \"testing\"\n\nfunc TestRepeat(t *testing.T) {\n\tt.Run(\"Repeat a 5 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"a\", 5)\n\t\texpected := \"aaaaa\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat b 4 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"b\", 4)\n\t\texpected := \"bbbb\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat c 0 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"c\", 0)\n\t\texpected := \"\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n}\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat(\"a\", 5)\n\t}\n}\n\nfunc assertCorrectMessage(t testing.TB, repeat, expected string) {\n\tt.Helper()\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nimport \"strings\"\n\nfunc Repeat(s string, countRepeat int) string {\n\tvar repeated strings.Builder\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated.WriteString(s)\n\t}\n\treturn repeated.String()\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -v` builds the test program. `-v` prints every test as it runs.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 5,
+              "explain": "`TestRepeat` starts. It has three subtests now.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 6,
+              "explain": "The first subtest: \"Repeat a 5 times\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 7,
+              "explain": "It asks for \"a\", 5 times.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ],
+              "call": {
+                "text": "Repeat(\"a\", 5)",
+                "line": 7
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 5,
+              "explain": "Inside `Repeat`, `s` is \"a\" and `countRepeat` is 5.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 5",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ],
+              "call": {
+                "text": "Repeat(\"a\", 5)",
+                "line": 7
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "The loop adds \"a\" 5 times. Then `Repeat` returns \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 5",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "5 < 5 → false",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "holds \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ],
+              "call": {
+                "text": "Repeat(\"a\", 5)",
+                "line": 7,
+                "returned": "\"aaaaa\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 7,
+              "explain": "The answer goes into `repeat`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 8,
+              "explain": "`expected` is \"aaaaa\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 10,
+              "explain": "The check is in a helper now: `assertCorrectMessage`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 33,
+              "explain": "Inside the helper. It gets `t`, so it can fail the test that called it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ],
+              "waits": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 34,
+              "explain": "`t.Helper()`: if this fails, report the line that called the helper, not this one.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ],
+              "waits": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 35,
+              "explain": "Are they different? No, so no message.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 7,
+                  "text": "repeat = \"aaaaa\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 35,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ],
+              "waits": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 10
+                }
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 11,
+              "explain": "The subtest ends. It passed.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "aaaaa",
+                "want": "aaaaa",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 13,
+              "explain": "Next subtest: \"Repeat b 4 times\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "It asks for \"b\", 4 times.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ],
+              "call": {
+                "text": "Repeat(\"b\", 4)",
+                "line": 14
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 5,
+              "explain": "Inside `Repeat`, `s` is \"b\" and `countRepeat` is 4.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 4",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ],
+              "call": {
+                "text": "Repeat(\"b\", 4)",
+                "line": 14
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "The loop adds \"b\" 4 times. Then `Repeat` returns \"bbbb\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 4",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "4 < 4 → false",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "holds \"bbbb\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ],
+              "call": {
+                "text": "Repeat(\"b\", 4)",
+                "line": 14,
+                "returned": "\"bbbb\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 14,
+              "explain": "The answer goes into `repeat`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "bbbb",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "repeat = \"bbbb\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 15,
+              "explain": "`expected` is \"bbbb\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "bbbb",
+                "want": "bbbb"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "repeat = \"bbbb\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 17,
+              "explain": "The same helper checks them.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "bbbb",
+                "want": "bbbb"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "repeat = \"bbbb\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 35,
+              "explain": "Different? No.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "bbbb",
+                "want": "bbbb",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 14,
+                  "text": "repeat = \"bbbb\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 35,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ],
+              "waits": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 17
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 18,
+              "explain": "The subtest ends. It passed.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "bbbb",
+                "want": "bbbb",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 20,
+              "explain": "Next subtest: \"Repeat c 0 times\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 21,
+              "explain": "It asks for \"c\", 0 times.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ],
+              "call": {
+                "text": "Repeat(\"c\", 0)",
+                "line": 21
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 5,
+              "explain": "`countRepeat` is 0 this time.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ],
+              "call": {
+                "text": "Repeat(\"c\", 0)",
+                "line": 21
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 6,
+              "explain": "`repeated` is a `strings.Builder`: a buffer that grows as you write to it. It starts empty.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ],
+              "call": {
+                "text": "Repeat(\"c\", 0)",
+                "line": 21
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 8,
+              "explain": "`i` starts at 0. Is 0 < 0? No: the body never runs.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "0 < 0 → false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ],
+              "call": {
+                "text": "Repeat(\"c\", 0)",
+                "line": 21
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "`String()` gives the letters in the buffer: \"\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 6,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "0 < 0 → false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ],
+              "call": {
+                "text": "Repeat(\"c\", 0)",
+                "line": 21,
+                "returned": "\"\""
+              }
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 21,
+              "explain": "The answer goes into `repeat`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 22,
+              "explain": "`expected` is \"\", the empty string.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": ""
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 24,
+              "explain": "The same helper checks them.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": ""
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 35,
+              "explain": "Different? No.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 21,
+                  "text": "repeat = \"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat_test.go",
+                  "line": 35,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ],
+              "waits": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 24
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 25,
+              "explain": "Zero times works too: an empty string.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 26,
+              "explain": "`TestRepeat` ends. With `-v`, `go test` prints every result.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. Plain `go test` never runs the benchmark: that needs `-bench`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/iteration\t0.425s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "An example",
+      "date": "2026-12-21",
+      "stages": [
+        {
+          "id": "it4-silent",
+          "phase": "try",
+          "note": "`ExampleRepeat` prints, but has no output comment yet. Does it run?",
+          "command": "go test -v",
+          "names": {
+            "got": "printed",
+            "want": "Output"
+          },
+          "label": "No output comment",
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestRepeat(t *testing.T) {\n\tt.Run(\"Repeat a 5 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"a\", 5)\n\t\texpected := \"aaaaa\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat b 4 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"b\", 4)\n\t\texpected := \"bbbb\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat c 0 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"c\", 0)\n\t\texpected := \"\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n}\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat(\"a\", 5)\n\t}\n}\n\nfunc assertCorrectMessage(t testing.TB, repeat, expected string) {\n\tt.Helper()\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}\n\nfunc ExampleRepeat() {\n\trepeat := Repeat(\"d\", 10)\n\tfmt.Println(repeat)\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nimport \"strings\"\n\nfunc Repeat(s string, countRepeat int) string {\n\tvar repeated strings.Builder\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated.WriteString(s)\n\t}\n\treturn repeated.String()\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -v` builds the test program, with `ExampleRepeat` in it.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 29,
+              "explain": "`TestRepeat` and its three subtests run and pass, as before.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "`ExampleRepeat` never ran. Without an output comment, an example is compiled but not run.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/iteration\t0.430s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "it4-green",
+          "phase": "green",
+          "note": "The comment `//output: dddddddddd` says what the example must print.",
+          "command": "go test -v",
+          "names": {
+            "got": "printed",
+            "want": "Output"
+          },
+          "commit": "408dff1",
+          "focus": "test",
+          "files": [
+            {
+              "name": "repeat_test.go",
+              "code": "package iteration\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestRepeat(t *testing.T) {\n\tt.Run(\"Repeat a 5 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"a\", 5)\n\t\texpected := \"aaaaa\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat b 4 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"b\", 4)\n\t\texpected := \"bbbb\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n\n\tt.Run(\"Repeat c 0 times\", func(t *testing.T) {\n\t\trepeat := Repeat(\"c\", 0)\n\t\texpected := \"\"\n\n\t\tassertCorrectMessage(t, repeat, expected)\n\t})\n}\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat(\"a\", 5)\n\t}\n}\n\nfunc assertCorrectMessage(t testing.TB, repeat, expected string) {\n\tt.Helper()\n\tif repeat != expected {\n\t\tt.Errorf(\"expected %q but got %q\", expected, repeat)\n\t}\n}\n\nfunc ExampleRepeat() {\n\trepeat := Repeat(\"d\", 10)\n\tfmt.Println(repeat)\n\t//output: dddddddddd\n}"
+            },
+            {
+              "name": "repeat.go",
+              "code": "package iteration\n\nimport \"strings\"\n\nfunc Repeat(s string, countRepeat int) string {\n\tvar repeated strings.Builder\n\n\tfor i := 0; i < countRepeat; i++ {\n\t\trepeated.WriteString(s)\n\t}\n\treturn repeated.String()\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -v` builds the test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 29,
+              "explain": "`TestRepeat` runs first. All three subtests pass.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 43,
+              "explain": "Now the example runs: it has an output comment.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 44,
+              "explain": "It shows how to use `Repeat`: \"d\", 10 times.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat"
+              ],
+              "call": {
+                "text": "Repeat(\"d\", 10)",
+                "line": 44
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 5,
+              "explain": "Inside `Repeat`, `s` is \"d\" and `countRepeat` is 10.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat"
+              ],
+              "call": {
+                "text": "Repeat(\"d\", 10)",
+                "line": 44
+              }
+            },
+            {
+              "file": "repeat.go",
+              "line": 11,
+              "explain": "The loop adds \"d\" 10 times. Then `Repeat` returns \"dddddddddd\".",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat.go",
+                  "line": 5,
+                  "text": "countRepeat = 10",
+                  "tone": "var"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 8,
+                  "text": "10 < 10 → false",
+                  "tone": "false"
+                },
+                {
+                  "file": "repeat.go",
+                  "line": 9,
+                  "text": "holds \"dddddddddd\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat"
+              ],
+              "call": {
+                "text": "Repeat(\"d\", 10)",
+                "line": 44,
+                "returned": "\"dddddddddd\""
+              },
+              "skipped": true
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 44,
+              "explain": "The answer goes into `repeat`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 44,
+                  "text": "repeat = \"dddddddddd\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 45,
+              "explain": "It prints the answer. `go test` catches the printed text instead of showing it.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "dddddddddd",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "repeat_test.go",
+                  "line": 44,
+                  "text": "repeat = \"dddddddddd\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat"
+              ]
+            },
+            {
+              "file": "repeat_test.go",
+              "line": 46,
+              "explain": "Same as the comment, so it passes. Go reads `output:` in any case; the usual way is `// Output:`.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "dddddddddd",
+                "want": "dddddddddd",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat",
+                "--- PASS: ExampleRepeat (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. The example explains `Repeat`, and `go test` keeps it true.",
+              "tests": [
+                {
+                  "name": "TestRepeat",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat a 5 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat b 4 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Repeat c 0 times",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "ExampleRepeat",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "dddddddddd",
+                "want": "dddddddddd",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRepeat",
+                "=== RUN   TestRepeat/Repeat_a_5_times",
+                "=== RUN   TestRepeat/Repeat_b_4_times",
+                "=== RUN   TestRepeat/Repeat_c_0_times",
+                "--- PASS: TestRepeat (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_a_5_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_b_4_times (0.00s)",
+                "    --- PASS: TestRepeat/Repeat_c_0_times (0.00s)",
+                "=== RUN   ExampleRepeat",
+                "--- PASS: ExampleRepeat (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/iteration\t0.434s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "programNote": "This is your code from 21 Dec. Stages with a commit are your commits; the others follow the book's order and are built from your code. The benchmark numbers come from one run on this laptop and change a little every run.",
+  "reading": [
+    {
+      "text": ".\\repeat_test.go:6:12: undefined: Repeat",
+      "meaning": "File, line and column, then what is wrong: nothing called `Repeat` exists yet."
+    },
+    {
+      "text": "too many arguments in call to Repeat\n\thave (string, number)\n\twant (string)",
+      "meaning": "`have` is what the call passes, `want` is what the function takes."
+    },
+    {
+      "text": "goos: windows\ngoarch: amd64\npkg: example/lgwt/iteration\ncpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+      "meaning": "Which machine ran the benchmark. Timings only compare well on the same machine."
+    },
+    {
+      "text": "BenchmarkRepeat-8   \t13067581\t        90.09 ns/op\t      16 B/op\t       4 allocs/op",
+      "meaning": "`-8`: up to 8 threads. 13,067,581 runs; one run took 90.09 nanoseconds and asked for memory 4 times, 16 bytes in all."
+    },
+    {
+      "text": "=== RUN   ExampleRepeat\n--- PASS: ExampleRepeat (0.00s)",
+      "meaning": "The example ran and printed what its output comment says."
+    }
+  ]
+}

@@ -7,7 +7,7 @@ const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
 const URL_START = "https://quii.gitbook.io/learn-go-with-tests/";
 const NOT_USED = ["tour", "program", "traces", "guaranteed", "varies", "versions", "comparison"];
 const PHASES = ["red", "green", "refactor", "try"]; // try: an experiment, it may end in any way
-const COMMANDS = ["go test", "go test -v"];
+const COMMANDS = ["go test", "go test -v", "go test -bench=.", "go test -bench=. -benchmem"];
 const STATES = ["running", "waiting", "done"];
 const NOTE_TONES = ["var", "true", "false"];
 const ENDINGS = ["pass", "fail", "build-failed"];
@@ -15,14 +15,26 @@ const END_OF = { red: ["fail", "build-failed"], green: ["pass"], refactor: ["pas
 const MAX_NOTE = 110; // the note under the track
 const MAX_EXPLAIN = 110;
 const MAX_LABEL = 20; // the name of an experiment, on its tab
-const MAX_WIDTH = 62; // wider lines do not fit the code pane
+const MAX_WIDTH = 74; // wider lines do not fit the code pane, even when the player widens its code column for them
 const TAB_WIDTH = 4;
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const quote = (s) => `"${s}"`;
 const words = (list) => list.join(", ");
-const hasError = (line) => /t\.(Error|Fatal)/.test(line);
-const isOutputComment = (line) => /^\s*\/\/ Output:/.test(line); // what an example must print
+// want := 72.0 shows as 72, and want := []int{3, 9} as [3 9]: the way %v and %g print them
+function printsAs(line, shown) {
+  const rhs = /(?::=|=) (.+)$/.exec(line.trim())?.[1];
+  if (!rhs) return false;
+  if (/^-?\d+(\.\d+)?$/.test(rhs) && /^-?\d+(\.\d+)?$/.test(shown)) return Number(rhs) === Number(shown);
+  const items = /^\[\]\w+\{(.*)\}$/.exec(rhs);
+  return !!items && `[${items[1].split(",").map((x) => x.trim()).filter(Boolean).join(" ")}]` === shown;
+}
+const hasError = (line) => /[tb]\.(Error|Fatal)/.test(line); // b is the benchmark's t
+// What an example must print. Go accepts "// Output:", "//Output:", "// output:" and "// Unordered output:" (any case, any spaces after //).
+const isOutputComment = (line) => /^\s*\/\/\s*(unordered )?output:/i.test(line);
+const isBenchmark = (name) => typeof name === "string" && name.startsWith("Benchmark"); // Go runs these only with -bench
+const BENCH_LINE = /^Benchmark\S*-\d+\s/; // the result line of a benchmark: its name, a dash and the number of processors
+const squash = (s) => s.replace(/[ \t]+/g, " "); // go test pads columns with spaces and tabs
 
 function isRealDate(s) {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
@@ -31,9 +43,10 @@ function isRealDate(s) {
 }
 
 // The functions of the test file that start with t.Helper(): their failures are reported at the line that calls them.
+// A helper is "func name(" or a closure inside a test ("name := func("), with t.Helper() on the next line.
 function helpers(lines) {
   return lines.flatMap((l, i) => {
-    const m = /^func (\w+)\(/.exec(l);
+    const m = /^func (\w+)\(/.exec(l) ?? /^\s*(\w+) := func\(/.exec(l);
     return m && /^\s*t\.Helper\(\)/.test(lines[i + 1] ?? "") ? [m[1]] : [];
   });
 }
@@ -88,6 +101,17 @@ function checkTests(s, prev, sat, ctx, err) {
     else if (t.depth === 1 && !tests.slice(0, j).some((x) => isObj(x) && x.depth === 0)) err(`${tt}: a subtest needs a test of depth 0 before it`);
     if (!STATES.includes(t.state)) err(`${tt}: state must be one of ${words(STATES)}`), (usable = false);
     if (t.failed !== undefined && typeof t.failed !== "boolean") err(`${tt}: failed must be true or false when present`), (usable = false);
+    if (isStr(t.name) && isBenchmark(t.name) && !ctx.bench) err(`${tt}: "${t.name}" is a benchmark, which only runs in a stage whose command has -bench`);
+    if (t.measured !== undefined) {
+      if (!isStr(t.measured)) err(`${tt}: "measured" must be a non-empty string when present`);
+      else if (!isBenchmark(t.name)) err(`${tt}: "measured" is only for a test whose name starts with Benchmark`);
+      else if (t.state !== "done" || t.failed === true) err(`${tt}: "measured" is only for a benchmark that is done and did not fail`);
+    }
+    if (t.panicked !== undefined) {
+      if (t.panicked !== true) err(`${tt}: panicked must be true when present`);
+      else if (t.failed !== true || t.state !== "done") err(`${tt}: a test that panicked must be failed and done`);
+      else if (!ctx.afterPanic) err(`${tt}: panicked is only allowed in the panic step or after it`);
+    }
   });
   if (!usable) return null;
   if (tests.filter((t) => t.state === "running").length > 1) err(`${sat}: more than one test is running`);
@@ -103,6 +127,7 @@ function checkTests(s, prev, sat, ctx, err) {
     if (subs.some((x) => x.failed === true) && t.failed !== true) err(`${sat}: a subtest of "${t.name}" failed, so "${t.name}" must be failed too`);
   });
 
+  if (ctx.panic && !tests.some((t) => t.panicked === true)) err(`${sat}: a panic step needs a test with "panicked": true (the one that was running)`);
   if (!prev) return tests;
   if (tests.length < prev.length) err(`${sat}: a test disappeared (${prev.length} tests before, ${tests.length} now)`);
   tests.forEach((t, j) => {
@@ -124,7 +149,15 @@ function checkTests(s, prev, sat, ctx, err) {
       if (before.state === "done" && before.failed !== true && failedNow) err(`${tt}: was done and passed in the step before, but is failed now`);
     }
     const newlyFailed = failedNow && !(before && before.failed === true);
-    if (newlyFailed && !hasError(ctx.lineText) && !(isOutputComment(ctx.lineText) && t.name.startsWith("Example"))) err(`${tt}: turns failed in a step whose line has no t.Error or t.Fatal`);
+    if (ctx.panic && before && (before.state === "running" || before.state === "waiting") && !(failedNow && t.state === "done")) {
+      err(`${tt}: was ${before.state} when the panic came, so it must be failed and done in the panic step`);
+    }
+    if (before && before.panicked === true && t.panicked !== true) err(`${tt}: panicked in the step before, but not now`);
+    if (t.panicked === true && !(before && before.panicked === true)) {
+      if (!ctx.panic) err(`${tt}: panicked may only turn true in the panic step`);
+      else if (!before || before.state !== "running") err(`${tt}: only the test that was running can panic`);
+    }
+    if (newlyFailed && !ctx.panic && !hasError(ctx.lineText) && !(isOutputComment(ctx.lineText) && t.name.startsWith("Example"))) err(`${tt}: turns failed in a step whose line has no t.Error or t.Fatal`);
   });
   return tests;
 }
@@ -154,9 +187,11 @@ function checkCompare(s, prev, sat, ctx, startsTest, err) {
     } else if (k === "got" ? /\bfmt\.Print/.test(ctx.lineText) : isOutputComment(ctx.lineText)) {
       // an example: got is what it prints, want is what its comment says
       if (k === "want" && !ctx.lineText.includes(now)) err(`${sat}: compare.want ${quote(now)} is not in the Output comment`);
+    } else if (k === "got" && ctx.answered === now && !/^\s*[\w.]+\s*:?=/.test(ctx.lineText)) {
+      // the answer of a call, used right where it came back and kept in no variable (as in `if shape.Area() != want`)
     } else if (!assigned) {
       err(before === null ? `${sat}: compare.${k} is set in a step whose line has no "${name} :=" or "${name} ="` : `${sat}: compare.${k} changed from ${quote(before)} to ${quote(now)}`);
-    } else if (k === "want" && !ctx.lineText.includes(quote(now)) && !new RegExp(`= ${escape(now)}$`).test(ctx.lineText)) err(`${sat}: compare.want ${quote(now)} does not appear in quotes on its line`);
+    } else if (k === "want" && !ctx.lineText.includes(quote(now)) && !new RegExp(`= ${escape(now)}$`).test(ctx.lineText) && !printsAs(ctx.lineText, now)) err(`${sat}: compare.want ${quote(now)} does not appear in quotes on its line`);
   }
   return c;
 }
@@ -251,7 +286,10 @@ function checkStep(s, i, count, prev, files, stage, sat, err) {
   const ctx = {
     files, testName: files?.test.name ?? null, codeName: files?.code.name ?? null, fileName: null, line: null, lineText: "",
     skipped: s.skipped === true, broken: stage.broken, names: stage.names,
+    bench: stage.bench, panic: s.panic === true, afterPanic: stage.panicAt >= 0 && i >= stage.panicAt,
   };
+  if (s.panic !== undefined && s.panic !== true) err(`${sat}: panic must be true when present`);
+  else if (s.panic && s.file === null) err(`${sat}: a panic happens on a line of a file, so file cannot be null`);
   if (s.skipped !== undefined && s.skipped !== true) err(`${sat}: skipped must be true when present`);
   else if (s.skipped && s.file === null) err(`${sat}: a step of the go test tool cannot skip lines`);
   if (s.file === null) {
@@ -269,6 +307,7 @@ function checkStep(s, i, count, prev, files, stage, sat, err) {
 
   const tests = checkTests(s, prev?.tests, sat, ctx, err);
   const startsTest = !!tests && !!prev?.tests && tests.length > prev.tests.length;
+  ctx.answered = isObj(prev?.call) && isStr(prev.call.returned) ? prev.call.returned.replace(/^"(.*)"$/s, "$1") : null;
   const compare = checkCompare(s, prev?.compare, sat, ctx, startsTest, err);
   const call = checkCall(s, prev, sat, ctx, compare ? compare.got : null, err);
   checkWaits(s, sat, ctx, err);
@@ -279,6 +318,18 @@ function checkStep(s, i, count, prev, files, stage, sat, err) {
   else if (last && !isObj(s.ending)) err(`${sat}: the last step needs an "ending"`);
   else if (last && !ENDINGS.includes(s.ending.kind)) err(`${sat}: ending.kind must be one of ${words(ENDINGS)}`);
   return { tests, compare, call, output };
+}
+
+// A panic ends the run early: one step, just before the tool's last step, and the stage fails with the panic message.
+function checkPanic(steps, at, err) {
+  const hits = steps.flatMap((s, i) => (isObj(s) && s.panic === true ? [i] : []));
+  if (!hits.length) return;
+  if (hits.length > 1) err(`${at}: more than one panic step (steps ${hits.map((i) => i + 1).join(", ")}); a stage can panic only once`);
+  if (hits[0] !== steps.length - 2) err(`${at}, step ${hits[0] + 1}: the panic step must be the second-to-last step (only the last step of the go test tool follows it)`);
+  const last = steps[steps.length - 1];
+  if (isObj(last) && isObj(last.ending) && ENDINGS.includes(last.ending.kind) && last.ending.kind !== "fail") err(`${at}: a stage with a panic must end in fail, not ${last.ending.kind}`);
+  const out = isObj(last) && Array.isArray(last.output) ? last.output : [];
+  if (!out.some((l) => typeof l === "string" && l.startsWith("panic: "))) err(`${at}, step ${steps.length}: a stage with a panic needs an output line that starts with "panic: "`);
 }
 
 // What the last step says must agree with the phase, the tests and the output.
@@ -302,6 +353,14 @@ function checkEnd(stage, steps, files, at, err) {
       if (!end.startsWith("ok") || parts.length < 2 || !parts[1].trim()) err(`${lat}: a pass must end with a line "ok", a tab and the package`);
     }
     if (kind === "fail" && !end.startsWith("FAIL")) err(`${lat}: a fail must end with a line that starts with FAIL`);
+    const resultAt = out.findIndex((l) => BENCH_LINE.test(l));
+    if (resultAt >= 0) {
+      // go prints the machine header before the first benchmark result
+      for (const key of ["goos: ", "goarch: ", "pkg: "]) {
+        const h = out.findIndex((l) => l.startsWith(key));
+        if (h < 0 || h > resultAt) err(`${lat}: a benchmark result needs a line that starts with "${key}" before it`);
+      }
+    }
     if (kind === "build-failed" && !end.endsWith("[build failed]")) err(`${lat}: a build-failed must end with a line that ends in [build failed]`);
   } else if (out) err(`${lat}: the last step has no output`);
   if (kind === "build-failed") {
@@ -329,9 +388,22 @@ function checkEnd(stage, steps, files, at, err) {
   if (kind !== "build-failed" && tests.some((t) => t.state !== "done")) err(`${lat}: every test must be done in the last step`);
   if (!out) return;
 
-  const resultLine = (name) => new RegExp(`^ *--- (PASS|FAIL): ${escape(name)}( |$)`);
+  // a failed benchmark prints its name with the number of processors: "--- FAIL: BenchmarkRepeat-8"
+  const resultLine = (name) => new RegExp(`^ *--- (PASS|FAIL): ${escape(name)}${isBenchmark(name) ? "(-\\d+)?" : ""}( |$)`);
   tests.forEach((t, j) => {
     const name = fullName(tests, j);
+    if (isBenchmark(t.name) && t.failed !== true) {
+      // a benchmark that passed prints no "--- PASS" and no "=== RUN": its result line starts with its name
+      const line = out.find((l) => new RegExp(`^${escape(name)}-\\d+\\s`).test(l));
+      if (line === undefined) err(`${lat}: the output has no result line for the benchmark ${name} (it starts with "${name}-" and a number)`);
+      else if (typeof t.measured === "string") {
+        const squashed = squash(line);
+        for (const part of t.measured.split(",").map((p) => squash(p).trim()).filter(Boolean)) {
+          if (!squashed.includes(part)) err(`${lat}: measured says "${part}", which is not in the result line of ${name}`);
+        }
+      }
+      return;
+    }
     const found = out.find((l) => resultLine(name).test(l));
     const word = found ? resultLine(name).exec(found)[1] : null;
     const want = t.failed === true ? "FAIL" : "PASS";
@@ -340,7 +412,7 @@ function checkEnd(stage, steps, files, at, err) {
       err(`${lat}: the output has ${word ? `"--- ${word}: ${name}"` : "no result line"} for ${name}, which ${t.failed === true ? "failed" : "passed"} (expected "--- ${want}: ${name}")`);
     }
     if (verbose) {
-      const appears = steps.findIndex((s) => isObj(s) && Array.isArray(s.tests) && s.tests.length > j);
+      const appears = isBenchmark(t.name) ? -1 : steps.findIndex((s) => isObj(s) && Array.isArray(s.tests) && s.tests.length > j);
       const there = isObj(steps[appears]) && Array.isArray(steps[appears].output) ? steps[appears].output : [];
       if (appears >= 0 && !there.includes(`=== RUN   ${name}`)) err(`${at}, step ${appears + 1}: the test "${t.name}" starts here, so the output needs the line "=== RUN   ${name}"`);
     }
@@ -356,7 +428,8 @@ function checkStage(stage, at, round, ctx, err) {
   else ctx.ids.add(stage.id);
   if (!PHASES.includes(stage.phase)) err(`${at}: phase must be one of ${words(PHASES)}`);
   else if (ctx.first && stage.phase === "green") err(`${at}: the first stage of a round cannot be green`);
-  else if (stage.phase === "refactor" && !["green", "refactor"].includes(ctx.before)) err(`${at}: a refactor stage must come after a green stage`);
+  // a refactor needs passing code before it: a green or refactor stage, or an experiment that passed
+  else if (stage.phase === "refactor" && !["green", "refactor", "try-pass"].includes(ctx.before)) err(`${at}: a refactor stage must come after a green stage (or a try stage that passed)`);
   if (!isStr(stage.note)) err(`${at}: "note" must be a non-empty string`);
   else if (stage.note.length > MAX_NOTE) err(`${at}: note is longer than ${MAX_NOTE} characters`);
   if (stage.label !== undefined && (!isStr(stage.label) || stage.label.length > MAX_LABEL)) err(`${at}: "label" must be 1 to ${MAX_LABEL} characters when present`);
@@ -365,15 +438,21 @@ function checkStage(stage, at, round, ctx, err) {
   const named = isObj(stage.names) && isStr(stage.names.got) && isStr(stage.names.want);
   if (stage.names !== undefined && !named) err(`${at}: "names" needs got and want`);
   if (!COMMANDS.includes(stage.command)) err(`${at}: command must be ${COMMANDS.map(quote).join(" or ")}`);
-  ctx.before = PHASES.includes(stage.phase) ? stage.phase : "";
+  const ended = Array.isArray(stage.steps) ? stage.steps.at(-1)?.ending?.kind : undefined;
+  ctx.before = stage.phase === "try" && ended === "pass" ? "try-pass" : PHASES.includes(stage.phase) ? stage.phase : "";
   ctx.first = false;
   const files = checkFiles(stage, at, err);
   if (!Array.isArray(stage.steps) || stage.steps.length < 2) return err(`${at}: "steps" must be an array of at least 2 steps (the build and the result)`);
   let prev = START;
-  const about = { broken: stage.steps.at(-1)?.ending?.kind === "build-failed", names: named ? stage.names : { got: "got", want: "want" } };
+  const about = {
+    broken: stage.steps.at(-1)?.ending?.kind === "build-failed", names: named ? stage.names : { got: "got", want: "want" },
+    bench: typeof stage.command === "string" && stage.command.includes("-bench"),
+    panicAt: stage.steps.findIndex((x) => isObj(x) && x.panic === true), // -1 when nothing panics
+  };
   stage.steps.forEach((s, i) => {
     prev = checkStep(s, i, stage.steps.length, prev, files, about, `${at}, step ${i + 1}`, err);
   });
+  checkPanic(stage.steps, at, err);
   checkEnd(stage, stage.steps, files, at, err);
 }
 

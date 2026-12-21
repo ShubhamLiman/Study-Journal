@@ -1,0 +1,4923 @@
+{
+  "slug": "merge-two-sorted-lists",
+  "number": 10,
+  "title": "Merge Two Sorted Lists",
+  "difficulty": "Easy",
+  "pattern": "Linked List",
+  "tags": [
+    "linked list",
+    "two pointers"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/merge-two-sorted-lists/"
+  },
+  "solvedOn": "2026-12-21",
+  "learnerCodePath": "mergetwosortedlists/main.go",
+  "statement": "You are given `list1` and `list2`, the heads of two **sorted** singly linked lists. Merge them into one sorted list and return its head.\n\nDo it by **splicing**: reuse the nodes you were given and only change their `Next` arrows. Do not make a new node for every value.",
+  "constraints": [
+    "Each list has 0 to 50 nodes",
+    "-100 <= Node.val <= 100",
+    "Both lists are sorted from small to big (equal values may repeat)"
+  ],
+  "examples": [
+    {
+      "input": "list1 = 1 -> 2 -> 4, list2 = 1 -> 3 -> 4",
+      "output": "1 -> 1 -> 2 -> 3 -> 4 -> 4",
+      "explanation": "Take the smaller head again and again. The two 1s are equal, so either may go first."
+    },
+    {
+      "input": "list1 = (empty), list2 = (empty)",
+      "output": "(empty)"
+    },
+    {
+      "input": "list1 = (empty), list2 = 0",
+      "output": "0",
+      "explanation": "With one list empty, the answer is the other list as it is."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "1 -> 2 -> 4; 1 -> 3 -> 4",
+      "expected": "1 -> 1 -> 2 -> 3 -> 4 -> 4",
+      "note": "equal values in both lists"
+    },
+    {
+      "input": "(empty); (empty)",
+      "expected": "(empty)",
+      "note": "both nil: the answer is nil"
+    },
+    {
+      "input": "(empty); 0",
+      "expected": "0",
+      "note": "one list empty"
+    },
+    {
+      "input": "1 -> 2 -> 3 -> 4; (empty)",
+      "expected": "1 -> 2 -> 3 -> 4",
+      "note": "my own: list2 empty, so the loop never runs"
+    },
+    {
+      "input": "(empty); 1 -> 2 -> 3 -> 4",
+      "expected": "1 -> 2 -> 3 -> 4",
+      "note": "my own: list1 empty"
+    },
+    {
+      "input": "5 -> 6 -> 7 -> 8; 1 -> 2 -> 3 -> 4",
+      "expected": "1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8",
+      "note": "my own: all of list2 comes first, then list1 hangs on in one go"
+    },
+    {
+      "input": "1 -> 3 -> 5 -> 7; 2 -> 4 -> 6",
+      "expected": "1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7",
+      "note": "my own: the lists take turns, and they have different lengths"
+    },
+    {
+      "input": "1 -> 2 -> 3 -> 4; 1 -> 2 -> 3 -> 4",
+      "expected": "1 -> 1 -> 2 -> 2 -> 3 -> 3 -> 4 -> 4",
+      "note": "my own: every value is in both lists"
+    }
+  ],
+  "approach": {
+    "summary": "Start the answer with an empty **dummy node**, so there is always a node to attach to. Then, again and again, hang the **smaller head** of the two lists after the end of the answer.",
+    "steps": [
+      "temp is the dummy: an extra node in front of the answer. Its value is never used. tail marks the last node of the answer; it starts at the dummy.",
+      "While both lists have nodes, compare their heads. Hang the smaller one after tail (tail.Next = ...), move tail onto it, and move that list on to its next node.",
+      "On equal values, <= takes list1's node first. Either choice gives a sorted list.",
+      "When one list runs out, the rest of the other one is already sorted and linked, so one arrow attaches all of it.",
+      "Return temp.Next, the node after the dummy. Without the dummy, the first node would need its own special case.",
+      "No node is made or copied: only Next arrows change. In Rust a node can have only one owner, so take() moves each node out of its list before it is attached."
+    ],
+    "time": "O(n + m)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Recursion",
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "note": "The smaller head points to the merge of everything else. Short, but one call stays open for every node."
+      },
+      {
+        "name": "Collect all values, sort, rebuild",
+        "time": "O((n + m) log (n + m))",
+        "space": "O(n + m)",
+        "note": "Throws away that the lists are already sorted, and makes new nodes instead of splicing."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "type ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\nfunc mergeTwoLists(list1, list2 *ListNode) *ListNode {\n\ttemp := &ListNode{}\n\ttail := temp\n\tfor list1 != nil && list2 != nil {\n\t\tif list1.Val <= list2.Val {\n\t\t\ttail.Next = list1\n\t\t\ttail = tail.Next\n\t\t\tlist1 = list1.Next\n\t\t} else {\n\t\t\ttail.Next = list2\n\t\t\ttail = tail.Next\n\t\t\tlist2 = list2.Next\n\t\t}\n\t}\n\tif list1 == nil {\n\t\ttail.Next = list2\n\t} else {\n\t\ttail.Next = list1\n\t}\n\treturn temp.Next\n}",
+    "rust": "type List = Option<Box<ListNode>>;\n\npub struct ListNode {\n    pub val: i32,\n    pub next: List,\n}\n\nfn merge_two_lists(\n    mut list1: List,\n    mut list2: List,\n) -> List {\n    let mut temp = ListNode { val: 0, next: None };\n    let mut tail = &mut temp;\n    while let (Some(a), Some(b)) = (&list1, &list2) {\n        if a.val <= b.val {\n            tail.next = list1.take();\n            tail = tail.next.as_deref_mut().unwrap();\n            list1 = tail.next.take();\n        } else {\n            tail.next = list2.take();\n            tail = tail.next.as_deref_mut().unwrap();\n            list2 = tail.next.take();\n        }\n    }\n    if list1.is_none() {\n        tail.next = list2;\n    } else {\n        tail.next = list1;\n    }\n    temp.next\n}",
+    "python": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\ndef merge_two_lists(list1, list2):\n    temp = ListNode()\n    tail = temp\n    while list1 is not None and list2 is not None:\n        if list1.val <= list2.val:\n            tail.next = list1\n            tail = tail.next\n            list1 = list1.next\n        else:\n            tail.next = list2\n            tail = tail.next\n            list2 = list2.next\n    if list1 is None:\n        tail.next = list2\n    else:\n        tail.next = list1\n    return temp.next",
+    "java": "class ListNode {\n    int val;\n    ListNode next;\n}\n\nclass Solution {\n    public ListNode mergeTwoLists(ListNode list1,\n            ListNode list2) {\n        ListNode temp = new ListNode();\n        ListNode tail = temp;\n        while (list1 != null && list2 != null) {\n            if (list1.val <= list2.val) {\n                tail.next = list1;\n                tail = tail.next;\n                list1 = list1.next;\n            } else {\n                tail.next = list2;\n                tail = tail.next;\n                list2 = list2.next;\n            }\n        }\n        if (list1 == null) {\n            tail.next = list2;\n        } else {\n            tail.next = list1;\n        }\n        return temp.next;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "example",
+      "title": "Example 1",
+      "label": "[1, 2, 4] + [1, 3, 4]  →  [1, 1, 2, 3, 4, 4]",
+      "input": {
+        "list1": [
+          1,
+          2,
+          4
+        ],
+        "list2": [
+          1,
+          3,
+          4
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 12,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Make one empty node, the dummy. The merged list will hang after it, so there is always a node to attach to.",
+          "vars": {
+            "list1": 1,
+            "list2": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 13,
+            "python": 9,
+            "java": 10
+          },
+          "explain": "tail marks the last node of the merged list. For now that is the dummy.",
+          "vars": {
+            "list1": 1,
+            "list2": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 1 and 1.",
+          "vars": {
+            "list1": 1,
+            "list2": 1
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "1 <= 1: equal, so take list1's 1 first.",
+          "vars": {
+            "list1": 1,
+            "list2": 1
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 16,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "Hang list1's head, 1, after the dummy: only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 1,
+            "list2": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 17,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "tail moves on to this 1, the new end of the merged list.",
+          "vars": {
+            "list1": 1,
+            "list2": 1,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 18,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "list1 moves on to 2. tail's arrow points there too, for now.",
+          "vars": {
+            "list1": 2,
+            "list2": 1,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 4,
+                "temp": 0,
+                "tail": 1
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 2 and 1.",
+          "vars": {
+            "list1": 2,
+            "list2": 1,
+            "tail": 1
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 4,
+                "temp": 0,
+                "tail": 1
+              },
+              "highlight": [
+                2,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "2 <= 1 is false: list2's head, 1, is smaller.",
+          "vars": {
+            "list1": 2,
+            "list2": 1,
+            "tail": 1
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 4,
+                "temp": 0,
+                "tail": 1
+              },
+              "highlight": [
+                2,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 20,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "Hang list2's head, 1, after tail (1): only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 2,
+            "list2": 1,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 4,
+                "temp": 0,
+                "tail": 1
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 21,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "tail moves on to this 1, the new end of the merged list.",
+          "vars": {
+            "list1": 2,
+            "list2": 1,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 4,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 22,
+            "python": 18,
+            "java": 19
+          },
+          "explain": "list2 moves on to 3. tail's arrow points there too, for now.",
+          "vars": {
+            "list1": 2,
+            "list2": 3,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 2 and 3.",
+          "vars": {
+            "list1": 2,
+            "list2": 3,
+            "tail": 1
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                2,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "2 <= 3: list1's head is the smaller one.",
+          "vars": {
+            "list1": 2,
+            "list2": 3,
+            "tail": 1
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                2,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 16,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "Hang list1's head, 2, after tail (1): only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 2,
+            "list2": 3,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 17,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "tail moves on to this 2, the new end of the merged list.",
+          "vars": {
+            "list1": 2,
+            "list2": 3,
+            "tail": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 2,
+                "list2": 5,
+                "temp": 0,
+                "tail": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 18,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "list1 moves on to 4. tail's arrow points there too, for now.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 5,
+                "temp": 0,
+                "tail": 2
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 4 and 3.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 5,
+                "temp": 0,
+                "tail": 2
+              },
+              "highlight": [
+                3,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "4 <= 3 is false: list2's head, 3, is smaller.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 3,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 5,
+                "temp": 0,
+                "tail": 2
+              },
+              "highlight": [
+                3,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 20,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "Hang list2's head, 3, after tail (2): only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 5,
+                "temp": 0,
+                "tail": 2
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 21,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "tail moves on to this 3, the new end of the merged list.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 5,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 22,
+            "python": 18,
+            "java": 19
+          },
+          "explain": "list2 moves on to 4. tail's arrow points there too, for now.",
+          "vars": {
+            "list1": 4,
+            "list2": 4,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 6,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                6
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 4 and 4.",
+          "vars": {
+            "list1": 4,
+            "list2": 4,
+            "tail": 3
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 6,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                3,
+                6
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "4 <= 4: equal, so take list1's 4 first.",
+          "vars": {
+            "list1": 4,
+            "list2": 4,
+            "tail": 3
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 6,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 6,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                3,
+                6
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 16,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "Hang list1's head, 4, after tail (3): only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 4,
+            "list2": 4,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 6,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 17,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "tail moves on to this 4, the new end of the merged list.",
+          "vars": {
+            "list1": 4,
+            "list2": 4,
+            "tail": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": 3,
+                "list2": 6,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 18,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "list1 moves on: it was its last node, so list1 is nil now.",
+          "vars": {
+            "list2": 4,
+            "tail": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 6,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "list1 is empty, so the loop stops.",
+          "vars": {
+            "list2": 4,
+            "tail": 4
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 6,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 25,
+            "python": 19,
+            "java": 22
+          },
+          "explain": "Is list1 empty? Yes, so what is left is in list2, from 4 on.",
+          "vars": {
+            "list2": 4,
+            "tail": 4
+          },
+          "check": {
+            "expr": "list1 == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 6,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 21,
+            "rust": 26,
+            "python": 20,
+            "java": 23
+          },
+          "explain": "Attach the rest in one go: 4 is already sorted and linked, so one arrow is enough.",
+          "vars": {
+            "list2": 4,
+            "tail": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 6,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 6,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                6
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 25,
+            "rust": 30,
+            "python": 23,
+            "java": 27
+          },
+          "explain": "Return temp.Next, the node after the dummy: 1 → 1 → 2 → 3 → 4 → 4.",
+          "vars": {
+            "list2": 4,
+            "tail": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 7,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "next": 4,
+                  "row": 0,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "next": 5,
+                  "row": 0,
+                  "col": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 6,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 4,
+                  "val": 1,
+                  "next": 2,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 3,
+                  "row": 2,
+                  "col": 4
+                },
+                {
+                  "id": 6,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 6
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 6,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": [
+            1,
+            1,
+            2,
+            3,
+            4,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rest",
+      "title": "Rest at once",
+      "label": "[4, 5] + [1, 2, 3]  →  [1, 2, 3, 4, 5]",
+      "input": {
+        "list1": [
+          4,
+          5
+        ],
+        "list2": [
+          1,
+          2,
+          3
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 12,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Make one empty node, the dummy. The merged list will hang after it, so there is always a node to attach to.",
+          "vars": {
+            "list1": 4,
+            "list2": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 3,
+                "temp": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 13,
+            "python": 9,
+            "java": 10
+          },
+          "explain": "tail marks the last node of the merged list. For now that is the dummy.",
+          "vars": {
+            "list1": 4,
+            "list2": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 3,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 4 and 1.",
+          "vars": {
+            "list1": 4,
+            "list2": 1
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 3,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "4 <= 1 is false: list2's head, 1, is smaller.",
+          "vars": {
+            "list1": 4,
+            "list2": 1
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 3,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 20,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "Hang list2's head, 1, after the dummy: only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 4,
+            "list2": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 3,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 21,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "tail moves on to this 1, the new end of the merged list.",
+          "vars": {
+            "list1": 4,
+            "list2": 1,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 3,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 22,
+            "python": 18,
+            "java": 19
+          },
+          "explain": "list2 moves on to 2. tail's arrow points there too, for now.",
+          "vars": {
+            "list1": 4,
+            "list2": 2,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 4 and 2.",
+          "vars": {
+            "list1": 4,
+            "list2": 2,
+            "tail": 1
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "4 <= 2 is false: list2's head, 2, is smaller.",
+          "vars": {
+            "list1": 4,
+            "list2": 2,
+            "tail": 1
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                1,
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 20,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "Hang list2's head, 2, after tail (1): only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 4,
+            "list2": 2,
+            "tail": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 3
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 21,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "tail moves on to this 2, the new end of the merged list.",
+          "vars": {
+            "list1": 4,
+            "list2": 2,
+            "tail": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 4,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 22,
+            "python": 18,
+            "java": 19
+          },
+          "explain": "list2 moves on to 3. tail's arrow points there too, for now.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists still have nodes: 4 and 3.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                1,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 15,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "4 <= 3 is false: list2's head, 3, is smaller.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "check": {
+            "expr": "list1.Val <= list2.Val",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                1,
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 20,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "Hang list2's head, 3, after tail (2): only an arrow changes. No new node is made.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 5,
+                "temp": 0,
+                "tail": 4
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 21,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "tail moves on to this 3, the new end of the merged list.",
+          "vars": {
+            "list1": 4,
+            "list2": 3,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": 5,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 22,
+            "python": 18,
+            "java": 19
+          },
+          "explain": "list2 moves on: it was its last node, so list2 is nil now.",
+          "vars": {
+            "list1": 4,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": null,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "list2 is empty, so the loop stops.",
+          "vars": {
+            "list1": 4,
+            "tail": 3
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": null,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 25,
+            "python": 19,
+            "java": 22
+          },
+          "explain": "Is list1 empty? No: its rest, from 4 on, is left over.",
+          "vars": {
+            "list1": 4,
+            "tail": 3
+          },
+          "check": {
+            "expr": "list1 == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": null,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 23,
+            "rust": 28,
+            "python": 22,
+            "java": 25
+          },
+          "explain": "Attach the rest in one go: 2 nodes are already sorted and linked, so one arrow is enough.",
+          "vars": {
+            "list1": 4,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 1,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": null,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 25,
+            "rust": 30,
+            "python": 23,
+            "java": 27
+          },
+          "explain": "Return temp.Next, the node after the dummy: 1 → 2 → 3 → 4 → 5.",
+          "vars": {
+            "list1": 4,
+            "tail": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 3,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 4,
+                  "next": 2,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 5
+                },
+                {
+                  "id": 3,
+                  "val": 1,
+                  "next": 4,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 4,
+                  "val": 2,
+                  "next": 5,
+                  "row": 2,
+                  "col": 2
+                },
+                {
+                  "id": 5,
+                  "val": 3,
+                  "next": 1,
+                  "row": 2,
+                  "col": 3
+                }
+              ],
+              "pointers": {
+                "list1": 1,
+                "list2": null,
+                "temp": 0,
+                "tail": 5
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one-empty",
+      "title": "One empty",
+      "label": "[] + [0]  →  [0]",
+      "input": {
+        "list1": [],
+        "list2": [
+          0
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 12,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Make one empty node, the dummy. The merged list will hang after it, so there is always a node to attach to.",
+          "vars": {
+            "list2": 0
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 0,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 1,
+                "temp": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 13,
+            "python": 9,
+            "java": 10
+          },
+          "explain": "tail marks the last node of the merged list. For now that is the dummy.",
+          "vars": {
+            "list2": 0
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 0,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 1,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "list1 is empty, so the loop stops.",
+          "vars": {
+            "list2": 0
+          },
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 0,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 1,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 25,
+            "python": 19,
+            "java": 22
+          },
+          "explain": "Is list1 empty? Yes, so what is left is in list2, from 0 on.",
+          "vars": {
+            "list2": 0
+          },
+          "check": {
+            "expr": "list1 == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 0,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 1,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 21,
+            "rust": 26,
+            "python": 20,
+            "java": 23
+          },
+          "explain": "Attach the rest in one go: 0 is already sorted and linked, so one arrow is enough.",
+          "vars": {
+            "list2": 0
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 0,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 1,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 25,
+            "rust": 30,
+            "python": 23,
+            "java": 27
+          },
+          "explain": "Return temp.Next, the node after the dummy: 0.",
+          "vars": {
+            "list2": 0
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": 1,
+                  "row": 1,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 0,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": 1,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "both-empty",
+      "title": "Both empty",
+      "label": "[] + []  →  []",
+      "input": {
+        "list1": [],
+        "list2": []
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 12,
+            "python": 8,
+            "java": 9
+          },
+          "explain": "Make one empty node, the dummy. The merged list will hang after it, so there is always a node to attach to.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": null,
+                "temp": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 13,
+            "python": 9,
+            "java": 10
+          },
+          "explain": "tail marks the last node of the merged list. For now that is the dummy.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": null,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 14,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "Both lists are empty, so the loop stops.",
+          "vars": {},
+          "check": {
+            "expr": "list1 != nil && list2 != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": null,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 25,
+            "python": 19,
+            "java": 22
+          },
+          "explain": "Is list1 empty? Yes (so is list2).",
+          "vars": {},
+          "check": {
+            "expr": "list1 == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": null,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 21,
+            "rust": 26,
+            "python": 20,
+            "java": 23
+          },
+          "explain": "Attach it: there is nothing left, so tail's next stays nil.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": null,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 25,
+            "rust": 30,
+            "python": 23,
+            "java": 27
+          },
+          "explain": "Return temp.Next: nil, because both lists were empty.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "list",
+              "name": "nodes",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 0,
+                  "next": null,
+                  "row": 1,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "list1": null,
+                "list2": null,
+                "temp": 0,
+                "tail": 0
+              },
+              "highlight": []
+            }
+          ],
+          "returned": []
+        }
+      ]
+    }
+  ]
+}

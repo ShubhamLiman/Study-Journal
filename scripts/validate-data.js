@@ -194,6 +194,11 @@ function checkRuns(p, err) {
             }
             break;
           case "list": {
+            if (d.layout !== undefined) {
+              if (d.layout !== "rows") return err(`${dn}: layout must be "rows" when present`);
+              checkRowsList(d, dn, err, hl);
+              break;
+            }
             // nodes keep their place; next may only point to a neighbour, so every arrow can be drawn
             if (!Array.isArray(d.nodes) || !d.nodes.every((n) => isObj(n) && isInt(n.id) && isScalar(n.val) && n.val !== null && (n.next === null || isInt(n.next)))) return err(`${dn}: list needs nodes [{ id, val, next }]`);
             const pos = new Map(d.nodes.map((n, i) => [n.id, i]));
@@ -268,8 +273,49 @@ function checkRuns(p, err) {
         }
       });
     });
+    checkRowsRun(t.steps, tn, err);
   });
 
+}
+
+// A list with layout "rows": each node has a fixed row (0 top, 1 middle, 2 bottom) and col, and next may be any node.
+function checkRowsList(d, dn, err, hl) {
+  if (!isInt(d.cols) || d.cols < 1 || d.cols > 8) return err(`${dn}: cols must be a whole number from 1 to 8`);
+  if (!Array.isArray(d.nodes) || !d.nodes.every((n) => isObj(n) && isInt(n.id) && isScalar(n.val) && n.val !== null && (n.next === null || isInt(n.next)) && [0, 1, 2].includes(n.row) && isInt(n.col) && n.col >= 0 && n.col < d.cols)) {
+    return err(`${dn}: a "rows" list needs nodes [{ id, val, next, row (0 to 2), col (0 to ${d.cols - 1}) }]`);
+  }
+  const ids = new Set(d.nodes.map((n) => n.id));
+  if (ids.size !== d.nodes.length) err(`${dn}: node ids must be different`);
+  if (new Set(d.nodes.map((n) => `${n.row},${n.col}`)).size !== d.nodes.length) err(`${dn}: two nodes share the same row and col`);
+  d.nodes.forEach((n) => {
+    if (n.next === n.id) err(`${dn}: node ${n.id} points to itself`);
+    else if (n.next !== null && !ids.has(n.next)) err(`${dn}: node ${n.id} points to ${n.next}, which is not a node`);
+  });
+  hl.forEach((id) => { if (!ids.has(id)) err(`${dn}: highlight ${id} is not a node`); });
+  if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
+  else for (const [k, id] of Object.entries(d.pointers)) if (id !== null && !ids.has(id)) err(`${dn}: pointer "${k}" points to ${id}, which is not a node`);
+}
+
+// Within one trace, a "rows" list never moves: the same id keeps its row, col and value, and cols stays the same.
+function checkRowsRun(steps, tn, err) {
+  const seen = new Map(); // structure name -> { cols, nodes: Map id -> "row,col,val" }
+  steps.forEach((s, si) => {
+    if (!Array.isArray(s?.structures)) return;
+    s.structures.forEach((d) => {
+      if (d?.kind !== "list" || d.layout !== "rows" || !Array.isArray(d.nodes)) return;
+      const first = seen.get(d.name) ?? { cols: d.cols, nodes: new Map() };
+      seen.set(d.name, first);
+      const where = `${tn} step ${si + 1} "${d.name}"`;
+      if (d.cols !== first.cols) err(`${where}: cols is ${d.cols}, but it was ${first.cols} in an earlier step`);
+      d.nodes.forEach((n) => {
+        if (!isObj(n)) return;
+        const here = JSON.stringify([n.row, n.col, n.val]);
+        const before = first.nodes.get(n.id);
+        if (before === undefined) first.nodes.set(n.id, here);
+        else if (before !== here) err(`${where}: node ${n.id} moved or changed value (row, col, val was ${before}, now ${here})`);
+      });
+    });
+  });
 }
 
 // Runs one checker over every JSON file of a folder; returns the file and error counts.

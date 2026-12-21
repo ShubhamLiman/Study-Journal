@@ -10,9 +10,10 @@ const validLine = (n) => Number.isInteger(n);
  * Notes for the code lines at one step: { [lineNumber]: [{ text, tone }] }.
  * Each variable is written beside the line where it last appeared or changed;
  * the step's check result is written beside the current line.
- * With the code, a line keeps only the notes that fit beside it (the check result always stays).
+ * With the code, a line keeps only the notes that fit beside it: value notes go first, then the check result
+ * (the chip above the drawing still shows it).
  */
-const ROOM = 56; // characters of code and notes that fit the code column, a tab counted as 4
+const ROOM = 53; // characters of code and notes that fit the code column at 1440 px, a tab counted as 4 (measured: 488 px at 9.2 px a character)
 
 export function computeNotes(steps, stepIndex, lang, code = null) {
   const notes = {};
@@ -48,8 +49,9 @@ export function computeNotes(steps, stepIndex, lang, code = null) {
     for (const [n, list] of Object.entries(notes)) {
       const used = (lines[n - 1] ?? '').replace(/\t/g, '    ').length;
       const width = (l) => l.reduce((sum, x) => sum + x.text.length + 2, used);
-      // drop the last value notes first; a check result is what the line is about, so it stays
+      // drop the last value notes first; a check result is what the line is about, so it goes only when nothing else helps
       while (width(list) > ROOM && list.some((x) => x.tone === 'var')) list.splice(list.map((x) => x.tone).lastIndexOf('var'), 1);
+      while (width(list) > ROOM && list.length) list.pop();
       if (!list.length) delete notes[n];
     }
   }

@@ -134,6 +134,7 @@ Structure kinds:
 
 - `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`
 - `list`: `{ kind, name, nodes: [{ id, val, next }], pointers: { name: id or null }, highlight: [ids] }`. A linked list (see `reverse-linked-list.json`). The nodes are drawn in the order given and never move; `next` is the id of a neighbour or `null`, so a reversal shows as arrows that turn around. A pointer that is `null` points to the nil box at the end.
+  - With `layout: "rows"` and `cols` (1 to 8), every node also has `row` (0 top, 1 middle, 2 bottom) and `col` (0 to cols - 1), and `next` may be any node: the arrows are straight lines between the rows (see `merge-two-sorted-lists.json`, where the dummy is in the middle row, list1 on top and list2 below, and each node's column is its place in the merged list). A node keeps its row, column and value in every step of a trace, and `cols` stays the same. Pointer names stand above nodes in rows 0 and 1 and below nodes in row 2; the nil box is in the middle row, one column after the last.
 - `range`: `{ kind, name, target?, values, ends: { p1: index, p2: index }, pointers: { mid: index }, highlight: [indices], rounds: [[first, last], ...], size }`. A sorted list that is searched by halving (see `binary-search.json`). `ends` mark the part that is still possible and may stand one place outside the list (-1 or the length); values outside them fade. `rounds` is that part at the start of every round so far, drawn as a bar, and `size` is the number of rounds in the whole run, so the drawing does not move. `target` is the value that is looked for, named in the title.
 - `bars`: `{ kind, name, values, pointers, highlight: [indices], labels?: { value, index }, compare?: [a, b] }`. A chart with one bar per value (0 or more), on its own row. `labels` names the two rows of numbers under the bars, for example `price` and `day`. `compare` (with a before b) draws a line from the top of bar a to bar b, and marks the part of b above it with the difference.
 - `string`: `{ kind, name, value: "rat", pointers: { label: index }, highlight: [indices] }`. Drawn as one strip of letters on its own row; use it for words instead of an array of letters. More than 12 letters get narrower cells, so that two pointers stay in view. `inline: true` lets another drawing stand beside it.
@@ -189,15 +190,17 @@ A chapter of Learn Go with Tests is one page with `"kind": "test"` (example: `da
 
 When the learner goes on with the same chapter, add the new rounds to its page. A new chapter gets a new page with the next `number`.
 
-1. Read the commits in `../LEARN_GO/lgwt` and the session log. A stage that was committed is the learner's own code; one in between is put together from the log.
-2. Put the files of every stage in a scratch folder and run `go test` (or `go test -v`) there. Copy the output into `output` exactly.
+1. Read the commits in `../LEARN_GO/lgwt` and the session log. A stage that was committed is the learner's own code; one in between is put together from the log or, when the log does not describe it, follows the book's order with the learner's code (say which in `programNote`).
+2. Put the files of every stage in a scratch folder and run its command there. Copy the output into `output` exactly. A benchmark's numbers change every run: use one real run and say so in `programNote`.
 3. Write the steps in the order things really happen. With `-v`, `t.Errorf` prints at once, without it when the test ends, and the result lines of subtests come after the line of their test. To be sure, add a print in front of every line of a copy and compare.
-4. An example (`func ExampleAdd`) is a test without `t`: `got` is what it prints (set it on the `fmt.Print` line), `want` is what its `// Output:` comment says (on that line, where it also passes or fails).
+4. An example (`func ExampleAdd`) is a test without `t`: `got` is what it prints (set it on the `fmt.Print` line), `want` is what its `// Output:` comment says (on that line, where it also passes or fails). Go reads the comment in any case (`//output:` works too); without it, the example is compiled but never run.
+5. A benchmark (`func BenchmarkX(b *testing.B)`) runs only with `go test -bench=.` (or `-bench=. -benchmem`). Tests run first, silently. `go test` prints `goos:`, `goarch:`, `pkg:` and `cpu:` after the benchmark has run, together with its result line. Show one turn of `for b.Loop()` and skip the rest.
+6. A panic (for example `v[1:]` on an empty slice) stops the whole test program. The step on the line that panics gets `panic: true`; in it, the running test gets `failed`, `state: "done"` and `panicked: true`, and so does its test. Only the last step (the tool) comes after it, with the real output, stack trace included, ending in `fail`.
 
 In the JSON, the fields below take the place of `tour`, `program`, `traces`, `guaranteed` and `varies`:
 
 - `chapter`: `{ page, url }`.
-- `rounds`: 1 to 8 of `{ title, date, stages }`, one per lesson. A stage is `{ id, phase, note, command, files, steps }`: `phase` is `red`, `green`, `refactor` or `try` (an experiment, which may end in any way), `note` says in one line what changed, `command` is `go test` or `go test -v`, and `files` is the test file and then the code file, each `{ name, code }`. The page marks the lines that are new compared with the stage before. Optional in a stage:
+- `rounds`: 1 to 8 of `{ title, date, stages }`, one per lesson. A stage is `{ id, phase, note, command, files, steps }`: `phase` is `red`, `green`, `refactor` or `try` (an experiment, which may end in any way; a refactor may follow a green stage, a refactor, or a try that passed), `note` says in one line what changed, `command` is `go test`, `go test -v`, `go test -bench=.` or `go test -bench=. -benchmem`, and `files` is the test file and then the code file, each `{ name, code }`. The page marks the lines that are new compared with the stage before. Optional in a stage:
   - `commit`: the learner's commit in `../LEARN_GO` that has exactly this code. The page shows it.
   - `label`: the name of an experiment on its tab, for example `With t.Helper()`.
   - `names`: `{ got, want }`, what the test calls the two values, for example `sum` and `expected`.
@@ -208,13 +211,17 @@ In the JSON, the fields below take the place of `tour`, `program`, `traces`, `gu
 A step is one line that runs, or one thing `go test` does itself, with the FULL state after it:
 
 - `file` and `line`: what runs now; both `null` when `go test` acts (building, the final result). `explain`: at most 110 characters.
-- `tests`: the tests that have started: `{ name, depth, state, failed? }`. `depth` is 0 for a test and 1 for a subtest, `state` is `running`, `waiting` (for a subtest) or `done`, and `failed` is `true` from the moment `t.Errorf` marks it.
-- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared.
+- `tests`: the tests that have started: `{ name, depth, state, failed? }`. `depth` is 0 for a test and 1 for a subtest, `state` is `running`, `waiting` (for a subtest) or `done`, and `failed` is `true` from the moment `t.Errorf` marks it. A done benchmark may have `measured`, for example `"22.52 ns/op, 1 allocs/op"` (each part must be in its result line); a test that panicked has `panicked: true`.
+- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared. Write values as `%v` and `%g` print them: `want := []int{3, 9}` is `[3 9]`, `want := 72.0` is `72`. When the answer is checked where it comes back, without a variable (`if shape.Area() != want`), `got` is set in the step after `returned`.
 - `call` (only while the tested function runs): `{ text, line, returned? }`, the call, the line of the test that waits, and the answer.
 - `notes`: `{ file, line, text, tone }`, handwriting beside the code; `tone` is `var`, `true` or `false`.
 - `waits` (optional): `[{ file, line }]`, lines that wait while something they called is running, such as a helper. The line of `call` is marked anyway.
 - `skipped: true` (optional): lines that work as before ran between the step before and this one, and are not shown. Such a step may pass whole tests at once.
 - `output`: every line printed so far. `ending`, on the last step only: `{ "kind": "pass" }`, `fail` or `build-failed`.
+
+A helper may be a function (`func assertX(t testing.TB, ...)`) or a closure in the test (`checkSums := func(t testing.TB, ...)`); with `t.Helper()` as its first line, its failures name the line that called it.
+
+Code lines may be 74 characters wide (a tab counts as 4). The player widens the code column for long lines (over 59, 62 and 66 characters), and above 66 it also makes the code a pixel smaller, so that a `waits` tag still fits. A note beside a very long line does not fit: leave it out. When a stage has many tests and the column is short, the tests panel scrolls and the terminal keeps its room.
 
 The rules are checked by `scripts/validate-tests.js`; after changing them, run `node scripts/test-validate-tests.js`.
 

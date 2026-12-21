@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronRight, FlaskConical, Hourglass, Play, Wrench, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronRight, FlaskConical, Hourglass, Play, Timer, Wrench, X } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import { SectionTitle } from './Goroutines.jsx';
 import { compareLetters, splitOutput, testWords } from '../testRun.js';
@@ -7,7 +7,7 @@ import { compareLetters, splitOutput, testWords } from '../testRun.js';
 const arr = (v) => (Array.isArray(v) ? v : []);
 
 const TONE_TEXT = { now: 'text-now', wait: 'text-wait', true: 'text-true', false: 'text-false' };
-const TEST_ICON = { play: Play, wait: Hourglass, check: Check, x: X };
+const TEST_ICON = { play: Play, wait: Hourglass, check: Check, x: X, timer: Timer };
 const PHASE = {
   red: { word: 'Red', Icon: X, color: 'text-false' },
   green: { word: 'Green', Icon: Check, color: 'text-true' },
@@ -20,6 +20,9 @@ const phaseOf = (p) => PHASE[p] || PHASE.red;
 const testRow = (rows) => (rows > 3 ? 1.4 : 1.75); // rem; lower rows for many tests leave more room for the terminal
 const TEST_GAP_REM = 0.125;
 const LETTER_REM = 2;
+
+// The line that panics: the red tone instead of the blue "now" tone (line background, left bar, arrow and line number).
+const PANIC_LINE = '[&_.code-line.active]:border-l-false [&_.code-line.active]:bg-false/15 [&_.code-line.active_.gutter]:text-false [&_.code-line.active_svg]:text-false';
 
 const stack = (n, item, gap) => `${n * item + Math.max(0, n - 1) * gap}rem`;
 
@@ -81,7 +84,7 @@ export function StageTabs({ stages, index, onSelect }) {
  * One file: a header of fixed height (name, "running here", and for the code file the call), then the code.
  * `call` is only passed to the second pane, which has `showsCall`: on a phone its header keeps a second line free for it.
  */
-export function CodePane({ file, activeLine, tags, notes, newLines, call, showsCall = false, resetKey }) {
+export function CodePane({ file, activeLine, tags, notes, newLines, call, showsCall = false, panic = false, small = false, resetKey }) {
   const here = activeLine != null;
   const hasCall = call && typeof call.text === 'string';
   const returned = hasCall && typeof call.returned === 'string' ? call.returned : null;
@@ -90,10 +93,16 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
       <div className={`flex h-9 shrink-0 items-center justify-between gap-x-3 overflow-hidden px-2 text-sm ${showsCall ? 'max-sm:h-14 max-sm:flex-col max-sm:items-start max-sm:justify-start' : ''}`}>
         <span className={`flex min-w-0 items-center gap-2 font-mono ${here ? 'font-bold text-ink' : 'text-muted'}`}>
           <span className="truncate">{file?.name || 'file'}</span>
-          {here && (
+          {here && !panic && (
             <span className="inline-flex flex-none items-center gap-1 font-sans text-now">
               <span className="h-2 w-2 rounded-full bg-now" aria-hidden />
               running here
+            </span>
+          )}
+          {here && panic && (
+            <span className="inline-flex flex-none items-center gap-1 rounded-full border-2 border-false bg-false/10 px-2 font-sans text-sm font-bold text-false">
+              <X size={14} strokeWidth={3} aria-hidden />
+              panic
             </span>
           )}
         </span>
@@ -110,7 +119,7 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
           </span>
         )}
       </div>
-      <div className="min-h-0 flex-1 [tab-size:4] [&_.gutter]:w-11 [&_.text]:pr-0 [&>div]:py-1! lg:[&>div]:h-full lg:[&>div]:max-h-none!">
+      <div className={`min-h-0 flex-1 [tab-size:4] ${panic && here ? PANIC_LINE : ''} ${small ? 'lg:[&>div]:text-[14px]' : ''} [&_.gutter]:w-11 [&_.text]:pr-0 [&>div]:py-1! lg:[&>div]:h-full lg:[&>div]:max-h-none!`}>
         <CodeViewer
           key={`${resetKey}-${file?.name}`}
           code={typeof file?.code === 'string' ? file.code : ''}
@@ -133,10 +142,23 @@ export function TestsPanel({ tests, reserve, buildFailed }) {
   const list = arr(tests);
   const rows = Math.max(1, reserve);
   const rowRem = testRow(rows);
+  const boxRef = useRef(null);
+  // When the column is short (many tests, a narrow column), this panel is the one that gives way: it gets
+  // shorter and scrolls, and the running test is kept in view (with none running, the last one, which is
+  // the one that just finished). The terminal below keeps its room.
+  const states = list.map((t) => `${t?.state}${t?.failed ? '!' : ''}`).join();
+  useEffect(() => {
+    const box = boxRef.current;
+    const row = box?.querySelector('[data-now="true"]') ?? box?.lastElementChild;
+    if (!box || !row || box.scrollHeight <= box.clientHeight) return;
+    const top = row.offsetTop; // the box is "relative", so this is measured from its top
+    if (top < box.scrollTop) box.scrollTop = top;
+    else if (top + row.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + row.offsetHeight - box.clientHeight;
+  }, [states]);
   return (
-    <section aria-label="Tests" className="shrink-0">
+    <section aria-label="Tests" className="flex shrink-0 flex-col lg:min-h-[5.5rem] lg:shrink">
       <SectionTitle>Tests</SectionTitle>
-      <div className="box-content flex flex-col rounded-xl border border-line px-3 py-0.5" style={{ height: stack(rows, rowRem, TEST_GAP_REM), gap: `${TEST_GAP_REM}rem` }}>
+      <div ref={boxRef} className="relative box-content flex min-h-0 flex-col overflow-y-auto rounded-xl border border-line px-3 py-0.5 lg:shrink" style={{ height: stack(rows, rowRem, TEST_GAP_REM), gap: `${TEST_GAP_REM}rem` }}>
         {list.length === 0 ? (
           <div className="flex items-center text-muted" style={{ height: `${rowRem}rem` }}>
             {buildFailed ? 'No test could run' : 'No test has started yet'}

@@ -78,6 +78,8 @@ const cases = [
   ["a round may start with a refactor after a green one", (d) => { d.rounds.length = 4; }, null],
   ["refactor straight after red", (d) => { AG(d).phase = "refactor"; }, "a refactor stage must come after a green stage"],
   ["refactor after refactor is fine", (d) => { d.rounds[1].stages.push(cloneStage(BR(d), "r2-refactor-2")); }, null],
+  ["refactor after a try that passed is fine", (d) => { BG(d).phase = "try"; }, null],
+  ["refactor after a try that failed", (d) => { A(d).phase = "try"; AG(d).phase = "refactor"; }, "a refactor stage must come after a green stage (or a try stage that passed)"],
   ["green after green is fine", (d) => { d.rounds[1].stages.push(cloneStage(BG(d), "r2-green-2")); }, null],
   ["stage note missing", (d) => { delete A(d).note; }, `"note" must be a non-empty string`],
   ["stage note 111 characters", (d) => { A(d).note = "x".repeat(111); }, "note is longer than 110"],
@@ -96,11 +98,11 @@ const cases = [
   ["code file name ends in _test.go", (d) => { code(A(d)).name = "other_test.go"; }, "must not end in _test.go"],
   ["both files have one name", (d) => { code(A(d)).name = testFile(A(d)).name; }, "both files are called"],
   ["Windows line ends", (d) => { testFile(A(d)).code = testFile(A(d)).code.replaceAll("\n", "\r\n"); }, "Windows line ends"],
-  ["code line 63 wide", (d) => { code(A(d)).code += `\n// ${"x".repeat(60)}`; }, "is 63 characters wide"],
-  ["code line 60 wide is fine", (d) => { code(A(d)).code += `\n// ${"x".repeat(57)}`; }, null],
-  ["a tab counts as 4: 60 characters with a tab", (d) => { code(A(d)).code += `\n\t${"x".repeat(59)}`; }, "is 63 characters wide"],
-  ["a tab counts as 4: 60 wide is fine", (d) => { code(A(d)).code += `\n\t${"x".repeat(56)}`; }, null],
-  ["test file line too wide", (d) => { testFile(A(d)).code += `\n\t\t\t${"x".repeat(51)}`; }, "hello_test.go\", line 13: is 63 characters wide"],
+  ["code line 75 wide", (d) => { code(A(d)).code += `\n// ${"x".repeat(72)}`; }, "is 75 characters wide"],
+  ["code line 74 wide is fine", (d) => { code(A(d)).code += `\n// ${"x".repeat(71)}`; }, null],
+  ["a tab counts as 4: 72 characters with a tab", (d) => { code(A(d)).code += `\n\t${"x".repeat(71)}`; }, "is 75 characters wide"],
+  ["a tab counts as 4: 74 wide is fine", (d) => { code(A(d)).code += `\n\t${"x".repeat(70)}`; }, null],
+  ["test file line too wide", (d) => { testFile(A(d)).code += `\n\t\t\t${"x".repeat(63)}`; }, "hello_test.go\", line 13: is 75 characters wide"],
 
   // ---- steps in general ----
   ["steps missing", (d) => { delete A(d).steps; }, `"steps" must be an array of at least 2 steps`],
@@ -289,14 +291,166 @@ const at = (stage, line, nth = 0) => stage.steps.filter((s) => s.file === "adder
 const intCases = [
   ["a number must be on its line", (d) => { const i = STUB(d).steps.indexOf(at(STUB(d), 7)); each(STUB(d), i, STUB(d).steps.length - 1, (s) => { s.compare.want = "5"; }); }, "compare.want \"5\" does not appear in quotes on its line"],
   ["a second check may give sum a new value", (d) => d, null],
+  ["4.0 on the line may show as 4, as %g prints it", (d) => { testFile(STUB(d)).code = testFile(STUB(d)).code.replace("expected := 4", "expected := 4.0"); }, null],
+  ["4.5 on the line is not 4", (d) => { testFile(STUB(d)).code = testFile(STUB(d)).code.replace("expected := 4", "expected := 4.5"); }, "compare.want \"4\" does not appear in quotes on its line"],
+  ["a slice []int{4} shows as [4], as %v prints it", (d) => { testFile(STUB(d)).code = testFile(STUB(d)).code.replace("expected := 4", "expected := []int{4}"); const i = STUB(d).steps.indexOf(at(STUB(d), 7)); each(STUB(d), i, STUB(d).steps.length - 1, (x) => { x.compare.want = "[4]"; }); }, null],
+  ["a slice []int{4, 5} is not shown as [4]", (d) => { testFile(STUB(d)).code = testFile(STUB(d)).code.replace("expected := 4", "expected := []int{4, 5}"); const i = STUB(d).steps.indexOf(at(STUB(d), 7)); each(STUB(d), i, STUB(d).steps.length - 1, (x) => { x.compare.want = "[4]"; }); }, "compare.want \"[4]\" does not appear in quotes on its line"],
   ["sum changes on a line that does not set it", (d) => { const i = BOTH(d).steps.indexOf(at(BOTH(d), 17)); each(BOTH(d), i, BOTH(d).steps.length - 1, (s) => { s.compare.got = "1"; }); }, "compare.got changed from \"0\" to \"1\""],
   ["the answer must arrive in sum", (d) => { const s = at(STUB(d), 6, 1); s.compare.got = "3"; }, "compare.got must be the answer 0"],
+  ["got may be the answer that just came back, on a line without sum :=", (d) => { const s = at(STUB(d), 6, 1); testFile(STUB(d)).code = testFile(STUB(d)).code.replace("sum := Add(2, 2)", "if Add(2, 2) != 4 {"); s.notes = []; }, null],
+  ["got on a line without sum := must be the answer that came back", (d) => { const s = at(STUB(d), 6, 1); testFile(STUB(d)).code = testFile(STUB(d)).code.replace("sum := Add(2, 2)", "if Add(2, 2) != 4 {"); s.compare.got = "3"; each(STUB(d), STUB(d).steps.indexOf(s) + 1, STUB(d).steps.length - 1, (x) => { x.compare.got = "3"; }); }, "compare.got is set in a step whose line has no"],
   ["undefined name: no test may start", (d) => { U(d).steps[1].tests = [{ name: "TestIntegers", depth: 0, state: "running" }]; }, "a build-failed stage cannot have started a test"],
   ["an example fails at its Output comment only", (d) => { at(SEVEN(d), 26).tests[1].failed = true; }, "turns failed in a step whose line has no t.Error"],
   ["the Output comment says something else", (d) => { each(SEVEN(d), 7, 8, (s) => { s.compare.want = "8"; }); }, "compare.want \"8\" is not in the Output comment"],
   ["what an example printed is set on another line", (d) => { at(SIX(d), 25, 1).compare.got = "6"; }, "compare.got is set in a step whose line has no \"printed :=\""],
   ["an example needs its result line", (d) => { dropLines(SIX(d), (l) => l.startsWith("--- PASS: ExampleAdd")); }, "for ExampleAdd, which passed"],
   ["an example needs its start line", (d) => { dropLines(SIX(d), (l) => l.startsWith("=== RUN   ExampleAdd")); }, "so the output needs the line \"=== RUN   ExampleAdd\""],
+];
+
+
+// ---- benchmarks, panics, closure helpers and Output comments ----
+// Two small made-up concepts (the real pages come later): one benchmark run and one panic run.
+const frame = (slug, stage) => ({ ...structuredClone(original), slug, rounds: [{ title: slug, stages: [stage] }] });
+const base = (o) => ({ explain: "x", file: null, line: null, tests: [], compare: { got: null, want: null }, notes: [], output: [], ...o });
+const T = (name, state, more = {}) => ({ name, depth: 0, state, ...more });
+const SUB = (name, state, more = {}) => ({ name, depth: 1, state, ...more });
+const TAB = "\t";
+const BENCH_OUT = ["goos: windows", "goarch: amd64", "pkg: example/lgwt/iteration", "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+  "BenchmarkRepeat-8" + TAB + "48983390" + TAB + "        22.46 ns/op" + TAB + "       8 B/op" + TAB + "       1 allocs/op"];
+const benchStage = () => ({
+  id: "bench", phase: "try", note: "Measure Repeat.", command: "go test -bench=. -benchmem",
+  files: [
+    { name: "repeat_test.go", code: 'package iteration\n\nimport "testing"\n\nfunc TestRepeat(t *testing.T) {\n\tgot := Repeat("a")\n\twant := "aaaaa"\n\n\tif got != want {\n\t\tt.Errorf("got %q want %q", got, want)\n\t}\n}\n\nfunc BenchmarkRepeat(b *testing.B) {\n\tfor b.Loop() {\n\t\tRepeat("a")\n\t}\n}' },
+    { name: "repeat.go", code: 'package iteration\n\nfunc Repeat(c string) string {\n\treturn "aaaaa"\n}' },
+  ],
+  steps: [
+    base({ explain: "go test builds the files, runs the tests, then the benchmarks." }),
+    base({ file: "repeat_test.go", line: 5, tests: [T("TestRepeat", "running")] }),
+    base({ file: "repeat_test.go", line: 12, tests: [T("TestRepeat", "done")] }),
+    base({ file: "repeat_test.go", line: 14, tests: [T("TestRepeat", "done"), T("BenchmarkRepeat", "running")] }),
+    base({ file: "repeat_test.go", line: 15, tests: [T("TestRepeat", "done"), T("BenchmarkRepeat", "running")] }),
+    base({ file: "repeat_test.go", line: 18, tests: [T("TestRepeat", "done"), T("BenchmarkRepeat", "done", { measured: "22.46 ns/op, 8 B/op, 1 allocs/op" })], output: BENCH_OUT }),
+    base({ tests: [T("TestRepeat", "done"), T("BenchmarkRepeat", "done", { measured: "22.46 ns/op, 8 B/op, 1 allocs/op" })], output: [...BENCH_OUT, "PASS", "ok  " + TAB + "example/lgwt/iteration" + TAB + "1.536s"], ending: { kind: "pass" } }),
+  ],
+});
+const panicStage = () => {
+  const dead = [T("TestSumAllTails", "done", { failed: true }), SUB("safely sum empty slices", "done", { failed: true, panicked: true })];
+  const out = ["--- FAIL: TestSumAllTails (0.00s)", "    --- FAIL: TestSumAllTails/safely_sum_empty_slices (0.00s)",
+    "panic: runtime error: slice bounds out of range [1:0] [recovered, repanicked]", "", "goroutine 13 [running]:", "exit status 2", "FAIL" + TAB + "example/lgwt/arrays" + TAB + "0.433s"];
+  return {
+    id: "panic", phase: "red", note: "A slice of an empty slice panics.", command: "go test",
+    files: [
+      { name: "sum_test.go", code: 'package arrays\n\nimport "testing"\n\nfunc TestSumAllTails(t *testing.T) {\n\tt.Run("safely sum empty slices", func(t *testing.T) {\n\t\tgot := SumAllTails([]int{})\n\t\tif got != 0 {\n\t\t\tt.Errorf("got %d want 0", got)\n\t\t}\n\t})\n}' },
+      { name: "sum.go", code: "package arrays\n\nfunc SumAllTails(v []int) int {\n\treturn len(v[1:])\n}" },
+    ],
+    steps: [
+      base({}),
+      base({ file: "sum_test.go", line: 5, tests: [T("TestSumAllTails", "running")] }),
+      base({ file: "sum_test.go", line: 6, tests: [T("TestSumAllTails", "waiting"), SUB("safely sum empty slices", "running")] }),
+      base({ file: "sum_test.go", line: 7, tests: [T("TestSumAllTails", "waiting"), SUB("safely sum empty slices", "running")], call: { text: "SumAllTails([]int{})", line: 7 } }),
+      base({ file: "sum.go", line: 4, tests: structuredClone(dead), call: { text: "SumAllTails([]int{})", line: 7 }, panic: true }),
+      base({ tests: structuredClone(dead), output: out, ending: { kind: "fail" } }),
+    ],
+  };
+};
+const bench = frame("bench-fixture", benchStage());
+const panic = frame("panic-fixture", panicStage());
+const BS = (d) => d.rounds[0].stages[0];
+const lastOf = (d) => last(BS(d));
+const benchIn = (d, f) => each(BS(d), 5, 6, f); // the steps that hold the finished benchmark
+const resultAt = (out) => out.findIndex((l) => l.startsWith("BenchmarkRepeat-"));
+const wide = (d) => lastOf(d).output;
+
+const benchCases = [
+  ["bench: go test -bench=. without B/op is fine", (d) => {
+    BS(d).command = "go test -bench=.";
+    benchIn(d, (st) => { st.output = st.output.map((l) => l.startsWith("Benchmark") ? "BenchmarkRepeat-8" + TAB + "48983390" + TAB + "        22.46 ns/op" : l); st.tests[1].measured = "22.46 ns/op"; });
+  }, null],
+  ["bench: measured is optional", (d) => { benchIn(d, (st) => { delete st.tests[1].measured; }); }, null],
+  ["bench: another number of processors is fine", (d) => { benchIn(d, (st) => { st.output = st.output.map((l) => l.replace("BenchmarkRepeat-8", "BenchmarkRepeat-12")); }); }, null],
+  ["bench: a benchmark needs a -bench command", (d) => { BS(d).command = "go test"; }, "is a benchmark, which only runs in a stage whose command has -bench"],
+  ["bench: a benchmark with go test -v is refused too", (d) => { BS(d).command = "go test -v"; }, "is a benchmark, which only runs in a stage whose command has -bench"],
+  ["bench: unknown command still refused", (d) => { BS(d).command = "go test -bench"; }, "command must be"],
+  ["bench: measured not in the result line", (d) => { benchIn(d, (st) => { st.tests[1].measured = "22.47 ns/op"; }); }, `measured says "22.47 ns/op", which is not in the result line`],
+  ["bench: one part of measured is wrong", (d) => { benchIn(d, (st) => { st.tests[1].measured = "22.46 ns/op, 9 B/op"; }); }, `measured says "9 B/op"`],
+  ["bench: measured with spaces collapsed", (d) => { benchIn(d, (st) => { st.tests[1].measured = "22.46   ns/op,8 B/op"; }); }, null],
+  ["bench: measured is empty", (d) => { benchIn(d, (st) => { st.tests[1].measured = ""; }); }, `"measured" must be a non-empty string`],
+  ["bench: measured on a test that is not a benchmark", (d) => { benchIn(d, (st) => { st.tests[0].measured = "1 ns/op"; }); }, `"measured" is only for a test whose name starts with Benchmark`],
+  ["bench: measured while the benchmark still runs", (d) => { BS(d).steps[4].tests[1].measured = "22.46 ns/op"; }, `"measured" is only for a benchmark that is done and did not fail`],
+  ["bench: measured on a failed benchmark", (d) => { benchIn(d, (st) => { st.tests[1].failed = true; }); }, `"measured" is only for a benchmark that is done and did not fail`],
+  ["bench: no result line", (d) => { each(BS(d), 5, 6, (st) => { st.output = st.output.filter((l) => !l.startsWith("BenchmarkRepeat-")); }); }, "no result line for the benchmark BenchmarkRepeat"],
+  ["bench: result line without the dash and number", (d) => { each(BS(d), 5, 6, (st) => { st.output = st.output.map((l) => l.replace("BenchmarkRepeat-8", "BenchmarkRepeat")); }); }, "no result line for the benchmark BenchmarkRepeat"],
+  ["bench: the header needs goos", (d) => { each(BS(d), 5, 6, (st) => { st.output = st.output.filter((l) => !l.startsWith("goos: ")); }); }, `needs a line that starts with "goos: " before it`],
+  ["bench: the header needs goarch", (d) => { each(BS(d), 5, 6, (st) => { st.output = st.output.filter((l) => !l.startsWith("goarch: ")); }); }, `needs a line that starts with "goarch: " before it`],
+  ["bench: the header needs pkg", (d) => { each(BS(d), 5, 6, (st) => { st.output = st.output.filter((l) => !l.startsWith("pkg: ")); }); }, `needs a line that starts with "pkg: " before it`],
+  ["bench: the header comes after the result", (d) => { each(BS(d), 5, 6, (st) => { const r = st.output.splice(resultAt(st.output), 1)[0]; st.output.unshift(r); }); }, `needs a line that starts with "goos: " before it`],
+  ["bench: a failed benchmark still needs its --- FAIL line", (d) => { benchIn(d, (st) => { st.tests[1].failed = true; delete st.tests[1].measured; }); lastOf(d).ending.kind = "fail"; }, `no "--- FAIL: BenchmarkRepeat" line for the failed test`],
+  ["bench: a failed benchmark with b.Fatal and its --- FAIL line is fine", (d) => {
+    testFile(BS(d)).code = testFile(BS(d)).code.replace("\t\tRepeat(\"a\")", "\t\tb.Fatal(\"slow\")");
+    BS(d).steps[4].line = 16; BS(d).steps[4].tests[1].failed = true;
+    benchIn(d, (st) => { st.tests[1].failed = true; delete st.tests[1].measured; });
+    each(BS(d), 5, 6, (st) => { st.output = ["--- FAIL: BenchmarkRepeat-8", "    repeat_test.go:16: slow"]; });
+    lastOf(d).output.push("FAIL", "exit status 1", "FAIL" + TAB + "example/lgwt/iteration" + TAB + "0.2s");
+    BS(d).steps[4].output = []; lastOf(d).ending.kind = "fail"; BS(d).phase = "try";
+  }, null],
+  ["bench: a failed benchmark whose line has no b.Fatal", (d) => {
+    BS(d).steps[4].tests[1].failed = true; benchIn(d, (st) => { st.tests[1].failed = true; delete st.tests[1].measured; });
+    each(BS(d), 5, 6, (st) => { st.output = ["--- FAIL: BenchmarkRepeat-8"]; });
+    lastOf(d).output.push("FAIL", "FAIL" + TAB + "example/x" + TAB + "0.2s"); lastOf(d).ending.kind = "fail";
+  }, "turns failed in a step whose line has no t.Error or t.Fatal"],
+  ["bench: go test -bench does not print --- PASS", (d) => { lastOf(d).output.unshift("--- PASS: TestRepeat (0.00s)"); }, `without -v does not print "--- PASS" lines`],
+];
+
+const PS = (d) => d.rounds[0].stages[0];
+const panicCases = [
+  ["panic: the unchanged panic stage passes", (d) => d, null],
+  ["panic: more than one panic step", (d) => { PS(d).steps[3].panic = true; }, "more than one panic step"],
+  ["panic: not the second-to-last step", (d) => { PS(d).steps[4].panic = undefined; delete PS(d).steps[4].panic; PS(d).steps[3].panic = true; }, "the panic step must be the second-to-last step"],
+  ["panic: the stage must end in fail", (d) => { lastOf(d).ending.kind = "pass"; }, "a stage with a panic must end in fail, not pass"],
+  ["panic: the output needs a panic line", (d) => { lastOf(d).output = lastOf(d).output.filter((l) => !l.startsWith("panic: ")); }, `needs an output line that starts with "panic: "`],
+  ["panic: a line that only contains panic: is not enough", (d) => { lastOf(d).output = lastOf(d).output.map((l) => l.replace(/^panic: /, "got panic: ")); }, `needs an output line that starts with "panic: "`],
+  ["panic: false is refused", (d) => { PS(d).steps[4].panic = false; }, "panic must be true when present"],
+  ["panic: a panic step has a file", (d) => { Object.assign(PS(d).steps[4], { file: null, line: null }); }, "so file cannot be null"],
+  ["panic: a panic in the test file is fine", (d) => {
+    const st = PS(d).steps; st[4].file = "sum_test.go"; st[4].line = 7; delete st[4].call;
+  }, null],
+  ["panic: a panic step needs a panicked test", (d) => { each(PS(d), 4, 5, (st) => { delete st.tests[1].panicked; }); }, `a panic step needs a test with "panicked": true`],
+  ["panic: the test that was waiting must fail too", (d) => { delete PS(d).steps[4].tests[0].failed; }, "was waiting when the panic came, so it must be failed and done"],
+  ["panic: the test that was running must be done", (d) => { PS(d).steps[4].tests[1].state = "running"; }, "so it must be failed and done in the panic step"],
+  ["panic: panicked on a parent that was waiting", (d) => { each(PS(d), 4, 5, (st) => { st.tests[0].panicked = true; delete st.tests[1].panicked; }); }, "only the test that was running can panic"],
+  ["panic: panicked is not a boolean", (d) => { PS(d).steps[4].tests[1].panicked = "yes"; }, "panicked must be true when present"],
+  ["panic: panicked false is refused", (d) => { PS(d).steps[4].tests[1].panicked = false; }, "panicked must be true when present"],
+  ["panic: panicked on a passed test", (d) => { PS(d).steps[4].tests[0].panicked = true; delete PS(d).steps[4].tests[0].failed; }, "a test that panicked must be failed and done"],
+  ["panic: panicked before the panic step", (d) => { PS(d).steps[3].tests[1] = { ...PS(d).steps[3].tests[1], state: "done", failed: true, panicked: true }; }, "panicked is only allowed in the panic step or after it"],
+  ["panic: panicked goes away in the last step", (d) => { delete lastOf(d).tests[1].panicked; }, "panicked in the step before, but not now"],
+  ["panic: panicked in a stage without a panic step", (d) => { delete PS(d).steps[4].panic; }, "panicked is only allowed in the panic step or after it"],
+  ["panic: without the flag, failing needs t.Error", (d) => { each(PS(d), 4, 5, (st) => { delete st.panic; delete st.tests[1].panicked; }); }, "turns failed in a step whose line has no t.Error or t.Fatal"],
+  ["panic: a test that never started is not listed (fine)", (d) => d, null],
+];
+
+// closure helpers
+const HELPS = (d) => d.rounds[3].stages[2];
+const closure = "\tassertCorrectMessage := func(t testing.TB, a, b string) {";
+const helperCases = [
+  ["helper: a closure with t.Helper() takes the failure line", (d) => { testFile(HELPS(d)).code = testFile(HELPS(d)).code.replace("func assertCorrectMessage(t testing.TB, got, want string) {", closure); }, null],
+  ["helper: a closure indented with spaces", (d) => { testFile(HELPS(d)).code = testFile(HELPS(d)).code.replace("func assertCorrectMessage(t testing.TB, got, want string) {", "    assertCorrectMessage := func(t testing.TB, a, b string) {").replace("\tt.Helper()", "    t.Helper()"); }, null],
+  ["helper: a closure without t.Helper() is no helper", (d) => { testFile(HELPS(d)).code = testFile(HELPS(d)).code.replace("func assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()", closure + "\n\t// no helper call"); }, "which has no t.Error or t.Fatal and calls no helper"],
+  ["helper: t.Helper() two lines below is no helper", (d) => { testFile(HELPS(d)).code = testFile(HELPS(d)).code.replace("func assertCorrectMessage(t testing.TB, got, want string) {\n\tt.Helper()", closure + "\n\t// first\n\tt.Helper()"); }, "which has no t.Error or t.Fatal and calls no helper"],
+];
+
+// Output comments of an example, in every spelling Go accepts
+const SEVENS = (d) => d.rounds[2].stages[0];
+const outputWith = (comment) => (d) => { testFile(SEVENS(d)).code = testFile(SEVENS(d)).code.replace("// Output: 7", comment); };
+const outputCases = [
+  ["output comment: // Output: (as before)", outputWith("// Output: 7"), null],
+  ["output comment: //Output:", outputWith("//Output: 7"), null],
+  ["output comment: // output:", outputWith("// output: 7"), null],
+  ["output comment: //output:", outputWith("//output: 7"), null],
+  ["output comment: // Unordered output:", outputWith("// Unordered output: 7"), null],
+  ["output comment: //   OUTPUT:", outputWith("//   OUTPUT: 7"), null],
+  ["output comment: // Outputs: is not one", outputWith("// Outputs: 7"), "turns failed in a step whose line has no t.Error"],
+  ["output comment: // Result: is not one", outputWith("// Result: 7"), "turns failed in a step whose line has no t.Error"],
+  ["output comment: want must be in a //output: comment", (d) => { outputWith("//output: 9")(d); }, "is not in the Output comment"],
 ];
 
 function junkRuns(base) {
@@ -338,12 +492,13 @@ const report = (ok, name, extra = "") => {
   console.log(`${ok ? "pass" : "FAIL"} ${name}${extra}`);
 };
 
-let total = 2;
-for (const base of [original, integers]) {
+const extra = [...benchCases.map((c) => [...c, bench]), ...panicCases.map((c) => [...c, panic]), ...helperCases.map((c) => [...c, original]), ...outputCases.map((c) => [...c, integers])];
+let total = 4;
+for (const base of [original, integers, bench, panic]) {
   const clean = run(structuredClone(base));
   report(clean.length === 0, `the unchanged data (${base.slug}.json) passes`, clean.length ? `: ${clean.slice(0, 5).join(" | ")}` : "");
 }
-for (const [name, change, expected, base] of [...cases.map((c) => [...c, original]), ...intCases.map((c) => [...c, integers])]) {
+for (const [name, change, expected, base] of [...cases.map((c) => [...c, original]), ...intCases.map((c) => [...c, integers]), ...extra]) {
   total += 1;
   let copy = structuredClone(base);
   let errors;
@@ -360,7 +515,7 @@ for (const [name, change, expected, base] of [...cases.map((c) => [...c, origina
   if (hit && errors.length > 1) alsoOthers += 1;
   report(hit, name, hit ? (errors.length > 1 ? ` (+${errors.length - 1} more)` : "") : `: wanted "${expected}", got ${errors.length ? errors.slice(0, 3).join(" | ") : "no errors"}`);
 }
-for (const base of [original, integers]) {
+for (const base of [original, integers, bench, panic]) {
   total += 1;
   const fuzz = junkRuns(base);
   report(fuzz.bad === null, `${base.slug}.json: wrong types and removed values never throw (${fuzz.runs} runs)`, fuzz.bad ? `: ${fuzz.bad}` : "");

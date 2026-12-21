@@ -109,8 +109,13 @@ export default function TestPlayer({ concept }) {
   const lineIn = (name) => (cur.file === name && Number.isInteger(cur.line) ? cur.line : null);
   const buildFailed = steps[last]?.ending?.kind === 'build-failed';
 
-  // long code lines get a wider column (the same for every stage, so that nothing jumps)
-  const columns = longestLine(stages) > LONG_LINE ? 'lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
+  // long code lines get a wider column (the same for every stage, so that nothing jumps). Measured at 1440 px:
+  // 1.28fr fits 62 characters, 1.5fr 66, and 2fr with the code one pixel smaller 74, with room for a "waits" tag
+  const longest = longestLine(stages);
+  const smallCode = longest > 66;
+  const columns = smallCode ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+    : longest > 62 ? 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'
+      : longest > LONG_LINE ? 'lg:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]';
   const skips = stages.some((s) => s.steps.some((x) => x?.skipped));
 
   const next = stages[idx + 1];
@@ -166,6 +171,7 @@ export default function TestPlayer({ concept }) {
             {[testFile, codeFile].map((f, i) => f && (
               <CodePane
                 key={f.name ?? i}
+                small={smallCode}
                 file={f}
                 activeLine={lineIn(f.name)}
                 tags={tagsFor(f.name)}
@@ -173,6 +179,7 @@ export default function TestPlayer({ concept }) {
                 newLines={fresh[i]}
                 call={i === 1 ? call : null}
                 showsCall={i === 1}
+                panic={cur.panic === true}
                 resetKey={stage.id ?? idx}
               />
             ))}
@@ -183,7 +190,8 @@ export default function TestPlayer({ concept }) {
             className="flex min-w-0 flex-col gap-3 border-t border-dashed border-line p-4 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
           >
             {/* two lines are always reserved, so what is below never moves (the validator limits the length) */}
-            <p aria-live="polite" className="min-h-[3.3rem] shrink-0 text-lg font-bold leading-snug text-ink">
+            {/* with a wide code column this column is narrow, so the text is a size smaller and still fits in about two lines */}
+            <p aria-live="polite" className={`min-h-[3.3rem] shrink-0 ${smallCode ? 'text-base' : 'text-lg'} font-bold leading-snug text-ink`}>
               {cur.skipped && <FastForward size={18} className="mr-1.5 inline-block align-[-0.15em] text-muted" aria-label="Skips ahead:" />}
               {cur.explain ? <InlineText text={cur.explain} /> : 'No explanation for this step.'}
             </p>

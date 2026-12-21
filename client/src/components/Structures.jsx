@@ -565,12 +565,135 @@ function Link({ right, left, compact }) {
 }
 
 /**
- * A linked list. The nodes stay where they were in the input; only their arrows change, so a reversal
- * shows as arrows that turn around one by one. A node is [value | next]; a slash in next means nil.
- * Pointers (head, p, ...) stand above their node; a pointer that is nil points to the nil box at the end.
- * `next` may only be a neighbour (or null), so every arrow can be drawn between two neighbours.
+ * A linked list, in one of two layouts. A node is [value | next]; a slash in next means nil.
+ * Pointers (head, p, ...) name their node; a pointer that is nil points to a dashed nil box.
+ *
+ * Default layout: one row. The nodes stay where they were in the input; only their arrows change, so a
+ * reversal shows as arrows that turn around one by one. `next` may only be a neighbour (or null), so every
+ * arrow can be drawn between two neighbours. Names stand above the node.
+ *
+ * layout: "rows": three rows (0 top, 1 middle, 2 bottom) and `cols` columns, for lists that are merged
+ * (two input lists and a dummy node). Each node has a fixed row and col, so nothing moves between steps;
+ * `next` may be any node, drawn as a straight line from the node's next cell to the left edge of its target.
+ * Names stand above nodes in rows 0 and 1 and below nodes in row 2. The nil box is in the middle row of one
+ * extra column at the right end, which is always there so the drawing never changes width.
  */
-function ListView({ s, prev, stepKey }) {
+function ListView(props) {
+  return props.s.layout === 'rows' ? <ListRows {...props} /> : <ListChain {...props} />;
+}
+
+// Sizes of the "rows" layout, in px. 7 columns + the nil column come to 472 px, under the 505 px of a 1440 window.
+const R_NODE_W = 44; // 2 border + 28 value + 12 next cell + 2 border
+const R_NODE_H = 28;
+const R_PITCH_X = 60; // distance between columns, so 16 px of free line between two neighbours
+const R_PITCH_Y = 38; // distance between rows
+const R_BAND = 48; // room for names (up to 3, stacked) above the top row and below the bottom row
+const R_PAD = 4;
+
+/** The pointer names of one node, stacked, with an arrow towards the node (up at the node when `below`). */
+function RowNames({ names, x, y, below }) {
+  if (!names?.length) return null;
+  const arrow = <span className={`[&>svg]:h-3 [&>svg]:w-3 ${below ? 'rotate-180' : ''}`}><PointerArrow /></span>;
+  return (
+    <span
+      className="absolute flex -translate-x-1/2 flex-col items-center whitespace-nowrap font-hand text-[13px] font-bold leading-[12px] text-now"
+      style={below ? { left: x, top: y } : { left: x, bottom: y }}
+    >
+      {below && arrow}
+      {names.map((n) => <span key={n}>{n}</span>)}
+      {!below && arrow}
+    </span>
+  );
+}
+
+function ListRows({ s, prev, stepKey }) {
+  const cols = Number.isInteger(s.cols) && s.cols > 0 ? s.cols : 1;
+  const nodes = arr(s.nodes).filter((n) => n && Number.isInteger(n.id) && Number.isInteger(n.row) && Number.isInteger(n.col));
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const pitch = Math.min(R_PITCH_X, Math.floor((497 - R_PAD - R_NODE_W) / cols)); // shrink when there are 8 columns
+  const colX = (c) => R_PAD + c * pitch;
+  const rowY = (r) => R_BAND + r * R_PITCH_Y;
+  const W = colX(cols) + R_NODE_W + R_PAD; // the nil column is always counted
+  const H = R_BAND + 2 * R_PITCH_Y + R_NODE_H + R_BAND;
+  const pointers = s.pointers && typeof s.pointers === 'object' ? s.pointers : {};
+  const at = {}; // node id (or 'nil') -> names
+  for (const [k, id] of Object.entries(pointers)) {
+    const key = id === null ? 'nil' : byId.has(id) ? id : undefined;
+    if (key !== undefined) (at[key] ||= []).push(k);
+  }
+  const pn = prev ? new Map(arr(prev.nodes).map((n) => [n?.id, n?.next])) : null;
+  const changedNode = (n) => pn && pn.get(n.id) !== n.next;
+  // The box follows the highlighted columns; without any, the leftmost pointed-at node.
+  const hlCols = arr(s.highlight).map((id) => byId.get(id)?.col).filter((c) => c !== undefined);
+  const byCol = {};
+  if (!hlCols.length) for (const [id, names] of Object.entries(at)) { const n = byId.get(Number(id)); if (n) byCol[n.col] = names; }
+  const boxRef = useFollowPointer({ highlight: hlCols }, cols + 1, byCol, stepKey);
+
+  // The head of an arrow is two short lines turned 0.5 rad either side of the line, pointing at (tx, ty).
+  const arrowPath = (sx, sy, tx, ty) => {
+    const a = Math.atan2(ty - sy, tx - sx);
+    const head = (d) => `L ${tx - 6 * Math.cos(a + d)} ${ty - 6 * Math.sin(a + d)}`;
+    return `M ${sx} ${sy} L ${tx} ${ty} M ${tx} ${ty} ${head(0.5)} M ${tx} ${ty} ${head(-0.5)}`;
+  };
+
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="list" desc={nodes.length === 0 ? 'no nodes' : countOf(nodes.length, 'node', 'nodes')} />
+      <div ref={boxRef} className="relative overflow-x-auto pb-1">
+        <div className="relative flex-none" style={{ width: W, height: H }}>
+          {/* one empty marker per column, so the box can scroll to a column */}
+          {Array.from({ length: cols + 1 }, (_, c) => (
+            <div key={c} data-idx={c} className="absolute top-0" style={{ left: colX(c), width: R_NODE_W, height: H }} aria-hidden />
+          ))}
+          <svg className="absolute left-0 top-0" width={W} height={H} aria-hidden="true">
+            {nodes.map((n) => {
+              const t = n.next === null ? null : byId.get(n.next);
+              if (!t) return null;
+              const sx = colX(n.col) + R_NODE_W - 8; // the dot in the next cell
+              const sy = rowY(n.row) + R_NODE_H / 2;
+              const turned = changedNode(n); // the arrow was rewired in this step
+              return (
+                <path key={n.id} d={arrowPath(sx, sy, colX(t.col) - 1, rowY(t.row) + R_NODE_H / 2)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-colors duration-200 ${turned ? 'text-now' : 'text-stroke'}`} />
+              );
+            })}
+          </svg>
+          {nodes.map((n) => {
+            const hl = inList(s.highlight, n.id);
+            const v = fmt(n.val);
+            return (
+              <div key={n.id}>
+                <div
+                  data-now={hl ? 'true' : undefined}
+                  className={`absolute flex overflow-hidden rounded-md font-mono tabular-nums transition-colors duration-200 ${hl ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink' : 'border-2 border-stroke text-ink'} ${changedNode(n) ? 'changed' : ''}`}
+                  style={{ left: colX(n.col), top: rowY(n.row), width: R_NODE_W, height: R_NODE_H }}
+                  title={n.next === null ? `${v}, next is nil` : undefined}
+                >
+                  <span className={`grid min-w-0 flex-1 place-items-center ${v.length > 3 ? 'text-[10px]' : 'text-sm'}`}>{v}</span>
+                  <span className={`relative w-3 flex-none border-l-2 ${hl ? 'border-now' : 'border-stroke'}`}>
+                    {n.next === null
+                      ? <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden><path d="M0 10 L10 0" stroke="currentColor" strokeWidth="1.5" /></svg>
+                      : <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" aria-hidden />}
+                  </span>
+                </div>
+                {n.row === 2
+                  ? <RowNames names={at[n.id]} x={colX(n.col) + R_NODE_W / 2} y={rowY(2) + R_NODE_H + 1} below />
+                  : <RowNames names={at[n.id]} x={colX(n.col) + R_NODE_W / 2} y={H - rowY(n.row) + 1} />}
+              </div>
+            );
+          })}
+          {/* where the pointers that are nil point: middle row, extra column at the right end */}
+          <div
+            className="absolute grid place-items-center rounded-md border-2 border-dashed border-stroke-dim font-mono text-sm text-muted"
+            style={{ left: colX(cols), top: rowY(1), width: R_NODE_W - 8, height: R_NODE_H }}
+          >nil</div>
+          <RowNames names={at.nil} x={colX(cols) + (R_NODE_W - 8) / 2} y={H - rowY(1) + 1} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ListChain({ s, prev, stepKey }) {
   const nodes = arr(s.nodes).filter((n) => n && Number.isInteger(n.id));
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const pointers = s.pointers && typeof s.pointers === 'object' ? s.pointers : {};

@@ -69,9 +69,19 @@ export function maxTests(steps) {
   return arr(steps).reduce((m, s) => Math.max(m, arr(s?.tests).length), 0);
 }
 
-/** The word, the colour and the icon of one test row. tone: now, wait, true, false. icon: play, wait, check, x. */
+/** A benchmark: Go runs a function whose name starts with Benchmark only with -bench. */
+export const isBenchmark = (test) => typeof test?.name === 'string' && test.name.startsWith('Benchmark');
+
+/** The word, the colour and the icon of one test row. tone: now, wait, true, false. icon: play, wait, check, x, timer. */
 export function testWords(test) {
   const state = test?.state;
+  // a panic stops the whole run, so it gets its own word (the test that was running when it came)
+  if (test?.failed && state === 'done' && test?.panicked) return { word: 'panicked', tone: 'false', icon: 'x' };
+  if (isBenchmark(test) && !test?.failed) {
+    if (state === 'running') return { word: 'measuring', tone: 'now', icon: 'timer' };
+    // the result of the measurement ("22.46 ns/op"), not "passed": a benchmark has no pass or fail line
+    if (state === 'done') return { word: typeof test.measured === 'string' && test.measured.trim() ? test.measured : 'measured', tone: 'true', icon: 'timer' };
+  }
   if (test?.failed) {
     if (state === 'running') return { word: 'failed, still running', tone: 'false', icon: 'x' };
     if (state === 'waiting') return { word: 'failed, waits for its subtest', tone: 'false', icon: 'x' };
@@ -84,12 +94,16 @@ export function testWords(test) {
 }
 
 // Only the key word of a line is coloured. "ok" and "FAIL" must stand alone, not start a longer word.
-const OUTPUT_KEY = /^(\s*)(--- FAIL|--- PASS|=== RUN|FAIL|PASS|ok)(?![A-Za-z0-9_])/;
-const KEY_TONE = { '--- FAIL': 'fail', FAIL: 'fail', '--- PASS': 'pass', PASS: 'pass', ok: 'pass', '=== RUN': 'run' };
+const OUTPUT_KEY = /^(\s*)(--- FAIL|--- PASS|=== RUN|panic:|FAIL|PASS|ok)(?![A-Za-z0-9_])/;
+const KEY_TONE = { '--- FAIL': 'fail', FAIL: 'fail', '--- PASS': 'pass', PASS: 'pass', ok: 'pass', '=== RUN': 'run', 'panic:': 'fail' };
+// the result line of a benchmark starts with its name, a dash and the number of processors: "BenchmarkRepeat-8"
+const BENCH_NAME = /^(\s*)(Benchmark\S*-\d+)(?=\s)/;
 
 /** Splits an output line: { lead, word, rest, tone }. tone: fail, pass, run or plain (then word is ''). */
 export function splitOutput(line) {
   const text = String(line ?? '');
+  const b = BENCH_NAME.exec(text);
+  if (b) return { lead: b[1], word: b[2], rest: text.slice(b[0].length), tone: 'run' };
   const m = OUTPUT_KEY.exec(text);
   if (!m) return { lead: '', word: '', rest: text, tone: 'plain' };
   return { lead: m[1], word: m[2], rest: text.slice(m[0].length), tone: KEY_TONE[m[2]] };
