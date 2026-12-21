@@ -1,9 +1,11 @@
 // Writes every API answer as a file into dist/api, so the built site also works on a host that only
 // serves files (Vercel). Runs at the end of "npm run build". The learner's own code is left out on
-// purpose: it lives in other folders and is only shown by the local server.
+// purpose: it lives in other folders and is only shown by the local server. So are the tutor's two
+// dashboards behind the Progress and Notes pages: online those pages only say where to see them.
 import fs from "node:fs";
 import path from "node:path";
 import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "../server/data.js";
+import { TRACKING } from "../server/tracking.js";
 
 const out = path.join(root, "dist", "api");
 
@@ -25,4 +27,5 @@ write("problems", problems.map(summarizeProblem));
 write("concepts", concepts.map(summarizeConcept));
 for (const p of problems) write(`problems/${p.slug}`, p);
 for (const c of concepts) write(`concepts/${c.slug}`, c);
+for (const [kind, { file }] of Object.entries(TRACKING)) write(kind, { localOnly: true, source: file });
 console.log(`dist/api: ${problems.length} problems and ${concepts.length} concepts written`);

@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
+import { TRACKING, loadTracking } from "./tracking.js";
 
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
 const goDir = path.resolve(root, "..", "LEARN_GO");
@@ -87,6 +88,17 @@ app.get("/api/concepts/:slug", (req, res) => {
   }
   res.json({ ...concept, learnerCode: readGoFiles(concept.learnerCodePath) });
 });
+
+// The tutor's two dashboards, read live from the folder above (server/tracking.js).
+for (const kind of Object.keys(TRACKING)) {
+  app.get(`/api/${kind}`, (req, res) => {
+    try {
+      res.json({ localOnly: false, ...loadTracking(kind) });
+    } catch (err) {
+      res.status(err.status || 500).json({ error: err.message });
+    }
+  });
+}
 
 // Any other /api/* path is a JSON 404.
 app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));

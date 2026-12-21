@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 
 // #/problems and #/concepts are the two lists, #/problems/<slug> and #/concepts/<slug> one page each.
-// Anything else, such as the bare address, shows the problems. `section` is the part the top bar marks.
+// #/progress and #/notes are single pages (the tutor's two dashboards). Anything else, such as the bare
+// address, shows the problems. `section` is the part the top bar marks.
+const SINGLE = ['progress', 'notes'];
+
 export function parseHash(hash) {
   const path = (hash || '').replace(/^#/, '') || '/';
+  const single = path.match(/^\/(progress|notes)\/?$/);
+  if (single && SINGLE.includes(single[1])) return { name: single[1], section: single[1] };
   const m = path.match(/^\/(problems|concepts)(?:\/([^/?#]+))?\/?$/);
   const section = m ? m[1] : 'problems';
   if (!m?.[2]) return { name: 'list', section };
@@ -24,5 +29,7 @@ export function useRoute() {
 
 export const problemsHref = '#/problems';
 export const conceptsHref = '#/concepts';
+export const progressHref = '#/progress';
+export const notesHref = '#/notes';
 export const problemHref = (slug) => `${problemsHref}/${encodeURIComponent(slug)}`;
 export const conceptHref = (slug) => `${conceptsHref}/${encodeURIComponent(slug)}`;

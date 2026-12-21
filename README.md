@@ -1,11 +1,13 @@
 # Study Journal
 
-A small local website for studying, in two parts:
+A small local website for studying, in four parts:
 
 - **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
 - **Go concepts** (`#/concepts`, one concept at `#/concepts/<slug>`): Go ideas already taught, grouped by course. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
+- **Progress** (`#/progress`): the tutor's progress dashboard, `../learning-progress.html`, as a page of the site.
+- **Notes** (`#/notes`): the tutor's notes and flashcards, `../study-notes.html`, as a page of the site.
 
-Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load. Concept pages do the same with `../LEARN_GO`. The site only ever reads those two folders.
+Each solved problem has a statement, test cases, the approach and complexity, solutions in Go, Rust, Python and Java, step-by-step traces that animate the data structures, and your own Go code. Your own code is read live from `../LEARN_DSA` (the `learnerCodePath` in each problem file), so editing a Go file there shows up on the next page load. Concept pages do the same with `../LEARN_GO`. The site only ever reads those two folders and the two dashboard files behind Progress and Notes, and never writes to any of them.
 
 ## Run it
 
@@ -28,7 +30,18 @@ npm.cmd start          # serves dist/ and the API on http://localhost:5180
 
 ## Online copy
 
-The site also runs on Vercel, which only serves files. So `npm run build` ends with `scripts/export-api.js`, which writes every API answer into `dist/api/` as a `.json` file, and the frontend always asks for those names. `vercel.json` holds the settings. The online copy leaves out "My Go" and "Your code", because those are read live from folders on the laptop.
+The site also runs on Vercel, which only serves files. So `npm run build` ends with `scripts/export-api.js`, which writes every API answer into `dist/api/` as a `.json` file, and the frontend always asks for those names. `vercel.json` holds the settings. The online copy leaves out "My Go" and "Your code", because those are read live from folders on the laptop. For the same reason the Progress and Notes pages only work locally: online, `dist/api/progress.json` and `dist/api/notes.json` say `localOnly: true` and the pages say so.
+
+## Progress and Notes
+
+These two pages show the tutor's dashboards, which sit one folder above the site: `learning-progress.html` ("Hired by July") and `study-notes.html` ("Notebook"). The tutor keeps updating those files at every wrap-up, and the site follows: `server/tracking.js` reads the `const DATA = { ... };` block of each file on every request (cached until the file changes) and serves it as `/api/progress` and `/api/notes`. Nothing is copied, so there is nothing to update here. Both files are only read, never written.
+
+- The DATA block is JavaScript, not JSON (comments, unquoted keys, code examples in template literals). It is evaluated in an empty context with a time limit; its end is the first `};` that gives a valid object, so a `};` inside a code example does not cut it short.
+- If a file is missing the page says so (404); if it is half-saved or broken the page shows the error with a Retry button (503).
+- The pages follow the DATA fields as the tutor's files define them (see the comment above each DATA block). A new optional field simply does not show until the page learns about it; a missing one is skipped.
+- Progress: `client/src/progressCalc.js` holds the schedule and pace maths, the same as the original dashboard's, as pure functions of `(DATA, today)`; `pages/ProgressPage.jsx` and `components/progress/` draw it.
+- Notes: `pages/NotesPage.jsx` and `components/notes/`. The Again and Got it marks of the flashcards are saved in this browser only (`localStorage`, key `study-journal:card-marks`, by topic id and a hash of the question, like the original). They are self-ratings, not evidence.
+- `node scripts/test-tracking.js` checks the reader.
 
 ## Check the data files
 

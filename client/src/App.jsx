@@ -3,17 +3,24 @@ import ProblemList from './pages/ProblemList.jsx';
 import ProblemPage from './pages/ProblemPage.jsx';
 import ConceptList from './pages/ConceptList.jsx';
 import ConceptPage from './pages/ConceptPage.jsx';
+import ProgressPage from './pages/ProgressPage.jsx';
+import NotesPage from './pages/NotesPage.jsx';
 import TopBar from './components/TopBar.jsx';
 
-export default function App() {
-  const { name, section, slug } = useRoute();
+function Page({ name, section, slug }) {
+  if (name === 'progress') return <ProgressPage />;
+  if (name === 'notes') return <NotesPage />;
   const concepts = section === 'concepts';
+  if (name === 'list') return concepts ? <ConceptList /> : <ProblemList />;
+  return concepts ? <ConceptPage key={slug} slug={slug} /> : <ProblemPage key={slug} slug={slug} />;
+}
+
+export default function App() {
+  const route = useRoute();
   return (
     <>
-      <TopBar section={section} isList={name === 'list'} />
-      {name === 'list'
-        ? (concepts ? <ConceptList /> : <ProblemList />)
-        : (concepts ? <ConceptPage key={slug} slug={slug} /> : <ProblemPage key={slug} slug={slug} />)}
+      <TopBar section={route.section} isList={route.name !== 'page'} />
+      <Page {...route} />
     </>
   );
 }

@@ -44,6 +44,12 @@
   --color-easy: #137036;
   --color-medium: #a35a00;
   --color-hard: #b42d25;
+  /* subjects on the Progress and Notes pages (each at least 4.5:1 on every page surface) */
+  --color-go: #00708a;
+  --color-rust: #a4461c;
+  --color-eng: #5d50b3;
+  --color-dsa: #a3366f;
+  --color-git: #4d6170;
 }
 
 @layer base {
@@ -69,6 +75,11 @@
     --color-easy: #8ccfa3;
     --color-medium: #e3b776;
     --color-hard: #eba097;
+    --color-go: #78cfe0;
+    --color-rust: #eba27e;
+    --color-eng: #b6aef0;
+    --color-dsa: #e79ac2;
+    --color-git: #a9b8c4;
   }
 
   /* scroll-padding-top = height of the sticky section bar, so jumps land just below it */
