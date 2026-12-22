@@ -112,6 +112,7 @@ export default function TestPlayer({ concept }) {
   // long code lines get a wider column (the same for every stage, so that nothing jumps). Measured at 1440 px:
   // 1.28fr fits 62 characters, 1.5fr 66, and 2fr with the code one pixel smaller 74, with room for a "waits" tag
   const longest = longestLine(stages);
+  // (above 74, the pane with the long lines makes them one more pixel smaller: see CodePane)
   const smallCode = longest > 66;
   const columns = smallCode ? 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
     : longest > 62 ? 'lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]'
@@ -208,7 +209,7 @@ export default function TestPlayer({ concept }) {
       <p className="text-sm text-muted">
         Blue is the line that runs now, amber is waiting. A <span className="font-bold text-pattern">+</span> marks a line that is new in this stage.
         {skips && <> <FastForward size={14} className="inline-block align-[-0.15em]" aria-label="The double arrow" /> skips lines that work as before.</>}
-        {typeof concept?.programNote === 'string' && concept.programNote && <> {concept.programNote}</>}
+        {typeof concept?.programNote === 'string' && concept.programNote && <> <InlineText text={concept.programNote} /></>}
         {' '}
         <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> step, <kbd className="kbd">Space</kbd> play or pause
       </p>

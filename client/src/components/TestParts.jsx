@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowUp, Check, ChevronRight, FlaskConical, Hourglass, Play, Timer, Wrench, X } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import { SectionTitle } from './Goroutines.jsx';
-import { compareLetters, splitOutput, testWords } from '../testRun.js';
+import { compareLetters, longestLine, splitOutput, testWords } from '../testRun.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
 
@@ -86,6 +86,7 @@ export function StageTabs({ stages, index, onSelect }) {
  */
 export function CodePane({ file, activeLine, tags, notes, newLines, call, showsCall = false, panic = false, small = false, resetKey }) {
   const here = activeLine != null;
+  const veryLong = longestLine([{ files: [file] }]) > 74; // only this pane gets smaller code
   const hasCall = call && typeof call.text === 'string';
   const returned = hasCall && typeof call.returned === 'string' ? call.returned : null;
   return (
@@ -119,7 +120,7 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
           </span>
         )}
       </div>
-      <div className={`min-h-0 flex-1 [tab-size:4] ${panic && here ? PANIC_LINE : ''} ${small ? 'lg:[&>div]:text-[14px]' : ''} [&_.gutter]:w-11 [&_.text]:pr-0 [&>div]:py-1! lg:[&>div]:h-full lg:[&>div]:max-h-none!`}>
+      <div className={`min-h-0 flex-1 [tab-size:4] ${panic && here ? PANIC_LINE : ''} ${veryLong ? 'lg:[&>div]:text-[13px]' : small ? 'lg:[&>div]:text-[14px]' : ''} [&_.gutter]:w-11 [&_.text]:pr-0 [&>div]:py-1! lg:[&>div]:h-full lg:[&>div]:max-h-none!`}>
         <CodeViewer
           key={`${resetKey}-${file?.name}`}
           code={typeof file?.code === 'string' ? file.code : ''}

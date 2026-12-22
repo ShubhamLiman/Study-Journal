@@ -1,0 +1,3287 @@
+{
+  "slug": "pointers-and-errors",
+  "number": 17,
+  "kind": "test",
+  "title": "Pointers and errors",
+  "summary": "A method needs a pointer receiver to change a value, and a new type can give a number a meaning.",
+  "chapter": {
+    "page": "Pointers & errors",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/pointers-and-errors"
+  },
+  "taughtOn": "2026-12-22",
+  "learnerCodePath": [
+    "lgwt/pointers/wallet_test.go",
+    "lgwt/pointers/wallet.go"
+  ],
+  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`. The chapter goes on; this page has the part done so far.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.",
+  "diagram": {
+    "title": "A copy, or the real wallet",
+    "caption": "The test calls `wallet.Deposit(10)`. What `w` is inside the method decides whether the test's wallet changes.",
+    "panels": [
+      {
+        "title": "Value receiver (w Wallet)",
+        "tone": "bad",
+        "columns": 3,
+        "result": "The test still reads 0: only the copy changed",
+        "rows": [
+          {
+            "label": "wallet",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 3,
+                "text": "0"
+              }
+            ]
+          },
+          {
+            "label": "w copy",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "copy of 0"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "+10 → 10"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "gone",
+                "tone": "bad"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Pointer receiver (w *Wallet)",
+        "tone": "good",
+        "columns": 3,
+        "result": "The test reads 10: w pointed at its wallet",
+        "rows": [
+          {
+            "label": "wallet",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "0"
+              },
+              {
+                "from": 2,
+                "to": 3,
+                "text": "10"
+              }
+            ]
+          },
+          {
+            "label": "w",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "address"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "+10 there"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "A value receiver `(w Wallet)` works on a copy. A pointer receiver `(w *Wallet)` works on the caller's value.",
+    "`w.balance` on a pointer means `(*w).balance`, and `wallet.Deposit(10)` takes `&wallet` for you.",
+    "If one method of a type needs a pointer receiver, give its other methods pointer receivers too.",
+    "`type Bitcoin int` is a new type. `mismatched types Bitcoin and int`: convert with `Bitcoin(10)`.",
+    "An untyped constant such as `10` can be used where a `Bitcoin` is needed.",
+    "A `String() string` method (Stringer) sets what `%s` and `%v` print."
+  ],
+  "rust": "Rust writes the same choice in the method's first parameter: `&mut self` may change the value and `&self` only reads it, and a new type like `Bitcoin` is usually `struct Bitcoin(i64);`.",
+  "rounds": [
+    {
+      "title": "A wallet that keeps its money",
+      "date": "2026-12-22",
+      "stages": [
+        {
+          "id": "p1-undefined",
+          "phase": "red",
+          "note": "Test first: deposit 10 into a wallet, then ask for the balance.",
+          "command": "go test",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(10)\n\tbalance := wallet.Balance()\n\twant := 10\n\n\tif balance != want {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `wallet.go` and `wallet_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "There is no type `Wallet` yet.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "undefined",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:8:12: undefined: Wallet"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. The test was written first.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "undefined",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:8:12: undefined: Wallet",
+                "FAIL\texample/lgwt/pointers [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p1-value",
+          "phase": "red",
+          "note": "A `Wallet` with methods that have value receivers: `(w Wallet)`.",
+          "command": "go test",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(10)\n\tbalance := wallet.Balance()\n\twant := 10\n\n\tif balance != want {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\ntype Wallet struct {\n\tbalance int\n}\n\nfunc (w Wallet) Deposit(amount int) {\n\n\tw.balance += amount\n\n}\n\nfunc (w Wallet) Balance() int {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`Wallet{}` is an empty wallet: its `balance` starts at 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` has a value receiver, so `w` gets a copy of `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 7,
+              "explain": "`w` is a second wallet, with the same contents as the first.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 7,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 9,
+              "explain": "The 10 is added to the copy.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 7,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "copy = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` returns and the copy is gone. `wallet` in the test still holds 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "Now the test asks for the balance.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 13,
+              "explain": "`Balance` gets a copy of `wallet` as well.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 13,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 14,
+              "explain": "It returns 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 13,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11,
+                "returned": "0"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "The answer goes into `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 12,
+              "explain": "`want` is 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "Are they different? Yes: 0 is not 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 15,
+              "explain": "`t.Errorf` marks the test and keeps the message.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 17,
+              "explain": "`TestWallet` ends, and `go test` prints what was kept.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestWallet (0.00s)",
+                "    wallet_test.go:15: expected '10' but got '0'"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: the deposit was lost. Each method worked on a copy of the wallet.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestWallet (0.00s)",
+                "    wallet_test.go:15: expected '10' but got '0'",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/pointers\t0.423s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p1-address",
+          "phase": "try",
+          "note": "Print where `balance` lives, in `Deposit` and in the test.",
+          "command": "go test",
+          "label": "With %p",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(10)\n\tfmt.Printf(\"in test    %p\\n\", &wallet.balance)\n\tbalance := wallet.Balance()\n\twant := 10\n\n\tif balance != want {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance int\n}\n\nfunc (w Wallet) Deposit(amount int) {\n\n\tfmt.Printf(\"in Deposit %p\\n\", &w.balance)\n\tw.balance += amount\n\n}\n\nfunc (w Wallet) Balance() int {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 9,
+              "explain": "`Wallet{}` is an empty wallet: its `balance` starts at 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "`Deposit` has a value receiver, so `w` gets a copy of `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 9,
+              "explain": "`w` is a second wallet, with the same contents as the first.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 11,
+              "explain": "`%p` prints an address: where the `balance` of `w` lives.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "in Deposit 0x2bb9d32f4170"
+              ],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 12,
+              "explain": "The 10 is added to the copy.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "w = a copy, {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 12,
+                  "text": "copy = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "in Deposit 0x2bb9d32f4170"
+              ],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "`Deposit` returns and the copy is gone. `wallet` in the test still holds 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "in Deposit 0x2bb9d32f4170"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 12,
+              "explain": "A different address: `Deposit` changed another `balance`, not this one.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "in Deposit 0x2bb9d32f4170",
+                "in test    0x2bb9d32f4168"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 17,
+              "explain": "The rest runs as before: the balance is still 0, so `t.Errorf` marks the test.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "in Deposit 0x2bb9d32f4170",
+                "in test    0x2bb9d32f4168"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 19,
+              "explain": "`TestWallet` ends, and `go test` prints what was kept.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "in Deposit 0x2bb9d32f4170",
+                "in test    0x2bb9d32f4168",
+                "--- FAIL: TestWallet (0.00s)",
+                "    wallet_test.go:17: expected '10' but got '0'"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Two addresses, so two wallets. The numbers change from run to run; that they differ does not.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "10",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "in Deposit 0x2bb9d32f4170",
+                "in test    0x2bb9d32f4168",
+                "--- FAIL: TestWallet (0.00s)",
+                "    wallet_test.go:17: expected '10' but got '0'",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/pointers\t0.488s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p1-green",
+          "phase": "green",
+          "note": "Pointer receivers: `(w *Wallet)`.",
+          "command": "go test",
+          "commit": "f74327c",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(10)\n\tbalance := wallet.Balance()\n\twant := 10\n\n\tif balance != want {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\ntype Wallet struct {\n\tbalance int\n}\n\nfunc (w *Wallet) Deposit(amount int) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Balance() int {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`Wallet{}` is an empty wallet: its `balance` starts at 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` has a pointer receiver, so Go passes `&wallet`, the address of `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 7,
+              "explain": "`w` is a pointer to the test's own `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 7,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 9,
+              "explain": "`w.balance` is short for `(*w).balance`: the test's wallet gets the 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 7,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(10)",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` returns. `wallet` in the test holds 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "Now the test asks for the balance.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 13,
+              "explain": "`Balance` uses a pointer receiver too, to keep the type's methods alike.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 13,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 14,
+              "explain": "It returns 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 13,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11,
+                "returned": "10"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "The answer goes into `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 12,
+              "explain": "`want` is 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 17,
+              "explain": "`TestWallet` ends, and it passed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. With `*Wallet` the method changes the caller's wallet.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "PASS",
+                "ok  \texample/lgwt/pointers\t0.446s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "A type of its own",
+      "date": "2026-12-22",
+      "stages": [
+        {
+          "id": "p2-mismatch",
+          "phase": "red",
+          "note": "`type Bitcoin int`, used for the balance. The test is not changed yet.",
+          "command": "go test",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(10)\n\tbalance := wallet.Balance()\n\twant := 10\n\n\tif balance != want {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `wallet.go` and `wallet_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "`balance` is a `Bitcoin` now, but `want := 10` made an `int`. Go does not compare the two.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "Bitcoin and int",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:14:16: invalid operation: balance != want (mismatched types Bitcoin and int)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. `wallet.Deposit(10)` is fine: a bare `10` can become a `Bitcoin`.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "Bitcoin and int",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:14:16: invalid operation: balance != want (mismatched types Bitcoin and int)",
+                "FAIL\texample/lgwt/pointers [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p2-green",
+          "phase": "green",
+          "note": "The test says `Bitcoin(10)` for the deposit and for `want`.",
+          "command": "go test",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(Bitcoin(10))\n\tbalance := wallet.Balance()\n\twant := Bitcoin(10)\n\n\tif balance != want {\n\t\tt.Errorf(\"expected '%d' but got '%d'\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`Wallet{}` is an empty wallet: its `balance` starts at 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` has a pointer receiver, so Go passes `&wallet`, the address of `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 9,
+              "explain": "`w` is a pointer to the test's own `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 11,
+              "explain": "`w.balance` is short for `(*w).balance`: the test's wallet gets the 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 9,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 11,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` returns. `wallet` in the test holds 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "Now the test asks for the balance.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 15,
+              "explain": "`Balance` uses a pointer receiver too, to keep the type's methods alike.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 15,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 16,
+              "explain": "It returns 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 15,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11,
+                "returned": "10"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "The answer goes into `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 12,
+              "explain": "`Bitcoin(10)` turns the `10` into a `Bitcoin`, the same type as `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "Are they different? No. Both are `Bitcoin`, so Go can compare them.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 10",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 17,
+              "explain": "`TestWallet` ends, and it passed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. The type now says what the number means.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10",
+                "want": "10",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "PASS",
+                "ok  \texample/lgwt/pointers\t0.450s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p2-string",
+          "phase": "refactor",
+          "note": "`Bitcoin` gets a `String()` method, and the message uses `%s`.",
+          "command": "go test",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(Bitcoin(10))\n\tbalance := wallet.Balance()\n\twant := Bitcoin(10)\n\n\tif balance != want {\n\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`Wallet{}` is an empty wallet: its `balance` starts at 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` has a pointer receiver, so Go passes `&wallet`, the address of `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 15,
+              "explain": "`w` is a pointer to the test's own `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 15,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 17,
+              "explain": "`w.balance` is short for `(*w).balance`: the test's wallet gets the 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 15,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 17,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` returns. `wallet` in the test holds 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "Now the test asks for the balance.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 21,
+              "explain": "`Balance` uses a pointer receiver too, to keep the type's methods alike.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 22,
+              "explain": "It returns 10 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11,
+                "returned": "10 BTC"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "The answer goes into `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 12,
+              "explain": "`Bitcoin(10)` turns the `10` into a `Bitcoin`, the same type as `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "Are they different? No. Both are `Bitcoin`, so Go can compare them.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 17,
+              "explain": "It passes. Nothing is printed, so `String()` was never called.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green, and a failure would now say BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "PASS",
+                "ok  \texample/lgwt/pointers\t0.436s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p2-want9",
+          "phase": "try",
+          "note": "`want := Bitcoin(9)`: a failure on purpose, to read the message.",
+          "command": "go test",
+          "label": "A planned failure",
+          "commit": "576bfa9",
+          "focus": "test",
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\twallet := Wallet{}\n\n\twallet.Deposit(Bitcoin(10))\n\tbalance := wallet.Balance()\n\twant := Bitcoin(9)\n\n\tif balance != want {\n\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t}\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`Wallet{}` is an empty wallet: its `balance` starts at 0.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` has a pointer receiver, so Go passes `&wallet`, the address of `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 15,
+              "explain": "`w` is a pointer to the test's own `wallet`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 15,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 17,
+              "explain": "`w.balance` is short for `(*w).balance`: the test's wallet gets the 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {0}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 15,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 17,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Deposit(Bitcoin(10))",
+                "line": 10
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "`Deposit` returns. `wallet` in the test holds 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "Now the test asks for the balance.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 21,
+              "explain": "`Balance` uses a pointer receiver too, to keep the type's methods alike.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 22,
+              "explain": "It returns 10 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 11,
+                "returned": "10 BTC"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "The answer goes into `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 12,
+              "explain": "`want` is `Bitcoin(9)`: wrong on purpose.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "Are they different? Yes: 10 BTC is not 9 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 15,
+              "explain": "`t.Errorf` marks the test. For each `%s` it asks the value for its text with `String()`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "wallet.go",
+              "line": 11,
+              "explain": "`String()` runs for `want`, with `b` = 9.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 11,
+                  "text": "b = 9",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "want",
+                "line": 15
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 12,
+              "explain": "`%d` prints the plain number, so the text is \"9 BTC\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 11,
+                  "text": "b = 9",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "want",
+                "line": 15
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 11,
+              "explain": "`String()` runs for `balance`, with `b` = 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 11,
+                  "text": "b = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "balance",
+                "line": 15
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 12,
+              "explain": "`%d` prints the plain number, so the text is \"10 BTC\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 8,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 11,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 12,
+                  "text": "want = 9 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 11,
+                  "text": "b = 10",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "balance",
+                "line": 15
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 17,
+              "explain": "`TestWallet` ends, and `go test` prints what was kept.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestWallet (0.00s)",
+                "    wallet_test.go:15: expected 9 BTC but got 10 BTC"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "It fails as planned, and the message reads in BTC. Set `want` back to 10 to pass.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "9 BTC",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestWallet (0.00s)",
+                "    wallet_test.go:15: expected 9 BTC but got 10 BTC",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/pointers\t0.463s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "programNote": "Your code from 22 Dec: stages with a commit are your commits, the others are put together from your notes and the book's order. Your first failure message had got and want swapped; you fixed it. `%p` addresses are from one run.",
+  "reading": [
+    {
+      "text": ".\\wallet_test.go:8:12: undefined: Wallet",
+      "meaning": "The test names a type that does not exist yet."
+    },
+    {
+      "text": "in Deposit 0x2bb9d32f4170\nin test    0x2bb9d32f4168",
+      "meaning": "Two different addresses: `Deposit` and the test do not use the same `balance`."
+    },
+    {
+      "text": ".\\wallet_test.go:14:16: invalid operation: balance != want (mismatched types Bitcoin and int)",
+      "meaning": "A `Bitcoin` and an `int` are different types, even though both hold whole numbers."
+    },
+    {
+      "text": "wallet_test.go:15: expected 9 BTC but got 10 BTC",
+      "meaning": "`want` first, then `balance`, each written by `String()`."
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "number": 16,
   "kind": "test",
   "title": "Structs, methods and interfaces",
-  "summary": "A struct groups named fields, a method belongs to a type, and an interface lets one helper check any shape.",
+  "summary": "Structs group fields, methods belong to types, an interface takes any shape, and a table tests them all.",
   "chapter": {
     "page": "Structs, methods & interfaces",
     "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/structs-methods-and-interfaces"
@@ -13,10 +13,10 @@
     "lgwt/structs/shapes_test.go",
     "lgwt/structs/shapes.go"
   ],
-  "explanation": "This chapter works out the perimeter and area of shapes, and uses them to show three ways Go organises data and behaviour.\n\n**A struct** is a type with named fields: `type Rectangle struct { Width float64; Height float64 }`. `Rectangle{10.0, 10.0}` fills the fields in order, and `r.Width` reads one.\n\n**A method** is a function that belongs to a type: `func (r Rectangle) Area() float64`. The part in brackets before the name is the **receiver**, and you call it as `rect.Area()`. Two functions cannot share a name, but `Rectangle` and `Circle` can each have their own `Area` method.\n\n**An interface** lists methods: `type Shape interface { Area() float64 }`. Every type that has those methods is a `Shape`; nothing has to be declared. A variable of type `Shape` can hold a rectangle or a circle, and `shape.Area()` runs the method of whatever value is inside.\n\nThat is why the helper `checkArea` takes a `Shape`: one helper checks every shape.",
+  "explanation": "This chapter works out the perimeter and area of shapes, and uses them to show three ways Go organises data and behaviour.\n\n**A struct** is a type with named fields: `type Rectangle struct { Width float64; Height float64 }`. `Rectangle{10.0, 10.0}` fills the fields in order, and `r.Width` reads one.\n\n**A method** is a function that belongs to a type: `func (r Rectangle) Area() float64`. The part in brackets before the name is the **receiver**, and you call it as `rect.Area()`. Two functions cannot share a name, but `Rectangle` and `Circle` can each have their own `Area` method.\n\n**An interface** lists methods: `type Shape interface { Area() float64 }`. Every type that has those methods is a `Shape`; nothing has to be declared. A variable of type `Shape` can hold a rectangle or a circle, and `shape.Area()` runs the method of whatever value is inside.\n\nThat is why the helper `checkArea` takes a `Shape`: one helper checks every shape.\n\n**A table-driven test** writes the cases as data and runs them with one loop. `[]struct { name string; shape Shape; hasArea float64 }` is a slice of an **anonymous struct**: a struct type with no name, declared right where it is used. Each element is one row, such as `{name: \"Circle\", shape: Circle{Radius: 10}, hasArea: 314.1592653589793}`.\n\n`for _, tt := range areaTests` takes one row at a time, and `t.Run(tt.name, ...)` makes it a subtest with that name. A new case is one new row.\n\n`%#v` prints a value with its type and field names, `structs.Triangle{Base:12, Height:6}`, so a failure says which row broke. To run one row only: `go test -v -run TestArea/Triangle`.",
   "diagram": {
-    "title": "One interface, two types",
-    "caption": "`Rectangle` and `Circle` both have `Area() float64`, so both are a `Shape`. When the helper calls `shape.Area()`, the value inside decides which method runs.",
+    "title": "One interface, three types",
+    "caption": "`Rectangle`, `Circle` and `Triangle` all have `Area() float64`, so each is a `Shape`. When the helper calls `shape.Area()`, the value inside decides which method runs.",
     "panels": [
       {
         "kind": "graph",
@@ -24,7 +24,7 @@
         "tone": "good",
         "columns": 3,
         "rows": 2,
-        "result": "Both have Area() float64, so both are Shapes",
+        "result": "Each has Area() float64, so all are Shapes",
         "nodes": [
           {
             "id": "shape",
@@ -46,6 +46,13 @@
             "note": "Radius",
             "x": 3,
             "y": 2
+          },
+          {
+            "id": "triangle",
+            "label": "Triangle",
+            "note": "Base, Height",
+            "x": 2,
+            "y": 2
           }
         ],
         "edges": [
@@ -56,6 +63,10 @@
           {
             "from": "circle",
             "to": "shape"
+          },
+          {
+            "from": "triangle",
+            "to": "shape"
           }
         ]
       },
@@ -63,17 +74,17 @@
         "kind": "tree",
         "title": "Which Area runs?",
         "tone": "good",
-        "result": "The value inside s decides which method runs",
+        "result": "The value inside shape decides which method runs",
         "nodes": [
           {
             "depth": 0,
             "label": "checkArea",
-            "note": "gets s as a Shape"
+            "note": "gets a Shape"
           },
           {
             "depth": 1,
             "label": "shape.Area()",
-            "note": "s holds {12 6}"
+            "note": "shape holds {12 6}"
           },
           {
             "depth": 2,
@@ -83,12 +94,22 @@
           {
             "depth": 1,
             "label": "shape.Area()",
-            "note": "s holds {10}"
+            "note": "shape holds {10}"
           },
           {
             "depth": 2,
             "label": "Circle.Area",
             "note": "10 × 10 × π"
+          },
+          {
+            "depth": 1,
+            "label": "shape.Area()",
+            "note": "shape holds {12 6}"
+          },
+          {
+            "depth": 2,
+            "label": "Triangle.Area",
+            "note": "0.5 × 12 × 6 = 36"
           }
         ]
       }
@@ -100,7 +121,10 @@
     "Two functions cannot share a name, but every type can have its own `Area` method.",
     "An interface lists methods. A type that has them satisfies it, without saying so.",
     "`cannot use circle (variable of struct type Circle) as Rectangle value`: a parameter of one struct type takes no other.",
-    "`%.2f` prints a float with two decimals; `%g` prints it as short as it can."
+    "`%.2f` prints a float with two decimals; `%g` prints it as short as it can.",
+    "A table-driven test lists cases as rows of `[]struct{ ... }` and runs them in one loop with `t.Run(tt.name, ...)`.",
+    "`Triangle does not implement Shape (missing method Area)`: the type lacks a method the interface lists.",
+    "`%#v` prints type and field names. `go test -run TestArea/Triangle` runs only that row."
   ],
   "rust": "Rust has the same three ideas: a `struct`, methods in an `impl Rectangle { fn area(&self) -> f64 { ... } }` block (chapter 5.3 of the Book), and traits, which are like interfaces. One difference: a Rust type must say `impl Shape for Rectangle`, while a Go type satisfies an interface just by having the methods.",
   "rounds": [
@@ -2399,9 +2423,3525 @@
           ]
         }
       ]
+    },
+    {
+      "title": "A table of tests",
+      "date": "2026-12-22",
+      "stages": [
+        {
+          "id": "st3-table",
+          "phase": "refactor",
+          "note": "The two subtests become rows of a table, run by one loop with `t.Run(tt.name, ...)`.",
+          "command": "go test -v",
+          "focus": "test",
+          "files": [
+            {
+              "name": "shapes_test.go",
+              "code": "package structs\n\nimport \"testing\"\n\nfunc TestPerimeter(t *testing.T) {\n\trect := Rectangle{10.0, 10.0}\n\tgot := Perimeter(rect)\n\twant := 40.0\n\n\tif got != want {\n\t\tt.Errorf(\"want:%.2f, got:%.2f\", want, got)\n\t}\n}\n\nfunc TestArea(t *testing.T) {\n\n\tareaTests := []struct {\n\t\tname    string\n\t\tshape   Shape\n\t\thasArea float64\n\t}{\n\t\t{name: \"Rectangle\", shape: Rectangle{Width: 12, Height: 6}, hasArea: 72.0},\n\t\t{name: \"Circle\", shape: Circle{Radius: 10}, hasArea: 314.1592653589793},\n\t}\n\n\tcheckArea := func(t testing.TB, shape Shape, want float64) {\n\t\tt.Helper()\n\t\tif shape.Area() != want {\n\t\t\tt.Errorf(\"want:%g, got:%g\", want, shape.Area())\n\t\t}\n\t}\n\n\tfor _, tt := range areaTests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tcheckArea(t, tt.shape, tt.hasArea)\n\t\t})\n\t}\n}"
+            },
+            {
+              "name": "shapes.go",
+              "code": "package structs\n\nimport \"math\"\n\ntype Shape interface {\n\tArea() float64\n}\n\ntype Rectangle struct {\n\tWidth  float64\n\tHeight float64\n}\n\ntype Circle struct {\n\tRadius float64\n}\n\nfunc Perimeter(r Rectangle) float64 {\n\treturn 2*r.Width + 2*r.Height\n}\n\nfunc (r Rectangle) Area() float64 {\n\treturn r.Height * r.Width\n}\n\nfunc (c Circle) Area() float64 {\n\treturn c.Radius * c.Radius * math.Pi\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -v` builds `shapes.go` and `shapes_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 13,
+              "explain": "`TestPerimeter` runs first and passes, as before.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 15,
+              "explain": "`TestArea` starts.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 17,
+              "explain": "`areaTests` is a slice of an anonymous struct: each row has a name, a shape and its area.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 26,
+              "explain": "The helper `checkArea` is made, as before. It takes any `Shape`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 33,
+              "explain": "`for` takes the first row as `tt`. `t.Run(tt.name, ...)` will start a subtest named after it.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 35,
+              "explain": "Subtest \"Rectangle\" has started. It gives this row's shape and area to `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 26,
+              "explain": "Inside `checkArea`: `shape` is the rectangle, `want` is 72.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 35
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "`t.Helper()`: a failure is reported at the line that called `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 35
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 28,
+              "explain": "`shape.Area()` calls the `Area` method of the value inside.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 28
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 35
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 22,
+              "explain": "`Rectangle`'s `Area` runs. Its receiver `r` is the rectangle.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 22,
+                  "text": "r = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 28
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 35
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 23,
+              "explain": "6 × 12 = 72.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 22,
+                  "text": "r = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 28,
+                "returned": "72"
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 35
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 28,
+              "explain": "`Area` gave 72, the same as `want`: no message.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "72",
+                "want": "72",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "2 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 33,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 28,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 35
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 36,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "72",
+                "want": "72",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 33,
+              "explain": "The `Circle` row runs the same way and passes. No rows are left, so the loop ends.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "314.1592653589793",
+                "want": "314.1592653589793",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 38,
+              "explain": "`TestArea` ends. Every row went through the same few lines.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "314.1592653589793",
+                "want": "314.1592653589793",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "--- PASS: TestArea (0.00s)",
+                "    --- PASS: TestArea/Rectangle (0.00s)",
+                "    --- PASS: TestArea/Circle (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green. A new shape now needs one new row, not one more subtest.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "314.1592653589793",
+                "want": "314.1592653589793",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "--- PASS: TestArea (0.00s)",
+                "    --- PASS: TestArea/Rectangle (0.00s)",
+                "    --- PASS: TestArea/Circle (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/structs\t0.441s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Triangle, test first",
+      "date": "2026-12-22",
+      "stages": [
+        {
+          "id": "st4-missing",
+          "phase": "red",
+          "note": "Test first: a `Triangle` row. The type is there, but it has no `Area` method yet.",
+          "command": "go test",
+          "files": [
+            {
+              "name": "shapes_test.go",
+              "code": "package structs\n\nimport \"testing\"\n\nfunc TestPerimeter(t *testing.T) {\n\trect := Rectangle{10.0, 10.0}\n\tgot := Perimeter(rect)\n\twant := 40.0\n\n\tif got != want {\n\t\tt.Errorf(\"want:%.2f, got:%.2f\", want, got)\n\t}\n}\n\nfunc TestArea(t *testing.T) {\n\n\tareaTests := []struct {\n\t\tname    string\n\t\tshape   Shape\n\t\thasArea float64\n\t}{\n\t\t{name: \"Rectangle\", shape: Rectangle{Width: 12, Height: 6}, hasArea: 72.0},\n\t\t{name: \"Circle\", shape: Circle{Radius: 10}, hasArea: 314.1592653589793},\n\t\t{name: \"Triangle\", shape: Triangle{Base: 12, Height: 6}, hasArea: 36.0},\n\t}\n\n\tcheckArea := func(t testing.TB, shape Shape, want float64) {\n\t\tt.Helper()\n\t\tif shape.Area() != want {\n\t\t\tt.Errorf(\"want:%g, got:%g\", want, shape.Area())\n\t\t}\n\t}\n\n\tfor _, tt := range areaTests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tcheckArea(t, tt.shape, tt.hasArea)\n\t\t})\n\t}\n}"
+            },
+            {
+              "name": "shapes.go",
+              "code": "package structs\n\nimport \"math\"\n\ntype Shape interface {\n\tArea() float64\n}\n\ntype Rectangle struct {\n\tWidth  float64\n\tHeight float64\n}\n\ntype Circle struct {\n\tRadius float64\n}\n\ntype Triangle struct {\n\tBase   float64\n\tHeight float64\n}\n\nfunc Perimeter(r Rectangle) float64 {\n\treturn 2*r.Width + 2*r.Height\n}\n\nfunc (r Rectangle) Area() float64 {\n\treturn r.Height * r.Width\n}\n\nfunc (c Circle) Area() float64 {\n\treturn c.Radius * c.Radius * math.Pi\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `shapes.go` and `shapes_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 24,
+              "explain": "The row puts a `Triangle` where a `Shape` is needed, and `Triangle` has no `Area` yet.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "# example/lgwt/structs [example/lgwt/structs.test]",
+                ".\\shapes_test.go:24:29: cannot use Triangle{…} (value of struct type Triangle) as Shape value in struct literal: Triangle does not implement Shape (missing method Area)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. The interface is checked when the program is built.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "# example/lgwt/structs [example/lgwt/structs.test]",
+                ".\\shapes_test.go:24:29: cannot use Triangle{…} (value of struct type Triangle) as Shape value in struct literal: Triangle does not implement Shape (missing method Area)",
+                "FAIL\texample/lgwt/structs [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "st5-zero",
+          "phase": "red",
+          "note": "`Area` returns 0 for now, and the message uses `%#v`.",
+          "command": "go test",
+          "files": [
+            {
+              "name": "shapes_test.go",
+              "code": "package structs\n\nimport \"testing\"\n\nfunc TestPerimeter(t *testing.T) {\n\trect := Rectangle{10.0, 10.0}\n\tgot := Perimeter(rect)\n\twant := 40.0\n\n\tif got != want {\n\t\tt.Errorf(\"want:%.2f, got:%.2f\", want, got)\n\t}\n}\n\nfunc TestArea(t *testing.T) {\n\n\tareaTests := []struct {\n\t\tname    string\n\t\tshape   Shape\n\t\thasArea float64\n\t}{\n\t\t{name: \"Rectangle\", shape: Rectangle{Width: 12, Height: 6}, hasArea: 72.0},\n\t\t{name: \"Circle\", shape: Circle{Radius: 10}, hasArea: 314.1592653589793},\n\t\t{name: \"Triangle\", shape: Triangle{Base: 12, Height: 6}, hasArea: 36.0},\n\t}\n\n\tcheckArea := func(t testing.TB, shape Shape, want float64) {\n\t\tt.Helper()\n\t\tif shape.Area() != want {\n\t\t\tt.Errorf(\"%#v got %g want %g\", shape, shape.Area(), want)\n\t\t}\n\t}\n\n\tfor _, tt := range areaTests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tcheckArea(t, tt.shape, tt.hasArea)\n\t\t})\n\t}\n}"
+            },
+            {
+              "name": "shapes.go",
+              "code": "package structs\n\nimport \"math\"\n\ntype Shape interface {\n\tArea() float64\n}\n\ntype Rectangle struct {\n\tWidth  float64\n\tHeight float64\n}\n\ntype Circle struct {\n\tRadius float64\n}\n\ntype Triangle struct {\n\tBase   float64\n\tHeight float64\n}\n\nfunc Perimeter(r Rectangle) float64 {\n\treturn 2*r.Width + 2*r.Height\n}\n\nfunc (r Rectangle) Area() float64 {\n\treturn r.Height * r.Width\n}\n\nfunc (c Circle) Area() float64 {\n\treturn c.Radius * c.Radius * math.Pi\n}\n\nfunc (t Triangle) Area() float64 {\n\treturn 0\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `shapes.go` and `shapes_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 13,
+              "explain": "`TestPerimeter` runs first and passes, as before.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 15,
+              "explain": "`TestArea` starts.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 17,
+              "explain": "The table now has 3 rows.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "The helper `checkArea` is made, as before. It takes any `Shape`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 34,
+              "explain": "`for` takes the first row as `tt`. `t.Run(tt.name, ...)` will start a subtest named after it.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 36,
+              "explain": "Subtest \"Rectangle\" has started. It gives this row's shape and area to `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "Inside `checkArea`: `shape` is the rectangle, `want` is 72.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 28,
+              "explain": "`t.Helper()`: a failure is reported at the line that called `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`shape.Area()` calls the `Area` method of the value inside.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 27,
+              "explain": "`Rectangle`'s `Area` runs. Its receiver `r` is the rectangle.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 27,
+                  "text": "r = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 28,
+              "explain": "6 × 12 = 72.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 27,
+                  "text": "r = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29,
+                "returned": "72"
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`Area` gave 72, the same as `want`: no message.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "72",
+                "want": "72",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 37,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "72",
+                "want": "72",
+                "result": "same"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 34,
+              "explain": "`Circle` passed the same way. Now `for` takes the `Triangle` row as `tt`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 36,
+              "explain": "Subtest \"Triangle\" has started. It gives this row's shape and area to `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "Inside `checkArea`: `shape` is the triangle, `want` is 36.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 28,
+              "explain": "`t.Helper()`: a failure is reported at the line that called `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`shape.Area()` calls the `Area` method of the value inside.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 35,
+              "explain": "`Triangle`'s `Area` runs. Its receiver `t` is the triangle.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 35,
+                  "text": "t = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 36,
+              "explain": "This `Area` only returns 0 for now.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 35,
+                  "text": "t = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29,
+                "returned": "0"
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`Area` gave 0, but `want` is 36. They differ.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 30,
+              "explain": "`%#v` writes the type and the field names, so the message says which shape broke.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 35,
+              "explain": "The message needs the area too, so `shape.Area()` runs once more.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 30
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 36,
+              "explain": "It returns 0 again.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "shape.Area()",
+                "line": 30,
+                "returned": "0"
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 30,
+              "explain": "That 0 is the `got` in the message. `go test` keeps the message until the test ends.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 37,
+              "explain": "The subtest ends, and it failed.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 34,
+              "explain": "No rows are left, so the loop ends.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 39,
+              "explain": "`TestArea` ends. `go test` prints which subtest failed, and its message.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestArea (0.00s)",
+                "    --- FAIL: TestArea/Triangle (0.00s)",
+                "        shapes_test.go:36: structs.Triangle{Base:12, Height:6} got 0 want 36"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red, for the right reason: it builds, and only the `Triangle` row fails.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "0",
+                "want": "36",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "--- FAIL: TestArea (0.00s)",
+                "    --- FAIL: TestArea/Triangle (0.00s)",
+                "        shapes_test.go:36: structs.Triangle{Base:12, Height:6} got 0 want 36",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/structs\t0.458s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "st6-green",
+          "phase": "green",
+          "note": "The real area of a triangle: half of base times height.",
+          "command": "go test -v",
+          "commit": "151f2a5",
+          "files": [
+            {
+              "name": "shapes_test.go",
+              "code": "package structs\n\nimport \"testing\"\n\nfunc TestPerimeter(t *testing.T) {\n\trect := Rectangle{10.0, 10.0}\n\tgot := Perimeter(rect)\n\twant := 40.0\n\n\tif got != want {\n\t\tt.Errorf(\"want:%.2f, got:%.2f\", want, got)\n\t}\n}\n\nfunc TestArea(t *testing.T) {\n\n\tareaTests := []struct {\n\t\tname    string\n\t\tshape   Shape\n\t\thasArea float64\n\t}{\n\t\t{name: \"Rectangle\", shape: Rectangle{Width: 12, Height: 6}, hasArea: 72.0},\n\t\t{name: \"Circle\", shape: Circle{Radius: 10}, hasArea: 314.1592653589793},\n\t\t{name: \"Triangle\", shape: Triangle{Base: 12, Height: 6}, hasArea: 36.0},\n\t}\n\n\tcheckArea := func(t testing.TB, shape Shape, want float64) {\n\t\tt.Helper()\n\t\tif shape.Area() != want {\n\t\t\tt.Errorf(\"%#v got %g want %g\", shape, shape.Area(), want)\n\t\t}\n\t}\n\n\tfor _, tt := range areaTests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tcheckArea(t, tt.shape, tt.hasArea)\n\t\t})\n\t}\n}"
+            },
+            {
+              "name": "shapes.go",
+              "code": "package structs\n\nimport \"math\"\n\ntype Shape interface {\n\tArea() float64\n}\n\ntype Rectangle struct {\n\tWidth  float64\n\tHeight float64\n}\n\ntype Circle struct {\n\tRadius float64\n}\n\ntype Triangle struct {\n\tBase   float64\n\tHeight float64\n}\n\nfunc Perimeter(r Rectangle) float64 {\n\treturn 2*r.Width + 2*r.Height\n}\n\nfunc (r Rectangle) Area() float64 {\n\treturn r.Height * r.Width\n}\n\nfunc (c Circle) Area() float64 {\n\treturn c.Radius * c.Radius * math.Pi\n}\n\nfunc (t Triangle) Area() float64 {\n\treturn 0.5 * (t.Base * t.Height)\n}"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -v` builds `shapes.go` and `shapes_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 13,
+              "explain": "`TestPerimeter` runs first and passes, as before.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 15,
+              "explain": "`TestArea` starts.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 17,
+              "explain": "The table now has 3 rows, and `Triangle` has its `Area`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "The helper `checkArea` is made, as before. It takes any `Shape`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 34,
+              "explain": "`for` takes the first row as `tt`. `t.Run(tt.name, ...)` will start a subtest named after it.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 36,
+              "explain": "Subtest \"Rectangle\" has started. It gives this row's shape and area to `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "Inside `checkArea`: `shape` is the rectangle, `want` is 72.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 28,
+              "explain": "`t.Helper()`: a failure is reported at the line that called `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`shape.Area()` calls the `Area` method of the value inside.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 27,
+              "explain": "`Rectangle`'s `Area` runs. Its receiver `r` is the rectangle.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 27,
+                  "text": "r = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 28,
+              "explain": "6 × 12 = 72.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "72"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 27,
+                  "text": "r = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29,
+                "returned": "72"
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`Area` gave 72, the same as `want`: no message.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "72",
+                "want": "72",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 17,
+                  "text": "3 rows",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Rectangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 37,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "72",
+                "want": "72",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 34,
+              "explain": "`Circle` passed the same way. Now `for` takes the `Triangle` row as `tt`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 36,
+              "explain": "Subtest \"Triangle\" has started. It gives this row's shape and area to `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 27,
+              "explain": "Inside `checkArea`: `shape` is the triangle, `want` is 36.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 28,
+              "explain": "`t.Helper()`: a failure is reported at the line that called `checkArea`.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`shape.Area()` calls the `Area` method of the value inside.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 35,
+              "explain": "`Triangle`'s `Area` runs. Its receiver `t` is the triangle.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 35,
+                  "text": "t = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes.go",
+              "line": 36,
+              "explain": "0.5 × (12 × 6) = 36.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "36"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes.go",
+                  "line": 35,
+                  "text": "t = {12 6}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "call": {
+                "text": "shape.Area()",
+                "line": 29,
+                "returned": "36"
+              },
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 29,
+              "explain": "`Area` gave 36, the same as `want`: no message.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "36",
+                "want": "36",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 34,
+                  "text": "tt.name = \"Triangle\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "shapes_test.go",
+                  "line": 29,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ],
+              "waits": [
+                {
+                  "file": "shapes_test.go",
+                  "line": 36
+                }
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 37,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "36",
+                "want": "36",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 34,
+              "explain": "No rows are left, so the loop ends.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "36",
+                "want": "36",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle"
+              ]
+            },
+            {
+              "file": "shapes_test.go",
+              "line": 39,
+              "explain": "`TestArea` ends. Every row went through the same few lines.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "36",
+                "want": "36",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle",
+                "--- PASS: TestArea (0.00s)",
+                "    --- PASS: TestArea/Rectangle (0.00s)",
+                "    --- PASS: TestArea/Circle (0.00s)",
+                "    --- PASS: TestArea/Triangle (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. Three types satisfy `Shape`, and one table tests them all.",
+              "tests": [
+                {
+                  "name": "TestPerimeter",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "TestArea",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Rectangle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Circle",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "Triangle",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "36",
+                "want": "36",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestPerimeter",
+                "--- PASS: TestPerimeter (0.00s)",
+                "=== RUN   TestArea",
+                "=== RUN   TestArea/Rectangle",
+                "=== RUN   TestArea/Circle",
+                "=== RUN   TestArea/Triangle",
+                "--- PASS: TestArea (0.00s)",
+                "    --- PASS: TestArea/Rectangle (0.00s)",
+                "    --- PASS: TestArea/Circle (0.00s)",
+                "    --- PASS: TestArea/Triangle (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/structs\t0.524s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
-  "programNote": "This is your code from 21 Dec. Stages with a commit are your commits; round 1 is your first commit without the circle, as the book builds it. The chapter goes on with table-driven tests, which will be added here.",
+  "programNote": "Your code from 21 and 22 Dec. Stages with a commit are your commits; the others are put together from them in the book's order (round 1 is your first commit without the circle). You predicted the missing-method error and, with a small spelling and spacing slip, the `%#v` message.",
   "reading": [
     {
       "text": ".\\shapes_test.go:6:10: undefined: Rectangle\n.\\shapes_test.go:7:9: undefined: Perimeter",
@@ -2414,6 +5954,19 @@
     {
       "text": "=== RUN   TestArea/Test_area_of_circle\n--- PASS: TestArea (0.00s)\n    --- PASS: TestArea/Test_area_of_rectangle (0.00s)\n    --- PASS: TestArea/Test_area_of_circle (0.00s)",
       "meaning": "Both subtests, each by its name with spaces turned into `_`, printed when their test ends."
+    },
+    {
+      "text": ".\\shapes_test.go:24:29: cannot use Triangle{…} (value of struct type Triangle) as Shape value in struct literal: Triangle does not implement Shape (missing method Area)",
+      "meaning": "The `Triangle` row cannot go into a `Shape` field, because `Triangle` has no `Area` method."
+    },
+    {
+      "text": "shapes_test.go:36: structs.Triangle{Base:12, Height:6} got 0 want 36",
+      "meaning": "The line that called `checkArea`, then the failing value written by `%#v`."
+    },
+    {
+      "text": "=== RUN   TestArea/Triangle\n    --- PASS: TestArea/Triangle (0.00s)",
+      "meaning": "A row of the table is a subtest with its own name."
     }
-  ]
+  ],
+  "updatedOn": "2026-12-22"
 }

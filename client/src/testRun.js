@@ -57,10 +57,21 @@ export function flatStages(rounds) {
   return out;
 }
 
-/** The length of the longest code line of all stages, with a tab drawn 4 wide. */
+const lineWidth = (l) => String(l ?? '').replace(/\t/g, '    ').length; // a tab is drawn 4 wide
+const WAITS_TAG = 6; // the room a "waits" tag takes after a line, in characters
+
+/** The length of the longest code line of all stages, with room for the "waits" tag of the lines that get one. */
 export function longestLine(stages) {
   let max = 0;
-  for (const s of arr(stages)) for (const f of arr(s?.files)) for (const l of String(f?.code ?? '').split('\n')) max = Math.max(max, l.replace(/\t/g, '    ').length);
+  for (const s of arr(stages)) {
+    const files = arr(s?.files);
+    const rows = new Map(files.map((f) => [f?.name, String(f?.code ?? '').split('\n')]));
+    for (const r of rows.values()) for (const l of r) max = Math.max(max, lineWidth(l));
+    for (const t of arr(s?.steps)) {
+      const waits = [...(t?.call ? [{ file: files[0]?.name, line: t.call.line }] : []), ...arr(t?.waits)];
+      for (const w of waits) max = Math.max(max, lineWidth(rows.get(w?.file)?.[w?.line - 1]) + WAITS_TAG);
+    }
+  }
   return max;
 }
 

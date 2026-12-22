@@ -228,7 +228,7 @@ A step is one line that runs, or one thing `go test` does itself, with the FULL 
 
 - `file` and `line`: what runs now; both `null` when `go test` acts (building, the final result). `explain`: at most 110 characters.
 - `tests`: the tests that have started: `{ name, depth, state, failed? }`. `depth` is 0 for a test and 1 for a subtest, `state` is `running`, `waiting` (for a subtest) or `done`, and `failed` is `true` from the moment `t.Errorf` marks it. A done benchmark may have `measured`, for example `"22.52 ns/op, 1 allocs/op"` (each part must be in its result line); a test that panicked has `panicked: true`.
-- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared. Write values as `%v` and `%g` print them: `want := []int{3, 9}` is `[3 9]`, `want := 72.0` is `72`. When the answer is checked where it comes back, without a variable (`if shape.Area() != want`), `got` is set in the step after `returned`.
+- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared. Write values as `%v` and `%g` print them: `want := []int{3, 9}` is `[3 9]`, `want := 72.0` is `72`, `want := Bitcoin(10)` is `10`, or `10 BTC` when the type has a `String` method. When the answer is checked where it comes back, without a variable (`if shape.Area() != want`), `got` is set in the step after `returned`.
 - `call` (only while the tested function runs): `{ text, line, returned? }`, the call, the line of the test that waits, and the answer.
 - `notes`: `{ file, line, text, tone }`, handwriting beside the code; `tone` is `var`, `true` or `false`.
 - `waits` (optional): `[{ file, line }]`, lines that wait while something they called is running, such as a helper. The line of `call` is marked anyway.
@@ -237,7 +237,7 @@ A step is one line that runs, or one thing `go test` does itself, with the FULL 
 
 A helper may be a function (`func assertX(t testing.TB, ...)`) or a closure in the test (`checkSums := func(t testing.TB, ...)`); with `t.Helper()` as its first line, its failures name the line that called it.
 
-Code lines may be 74 characters wide (a tab counts as 4). The player widens the code column for long lines (over 59, 62 and 66 characters), and above 66 it also makes the code a pixel smaller, so that a `waits` tag still fits. A note beside a very long line does not fit: leave it out. When a stage has many tests and the column is short, the tests panel scrolls and the terminal keeps its room.
+Code lines may be 84 characters wide (a tab counts as 4), but keep them at 74 or less unless they are the learner's own. The player widens the code column for long lines (over 59, 62 and 66 characters, where a line with a `waits` tag counts 6 more), and above 66 it also makes the code a pixel smaller, so that a `waits` tag still fits. A file with a line over 74 is one more pixel smaller, in its own pane only. A note beside a very long line does not fit: leave it out. When a stage has many tests and the column is short, the tests panel scrolls and the terminal keeps its room.
 
 The rules are checked by `scripts/validate-tests.js`; after changing them, run `node scripts/test-validate-tests.js`.
 

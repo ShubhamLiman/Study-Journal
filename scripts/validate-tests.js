@@ -15,17 +15,20 @@ const END_OF = { red: ["fail", "build-failed"], green: ["pass"], refactor: ["pas
 const MAX_NOTE = 110; // the note under the track
 const MAX_EXPLAIN = 110;
 const MAX_LABEL = 20; // the name of an experiment, on its tab
-const MAX_WIDTH = 74; // wider lines do not fit the code pane, even when the player widens its code column for them
+const MAX_WIDTH = 84; // wider lines do not fit the code pane, even with a wider column and smaller code
 const TAB_WIDTH = 4;
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const quote = (s) => `"${s}"`;
 const words = (list) => list.join(", ");
-// want := 72.0 shows as 72, and want := []int{3, 9} as [3 9]: the way %v and %g print them
+// want := 72.0 shows as 72, and want := []int{3, 9} as [3 9]: the way %v and %g print them.
+// want := Bitcoin(10) shows as 10, or as "10 BTC" when the type has a String method that adds a unit.
 function printsAs(line, shown) {
   const rhs = /(?::=|=) (.+)$/.exec(line.trim())?.[1];
   if (!rhs) return false;
   if (/^-?\d+(\.\d+)?$/.test(rhs) && /^-?\d+(\.\d+)?$/.test(shown)) return Number(rhs) === Number(shown);
+  const typed = /^[A-Z]\w*\((-?\d+(?:\.\d+)?)\)$/.exec(rhs);
+  if (typed) return shown === typed[1] || shown.startsWith(`${typed[1]} `);
   const items = /^\[\]\w+\{(.*)\}$/.exec(rhs);
   return !!items && `[${items[1].split(",").map((x) => x.trim()).filter(Boolean).join(" ")}]` === shown;
 }
