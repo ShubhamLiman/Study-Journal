@@ -195,15 +195,19 @@ function checkRuns(p, err) {
             break;
           case "list": {
             if (d.layout !== undefined) {
-              if (d.layout !== "rows") return err(`${dn}: layout must be "rows" when present`);
-              checkRowsList(d, dn, err, hl);
-              break;
+              if (d.layout !== "rows" && d.layout !== "cycle") return err(`${dn}: layout must be "rows" or "cycle" when present`);
+              if (d.layout === "rows") { checkRowsList(d, dn, err, hl); break; }
             }
-            // nodes keep their place; next may only point to a neighbour, so every arrow can be drawn
+            // nodes keep their place; next may only point to a neighbour, so every arrow can be drawn.
+            // With layout "cycle", every node points to the one after it, and the last one to any node or to nil.
             if (!Array.isArray(d.nodes) || !d.nodes.every((n) => isObj(n) && isInt(n.id) && isScalar(n.val) && n.val !== null && (n.next === null || isInt(n.next)))) return err(`${dn}: list needs nodes [{ id, val, next }]`);
             const pos = new Map(d.nodes.map((n, i) => [n.id, i]));
             if (pos.size !== d.nodes.length) err(`${dn}: node ids must be different`);
-            d.nodes.forEach((n, i) => { if (n.next !== null && Math.abs((pos.get(n.next) ?? -9) - i) !== 1) err(`${dn}: node ${n.id} points to ${n.next}, which is not its neighbour`); });
+            if (d.layout === "cycle") d.nodes.forEach((n, i) => {
+              const after = d.nodes[i + 1];
+              if (after ? n.next !== after.id : n.next !== null && !pos.has(n.next)) err(`${dn}: in a "cycle" list node ${n.id} must point to ${after ? `the next node, ${after.id}` : "a node of the list or to nil"}, not to ${n.next}`);
+            });
+            else d.nodes.forEach((n, i) => { if (n.next !== null && Math.abs((pos.get(n.next) ?? -9) - i) !== 1) err(`${dn}: node ${n.id} points to ${n.next}, which is not its neighbour`); });
             hl.forEach((id) => { if (!pos.has(id)) err(`${dn}: highlight ${id} is not a node`); });
             if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
             else for (const [k, id] of Object.entries(d.pointers)) if (id !== null && !pos.has(id)) err(`${dn}: pointer "${k}" points to ${id}, which is not a node`);

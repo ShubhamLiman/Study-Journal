@@ -349,13 +349,13 @@ function Page({ p }) {
             <>
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
                 <div>
-                  {ap.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink">{ap.summary}</p>}
+                  {ap.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink"><InlineText text={ap.summary} /></p>}
                   {Array.isArray(ap.steps) && ap.steps.length > 0 && (
                     <ol className="mt-6 max-w-5xl space-y-4">
                       {ap.steps.map((s, i) => (
                         <li key={i} className="flex gap-3.5">
                           <span className="hand grid h-8 w-8 flex-none place-items-center font-hand font-bold text-now">{i + 1}</span>
-                          <span className="pt-1 leading-relaxed text-ink">{s}</span>
+                          <span className="pt-1 leading-relaxed text-ink"><InlineText text={s} /></span>
                         </li>
                       ))}
                     </ol>
@@ -394,7 +394,7 @@ function Page({ p }) {
                             <td className="border-l-4 border-transparent px-4 py-3 text-ink">{a.name}</td>
                             <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.time}</Mono></td>
                             <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.space}</Mono></td>
-                            <td className="px-4 py-3 text-muted">{a.note}</td>
+                            <td className="px-4 py-3 text-muted"><InlineText text={a.note} /></td>
                           </tr>
                         ))}
                       </tbody>

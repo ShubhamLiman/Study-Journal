@@ -565,7 +565,7 @@ function Link({ right, left, compact }) {
 }
 
 /**
- * A linked list, in one of two layouts. A node is [value | next]; a slash in next means nil.
+ * A linked list, in one of three layouts. A node is [value | next]; a slash in next means nil.
  * Pointers (head, p, ...) name their node; a pointer that is nil points to a dashed nil box.
  *
  * Default layout: one row. The nodes stay where they were in the input; only their arrows change, so a
@@ -577,9 +577,110 @@ function Link({ right, left, compact }) {
  * `next` may be any node, drawn as a straight line from the node's next cell to the left edge of its target.
  * Names stand above nodes in rows 0 and 1 and below nodes in row 2. The nil box is in the middle row of one
  * extra column at the right end, which is always there so the drawing never changes width.
+ *
+ * layout: "cycle": one row of nodes in their order, whose last node may point back to any node, itself
+ * included. That arrow runs below the row. The nil box is only there when the last node points to nil: in a
+ * list with a cycle there is no nil to reach. Names are stacked above the node, so nothing moves.
  */
 function ListView(props) {
-  return props.s.layout === 'rows' ? <ListRows {...props} /> : <ListChain {...props} />;
+  if (props.s.layout === 'rows') return <ListRows {...props} />;
+  if (props.s.layout === 'cycle') return <ListCycle {...props} />;
+  return <ListChain {...props} />;
+}
+
+// The head of an arrow is two short lines turned 0.5 rad either side of the line, pointing at (tx, ty).
+const arrowHead = (sx, sy, tx, ty) => {
+  const a = Math.atan2(ty - sy, tx - sx);
+  const side = (d) => `M ${tx} ${ty} L ${tx - 6 * Math.cos(a + d)} ${ty - 6 * Math.sin(a + d)}`;
+  return `${side(0.5)} ${side(-0.5)}`;
+};
+const arrowPath = (sx, sy, tx, ty) => `M ${sx} ${sy} L ${tx} ${ty} ${arrowHead(sx, sy, tx, ty)}`;
+
+/** The names of the pointers at each node: node id (or 'nil') -> names. */
+function namesAt(pointers, has) {
+  const at = {};
+  for (const [k, id] of Object.entries(pointers && typeof pointers === 'object' ? pointers : {})) {
+    const key = id === null ? 'nil' : has(id) ? id : undefined;
+    if (key !== undefined) (at[key] ||= []).push(k);
+  }
+  return at;
+}
+
+/** One node with a fixed place: [value | next], with a slash for nil or the dot where its arrow starts. */
+function PlacedNode({ n, hl, changed, x, y, w, h }) {
+  const v = fmt(n.val);
+  return (
+    <div
+      data-now={hl ? 'true' : undefined}
+      className={`absolute flex overflow-hidden rounded-md font-mono tabular-nums transition-colors duration-200 ${hl ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink' : 'border-2 border-stroke text-ink'} ${changed ? 'changed' : ''}`}
+      style={{ left: x, top: y, width: w, height: h }}
+      title={n.next === null ? `${v}, next is nil` : undefined}
+    >
+      <span className={`grid min-w-0 flex-1 place-items-center ${v.length > 3 ? 'text-[10px]' : 'text-sm'}`}>{v}</span>
+      <span className={`relative w-3 flex-none border-l-2 ${hl ? 'border-now' : 'border-stroke'}`}>
+        {n.next === null
+          ? <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden><path d="M0 10 L10 0" stroke="currentColor" strokeWidth="1.5" /></svg>
+          : <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" aria-hidden />}
+      </span>
+    </div>
+  );
+}
+
+// Sizes of the "cycle" layout, in px. 8 nodes fit in the 497 px of the "rows" layout.
+const C_BAND = 58; // room for three stacked names above the nodes
+const C_BACK = 24; // how far below the nodes the arrow back runs
+const C_NIL_W = 36;
+
+function ListCycle({ s, stepKey }) {
+  const nodes = arr(s.nodes).filter((n) => n && Number.isInteger(n.id));
+  const index = new Map(nodes.map((n, i) => [n.id, i]));
+  const at = namesAt(s.pointers, (id) => index.has(id));
+  const last = nodes[nodes.length - 1];
+  const ends = !last || last.next === null; // without a cycle, the nil box stands at the end
+  const free = 497 - 2 * R_PAD - (ends ? C_NIL_W : R_NODE_W);
+  const steps = ends ? nodes.length : nodes.length - 1;
+  const pitch = Math.min(72, Math.floor(free / Math.max(1, steps)));
+  const colX = (c) => R_PAD + c * pitch;
+  const mid = C_BAND + R_NODE_H / 2;
+  const floor = C_BAND + R_NODE_H;
+  const W = colX(steps) + (ends ? C_NIL_W : R_NODE_W) + R_PAD;
+  const H = floor + (ends ? R_PAD : C_BACK + R_PAD);
+  const boxRef = useFollowPointer({ highlight: arr(s.highlight).map((id) => index.get(id)) }, nodes.length, {}, stepKey);
+  // from the last node's dot down, left below the row, and up into the value of its target
+  const back = () => {
+    const sx = colX(steps) + R_NODE_W - 8;
+    const tx = colX(index.get(last.next)) + 15;
+    const y = floor + C_BACK - 4;
+    return `M ${sx} ${mid} L ${sx} ${y - 6} Q ${sx} ${y} ${sx - 6} ${y} L ${tx + 6} ${y} Q ${tx} ${y} ${tx} ${y - 6} L ${tx} ${floor + 2} ${arrowHead(tx, y, tx, floor + 2)}`;
+  };
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', className: 'text-stroke' };
+  const value = (id) => fmt(nodes[index.get(id)]?.val);
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="list" desc={nodes.length === 0 ? 'no nodes' : `${countOf(nodes.length, 'node', 'nodes')}${ends ? '' : `, ${value(last.id)} points back to ${last.next === last.id ? 'itself' : value(last.next)}`}`} />
+      <div ref={boxRef} className="relative overflow-x-auto pb-1">
+        <div className="relative flex-none" style={{ width: W, height: H }}>
+          <svg className="absolute left-0 top-0" width={W} height={H} aria-hidden="true">
+            {nodes.slice(0, -1).map((n, i) => <path key={n.id} d={arrowPath(colX(i) + R_NODE_W - 8, mid, colX(i + 1) - 1, mid)} {...line} />)}
+            {!ends && <path d={back()} {...line} />}
+          </svg>
+          {nodes.map((n, i) => (
+            <div key={n.id}>
+              <span data-idx={i} className="absolute top-0" style={{ left: colX(i), width: R_NODE_W, height: 1 }} aria-hidden />
+              <PlacedNode n={n} hl={inList(s.highlight, n.id)} x={colX(i)} y={C_BAND} w={R_NODE_W} h={R_NODE_H} />
+              <RowNames names={at[n.id]} x={colX(i) + R_NODE_W / 2} y={H - C_BAND + 1} />
+            </div>
+          ))}
+          {ends && (
+            <>
+              <div className="absolute grid place-items-center rounded-md border-2 border-dashed border-stroke-dim font-mono text-sm text-muted" style={{ left: colX(steps), top: C_BAND, width: C_NIL_W, height: R_NODE_H }}>nil</div>
+              <RowNames names={at.nil} x={colX(steps) + C_NIL_W / 2} y={H - C_BAND + 1} />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // Sizes of the "rows" layout, in px. 7 columns + the nil column come to 472 px, under the 505 px of a 1440 window.
@@ -615,12 +716,7 @@ function ListRows({ s, prev, stepKey }) {
   const rowY = (r) => R_BAND + r * R_PITCH_Y;
   const W = colX(cols) + R_NODE_W + R_PAD; // the nil column is always counted
   const H = R_BAND + 2 * R_PITCH_Y + R_NODE_H + R_BAND;
-  const pointers = s.pointers && typeof s.pointers === 'object' ? s.pointers : {};
-  const at = {}; // node id (or 'nil') -> names
-  for (const [k, id] of Object.entries(pointers)) {
-    const key = id === null ? 'nil' : byId.has(id) ? id : undefined;
-    if (key !== undefined) (at[key] ||= []).push(k);
-  }
+  const at = namesAt(s.pointers, (id) => byId.has(id));
   const pn = prev ? new Map(arr(prev.nodes).map((n) => [n?.id, n?.next])) : null;
   const changedNode = (n) => pn && pn.get(n.id) !== n.next;
   // The box follows the highlighted columns; without any, the leftmost pointed-at node.
@@ -628,13 +724,6 @@ function ListRows({ s, prev, stepKey }) {
   const byCol = {};
   if (!hlCols.length) for (const [id, names] of Object.entries(at)) { const n = byId.get(Number(id)); if (n) byCol[n.col] = names; }
   const boxRef = useFollowPointer({ highlight: hlCols }, cols + 1, byCol, stepKey);
-
-  // The head of an arrow is two short lines turned 0.5 rad either side of the line, pointing at (tx, ty).
-  const arrowPath = (sx, sy, tx, ty) => {
-    const a = Math.atan2(ty - sy, tx - sx);
-    const head = (d) => `L ${tx - 6 * Math.cos(a + d)} ${ty - 6 * Math.sin(a + d)}`;
-    return `M ${sx} ${sy} L ${tx} ${ty} M ${tx} ${ty} ${head(0.5)} M ${tx} ${ty} ${head(-0.5)}`;
-  };
 
   return (
     <div className="min-w-0 max-w-full">
@@ -659,22 +748,9 @@ function ListRows({ s, prev, stepKey }) {
           </svg>
           {nodes.map((n) => {
             const hl = inList(s.highlight, n.id);
-            const v = fmt(n.val);
             return (
               <div key={n.id}>
-                <div
-                  data-now={hl ? 'true' : undefined}
-                  className={`absolute flex overflow-hidden rounded-md font-mono tabular-nums transition-colors duration-200 ${hl ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink' : 'border-2 border-stroke text-ink'} ${changedNode(n) ? 'changed' : ''}`}
-                  style={{ left: colX(n.col), top: rowY(n.row), width: R_NODE_W, height: R_NODE_H }}
-                  title={n.next === null ? `${v}, next is nil` : undefined}
-                >
-                  <span className={`grid min-w-0 flex-1 place-items-center ${v.length > 3 ? 'text-[10px]' : 'text-sm'}`}>{v}</span>
-                  <span className={`relative w-3 flex-none border-l-2 ${hl ? 'border-now' : 'border-stroke'}`}>
-                    {n.next === null
-                      ? <svg viewBox="0 0 10 10" className="absolute inset-0 h-full w-full" preserveAspectRatio="none" aria-hidden><path d="M0 10 L10 0" stroke="currentColor" strokeWidth="1.5" /></svg>
-                      : <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-current" aria-hidden />}
-                  </span>
-                </div>
+                <PlacedNode n={n} hl={hl} changed={changedNode(n)} x={colX(n.col)} y={rowY(n.row)} w={R_NODE_W} h={R_NODE_H} />
                 {n.row === 2
                   ? <RowNames names={at[n.id]} x={colX(n.col) + R_NODE_W / 2} y={rowY(2) + R_NODE_H + 1} below />
                   : <RowNames names={at[n.id]} x={colX(n.col) + R_NODE_W / 2} y={H - rowY(n.row) + 1} />}

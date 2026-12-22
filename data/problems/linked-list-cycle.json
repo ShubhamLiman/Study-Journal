@@ -1,0 +1,3000 @@
+{
+  "slug": "linked-list-cycle",
+  "number": 11,
+  "title": "Linked List Cycle",
+  "difficulty": "Easy",
+  "pattern": "Linked List",
+  "tags": [
+    "linked list",
+    "fast and slow pointers"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/linked-list-cycle/"
+  },
+  "solvedOn": "2026-12-22",
+  "learnerCodePath": "linkedlistcycle/main.go",
+  "statement": "Given `head`, the first node of a singly linked list, return `true` if the list has a **cycle**, and `false` otherwise.\n\nA list has a cycle if you can reach some node again by following the `Next` arrows. That happens when the last node does not point to `nil`, but back to an earlier node or to itself.\n\n`pos` is the index of the node that the last one points back to, or `-1` for no cycle. It is only used to build the list: the function never sees it.",
+  "constraints": [
+    "The list has 0 to 10000 nodes",
+    "-100000 <= Node.val <= 100000",
+    "pos is -1 or the index of a node"
+  ],
+  "examples": [
+    {
+      "input": "3 -> 2 -> 0 -> -4, pos = 1",
+      "output": "true",
+      "explanation": "-4 points back to 2 (index 1), so following the arrows goes 2, 0, -4, 2, 0, -4 and never ends."
+    },
+    {
+      "input": "1 -> 2, pos = 0",
+      "output": "true",
+      "explanation": "2 points back to 1."
+    },
+    {
+      "input": "1, pos = -1",
+      "output": "false",
+      "explanation": "The only node points to nil."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "3 -> 2 -> 0 -> -4, pos 1",
+      "expected": "true",
+      "note": "the cycle starts at the second node"
+    },
+    {
+      "input": "1 -> 2, pos 0",
+      "expected": "true",
+      "note": "the cycle is the whole list"
+    },
+    {
+      "input": "1, pos -1",
+      "expected": "false",
+      "note": "one node, no cycle"
+    },
+    {
+      "input": "1 -> 2 -> 3 -> 4 -> 5 -> 6, pos -1",
+      "expected": "false",
+      "note": "my own: a longer list without a cycle"
+    },
+    {
+      "input": "1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8, pos 6",
+      "expected": "true",
+      "note": "my own: a small cycle at the very end"
+    },
+    {
+      "input": "1 -> 2, pos 1",
+      "expected": "true",
+      "note": "my own: the last node points to itself"
+    },
+    {
+      "input": "(empty), pos -1",
+      "expected": "false",
+      "note": "my own: head is nil"
+    }
+  ],
+  "approach": {
+    "summary": "Send two pointers along the list: **slow** moves one node at a time, **fast** moves two. Without a cycle, fast reaches the end. With a cycle, fast goes round and catches up with slow.",
+    "steps": [
+      "An empty list has no cycle. Returning first also makes `head.Next` safe to read.",
+      "`slow` starts at the head and `fast` one node ahead, so they do not start on the same node.",
+      "While `fast` is not nil and `fast.Next` is not nil, there are two arrows for fast to follow. If one of them is nil, the list has an end: return false.",
+      "If slow and fast are the same node, return true. The code compares the pointers, not the values: two nodes may hold the same number.",
+      "Otherwise move slow one node and fast two.",
+      "Fast cannot jump over slow. Once both are in the cycle, every round brings fast exactly one node closer to slow, so the distance reaches 0.",
+      "In Rust a Box has one owner, so boxed nodes cannot form a cycle. There the nodes sit in one slice and `next` is an index. The helper gives `None` for `None`, so one check is enough in the loop."
+    ],
+    "time": "O(n)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Remember every node in a map",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "Walk the list and stop at the first node that is already in a `map[*ListNode]bool`. Simple, but it stores every node."
+      },
+      {
+        "name": "Compare every node with all before it",
+        "time": "O(n²)",
+        "space": "O(1)",
+        "note": "No extra memory, but the walk starts again from the head for every node."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "type ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\nfunc hasCycle(head *ListNode) bool {\n\tif head == nil {\n\t\treturn false\n\t}\n\tslow := head\n\tfast := head.Next\n\tfor fast != nil && fast.Next != nil {\n\t\tif slow == fast {\n\t\t\treturn true\n\t\t}\n\t\tslow = slow.Next\n\t\tfast = fast.Next.Next\n\t}\n\treturn false\n}",
+    "rust": "// A Box has one owner, so boxed nodes cannot form a\n// cycle. Here the nodes sit in one slice, and next\n// is the index of a node in it.\ntype Link = Option<usize>;\n\npub struct ListNode {\n    pub val: i32,\n    pub next: Link,\n}\n\nfn next(nodes: &[ListNode], at: Link) -> Link {\n    nodes[at?].next\n}\n\nfn has_cycle(nodes: &[ListNode], head: Link) -> bool {\n    if head.is_none() {\n        return false;\n    }\n    let mut slow = head;\n    let mut fast = next(nodes, head);\n    while next(nodes, fast).is_some() {\n        if slow == fast {\n            return true;\n        }\n        slow = next(nodes, slow);\n        fast = next(nodes, next(nodes, fast));\n    }\n    false\n}",
+    "python": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\ndef has_cycle(head):\n    if head is None:\n        return False\n    slow = head\n    fast = head.next\n    while fast is not None and fast.next is not None:\n        if slow is fast:\n            return True\n        slow = slow.next\n        fast = fast.next.next\n    return False",
+    "java": "class ListNode {\n    int val;\n    ListNode next;\n}\n\nclass Solution {\n    public boolean hasCycle(ListNode head) {\n        if (head == null) {\n            return false;\n        }\n        ListNode slow = head;\n        ListNode fast = head.next;\n        while (fast != null && fast.next != null) {\n            if (slow == fast) {\n                return true;\n            }\n            slow = slow.next;\n            fast = fast.next.next;\n        }\n        return false;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "example",
+      "label": "3 -> 2 -> 0 -> -4, pos 1  →  true",
+      "title": "Example 1",
+      "input": {
+        "vals": [
+          3,
+          2,
+          0,
+          -4
+        ],
+        "pos": 1
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 16,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "Is the list empty? No, so head.Next is safe to read.",
+          "vars": {},
+          "check": {
+            "expr": "head == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 19,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "slow starts at the head, node 3. It will move one node at a time.",
+          "vars": {
+            "slow": 3
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 20,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "fast starts one node ahead, at 2. It will move two nodes at a time.",
+          "vars": {
+            "slow": 3,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 3,
+            "fast": 2
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow is at 3, fast is at 2: not the same node.",
+          "vars": {
+            "slow": 3,
+            "fast": 2
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 2.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, over 0 to -4.",
+          "vars": {
+            "slow": 2,
+            "fast": -4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 2,
+            "fast": -4
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow is at 2, fast is at -4: not the same node.",
+          "vars": {
+            "slow": 2,
+            "fast": -4
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 3
+              },
+              "highlight": [
+                1,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 0.",
+          "vars": {
+            "slow": 0,
+            "fast": -4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 3
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, over 2 to 0, along the arrow back.",
+          "vars": {
+            "slow": 0,
+            "fast": 0
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 0,
+            "fast": 0
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow and fast are at the same node, 0.",
+          "vars": {
+            "slow": 0,
+            "fast": 0
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 23,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "Without a cycle, fast would always stay ahead of slow. Return true.",
+          "vars": {
+            "slow": 0,
+            "fast": 0
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 3,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 0,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": -4,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": true
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "label": "1 -> 2, pos 0  →  true",
+      "title": "Two nodes",
+      "input": {
+        "vals": [
+          1,
+          2
+        ],
+        "pos": 0
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 16,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "Is the list empty? No, so head.Next is safe to read.",
+          "vars": {},
+          "check": {
+            "expr": "head == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 19,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "slow starts at the head, node 1. It will move one node at a time.",
+          "vars": {
+            "slow": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 20,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "fast starts one node ahead, at 2. It will move two nodes at a time.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow is at 1, fast is at 2: not the same node.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 2.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, over 1 to 2, along the arrow back.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow and fast are at the same node, 2.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 23,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "Without a cycle, fast would always stay ahead of slow. Return true.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 0
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": true
+        }
+      ]
+    },
+    {
+      "id": "no-cycle",
+      "label": "1 -> 2 -> 3 -> 4 -> 5 -> 6, pos -1  →  false",
+      "title": "No cycle",
+      "input": {
+        "vals": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "pos": -1
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 16,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "Is the list empty? No, so head.Next is safe to read.",
+          "vars": {},
+          "check": {
+            "expr": "head == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 19,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "slow starts at the head, node 1. It will move one node at a time.",
+          "vars": {
+            "slow": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 20,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "fast starts one node ahead, at 2. It will move two nodes at a time.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow is at 1, fast is at 2: not the same node.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 2.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, over 3 to 4.",
+          "vars": {
+            "slow": 2,
+            "fast": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 2,
+            "fast": 4
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow is at 2, fast is at 4: not the same node.",
+          "vars": {
+            "slow": 2,
+            "fast": 4
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 3
+              },
+              "highlight": [
+                1,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 3.",
+          "vars": {
+            "slow": 3,
+            "fast": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 3
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, over 5 to 6.",
+          "vars": {
+            "slow": 3,
+            "fast": 6
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "6 is the last node: fast.Next is nil, so the list has an end.",
+          "vars": {
+            "slow": 3,
+            "fast": 6
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 28,
+            "python": 17,
+            "java": 20
+          },
+          "explain": "A list with an end has no cycle. Return false.",
+          "vars": {
+            "slow": 3,
+            "fast": 6
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 2,
+                "fast": 5
+              },
+              "highlight": []
+            }
+          ],
+          "returned": false
+        }
+      ]
+    },
+    {
+      "id": "same-values",
+      "label": "5 -> 5 -> 5, pos -1  →  false",
+      "title": "Same values",
+      "input": {
+        "vals": [
+          5,
+          5,
+          5
+        ],
+        "pos": -1
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 16,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "Is the list empty? No, so head.Next is safe to read.",
+          "vars": {},
+          "check": {
+            "expr": "head == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 19,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "slow starts at the head, node 5. It will move one node at a time.",
+          "vars": {
+            "slow": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 20,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "fast starts one node ahead, at 5. It will move two nodes at a time.",
+          "vars": {
+            "slow": 5,
+            "fast": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 5,
+            "fast": 5
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "Both hold 5, but they are two different nodes. == compares the nodes, not the values.",
+          "vars": {
+            "slow": 5,
+            "fast": 5
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 5.",
+          "vars": {
+            "slow": 5,
+            "fast": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, past 5, and is nil.",
+          "vars": {
+            "slow": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": null
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast is nil: it reached the end.",
+          "vars": {
+            "slow": 5
+          },
+          "check": {
+            "expr": "fast != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": null
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 28,
+            "python": 17,
+            "java": 20
+          },
+          "explain": "A list with an end has no cycle. Return false.",
+          "vars": {
+            "slow": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 5,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 5,
+                  "next": 2
+                },
+                {
+                  "id": 2,
+                  "val": 5,
+                  "next": null
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": null
+              },
+              "highlight": []
+            }
+          ],
+          "returned": false
+        }
+      ]
+    },
+    {
+      "id": "itself",
+      "label": "1 -> 2, pos 1  →  true",
+      "title": "Points to itself",
+      "input": {
+        "vals": [
+          1,
+          2
+        ],
+        "pos": 1
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 16,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "Is the list empty? No, so head.Next is safe to read.",
+          "vars": {},
+          "check": {
+            "expr": "head == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 19,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "slow starts at the head, node 1. It will move one node at a time.",
+          "vars": {
+            "slow": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 20,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "fast starts one node ahead, at 2. It will move two nodes at a time.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow is at 1, fast is at 2: not the same node.",
+          "vars": {
+            "slow": 1,
+            "fast": 2
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 0,
+                "fast": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 25,
+            "python": 15,
+            "java": 17
+          },
+          "explain": "slow moves one node, to 2.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 26,
+            "python": 16,
+            "java": 18
+          },
+          "explain": "fast moves two nodes, over 2 to 2, along the arrow back.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 21,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "fast has two more arrows to follow, so go on.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "check": {
+            "expr": "fast.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 22,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "slow and fast are at the same node, 2.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "check": {
+            "expr": "slow == fast",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 23,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "Without a cycle, fast would always stay ahead of slow. Return true.",
+          "vars": {
+            "slow": 2,
+            "fast": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "layout": "cycle",
+              "name": "list",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "slow": 1,
+                "fast": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": true
+        }
+      ]
+    }
+  ]
+}
