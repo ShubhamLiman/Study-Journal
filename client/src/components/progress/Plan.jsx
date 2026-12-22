@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { scrollToId } from '../PageParts.jsx';
+import { Card } from './Parts.jsx';
+import Project from './Project.jsx';
+import Roadmap from './Roadmap.jsx';
+import { OpenRow, toggled } from './Topics.jsx';
+import Week from './Week.jsx';
 
 const PH_STATE = {
   past: 'border-stroke-dim bg-ghost text-muted',
@@ -7,14 +12,14 @@ const PH_STATE = {
   future: 'border-line bg-board text-ink',
 };
 
-function Timeline({ tl, hl, setHl }) {
+function Timeline({ tl, hl, setHl, onPick }) {
   const todayStyle = tl.todayAlign === 'start'
     ? { left: `${tl.todayPct}%` }
     : tl.todayAlign === 'end'
       ? { left: `${tl.todayPct}%`, transform: 'translateX(-100%)' }
       : { left: `${tl.todayPct}%`, transform: 'translateX(-50%)' };
   return (
-    <div className="panel overflow-x-auto p-5">
+    <div className="overflow-x-auto">
       <div className="relative min-w-[720px] pb-2">
         {/* rows are 24 / 28 / 68 / 30 / 44 px tall */}
         <div className="relative h-6">
@@ -33,7 +38,7 @@ function Timeline({ tl, hl, setHl }) {
               key={ph.n}
               type="button"
               aria-label={ph.label}
-              onClick={() => scrollToId(`phase-${ph.n}`)}
+              onClick={() => onPick(ph.n)}
               onMouseEnter={() => setHl(ph.n)}
               onMouseLeave={() => setHl(null)}
               onFocus={() => setHl(ph.n)}
@@ -52,12 +57,12 @@ function Timeline({ tl, hl, setHl }) {
           ))}
         </div>
         <div className="relative h-[30px]">
-          {tl.ticks.map((t, i) => (
+          {tl.ticks.filter((t) => t.text).map((t, i) => (
             <span
               key={i}
               className={`absolute top-1 whitespace-nowrap border-l border-stroke-dim pl-1 text-sm text-dim ${t.end ? '-translate-x-full border-l-0 border-r pl-0 pr-1' : ''}`}
               style={{ left: `${t.left}%` }}
-            >{t.text || '\u00a0'}</span>
+            >{t.text}</span>
           ))}
         </div>
         <div className="relative h-11">
@@ -81,39 +86,70 @@ function Timeline({ tl, hl, setHl }) {
   );
 }
 
-function PhaseList({ phases, hl, setHl }) {
+function PhaseList({ phases, open, setOpen, hl, setHl }) {
   return (
-    <ol className="space-y-3">
+    <ol className="divide-y divide-line">
       {phases.map((ph) => (
         <li
           key={ph.n}
           id={`phase-${ph.n}`}
           onMouseEnter={() => setHl(ph.n)}
           onMouseLeave={() => setHl(null)}
-          className={`panel grid gap-x-6 gap-y-2 p-5 md:grid-cols-[3rem_minmax(0,12rem)_1fr_1fr] ${ph.state === 'now' ? 'border-now' : ''} ${ph.state === 'past' ? 'opacity-80' : ''} ${hl === ph.n ? 'ring-2 ring-now' : ''}`}
+          className={hl === ph.n ? 'bg-ghost' : ''}
         >
-          <div className="font-mono text-3xl font-bold text-dim">{ph.n}</div>
-          <div>
-            <h3 className="flex flex-wrap items-center gap-2 text-lg font-bold text-ink">
-              {ph.name}
-              {ph.state === 'now' && <span className="rounded-full bg-now px-2.5 py-0.5 text-sm text-on-now">Now</span>}
-            </h3>
-            <div className="text-sm text-muted">{ph.dates}</div>
-          </div>
-          <p className="text-sm text-ink"><span className="mb-0.5 block font-bold text-muted">Focus</span>{ph.focus}</p>
-          <p className="text-sm text-ink"><span className="mb-0.5 block font-bold text-muted">Done when</span>{ph.exit}</p>
+          <OpenRow
+            id={`phase-${ph.n}-detail`}
+            open={open.has(ph.n)}
+            onToggle={() => setOpen(toggled(open, ph.n))}
+            detail={(
+              <dl className="grid gap-x-6 gap-y-3 text-sm md:grid-cols-2">
+                <div><dt className="font-bold text-muted">Focus</dt><dd className="text-ink wrap-anywhere">{ph.focus}</dd></div>
+                <div><dt className="font-bold text-muted">Done when</dt><dd className="text-ink wrap-anywhere">{ph.exit}</dd></div>
+              </dl>
+            )}
+          >
+            <span className="w-5 flex-none font-mono font-bold text-dim">{ph.n}</span>
+            <span className="flex min-w-0 flex-1 flex-col gap-x-4 sm:flex-row sm:items-center sm:justify-between">
+              <span className="min-w-0">
+                <span className={`font-bold wrap-anywhere ${ph.state === 'past' ? 'text-muted' : 'text-ink'}`}>{ph.name}</span>
+                {ph.state === 'now' && <span className="ml-2 inline-block rounded-full bg-now px-2 py-0.5 text-xs font-bold text-on-now">Now</span>}
+              </span>
+              <span className="text-sm text-muted">{ph.dates}</span>
+            </span>
+          </OpenRow>
         </li>
       ))}
     </ol>
   );
 }
 
-export default function Plan({ tl, phases }) {
+export default function Plan({ data, tl, phases, week, lanes }) {
   const [hl, setHl] = useState(null);
+  const [open, setOpen] = useState(() => new Set(phases.filter((p) => p.state === 'now').map((p) => p.n)));
+
+  // a timeline button opens its phase, then scrolls once the detail is on the page
+  const pick = (n) => {
+    setOpen((o) => new Set(o).add(n));
+    requestAnimationFrame(() => scrollToId(`phase-${n}`));
+  };
+
   return (
     <div className="space-y-5">
-      {tl && <Timeline tl={tl} hl={hl} setHl={setHl} />}
-      <PhaseList phases={phases} hl={hl} setHl={setHl} />
+      {tl && (
+        <Card title="Timeline" sub="At a checkpoint, scope gets cut if the plan runs behind. The 1 March start date stays fixed.">
+          <Timeline tl={tl} hl={hl} setHl={setHl} onPick={pick} />
+        </Card>
+      )}
+      <Card title="Phases">
+        <PhaseList phases={phases} open={open} setOpen={setOpen} hl={hl} setHl={setHl} />
+      </Card>
+      {(week || data.project) && (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {week && <Week w={week} />}
+          {data.project && <Project p={data.project} />}
+        </div>
+      )}
+      <Roadmap lanes={lanes} />
     </div>
   );
 }

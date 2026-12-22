@@ -7,8 +7,8 @@ import ProgressPage from './pages/ProgressPage.jsx';
 import NotesPage from './pages/NotesPage.jsx';
 import TopBar from './components/TopBar.jsx';
 
-function Page({ name, section, slug }) {
-  if (name === 'progress') return <ProgressPage />;
+function Page({ name, section, slug, tab }) {
+  if (name === 'progress') return <ProgressPage tab={tab} />;
   if (name === 'notes') return <NotesPage />;
   const concepts = section === 'concepts';
   if (name === 'list') return concepts ? <ConceptList /> : <ProblemList />;

@@ -5,7 +5,6 @@
 
 export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const LEVELS = ['Not started', 'Introduced', 'Guided practice', 'Independent demonstration', 'Retained on later recall'];
 export const LEVEL_MEANING = [
   'Not yet taught.',
@@ -42,7 +41,7 @@ export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDa
 export const todayLocal = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate());
 const pad2 = (n) => String(n).padStart(2, '0');
 
-/* ---------- phases and tiles ---------- */
+/* ---------- phases ---------- */
 
 export function phaseFor(DATA, date) {
   const P = DATA.plan;
@@ -55,38 +54,6 @@ export function phaseState(ph, today) {
   if (today > D(ph.end)) return 'past';
   if (today >= D(ph.start)) return 'now';
   return 'future';
-}
-
-export function computeTiles(DATA, today) {
-  const P = DATA.plan;
-  if (!P) return [];
-  const current = phaseFor(DATA, today);
-  const toApply = days(today, D(P.applicationsOpen));
-  const toDeadline = days(today, D(P.deadline));
-  return [
-    {
-      label: 'Applications open', accent: true,
-      num: toApply > 0 ? toApply : 'Open', unit: toApply > 0 ? (toApply === 1 ? 'day' : 'days') : '',
-      sub: fmtY(D(P.applicationsOpen)),
-    },
-    {
-      label: 'Offer wanted before',
-      num: toDeadline > 0 ? toDeadline : 'Due', unit: toDeadline > 0 ? (toDeadline === 1 ? 'day' : 'days') : '',
-      sub: fmtY(D(P.deadline)),
-    },
-    {
-      label: 'Current phase',
-      num: current ? current.n : 'Done', unit: current ? current.name : '',
-      sub: current
-        ? (() => { const left = days(today, D(current.end)) + 1; return `Ends ${fmt(D(current.end))} · ${left}${left === 1 ? ' day' : ' days'} left`; })()
-        : 'Plan window closed',
-    },
-    {
-      label: 'Weekly budget',
-      num: P.weeklyHours, unit: 'h',
-      sub: `Minimum week ${P.minimumWeekHours} h${P.budgetNote ? ` · ${P.budgetNote}` : ''}`,
-    },
-  ];
 }
 
 /* ---------- schedule and pace ---------- */
@@ -236,6 +203,8 @@ export function trackDetail(r, today) {
     };
     out.lines.push(`${plural(r.actual, r.unit)} of ${r.finalV} · ${round1(r.expected)} expected by today${r.nextTarget ? ` · next target ${r.nextTarget.v} by ${fmt(r.nextTarget.d)}` : ''}`);
     if (r.firstDue) out.lines.push(`Nothing due yet. The first ${r.unit} is expected by ${fmt(r.firstDue)}.`);
+  } else if (r.state === 'notyet') {
+    out.lines.push(`Starts ${fmtY(r.start)}.`);
   } else {
     out.strip = {
       label: `${r.doneCount} of ${r.items.length} done`,
@@ -302,8 +271,6 @@ export function computeSchedule(DATA, today) {
       infoOnly: infoOnly.length ? `Shown for planning, not in the verdict: ${infoOnly.map(phrase).join(' · ')}.` : '',
       early: firstFull ? `Early reading: pace is based on fewer than 7 days of data. The first full reading is on ${fmt(firstFull)}.` : '',
       schedAll, paceAll,
-      scheduleMeter: { labels: ['Behind', 'On schedule', 'Ahead'], keys: ['behind', 'on', 'ahead'], on: [schedAll] },
-      paceMeter: { labels: ['Slow', 'As expected', 'Fast'], keys: ['slow', 'steady', 'fast'], on: paceAll === 'mixed' ? ['slow', 'fast'] : [paceAll] },
     },
     footnote: `Ahead or behind counts whole days against due dates; count tracks allow a few days either way before changing status. Pace is fast above ${FAST}× the needed speed and slow below ${SLOW}×.`,
     proposedNote: anyProp ? 'Proposed dates and effort sizes are tutor suggestions awaiting your agreement.' : '',
@@ -441,40 +408,13 @@ export function computeLanes(DATA) {
 
 /* ---------- sessions ---------- */
 
-export function computeSessions(DATA, today) {
+export function computeSessions(DATA) {
   const S = DATA.sessions;
   if (!S?.length) return null;
-  const byDate = {};
-  S.forEach((s) => { (byDate[s.date] = byDate[s.date] || new Set()).add(s.kind); });
-  const ref = D(S[S.length - 1].date);
-  const y = ref.getFullYear();
-  const m = ref.getMonth();
-  const first = new Date(y, m, 1);
-  const offset = (first.getDay() + 6) % 7;
-  const dim = new Date(y, m + 1, 0).getDate();
-  const cells = [];
-  for (let d = 1; d <= dim; d++) {
-    const key = `${y}-${pad2(m + 1)}-${pad2(d)}`;
-    const kinds = byDate[key];
-    const desc = [];
-    const lesson = !!(kinds && kinds.has('lesson'));
-    const planning = !!(kinds && kinds.has('planning'));
-    const isToday = today.getFullYear() === y && today.getMonth() === m && today.getDate() === d;
-    if (lesson) desc.push('lesson');
-    if (planning) desc.push('planning');
-    if (isToday) desc.push('today');
-    cells.push({ d, lesson, planning, today: isToday, title: desc.length ? `${d} ${MON[m]}: ${desc.join(', ')}` : '' });
-  }
-  const studyDays = Object.keys(byDate).length;
+  const studyDays = new Set(S.map((s) => s.date)).size;
   return {
-    monthTitle: `${MONTHS[m]} ${y}`,
-    offset,
-    cells,
     stats: `${S.length} sessions on ${studyDays} days, ${fmt(D(S[0].date))} to ${fmt(D(S[S.length - 1].date))}.`,
-    list: S.slice().reverse().map((s) => {
-      const d = D(s.date);
-      return { day: pad2(d.getDate()), monthDow: `${MON[d.getMonth()]} · ${DOW[d.getDay()]}`, s };
-    }),
+    list: S.slice().reverse().map((s) => ({ s })),
   };
 }
 

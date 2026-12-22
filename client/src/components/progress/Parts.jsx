@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { ChevronRight } from 'lucide-react';
 
 // Whole class names, so Tailwind can see them.
 export const LANG_TEXT = { go: 'text-go', rust: 'text-rust', eng: 'text-eng', dsa: 'text-dsa', git: 'text-git' };
@@ -57,4 +58,25 @@ export function RichText({ text }) {
 /** A small card heading line used inside panels. */
 export function Sub({ children }) {
   return <h4 className="mb-2 text-sm font-bold text-muted">{children}</h4>;
+}
+
+/** A dashboard card: a small title row, an optional control or note at its right end, then the content. */
+export function Card({ title, sub, aside, className = '', children }) {
+  return (
+    <section className={`panel min-w-0 p-5 ${className}`}>
+      <header className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-ink">{title}</h2>
+          {sub && <p className="text-sm text-muted">{sub}</p>}
+        </div>
+        {aside && <div className="text-sm text-muted sm:flex-none">{aside}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** The arrow of a row that opens: points right when closed, down when open. */
+export function Chevron({ open }) {
+  return <ChevronRight size={18} aria-hidden className={`flex-none text-dim transition-transform ${open ? 'rotate-90' : ''}`} />;
 }

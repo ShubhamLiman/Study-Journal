@@ -50,6 +50,11 @@
   --color-eng: #5d50b3;
   --color-dsa: #a3366f;
   --color-git: #4d6170;
+  /* four steps of one blue for amounts (study heatmap, evidence bars): low to high */
+  --color-heat-1: #9db1e4;
+  --color-heat-2: #7591db;
+  --color-heat-3: #4a6fd1;
+  --color-heat-4: #143383;
 }
 
 @layer base {
@@ -80,6 +85,10 @@
     --color-eng: #b6aef0;
     --color-dsa: #e79ac2;
     --color-git: #a9b8c4;
+    --color-heat-1: #414d68;
+    --color-heat-2: #596b93;
+    --color-heat-3: #738dc2;
+    --color-heat-4: #d3dffb;
   }
 
   /* scroll-padding-top = height of the sticky section bar, so jumps land just below it */

@@ -1,82 +1,81 @@
 import { useEffect, useMemo } from 'react';
 import { fetchProgress } from '../api.js';
+import { progressTabHref } from '../router.js';
 import { useAsync } from '../useAsync.js';
-import { Section, SectionNav } from '../components/PageParts.jsx';
 import { SourceLine, TrackingGate } from '../components/Tracking.jsx';
-import OnTrack from '../components/progress/OnTrack.jsx';
-import Plan from '../components/progress/Plan.jsx';
-import ThisWeek from '../components/progress/ThisWeek.jsx';
+import Overview from '../components/progress/Overview.jsx';
 import Topics from '../components/progress/Topics.jsx';
-import Roadmap from '../components/progress/Roadmap.jsx';
-import Sessions from '../components/progress/Sessions.jsx';
+import Plan from '../components/progress/Plan.jsx';
+import Log from '../components/progress/Log.jsx';
 import {
-  asOfText, computeLanes, computePhases, computeSchedule, computeSessions, computeTiles, computeTimeline, computeWeek, todayLocal,
+  asOfText, computeLanes, computePhases, computeSchedule, computeSessions, computeTimeline, computeWeek, todayLocal,
 } from '../progressCalc.js';
 
-const SECTIONS = [
-  { id: 'on-track', label: 'On track' },
-  { id: 'plan', label: 'Plan' },
-  { id: 'this-week', label: 'This week' },
+const TABS = [
+  { id: 'overview', label: 'Overview' },
   { id: 'topics', label: 'Topics' },
-  { id: 'roadmap', label: 'Roadmap' },
-  { id: 'sessions', label: 'Sessions' },
+  { id: 'plan', label: 'Plan' },
+  { id: 'log', label: 'Log' },
 ];
 
-function Body({ data, meta }) {
+function Tabs({ tab }) {
+  return (
+    <nav aria-label="Progress" className="sticky top-0 z-20 mt-4 border-b border-line bg-page/90 backdrop-blur">
+      <div className="wrap flex gap-6 overflow-x-auto">
+        {TABS.map((t) => (
+          <a
+            key={t.id}
+            href={progressTabHref(t.id)}
+            aria-current={tab === t.id ? 'page' : undefined}
+            className={`inline-flex min-h-12 items-center whitespace-nowrap border-b-4 px-1 pt-1 ${tab === t.id ? 'border-now font-bold text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+          >
+            {t.label}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function Body({ data, meta, tab }) {
   const today = useMemo(() => todayLocal(), []);
   const m = useMemo(() => ({
-    tiles: computeTiles(data, today),
     schedule: computeSchedule(data, today),
     timeline: computeTimeline(data, today),
     phases: computePhases(data, today),
     week: computeWeek(data),
     lanes: computeLanes(data),
-    cal: computeSessions(data, today),
+    cal: computeSessions(data),
   }), [data, today]);
   const asOf = asOfText(data);
   return (
     <>
-      <header className="wrap pt-12">
-        <h1 className="text-4xl font-bold text-ink sm:text-5xl">Progress</h1>
-        <p className="mt-3 max-w-5xl text-lg text-muted">
-          Go first, Rust alongside. The target is a software engineering offer from a product company before 1 July 2027, with applications opening on 1 March.
-        </p>
-        <div className="mt-3 space-y-1">
-          <SourceLine source={meta.source} modified={meta.modified} />
-          {asOf && <p className="text-sm text-dim">Records as of {asOf}</p>}
-        </div>
+      <header className="wrap flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pt-8">
+        <h1 className="text-4xl font-bold text-ink">Progress</h1>
+        {asOf && <p className="text-sm text-muted">Records as of {asOf}</p>}
       </header>
-      <SectionNav sections={SECTIONS} />
-      <main className="wrap mt-12 space-y-24 pb-28">
-        <Section id="on-track" title="Are you on track?" subtitle="Schedule compares finished work with its due dates: done early is ahead, past due is behind. Pace compares your speed over the last two weeks with the speed each track needs to finish on time. Both are worked out from today's date. Study hours are effort, not results: they are shown for planning but do not change the verdict.">
-          <OnTrack tiles={m.tiles} schedule={m.schedule} />
-        </Section>
-        <Section id="plan" title="Five phases to an offer" subtitle="Widths are true to the calendar. Checkpoints are where scope gets cut if the plan runs behind; the 1 March start date stays fixed.">
-          <Plan tl={m.timeline} phases={m.phases} />
-        </Section>
-        <Section id="this-week" title="What to do next" subtitle="The tutor explains each step before you do it. You write and run the code.">
-          <ThisWeek data={data} week={m.week} />
-        </Section>
-        <Section id="topics" title="What you have shown so far" subtitle="Each topic sits on a four-step evidence ladder. These are evidence labels, not grades or mastery scores.">
-          <Topics data={data} />
-        </Section>
-        <Section id="roadmap" title="Twenty modules, sorted by when they matter" subtitle="Module numbers follow CURRICULUM.md. Go fundamentals live in the hiring plan above, not in a module.">
-          <Roadmap lanes={m.lanes} />
-        </Section>
-        <Section id="sessions" title="Study log" subtitle="Budgets are what you said you had available.">
-          <Sessions cal={m.cal} timeNote={data.timeNote} />
-        </Section>
+      <Tabs tab={tab} />
+      <main className="wrap mt-6 pb-20">
+        {tab === 'overview' && <Overview data={data} today={today} schedule={m.schedule} />}
+        {tab === 'topics' && <Topics data={data} />}
+        {tab === 'plan' && <Plan data={data} tl={m.timeline} phases={m.phases} week={m.week} lanes={m.lanes} />}
+        {tab === 'log' && <Log cal={m.cal} timeNote={data.timeNote} />}
+        <footer className="mt-8"><SourceLine source={meta.source} modified={meta.modified} /></footer>
       </main>
     </>
   );
 }
 
-export default function ProgressPage() {
-  useEffect(() => { document.title = 'Progress · Study Journal'; window.scrollTo(0, 0); }, []);
+export default function ProgressPage({ tab = 'overview' }) {
+  const label = TABS.find((t) => t.id === tab)?.label;
+  useEffect(() => {
+    document.title = `${tab === 'overview' ? '' : `${label} · `}Progress · Study Journal`;
+    window.scrollTo(0, 0);
+  }, [tab, label]);
   const state = useAsync(fetchProgress, []);
   return (
     <TrackingGate state={state} label="Loading progress…">
-      {(data, meta) => <Body data={data} meta={meta} />}
+      {(data, meta) => <Body data={data} meta={meta} tab={tab} />}
     </TrackingGate>
   );
 }

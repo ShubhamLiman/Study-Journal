@@ -13,7 +13,7 @@ const LINKS = [
 export default function TopBar({ section, isList }) {
   return (
     <div className="border-b border-line bg-page">
-      <div className="wrap flex flex-wrap items-center gap-x-4 gap-y-2 py-3 lg:gap-x-8">
+      <div className="wrap flex flex-wrap items-center gap-x-3 gap-y-2 py-3 lg:gap-x-8">
         <a href={problemsHref} className="font-hand text-xl font-bold text-ink no-underline hover:text-now">
           Study Journal
         </a>
@@ -27,11 +27,11 @@ export default function TopBar({ section, isList }) {
                 href={href}
                 // "page" on the list or single page itself, "true" on a problem or concept inside that part
                 aria-current={on ? (isList ? 'page' : 'true') : undefined}
-                className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-base md:flex-none md:px-3 lg:px-4 ${
+                className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-base md:flex-none md:px-2.5 lg:px-4 ${
                   on ? 'bg-now-soft font-bold text-now-ink' : 'text-muted hover:bg-ghost hover:text-ink'
                 }`}
               >
-                <Icon size={17} className="flex-none" aria-hidden />
+                <Icon size={17} className="flex-none md:max-lg:hidden" aria-hidden />
                 {label}
               </a>
             );

@@ -39,7 +39,9 @@ These two pages show the tutor's dashboards, which sit one folder above the site
 - The DATA block is JavaScript, not JSON (comments, unquoted keys, code examples in template literals). It is evaluated in an empty context with a time limit; its end is the first `};` that gives a valid object, so a `};` inside a code example does not cut it short.
 - If a file is missing the page says so (404); if it is half-saved or broken the page shows the error with a Retry button (503).
 - The pages follow the DATA fields as the tutor's files define them (see the comment above each DATA block). A new optional field simply does not show until the page learns about it; a missing one is skipped.
-- Progress: `client/src/progressCalc.js` holds the schedule and pace maths, the same as the original dashboard's, as pure functions of `(DATA, today)`; `pages/ProgressPage.jsx` and `components/progress/` draw it.
+- Progress is the site's own design, with four tabs. Overview has the key figures, the study heatmap, the tracks, what is next and three small charts. Topics, Plan and Log hold the detail, in rows that open. Changing this page never changes the tutor's file.
+- `client/src/progressCalc.js` holds the schedule and pace maths, the same as the original dashboard's. `client/src/dashboardCalc.js` holds what the Overview adds: heatmap, streaks, weekly hours, the DSA line. Both are pure functions of `(DATA, today)`. `pages/ProgressPage.jsx` and `components/progress/` draw them.
+- The heatmap uses recorded data only: a day counts when it has a session, its colour is the hours in the `hours` log, and days from before the time log are hatched as "studied, not timed". A streak is a run of days with a record; today only breaks it once the day is over.
 - Notes: `pages/NotesPage.jsx` and `components/notes/`. The Again and Got it marks of the flashcards are saved in this browser only (`localStorage`, key `study-journal:card-marks`, by topic id and a hash of the question, like the original). They are self-ratings, not evidence.
 - `node scripts/test-tracking.js` checks the reader.
 
