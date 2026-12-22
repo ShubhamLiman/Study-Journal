@@ -1,0 +1,190 @@
+{
+  "id": "your-computer",
+  "where": "computer",
+  "adds": [],
+  "remember": {
+    "from": "printf",
+    "question": "Which blank do you use for text, and which for a whole number?",
+    "answer": "`%s` for text and `%d` for a whole number."
+  },
+  "idea": "Until now a website ran your programs. From here on your own computer does it. You need three things, and all of them are free:\n\n- **Go** itself\n- **an editor**, where you write code\n- **a terminal**, a window where you type commands\n\nEach project gets a folder of its own. In that folder, a small file called `go.mod` tells Go \"this is one project\". Your code goes into files that end in `.go`.\n\nTake your time with this lesson. You do most of it only once.",
+  "picture": "So far you cooked in somebody else's kitchen. Today you set up your own.",
+  "words": [
+    {
+      "word": "terminal",
+      "meaning": "a window where you type commands"
+    },
+    {
+      "word": "command",
+      "meaning": "one line you type in the terminal, then press Enter"
+    },
+    {
+      "word": "module",
+      "meaning": "Go's word for a project: a folder with a `go.mod` file"
+    }
+  ],
+  "setup": [
+    {
+      "title": "Install Go",
+      "text": "Download Go for your computer and open the file. Click through it. You do not have to change anything.",
+      "link": {
+        "text": "Go download page",
+        "url": "https://go.dev/doc/install"
+      }
+    },
+    {
+      "title": "Check that it works",
+      "text": "Open a terminal. On Windows, open the Start menu, type `cmd` and press Enter. On a Mac, open the app called Terminal. If a terminal was open already, close it first: it does not know Go yet. Then type this command and press Enter.",
+      "commands": [
+        {
+          "run": "go version",
+          "see": "go version go1.27.4 windows/amd64"
+        }
+      ],
+      "after": "Your number may be higher, and the end looks different on a Mac or Linux. If you see an answer like this one, Go is installed."
+    },
+    {
+      "title": "Get an editor",
+      "text": "VS Code is free, and many Go programmers use it. Install its Go extension too. It marks a mistake with a red line while you type.",
+      "link": {
+        "text": "VS Code",
+        "url": "https://code.visualstudio.com/"
+      }
+    },
+    {
+      "title": "Make a folder for the project",
+      "text": "Go back to the terminal. `mkdir` makes a folder, and `cd` goes into it.",
+      "commands": [
+        {
+          "run": "mkdir hello"
+        },
+        {
+          "run": "cd hello"
+        }
+      ],
+      "after": "The terminal may say nothing after these two, and that is fine. It now shows `hello` in front of the place where you type."
+    },
+    {
+      "title": "Tell Go that this is a project",
+      "text": "Do this once for every new project, and always inside its folder.",
+      "commands": [
+        {
+          "run": "go mod init example/hello",
+          "see": "go: creating new go.mod: module example/hello"
+        }
+      ]
+    },
+    {
+      "title": "Write the program",
+      "text": "Open the `hello` folder in your editor. In VS Code that is File, then Open Folder. Make a new file called `main.go`, type this program and save it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"This runs on my computer.\")\n}\n"
+    },
+    {
+      "title": "Run it",
+      "text": "The dot means \"this folder\".",
+      "commands": [
+        {
+          "run": "go run .",
+          "see": "This runs on my computer."
+        }
+      ],
+      "after": "That was your own computer. VS Code also has a terminal inside: View, then Terminal. It opens in the right folder."
+    }
+  ],
+  "change": [
+    {
+      "do": "Change the words in `main.go` and run it again, but do not save the file.",
+      "then": "You still get the old words. Go reads the file from the disk, so save it first and then run."
+    },
+    {
+      "do": "Break it on purpose: write `Printline` instead of `Println`, save, and run.",
+      "then": "Go names the project first. Below that, on Windows, it says `.\\main.go:6:6: undefined: fmt.Printline`. Read it like this: the file `main.go`, line 6, character 6. Put it right and run it again."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The terminal is in another folder",
+      "about": "Go finds no project where you are.",
+      "commands": [
+        {
+          "run": "go run .",
+          "see": "go: go.mod file not found in current directory or any parent directory; see 'go help modules'"
+        }
+      ],
+      "fix": "Go into the folder of your project with `cd hello`. If you are there already, you forgot `go mod init`."
+    },
+    {
+      "title": "go mod init in the wrong folder",
+      "about": "If you make the project one folder too high, your program may still run, because Go also looks in the folders above. So the mistake stays hidden. This command shows which project Go is using.",
+      "commands": [
+        {
+          "run": "go env GOMOD",
+          "see": "C:\\Users\\asha\\go.mod"
+        }
+      ],
+      "fix": "Here `go.mod` is next to the `hello` folder and not in it. Delete that `go.mod`, go into `hello`, and run `go mod init example/hello` there.",
+      "metOn": "2026-11-27"
+    }
+  ],
+  "task": {
+    "text": "Make a second project called `about-me`, in a folder of its own. Type your sentence from lesson 6 into its `main.go`, from memory if you can, and run it.",
+    "expected": "Asha is 31 years old and 1.62 m tall.",
+    "note": "Yours will have your own name, age and height.",
+    "hints": [
+      "If the terminal is still in `hello`, go one folder up first: `cd ..`",
+      "It is the same list as above, from step 4 on: make the folder, go into it, `go mod init example/about-me`, write `main.go`, run it."
+    ],
+    "commands": [
+      {
+        "run": "cd .."
+      },
+      {
+        "run": "mkdir about-me"
+      },
+      {
+        "run": "cd about-me"
+      },
+      {
+        "run": "go mod init example/about-me",
+        "see": "go: creating new go.mod: module example/about-me"
+      },
+      {
+        "run": "go run .",
+        "see": "Asha is 31 years old and 1.62 m tall."
+      }
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Asha\"\n\tage := 31\n\theight := 1.62\n\tfmt.Printf(\"%s is %d years old and %.2f m tall.\\n\", name, age, height)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `go run .` do?",
+      "options": [
+        "It installs Go",
+        "It runs the program in the folder you are in",
+        "It makes a new project"
+      ],
+      "answer": 1,
+      "why": "The dot means \"this folder\"."
+    },
+    {
+      "question": "How does Go know that a folder is a project?",
+      "options": [
+        "It has a `go.mod` file",
+        "It is called `hello`",
+        "It has a terminal"
+      ],
+      "answer": 0,
+      "why": "`go mod init` makes that file, once for each project."
+    },
+    {
+      "question": "You changed the text, but the program prints the old one. What do you check first?",
+      "options": [
+        "Is Go installed?",
+        "Is the file saved?",
+        "Is the folder name right?"
+      ],
+      "answer": 1,
+      "why": "Go only sees what is saved."
+    }
+  ]
+}

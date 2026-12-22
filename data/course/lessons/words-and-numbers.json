@@ -1,0 +1,126 @@
+{
+  "id": "words-and-numbers",
+  "where": "playground",
+  "adds": [
+    "op:+",
+    "op:-",
+    "op:*",
+    "lit:int"
+  ],
+  "remember": {
+    "from": "say-hello",
+    "question": "What does `fmt.Println` do?",
+    "answer": "It prints one line on the screen."
+  },
+  "idea": "Whatever stands between quotes is text. Go prints it exactly as it is.\n\nWithout quotes, Go works it out first and prints the answer. Use `+` to add, `-` to take away and `*` to multiply.\n\n`Println` can print several things on one line. Put a comma between them, and Go puts a space there.\n\nA line that starts with `//` is a comment. It is a note for people, and Go skips it.",
+  "picture": "Quotes are like a photo of a sum: you see the sum itself. Without quotes it is a sum on a calculator: you see the answer.",
+  "words": [
+    {
+      "word": "text",
+      "meaning": "anything between double quotes"
+    },
+    {
+      "word": "comment",
+      "meaning": "a note in the program that Go skips"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\t// with quotes: printed as it is\n\tfmt.Println(\"2 + 2\")\n\t// without quotes: worked out first\n\tfmt.Println(2 + 2)\n\tfmt.Println(\"Tea for three:\", 3*20, \"rupees\")\n}\n",
+  "output": "2 + 2\n4\nTea for three: 60 rupees",
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`, as always."
+    },
+    {
+      "line": 7,
+      "explain": "Go skips the comment on line 6. Here the sum is inside quotes, so it is printed as it is.",
+      "print": [
+        "2 + 2"
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "No quotes this time. Go works out the sum and prints the answer.",
+      "note": "2 + 2 = 4",
+      "print": [
+        "4"
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Three things with commas between them: text, a sum, text. Go prints them on one line, with a space between them.",
+      "note": "3 * 20 = 60",
+      "print": [
+        "Tea for three: 60 rupees"
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The program is over."
+    }
+  ],
+  "change": [
+    {
+      "do": "Make it tea for four. Change the sum and the words.",
+      "then": "It prints `Tea for four: 80 rupees`."
+    },
+    {
+      "do": "Put quotes around `3*20`. Guess what is printed before you run it.",
+      "then": "It prints `Tea for three: 3*20 rupees`. Inside quotes, nothing is worked out."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Two spaces instead of one",
+      "about": "The text ends with a space, and the comma adds one too.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Total: \", 60)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Total:  60"
+      },
+      "fix": "Leave out the space at the end of the text. The comma takes care of it.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Total:\", 60)\n}\n",
+      "metOn": "2026-11-23"
+    }
+  ],
+  "task": {
+    "text": "Let Go work out how many hours a week has, and how many minutes a day has. Print each answer with a label in front of it.",
+    "expected": "Hours in a week: 168\nMinutes in a day: 1440",
+    "hints": [
+      "A week has 7 days of 24 hours. A day has 24 hours of 60 minutes.",
+      "First the label in quotes, then a comma, then the sum without quotes."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hours in a week:\", 24*7)\n\tfmt.Println(\"Minutes in a day:\", 24*60)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `fmt.Println(\"5 + 5\")` print?",
+      "options": [
+        "`10`",
+        "`5 + 5`"
+      ],
+      "answer": 1,
+      "why": "The sum is inside quotes, so it is text. Go prints it as it is."
+    },
+    {
+      "question": "What does `fmt.Println(\"Cups:\", 2*3)` print?",
+      "options": [
+        "`Cups: 6`",
+        "`Cups: 2*3`",
+        "`Cups:6`"
+      ],
+      "answer": 0,
+      "why": "The sum has no quotes, so Go works it out. The comma becomes a space."
+    },
+    {
+      "question": "What does Go do with a line that starts with `//`?",
+      "options": [
+        "It prints the line",
+        "It stops the program",
+        "It skips the line"
+      ],
+      "answer": 2,
+      "why": "It is a comment, a note for people."
+    }
+  ]
+}

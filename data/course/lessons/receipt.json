@@ -1,0 +1,44 @@
+{
+  "id": "receipt",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "dividing",
+    "question": "`count` is an `int` and `price` is a `float64`. How do you multiply them?",
+    "answer": "Turn the count into a decimal first: `float64(count) * price`."
+  },
+  "brief": "Print a receipt for a small shop. There are three things on it, with how many and what they cost together. Below that come the subtotal, 5% tax, and the total.\n\nGo has to work out every number. When you change a price or a count at the top of the program, the whole receipt must still be right.\n\nThere is nothing new in this project. You have learned everything you need.",
+  "expected": "CORNER SHOP\nTea   x 2  25.00\nBread x 1  40.00\nMilk  x 3  99.00\nSubtotal   164.00\nTax        8.20\nTotal      172.20",
+  "given": "Tea costs 12.50, bread 40.00 and milk 33.00.",
+  "uses": [
+    "names",
+    "kinds-of-values",
+    "dividing",
+    "printf"
+  ],
+  "plan": [
+    "Start with the tea only. Make a variable for its price and one for how many. Run it.",
+    "Work out what the tea costs together, and print its line.",
+    "Do the same for the bread, and then for the milk. Run it after each one.",
+    "Add the three amounts up. That is the subtotal.",
+    "Work out the tax and the total, and print the last lines."
+  ],
+  "hints": [
+    "A price is a `float64` and a count is an `int`. Turn the count into a decimal before you multiply.",
+    "Keep every amount in a variable: `tea`, `bread` and `milk`. Then the subtotal is `tea + bread + milk`.",
+    "5 percent of the subtotal is `subtotal * 5 / 100`. The 5 never changes while the program runs, so it can be a `const`.",
+    "If the columns do not line up, put more spaces inside the text of the `Printf`."
+  ],
+  "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tconst taxPercent = 5\n\n\tteaPrice := 12.5\n\tteaCount := 2\n\tbreadPrice := 40.0\n\tbreadCount := 1\n\tmilkPrice := 33.0\n\tmilkCount := 3\n\n\ttea := teaPrice * float64(teaCount)\n\tbread := breadPrice * float64(breadCount)\n\tmilk := milkPrice * float64(milkCount)\n\tsubtotal := tea + bread + milk\n\ttax := subtotal * taxPercent / 100\n\n\tfmt.Println(\"CORNER SHOP\")\n\tfmt.Printf(\"Tea   x %d  %.2f\\n\", teaCount, tea)\n\tfmt.Printf(\"Bread x %d  %.2f\\n\", breadCount, bread)\n\tfmt.Printf(\"Milk  x %d  %.2f\\n\", milkCount, milk)\n\tfmt.Printf(\"Subtotal   %.2f\\n\", subtotal)\n\tfmt.Printf(\"Tax        %.2f\\n\", tax)\n\tfmt.Printf(\"Total      %.2f\\n\", subtotal+tax)\n}\n",
+  "test": [
+    {
+      "do": "Change the count of the tea from 2 to 4. Change nothing else.",
+      "then": "Tea is now 50.00, the subtotal 189.00, the tax 9.45 and the total 198.45."
+    },
+    {
+      "do": "Look through your print lines. Is there an amount that you typed yourself?",
+      "then": "There should be none. Every amount comes from a variable."
+    }
+  ],
+  "extra": "Give a discount of 10 percent on the subtotal, before the tax. Print the discount on a line of its own."
+}

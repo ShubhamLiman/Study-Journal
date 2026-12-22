@@ -1,0 +1,458 @@
+// Checks the course "Learn Go": data/course/course.json and data/course/lessons/*.json.
+// The format is in README.md, "Learn Go (the course from zero)". No files are read here; validate-data.js does that.
+// checkCourse(course, lessons, { conceptSlugs }) returns { errors, warnings }, each a list of { where, message }.
+// "lessons" is { "<file name without .json>": parsed content }, "where" is the file: "course.json" or "<id>.json".
+// Whether programs really run as written is checked by run-course.js.
+
+const COURSE_FILE = "course.json";
+const WHERE = ["playground", "computer", "any"];
+const FIRST_MET_ON = "2026-11-23";
+const NOTE_MAX = 24;
+const EXPLAIN_MAX = 130;
+
+const COMMON = ["id", "where", "adds", "remember"];
+const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
+const RUNNING = ["program", "output", "trace"];
+const KINDS = {
+  normal: { name: "a normal lesson", fields: [...COMMON, ...TEACHING, ...RUNNING] },
+  setup: { name: "a lesson with setup", fields: [...COMMON, ...TEACHING, "setup"] },
+  project: { name: "a project", fields: [...COMMON, "brief", "given", "expected", "uses", "plan", "hints", "solution", "test", "extra"] },
+};
+const ALL_FIELDS = new Set(Object.values(KINDS).flatMap((k) => k.fields));
+
+const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
+const isStr = (s) => typeof s === "string" && s.length > 0;
+const isInt = (n) => Number.isInteger(n);
+const list = (v) => (Array.isArray(v) ? v : []);
+const has = (o, key) => isObj(o) && Object.hasOwn(o, key);
+const show = (v) => (typeof v === "string" ? `"${v}"` : String(JSON.stringify(v)));
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const unmarked = (s) => s.replace(/`|\*\*/g, "");
+// the code without its texts and comments, to look for words and brackets that Go really reads
+const bare = (code) => code.replace(/\/\/.*|"(?:\\.|[^"\\\n])*"|`[^`]*`|'(?:\\.|[^'\\\n])*'/g, "");
+
+function isRealDate(s) {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
+
+// Small checks that all report to one err function. "at" is the place, such as `trace step 3`.
+function makeChecks(err) {
+  const say = (at, message) => err(at ? `${at}: ${message}` : message);
+
+  function known(o, fields, at) {
+    for (const key of Object.keys(o)) if (!fields.includes(key)) say(at, `unknown field "${key}"`);
+  }
+
+  // a text shown on the page
+  function text(value, at, name) {
+    if (!isStr(value)) return say(at, `${name} must be a non-empty string`), false;
+    if ((value.match(/`/g)?.length ?? 0) % 2) say(at, `${name} has an odd number of backticks`);
+    const outside = value.replace(/`[^`]*`/g, "`code`");
+    if ((outside.match(/\*\*/g)?.length ?? 0) % 2) say(at, `${name} has an odd number of **`);
+    if (value !== value.trim()) say(at, `${name} has a space or line break at the start or end`);
+    if (outside.includes("  ")) say(at, `${name} has a double space`);
+    if (value.includes("\u2014")) say(at, `${name} has an em dash`);
+    return true;
+  }
+
+  function object(value, fields, at) {
+    if (!isObj(value)) return say(at, "must be an object"), false;
+    known(value, fields, at);
+    return true;
+  }
+
+  // a list with min to max entries; returns the entries that can be looked at
+  function array(value, at, name, min, max = Infinity) {
+    const many = min === max ? `exactly ${min}` : max === Infinity ? `at least ${min}` : `${min} to ${max}`;
+    if (!Array.isArray(value)) return say(at, `${name} must be a list of ${many}`), [];
+    if (value.length < min || value.length > max) say(at, `${name} must have ${many} entries, it has ${value.length}`);
+    return value;
+  }
+
+  // a list of objects whose fields are all texts, such as words or change
+  function pairs(value, name, fields, min, max) {
+    array(value, "", `"${name}"`, min, max).forEach((item, i) => {
+      const at = `${name} ${i + 1}`;
+      if (object(item, fields, at)) for (const f of fields) text(item[f], at, `"${f}"`);
+    });
+  }
+
+  function code(value, at, name) {
+    if (!isStr(value)) return say(at, `${name} must be a non-empty string`), false;
+    if (!value.startsWith("package main\n")) say(at, `${name} must start with "package main" and a new line`);
+    if (!value.endsWith("\n") || value.endsWith("\n\n")) say(at, `${name} must end with exactly one newline`);
+    if (value.includes("\r")) say(at, `${name} has Windows line ends (\\r)`);
+    value.split("\n").forEach((line, i) => {
+      const l = line.replace(/\r$/, "");
+      if (/^\t* /.test(l)) say(at, `${name} line ${i + 1} is indented with spaces (use tabs)`);
+      if (/[ \t]$/.test(l)) say(at, `${name} line ${i + 1} has spaces or tabs at the end`);
+    });
+    return true;
+  }
+
+  // what a program prints, compared letter by letter
+  function printed(value, at, name) {
+    if (!isStr(value)) return say(at, `${name} must be a non-empty string`), false;
+    if (/\s$/.test(value)) say(at, `${name} has a space or newline at the end`);
+    return true;
+  }
+
+  function commands(value, at) {
+    array(value, at, `"commands"`, 1).forEach((c, i) => {
+      const ct = `${at ? `${at}, ` : ""}command ${i + 1}`;
+      if (!object(c, ["run", "see"], ct)) return;
+      if (!isStr(c.run) || !c.run.trim()) say(ct, `"run" must be a non-empty string`);
+      else if (/[\r\n]/.test(c.run)) say(ct, `"run" must be on one line`);
+      if (c.see !== undefined && !isStr(c.see)) say(ct, `"see" must be a non-empty string when present`);
+    });
+  }
+
+  return { say, known, text, object, array, pairs, code, printed, commands };
+}
+
+function checkTrace(d, typesTaught, c, warn) {
+  const steps = c.array(d.trace, "", `"trace"`, 2);
+  const program = typeof d.program === "string" ? d.program : null;
+  const lines = program === null ? [] : program.replace(/\n$/, "").split("\n");
+  const source = program === null ? "" : bare(program);
+  const loops = /\bfor\b/.test(source);
+  const mainStart = lines.findIndex((l) => /^func main\(/.test(l));
+  let mainEnd = lines.findIndex((l, i) => i >= mainStart && /^\}|^func main\(.*\}\s*$/.test(l));
+  if (mainEnd < 0) mainEnd = lines.length - 1;
+  if (program !== null && mainStart < 0) c.say("program", `has no "func main"`);
+  // only in a program with one function and no { } blocks in it can a box never go away before the end
+  const flat = mainStart >= 0 && (source.match(/\bfunc\b/g) ?? []).length === 1 && !bare(lines.slice(mainStart + 1, mainEnd).join("\n")).includes("{");
+
+  const seen = new Set();
+  const printedLines = [];
+  let withVars = 0;
+  let objects = 0;
+  let boxes = 0;
+  let typed = 0;
+  let before = null;
+
+  steps.forEach((s, i) => {
+    const at = `trace step ${i + 1}`;
+    if (!c.object(s, ["line", "explain", "vars", "note", "print"], at)) return void (before = null);
+    objects += 1;
+
+    let line = null;
+    if (!isInt(s.line)) c.say(at, `"line" must be a whole number`);
+    else if (program !== null) {
+      if (s.line < 1 || s.line > lines.length) c.say(at, `line ${s.line} is not a line of the program (1 to ${lines.length})`);
+      else {
+        line = lines[s.line - 1];
+        if (!line.trim()) c.say(at, `line ${s.line} is blank`);
+        else if (line.trim().startsWith("//")) c.say(at, `line ${s.line} is only a comment`);
+        if (i === 0 && mainStart >= 0 && (s.line - 1 < mainStart || s.line - 1 > mainEnd)) c.say(at, `the first step must be at or inside "func main", line ${s.line} is not`);
+        if (seen.has(s.line) && !loops) c.say(at, `line ${s.line} runs twice, but the program has no "for"`);
+        seen.add(s.line);
+      }
+    }
+
+    if (c.text(s.explain, at, `"explain"`)) {
+      const length = s.explain.replace(/`/g, "").length;
+      if (length > EXPLAIN_MAX) c.say(at, `"explain" is ${length} characters, ${EXPLAIN_MAX} at most`);
+      if (!/[.?!]$/.test(unmarked(s.explain))) c.say(at, `"explain" must end with . ? or !`);
+    }
+    if (s.note !== undefined && c.text(s.note, at, `"note"`)) {
+      const length = s.note.replace(/`/g, "").length;
+      if (length > NOTE_MAX) c.say(at, `"note" is ${length} characters, ${NOTE_MAX} at most`);
+    }
+
+    if (s.print !== undefined) {
+      const out = c.array(s.print, at, `"print"`, 1);
+      out.forEach((p) => {
+        if (typeof p !== "string") c.say(at, `"print" must hold strings`);
+        else printedLines.push(p);
+      });
+      if (line !== null && !line.includes("fmt.Print")) c.say(at, `it prints, but line ${s.line} has no "fmt.Print"`);
+    }
+
+    let names = null;
+    if (s.vars !== undefined) {
+      withVars += 1;
+      if (!Array.isArray(s.vars)) c.say(at, `"vars" must be a list`);
+      else {
+        names = new Set();
+        s.vars.forEach((v, j) => {
+          const vt = `${at}, box ${j + 1}`;
+          if (!c.object(v, ["name", "value", "type"], vt)) return;
+          boxes += 1;
+          if (!isStr(v.name)) c.say(vt, `"name" must be a non-empty string`);
+          else {
+            if (names.has(v.name)) c.say(vt, `two boxes are called "${v.name}"`);
+            names.add(v.name);
+            if (program !== null && !new RegExp(`(?<!\\w)${escape(v.name)}(?!\\w)`).test(program)) c.say(vt, `"${v.name}" is not a word of the program`);
+          }
+          if (!isStr(v.value)) c.say(vt, `"value" must be a non-empty string`);
+          if (v.type !== undefined) {
+            typed += 1;
+            if (!isStr(v.type)) c.say(vt, `"type" must be a non-empty string when present`);
+          }
+        });
+      }
+    }
+    if (flat && before && names) {
+      const gone = [...before].filter((n) => !names.has(n));
+      const allGoneAtEnd = i === steps.length - 1 && names.size === 0;
+      if (gone.length && !allGoneAtEnd) warn(`${at}: the box "${gone[0]}" is gone, but this program has no { } block that could end`);
+    }
+    before = names;
+  });
+
+  if (withVars && withVars < objects) c.say("trace", `"vars" must be in every step or in none (${withVars} of ${objects} have it)`);
+  if (typed && typed < boxes) c.say("trace", `"type" must be given for all boxes or for none (${typed} of ${boxes} have it)`);
+  if (typed && !typesTaught) c.say("trace", `"type" is given, but no lesson up to this one adds a "type:..."`);
+  if (typeof d.output === "string" && printedLines.join("\n") !== d.output) c.say("trace", `the "print" lines together are not exactly "output"`);
+}
+
+function checkMistakes(d, c) {
+  c.array(d.mistakes, "", `"mistakes"`, 1, 2).forEach((m, i) => {
+    const at = `mistake ${i + 1}`;
+    if (!c.object(m, ["title", "about", "fix", "metOn", "code", "shows", "fixed", "commands"], at)) return;
+    for (const f of ["title", "about", "fix"]) c.text(m[f], at, `"${f}"`);
+    if (m.metOn !== undefined) {
+      if (!isRealDate(m.metOn)) c.say(at, `"metOn" must be a real date YYYY-MM-DD`);
+      else if (m.metOn < FIRST_MET_ON) c.say(at, `"metOn" ${m.metOn} is before ${FIRST_MET_ON}`);
+    }
+    const ofCode = ["code", "shows", "fixed"].filter((f) => m[f] !== undefined);
+    if (m.commands !== undefined) {
+      if (ofCode.length) c.say(at, `has "commands" and also "${ofCode[0]}": use one kind`);
+      return c.commands(m.commands, at);
+    }
+    if (!ofCode.length) return c.say(at, `needs "code", "shows" and "fixed", or "commands"`);
+    const codeOk = c.code(m.code, at, `"code"`);
+    if (c.code(m.fixed, at, `"fixed"`) && m.fixed === m.code) c.say(at, `"fixed" is the same as "code"`);
+    const shows = m.shows;
+    if (!c.object(shows, ["kind", "text"], `${at}, shows`)) return;
+    if (!["error", "output"].includes(shows.kind)) c.say(at, `shows: "kind" must be "error" or "output"`);
+    if (!isStr(shows.text)) return c.say(at, `shows: "text" must be a non-empty string`);
+    if (shows.kind !== "error" || d.where !== "playground") return;
+    const count = codeOk ? m.code.replace(/\n$/, "").split("\n").length : null;
+    shows.text.split("\n").forEach((line, j) => {
+      const found = /^\.\/prog\.go:(\d+):(\d+): \S/.exec(line);
+      if (!found) return c.say(at, `shows: line ${j + 1} must look like "./prog.go:LINE:COL: message"`);
+      const n = Number(found[1]);
+      if (count !== null && (n < 1 || n > count)) c.say(at, `shows: names line ${n}, but "code" has ${count} lines`);
+    });
+  });
+}
+
+function checkQuiz(d, c, warn) {
+  const answers = [];
+  c.array(d.check, "", `"check"`, 3, 3).forEach((q, i) => {
+    const at = `check ${i + 1}`;
+    if (!c.object(q, ["question", "options", "answer", "why"], at)) return;
+    c.text(q.question, at, `"question"`);
+    c.text(q.why, at, `"why"`);
+    const options = c.array(q.options, at, `"options"`, 2, 4);
+    options.forEach((o, j) => c.text(o, at, `option ${j + 1}`));
+    if (new Set(options).size < options.length) c.say(at, "two options are the same");
+    if (!isInt(q.answer) || q.answer < 0 || q.answer >= options.length) c.say(at, `"answer" ${show(q.answer)} is not the index of an option`);
+    else answers.push(q.answer);
+  });
+  if (answers.length === 3 && new Set(answers).size === 1) warn(`check: all three answers are option ${answers[0]} (counting from 0)`);
+}
+
+function checkTask(task, c) {
+  if (!c.object(task, ["text", "expected", "note", "hints", "solution", "commands"], "task")) return;
+  c.text(task.text, "task", `"text"`);
+  c.printed(task.expected, "task", `"expected"`);
+  if (task.note !== undefined) c.text(task.note, "task", `"note"`);
+  c.array(task.hints, "task", `"hints"`, 2, 2).forEach((h, i) => c.text(h, "task", `hint ${i + 1}`));
+  c.code(task.solution, "task", `"solution"`);
+  if (task.commands !== undefined) c.commands(task.commands, "task");
+}
+
+function checkSetup(setup, c) {
+  c.array(setup, "", `"setup"`, 1).forEach((s, i) => {
+    const at = `setup ${i + 1}`;
+    if (!c.object(s, ["title", "text", "link", "commands", "code", "after"], at)) return;
+    c.text(s.title, at, `"title"`);
+    c.text(s.text, at, `"text"`);
+    if (s.after !== undefined) c.text(s.after, at, `"after"`);
+    if (s.link !== undefined && c.object(s.link, ["text", "url"], `${at}, link`)) {
+      c.text(s.link.text, `${at}, link`, `"text"`);
+      if (typeof s.link.url !== "string" || !s.link.url.startsWith("https://")) c.say(`${at}, link`, `"url" must start with https://`);
+    }
+    if (s.commands !== undefined) c.commands(s.commands, at);
+    if (s.code !== undefined) c.code(s.code, at, `"code"`);
+  });
+}
+
+// ctx: { index (place in the course list, or -1), isProject, earlier: Map id -> entry, added: Map name -> id, typesTaught }
+function checkLesson(d, file, ctx, c, warn) {
+  if (!isObj(d)) return c.say("", "the lesson must be an object");
+  const kind = KINDS[ctx.isProject ? "project" : d.setup !== undefined ? "setup" : "normal"];
+  for (const key of Object.keys(d)) {
+    if (kind.fields.includes(key)) continue;
+    c.say("", ALL_FIELDS.has(key) ? `"${key}" does not belong in ${kind.name}` : `unknown field "${key}"`);
+  }
+  if (d.id !== file) c.say("", `"id" is ${show(d.id)}, but the file is ${file}.json`);
+  if (!WHERE.includes(d.where)) c.say("", `"where" must be one of ${WHERE.join(", ")}`);
+
+  const adds = c.array(d.adds, "", `"adds"`, 0);
+  adds.forEach((a, i) => {
+    if (!isStr(a)) return c.say("", `"adds" entry ${i + 1} must be a non-empty string`);
+    if (ctx.added.has(a)) c.say("", `"adds" has "${a}", which "${ctx.added.get(a)}" already adds`);
+    else if (adds.indexOf(a) < i) c.say("", `"adds" has "${a}" twice`);
+  });
+  if (kind === KINDS.project && adds.length) c.say("", `"adds" of a project must be []`);
+
+  if (d.remember === undefined) {
+    if (ctx.index > 0) c.say("", `"remember" is missing (only the first lesson has none)`);
+  } else if (c.object(d.remember, ["from", "question", "answer"], "remember")) {
+    if (ctx.index >= 0 && !ctx.earlier.has(d.remember.from)) c.say("remember", `"from" ${show(d.remember.from)} is not an earlier lesson`);
+    c.text(d.remember.question, "remember", `"question"`);
+    c.text(d.remember.answer, "remember", `"answer"`);
+  }
+
+  if (kind === KINDS.project) {
+    c.text(d.brief, "", `"brief"`);
+    for (const f of ["given", "extra"]) if (d[f] !== undefined) c.text(d[f], "", `"${f}"`);
+    c.printed(d.expected, "", `"expected"`);
+    const uses = c.array(d.uses, "", `"uses"`, 1);
+    uses.forEach((u, i) => {
+      if (uses.indexOf(u) < i) c.say("uses", `${show(u)} is there twice`);
+      if (ctx.index < 0) return;
+      if (!ctx.earlier.has(u)) c.say("uses", `${show(u)} is not an earlier lesson`);
+      else if (ctx.earlier.get(u).project === true) c.say("uses", `${show(u)} is a project, not a lesson`);
+    });
+    c.array(d.plan, "", `"plan"`, 3, 6).forEach((p, i) => c.text(p, "", `plan step ${i + 1}`));
+    c.array(d.hints, "", `"hints"`, 2, 5).forEach((h, i) => c.text(h, "", `hint ${i + 1}`));
+    c.code(d.solution, "", `"solution"`);
+    c.pairs(d.test, "test", ["do", "then"], 1, 3);
+    return;
+  }
+
+  c.text(d.idea, "", `"idea"`);
+  c.text(d.picture, "", `"picture"`);
+  if (d.typing !== undefined) c.text(d.typing, "", `"typing"`);
+  c.pairs(d.words, "words", ["word", "meaning"], 1, 5);
+  if (kind === KINDS.setup) {
+    if (d.where !== "computer") c.say("", `a lesson with "setup" must have "where": "computer"`);
+    checkSetup(d.setup, c);
+  } else {
+    c.code(d.program, "", `"program"`);
+    c.printed(d.output, "", `"output"`);
+    checkTrace(d, ctx.typesTaught, c, warn);
+  }
+  c.pairs(d.change, "change", ["do", "then"], 1, 3);
+  checkMistakes(d, c);
+  checkTask(d.task, c);
+  checkQuiz(d, c, warn);
+}
+
+// course.json itself. Returns the lesson entries that have a usable id, in course order.
+function checkList(course, lessons, slugs, c) {
+  if (!isObj(course)) return c.say("", "the course must be an object"), [];
+  c.known(course, ["title", "stages", "lessons"], "");
+  c.text(course.title, "", `"title"`);
+
+  const stages = c.array(course.stages, "", `"stages"`, 1);
+  const numbers = new Set();
+  const listed = new Map(); // concept slug -> where it is listed
+  stages.forEach((s, i) => {
+    const at = `stage ${i + 1}`;
+    if (!c.object(s, ["number", "title", "goal", "pages", "later"], at)) return;
+    if (s.number !== i + 1) c.say(at, `"number" is ${show(s.number)}, it must be ${i + 1}`);
+    numbers.add(s.number);
+    c.text(s.title, at, `"title"`);
+    c.text(s.goal, at, `"goal"`);
+    for (const key of ["pages", "later"]) {
+      if (s[key] === undefined) continue;
+      c.array(s[key], at, `"${key}"`, 0).forEach((slug) => {
+        if (!slugs.has(slug)) c.say(at, `"${key}": there is no concept page ${show(slug)}`);
+        if (listed.has(slug)) c.say(at, `"${key}": ${show(slug)} is listed already (${listed.get(slug)})`);
+        else listed.set(slug, `${at}, "${key}"`);
+      });
+    }
+  });
+
+  const entries = [];
+  const ids = new Set();
+  const projects = new Map(); // stage number -> id of its project
+  let lastStage = 0;
+  let unwritten = null;
+  c.array(course.lessons, "", `"lessons"`, 1).forEach((l, i) => {
+    const at = isStr(l?.id) ? `lesson ${i + 1} (${l.id})` : `lesson ${i + 1}`;
+    if (!c.object(l, ["id", "stage", "title", "goal", "project"], at)) return;
+    if (typeof l.id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(l.id)) c.say(at, `"id" must be in kebab-case, such as "part-of-a-list"`);
+    if (ids.has(l.id)) c.say(at, `the id "${l.id}" is used twice`);
+    c.text(l.title, at, `"title"`);
+    c.text(l.goal, at, `"goal"`);
+    if (l.project !== undefined && l.project !== true) c.say(at, `"project" must be true or left out`);
+    if (!numbers.has(l.stage)) c.say(at, `there is no stage ${show(l.stage)}`);
+    else {
+      if (l.stage < lastStage) c.say(at, `stage ${l.stage} comes after stage ${lastStage}: stages must not go backwards`);
+      if (projects.has(l.stage)) {
+        const first = projects.get(l.stage);
+        c.say(at, l.project === true ? `stage ${l.stage} has a second project ("${first}" is one)` : `comes after the project "${first}": the project must be the last lesson of stage ${l.stage}`);
+      }
+      if (l.project === true) projects.set(l.stage, l.id);
+      lastStage = Math.max(lastStage, l.stage);
+    }
+    if (!isStr(l.id) || ids.has(l.id)) return;
+    ids.add(l.id);
+    entries.push(l);
+    if (!Object.hasOwn(lessons, l.id)) unwritten ??= l.id;
+    else if (unwritten !== null) c.say(at, `is written, but "${unwritten}" before it is not`);
+  });
+  return entries;
+}
+
+export function checkCourse(course, lessons, options) {
+  const errors = [];
+  const warnings = [];
+  const checksFor = (where) => makeChecks((message) => errors.push({ where, message }));
+  // the checks look at the types first, so this should never be needed
+  const guard = (where, run) => {
+    try {
+      run();
+    } catch (e) {
+      errors.push({ where, message: `could not be checked: ${e?.message}` });
+    }
+  };
+
+  const files = isObj(lessons) ? lessons : {};
+  if (!isObj(lessons)) errors.push({ where: COURSE_FILE, message: "the lessons must be an object from file name to content" });
+  const given = options?.conceptSlugs;
+  const slugs = new Set(given instanceof Set || Array.isArray(given) ? given : []);
+
+  let entries = [];
+  guard(COURSE_FILE, () => {
+    entries = checkList(course, files, slugs, checksFor(COURSE_FILE));
+  });
+
+  // the written lessons in course order, then the files that are not listed
+  const listed = new Set(entries.map((l) => l.id));
+  const order = [...entries.map((l) => l.id), ...Object.keys(files).filter((id) => !listed.has(id)).sort()];
+  const earlier = new Map();
+  const added = new Map();
+  let typesTaught = false;
+  order.forEach((id, i) => {
+    const entry = i < entries.length ? entries[i] : null;
+    if (Object.hasOwn(files, id)) {
+      const where = `${id}.json`;
+      const d = files[id];
+      guard(where, () => {
+        const c = checksFor(where);
+        if (!entry) c.say("", "not listed in course.json");
+        const adds = list(d?.adds);
+        const teachesTypes = typesTaught || adds.some((a) => typeof a === "string" && a.startsWith("type:"));
+        const isProject = entry ? entry.project === true : has(d, "brief");
+        const ctx = { index: entry ? i : -1, isProject, earlier, added: entry ? added : new Map(), typesTaught: teachesTypes };
+        checkLesson(d, id, ctx, c, (message) => warnings.push({ where, message }));
+        if (!entry) return;
+        typesTaught = teachesTypes;
+        for (const a of adds) if (isStr(a) && !added.has(a)) added.set(a, id);
+      });
+    }
+    if (entry) earlier.set(id, entry);
+  });
+
+  return { errors, warnings };
+}

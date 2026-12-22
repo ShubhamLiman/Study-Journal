@@ -1,0 +1,237 @@
+{
+  "id": "printf",
+  "where": "playground",
+  "adds": [
+    "fmt.Printf",
+    "verb:%s",
+    "verb:%d",
+    "verb:%.2f",
+    "esc:\\n"
+  ],
+  "remember": {
+    "from": "dividing",
+    "question": "What are `17 / 5` and `17 % 5`?",
+    "answer": "3 and 2. Five fits into 17 three times, and 2 is left over."
+  },
+  "idea": "`Println` decides how your line looks. With `Printf` you decide.\n\nYou write the whole line as one text and leave blanks in it. After the text come the values for the blanks.\n\n- `%s` is a blank for text\n- `%d` is a blank for a whole number\n- `%.2f` is a blank for a decimal number, shown with 2 digits after the point\n\nThe first value goes into the first blank, the second into the second, and so on.\n\n`Printf` does not end the line for you. Write `\\n` where the line ends. It means \"new line\".",
+  "picture": "It is like a form: \"Name: ____ Age: ____\". The words are printed once, and you fill in the blanks.",
+  "words": [
+    {
+      "word": "blank",
+      "meaning": "a place for a value, such as `%d` (Go people call it a verb)"
+    },
+    {
+      "word": "\\n",
+      "meaning": "ends the line: a backslash and the letter n"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\titem := \"Tea\"\n\tcount := 3\n\tprice := 12.5\n\ttotal := float64(count) * price\n\n\tfmt.Println(count, \"x\", item, \"=\", total)\n\tfmt.Printf(\"%d x %s = %.2f\\n\", count, item, total)\n}\n",
+  "output": "3 x Tea = 37.5\n3 x Tea = 37.50",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "The thing we sell, as text.",
+      "vars": [
+        {
+          "name": "item",
+          "value": "\"Tea\"",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "How many. You can only sell whole cups, so this is an `int`.",
+      "vars": [
+        {
+          "name": "item",
+          "value": "\"Tea\"",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "value": "3",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "A price has decimals, so this is a `float64`.",
+      "vars": [
+        {
+          "name": "item",
+          "value": "\"Tea\"",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "value": "3",
+          "type": "int"
+        },
+        {
+          "name": "price",
+          "value": "12.5",
+          "type": "float64"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "`count` becomes a decimal first, so that Go can multiply it by `price`.",
+      "note": "3.0 * 12.5 = 37.5",
+      "vars": [
+        {
+          "name": "item",
+          "value": "\"Tea\"",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "value": "3",
+          "type": "int"
+        },
+        {
+          "name": "price",
+          "value": "12.5",
+          "type": "float64"
+        },
+        {
+          "name": "total",
+          "value": "37.5",
+          "type": "float64"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "`Println` works, but it shows the total as 37.5. A price should end in 37.50.",
+      "vars": [
+        {
+          "name": "item",
+          "value": "\"Tea\"",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "value": "3",
+          "type": "int"
+        },
+        {
+          "name": "price",
+          "value": "12.5",
+          "type": "float64"
+        },
+        {
+          "name": "total",
+          "value": "37.5",
+          "type": "float64"
+        }
+      ],
+      "print": [
+        "3 x Tea = 37.5"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Three blanks, three values, in the same order. `%.2f` shows two digits after the point.",
+      "note": "3, Tea, 37.50",
+      "vars": [
+        {
+          "name": "item",
+          "value": "\"Tea\"",
+          "type": "string"
+        },
+        {
+          "name": "count",
+          "value": "3",
+          "type": "int"
+        },
+        {
+          "name": "price",
+          "value": "12.5",
+          "type": "float64"
+        },
+        {
+          "name": "total",
+          "value": "37.5",
+          "type": "float64"
+        }
+      ],
+      "print": [
+        "3 x Tea = 37.50"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Change `%.2f` to `%.0f` on line 12, and `price` to `12.6`.",
+      "then": "The last line is `3 x Tea = 38`. `%.0f` shows no digits after the point, so 37.8 is rounded to 38."
+    },
+    {
+      "do": "Swap `count` and `item` at the end of line 12, and run it.",
+      "then": "Go warns you, and the line comes out as `%!d(string=Tea) x %!s(int=3) = 37.50`. The strange signs mean that a value does not fit its blank. The order matters."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Two lines stick together",
+      "about": "The first `Printf` has no `\\n` at the end, so the next one goes on in the same line.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Printf(\"Tea: %d\", 20)\n\tfmt.Printf(\"Coffee: %d\\n\", 40)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Tea: 20Coffee: 40"
+      },
+      "fix": "End the text of every `Printf` with `\\n`, inside the quotes.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Printf(\"Tea: %d\\n\", 20)\n\tfmt.Printf(\"Coffee: %d\\n\", 40)\n}\n",
+      "metOn": "2026-12-07"
+    }
+  ],
+  "task": {
+    "text": "Put a name, an age and a height into three variables. Then print them as one full sentence with one `Printf`.",
+    "expected": "Asha is 31 years old and 1.62 m tall.",
+    "note": "Use your own name, age and height.",
+    "hints": [
+      "Write the sentence first. Then replace the name, the age and the height with blanks.",
+      "Text needs `%s`, a whole number `%d`, and two decimals `%.2f`. After the sentence come the three names, in the same order."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Asha\"\n\tage := 31\n\theight := 1.62\n\tfmt.Printf(\"%s is %d years old and %.2f m tall.\\n\", name, age, height)\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which blank fits `age := 31`?",
+      "options": [
+        "`%s`",
+        "`%d`",
+        "`%.2f`"
+      ],
+      "answer": 1,
+      "why": "31 is a whole number, an `int`."
+    },
+    {
+      "question": "What does `fmt.Printf(\"%.2f\\n\", 3.14159)` print?",
+      "options": [
+        "`3.1`",
+        "`3.14159`",
+        "`3.14`"
+      ],
+      "answer": 2,
+      "why": "The 2 in `%.2f` is the number of digits after the point."
+    },
+    {
+      "question": "Your second line sticks to the first one. What is missing?",
+      "options": [
+        "A comma after the first text",
+        "`\\n` at the end of the first text",
+        "A space before the second text"
+      ],
+      "answer": 1,
+      "why": "`Printf` ends the line only where you write `\\n`."
+    }
+  ]
+}

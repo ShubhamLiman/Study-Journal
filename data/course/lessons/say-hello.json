@@ -1,0 +1,115 @@
+{
+  "id": "say-hello",
+  "where": "playground",
+  "adds": [
+    "fmt.Println",
+    "lit:string"
+  ],
+  "idea": "A program is a list of steps for the computer. You write the steps as text, and the computer does them from top to bottom.\n\nEvery program in this course has the same frame around its steps:\n\n- `package main` says that this is a program you can run.\n- `import \"fmt\"` fetches a set of tools for printing.\n- `func main() {` opens the list of steps, and `}` closes it.\n\nDo not learn the frame by heart. You will type it so often that it stays. For now, only the lines between `{` and `}` matter.\n\n`fmt.Println(\"Hello!\")` is one step. It prints one line. The words you want to see go between double quotes.",
+  "picture": "A program is like a recipe. You do the steps one after the other, in the order they are written.",
+  "words": [
+    {
+      "word": "program",
+      "meaning": "a list of steps for the computer"
+    },
+    {
+      "word": "run",
+      "meaning": "let the computer do the steps"
+    },
+    {
+      "word": "print",
+      "meaning": "show text on the screen (no paper involved)"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hello!\")\n\tfmt.Println(\"I am learning Go.\")\n}\n",
+  "output": "Hello!\nI am learning Go.",
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go looks for `main` and starts here."
+    },
+    {
+      "line": 6,
+      "explain": "`Println` prints the words between the quotes. The quotes themselves are not printed.",
+      "print": [
+        "Hello!"
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Then comes the next step. It prints on a line of its own.",
+      "print": [
+        "I am learning Go."
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "There are no steps left, so the program is over."
+    }
+  ],
+  "typing": "The Go Playground is a page that runs Go for you, so there is nothing to install. Open it, delete everything in the yellow box, and type the program. Then press **Run**. The Playground adds “Program exited.” below your lines. That only means the program is over.",
+  "change": [
+    {
+      "do": "Write your own name instead of `Hello!` and run it again.",
+      "then": "The first line is now your name. The second line is the same as before."
+    },
+    {
+      "do": "Swap the two `Println` lines. Which line is printed first now?",
+      "then": "`I am learning Go.` comes first. The steps run in the order they are written."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A quote is missing",
+      "about": "The closing quote is gone, so Go cannot see where your text ends.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hello!)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": "./prog.go:6:22: newline in string\n./prog.go:6:22: syntax error: unexpected newline in argument list; possibly missing comma or )"
+      },
+      "fix": "Read only the first line of the message. `prog.go` is what the Playground calls your program. `6:22` means line 6, character 22: that is where Go got stuck. The mistake is there, or just before it. Quotes always come in pairs, and so do brackets.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Hello!\")\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Print three lines: your name, your city, and one thing you like. Start with an empty box and type the frame yourself.",
+    "expected": "Asha\nPune\nI like tea.",
+    "note": "Yours will have your own words.",
+    "hints": [
+      "You need three steps, one under the other. Each step prints one line.",
+      "The first step looks like this: `fmt.Println(\"Asha\")`"
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"Asha\")\n\tfmt.Println(\"Pune\")\n\tfmt.Println(\"I like tea.\")\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which step does Go do first?",
+      "options": [
+        "The first line of the file",
+        "The first line inside `main`",
+        "The shortest line"
+      ],
+      "answer": 1,
+      "why": "Go looks for `main` and starts with the first line between `{` and `}`."
+    },
+    {
+      "question": "How many lines does `fmt.Println(\"one two\")` print?",
+      "options": [
+        "One",
+        "Two"
+      ],
+      "answer": 0,
+      "why": "One `Println` prints one line. The space is just part of the text."
+    },
+    {
+      "question": "Which step is written correctly?",
+      "options": [
+        "`fmt.Println(Hi)`",
+        "`fmt.Println(\"Hi)`",
+        "`fmt.Println(\"Hi\")`"
+      ],
+      "answer": 2,
+      "why": "Text needs a quote on both sides."
+    }
+  ]
+}

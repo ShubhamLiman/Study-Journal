@@ -1,0 +1,254 @@
+{
+  "id": "dividing",
+  "where": "playground",
+  "adds": [
+    "op:/",
+    "op:%",
+    "conv:float64",
+    "const"
+  ],
+  "remember": {
+    "from": "kinds-of-values",
+    "question": "Which types do `count := 3` and `price := 12.5` have?",
+    "answer": "`count` is an `int`, and `price` is a `float64`."
+  },
+  "idea": "Share 7 sweets between 2 children. Each child gets 3 and one sweet is left, or you cut that one and each gets 3.5. Both answers are useful, and Go can give you both.\n\nWith whole numbers, dividing takes two signs:\n\n- `/` says how many each one gets. The rest is dropped: `7 / 2` is 3.\n- `%` says how many are left over: `7 % 2` is 1.\n\nFor 3.5, turn the numbers into decimals before you divide: `float64(sweets)`.\n\nThere is one more small thing in this program. `const` names a value that never changes, such as the 60 minutes in an hour.",
+  "picture": "Deal out 7 sweets by hand. `/` is what each child holds. `%` is what stays on the table.",
+  "words": [
+    {
+      "word": "the rest",
+      "meaning": "what is left over when you share whole things"
+    },
+    {
+      "word": "constant",
+      "meaning": "a name whose value can never change"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tconst minutesPerHour = 60\n\tfilm := 135\n\tfmt.Println(film/minutesPerHour, \"h\", film%minutesPerHour, \"min\")\n\n\tsweets := 7\n\tchildren := 2\n\tfmt.Println(sweets / children)\n\tfmt.Println(float64(sweets) / float64(children))\n}\n",
+  "output": "2 h 15 min\n3\n3.5",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "A constant. Nothing in the program can change it later.",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The film takes 135 minutes. We want hours and minutes.",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        },
+        {
+          "name": "film",
+          "value": "135",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "60 fits into 135 two times, and 15 is left over. `/` gives the 2, `%` gives the 15.",
+      "note": "2, rest 15",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        },
+        {
+          "name": "film",
+          "value": "135",
+          "type": "int"
+        }
+      ],
+      "print": [
+        "2 h 15 min"
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Now the sweets.",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        },
+        {
+          "name": "film",
+          "value": "135",
+          "type": "int"
+        },
+        {
+          "name": "sweets",
+          "value": "7",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "And the children.",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        },
+        {
+          "name": "film",
+          "value": "135",
+          "type": "int"
+        },
+        {
+          "name": "sweets",
+          "value": "7",
+          "type": "int"
+        },
+        {
+          "name": "children",
+          "value": "2",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Both are whole numbers, so the answer is a whole number too. The rest is dropped.",
+      "note": "7 / 2 = 3",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        },
+        {
+          "name": "film",
+          "value": "135",
+          "type": "int"
+        },
+        {
+          "name": "sweets",
+          "value": "7",
+          "type": "int"
+        },
+        {
+          "name": "children",
+          "value": "2",
+          "type": "int"
+        }
+      ],
+      "print": [
+        "3"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Go turns both into decimals first and then divides. Now nothing is dropped.",
+      "note": "7.0 / 2.0 = 3.5",
+      "vars": [
+        {
+          "name": "minutesPerHour",
+          "value": "60",
+          "type": "constant"
+        },
+        {
+          "name": "film",
+          "value": "135",
+          "type": "int"
+        },
+        {
+          "name": "sweets",
+          "value": "7",
+          "type": "int"
+        },
+        {
+          "name": "children",
+          "value": "2",
+          "type": "int"
+        }
+      ],
+      "print": [
+        "3.5"
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Try a film of 90 minutes, and then one of 120.",
+      "then": "You get `1 h 30 min` and `2 h 0 min`. When it fits exactly, the rest is 0."
+    },
+    {
+      "do": "Write `float64(sweets / children)` on line 13. Guess first.",
+      "then": "It prints `3`. The part inside the brackets is worked out first, and there the rest was already dropped."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Dividing two different types",
+      "about": "The bill has decimals and the number of people does not. Go does not mix the two.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tbill := 250.0\n\tpeople := 4\n\tfmt.Println(bill / people)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": "./prog.go:8:14: invalid operation: bill / people (mismatched types float64 and int)"
+      },
+      "fix": "Turn the whole number into a decimal: `float64(people)`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tbill := 250.0\n\tpeople := 4\n\tfmt.Println(bill / float64(people))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Turn 500 seconds into minutes and seconds. Then share a bill of 250 between 4 people, with the decimals. Keep every number in a variable.",
+    "expected": "8 min 20 s\nEach pays: 62.5",
+    "hints": [
+      "A minute has 60 seconds. `/` gives the whole minutes. Which sign gives the seconds that are left?",
+      "For the bill, turn both numbers into decimals before you divide them, as on line 13."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tseconds := 500\n\tfmt.Println(seconds/60, \"min\", seconds%60, \"s\")\n\n\tbill := 250\n\tpeople := 4\n\tfmt.Println(\"Each pays:\", float64(bill)/float64(people))\n}\n"
+  },
+  "check": [
+    {
+      "question": "What is `9 / 2` in Go?",
+      "options": [
+        "4",
+        "4.5",
+        "5"
+      ],
+      "answer": 0,
+      "why": "Two whole numbers give a whole number. The rest is dropped, not rounded up."
+    },
+    {
+      "question": "What is `9 % 2`?",
+      "options": [
+        "4",
+        "1",
+        "0.5"
+      ],
+      "answer": 1,
+      "why": "2 fits into 9 four times, and 1 is left over."
+    },
+    {
+      "question": "`a` and `b` are whole numbers. Which one keeps the decimals?",
+      "options": [
+        "`a / b`",
+        "`float64(a / b)`",
+        "`float64(a) / float64(b)`"
+      ],
+      "answer": 2,
+      "why": "Turn them into decimals first and divide afterwards."
+    }
+  ]
+}

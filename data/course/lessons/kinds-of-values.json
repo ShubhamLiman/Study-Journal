@@ -1,0 +1,287 @@
+{
+  "id": "kinds-of-values",
+  "where": "playground",
+  "adds": [
+    "lit:float",
+    "bool-value",
+    "var",
+    "type:int",
+    "type:string",
+    "type:float64",
+    "type:bool"
+  ],
+  "remember": {
+    "from": "names",
+    "question": "You already have `age`. Do you write `age := 32` or `age = 32`?",
+    "answer": "`age = 32`. `:=` is only for making something new."
+  },
+  "idea": "Every value has a type: the kind of value it is. These four are enough for a long time:\n\n- `string` is text, such as `\"Asha\"`\n- `int` is a whole number, such as `31`\n- `float64` is a number with a decimal point, such as `1.62`\n- `bool` is `true` or `false`\n\nAfter `:=` you do not write the type, because Go can see it from the value. A variable keeps its type: an `int` never holds text.\n\nSometimes you want a variable before you have a value for it. `var visits int` makes one that starts at 0.\n\nBetween two numbers, `+` adds. Between two texts, `+` joins them.",
+  "picture": "An egg box holds eggs, and you cannot pour milk into it. An `int` box holds whole numbers and nothing else.",
+  "words": [
+    {
+      "word": "type",
+      "meaning": "the kind of value a variable can hold"
+    },
+    {
+      "word": "string",
+      "meaning": "Go's word for text"
+    },
+    {
+      "word": "float64",
+      "meaning": "a number with decimals (you can ignore the 64)"
+    },
+    {
+      "word": "bool",
+      "meaning": "yes or no, written as true or false"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Asha\"\n\tage := 31\n\theight := 1.62\n\tisMember := true\n\tvar visits int\n\n\tfmt.Println(\"Hello, \" + name)\n\tfmt.Println(age, height, isMember, visits)\n}\n",
+  "output": "Hello, Asha\n31 1.62 true 0",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "The value has quotes, so `name` gets the type `string`.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "A whole number: `age` is an `int`.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "value": "31",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "A number with a point: `height` is a `float64`.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "value": "31",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "value": "1.62",
+          "type": "float64"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "`true` has no quotes. It is not text, it is a yes: `isMember` is a `bool`.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "value": "31",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "value": "1.62",
+          "type": "float64"
+        },
+        {
+          "name": "isMember",
+          "value": "true",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "`var` makes a variable without giving it a value. A number then starts at 0.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "value": "31",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "value": "1.62",
+          "type": "float64"
+        },
+        {
+          "name": "isMember",
+          "value": "true",
+          "type": "bool"
+        },
+        {
+          "name": "visits",
+          "value": "0",
+          "type": "int"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "`+` joins the two texts. The space after the comma is part of the first text.",
+      "note": "joined: \"Hello, Asha\"",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "value": "31",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "value": "1.62",
+          "type": "float64"
+        },
+        {
+          "name": "isMember",
+          "value": "true",
+          "type": "bool"
+        },
+        {
+          "name": "visits",
+          "value": "0",
+          "type": "int"
+        }
+      ],
+      "print": [
+        "Hello, Asha"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Four values of different types on one line. `Println` can print them all.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\"",
+          "type": "string"
+        },
+        {
+          "name": "age",
+          "value": "31",
+          "type": "int"
+        },
+        {
+          "name": "height",
+          "value": "1.62",
+          "type": "float64"
+        },
+        {
+          "name": "isMember",
+          "value": "true",
+          "type": "bool"
+        },
+        {
+          "name": "visits",
+          "value": "0",
+          "type": "int"
+        }
+      ],
+      "print": [
+        "31 1.62 true 0"
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Take the space out of `\"Hello, \"` and run it.",
+      "then": "It prints `Hello,Asha`. `+` joins texts exactly as they are. Only the comma in `Println` adds a space."
+    },
+    {
+      "do": "Change the height to `2.0`. What do you think it prints?",
+      "then": "It prints `2`. `Println` leaves out the `.0`, but the type is still `float64`."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Adding a number to a text",
+      "about": "`+` needs the same type on both sides. Go never changes a type by itself.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Asha\"\n\tage := 31\n\tfmt.Println(name + age)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": "./prog.go:8:14: invalid operation: name + age (mismatched types string and int)"
+      },
+      "fix": "To print them next to each other, use a comma instead of `+`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tname := \"Asha\"\n\tage := 31\n\tfmt.Println(name, age)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Describe a book with five variables: its title, its pages, its price, whether it is in stock, and how many were sold. Nothing is sold yet, so use `var` for that one. Print all five on one line.",
+    "expected": "Go Basics 120 299.5 true 0",
+    "note": "Your book can be a different one.",
+    "hints": [
+      "Four variables get a value with `:=`. The fifth is `var sold int`.",
+      "One `fmt.Println` can print all five. Put commas between the names."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\ttitle := \"Go Basics\"\n\tpages := 120\n\tprice := 299.5\n\tinStock := true\n\tvar sold int\n\n\tfmt.Println(title, pages, price, inStock, sold)\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which type fits the price 49.95?",
+      "options": [
+        "`int`",
+        "`string`",
+        "`float64`",
+        "`bool`"
+      ],
+      "answer": 2,
+      "why": "It is a number with a decimal point."
+    },
+    {
+      "question": "What is in `points` after `var points int`?",
+      "options": [
+        "0",
+        "Nothing, so it cannot be used",
+        "Some number, you never know which"
+      ],
+      "answer": 0,
+      "why": "In Go a new number variable always starts at 0."
+    },
+    {
+      "question": "What is `\"tea\" + \"pot\"`?",
+      "options": [
+        "`\"tea pot\"`",
+        "`\"teapot\"`",
+        "A mistake"
+      ],
+      "answer": 1,
+      "why": "`+` joins two texts and adds nothing in between."
+    }
+  ]
+}

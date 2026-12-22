@@ -1,8 +1,9 @@
 # Study Journal
 
-A small local website for studying, in four parts:
+A small local website for studying, in five parts:
 
 - **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
+- **Learn Go** (`#/learn`, one lesson at `#/learn/<id>`): a course for somebody who has never programmed, with short lessons and a project after each stage. It leads up to the Go concepts.
 - **Go concepts** (`#/concepts`, one concept at `#/concepts/<slug>`): Go ideas already taught, grouped by course. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
 - **Progress** (`#/progress`): the tutor's progress dashboard, `../learning-progress.html`, as a page of the site.
 - **Notes** (`#/notes`): the tutor's notes and flashcards, `../study-notes.html`, as a page of the site.
@@ -58,9 +59,12 @@ npm.cmd run validate
 server/index.js            Express server: /api routes + Vite (dev) or dist/ (prod)
 server/data.js             reads data/; shared by the server and the export
 scripts/export-api.js      writes dist/api/*.json for the online copy
-scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js, test pages in validate-tests.js)
+scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js, test pages in validate-tests.js, lessons in validate-course.js)
+scripts/run-course.js      runs every program of the course with Go and compares the results
 data/problems/<slug>.json  one file per problem
 data/concepts/<slug>.json  one file per Go concept
+data/course/                the course: course.json (the order) and lessons/<id>.json
+docs/                      the plan of the course, and the programs of lessons not written yet
 client/                    React frontend
 client/src/tracers/        one tracer per problem (<slug>.js) plus index.js, the registry
 vite.config.js             Vite config
@@ -177,6 +181,54 @@ Example step:
   "returned": null
 }
 ```
+
+## Learn Go (the course from zero)
+
+`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. The plan of all stages is in `docs/go-from-zero.md`. It differs from Go concepts: a concept page explains something the learner has been taught, a lesson teaches it to a beginner and has a small task.
+
+- `data/course/course.json`: the stages, and every lesson in order with its title and goal. A lesson is numbered by its place in the list; projects have no number.
+- `data/course/lessons/<id>.json`: the content of one lesson. A lesson without a file is shown as "not written yet" and has no link, so a stage can be added lesson by lesson.
+- `docs/go-from-zero-programs.json`: programs, tasks and solutions of the lessons that are not written yet, already run. Start from there.
+- `client/src/courseMarks.js`: which lessons are done, kept in this browser only (`localStorage`, key `study-journal:course-done`).
+
+### Rules for a lesson
+
+1. One main idea. Everyday words, short sentences, no word that has not been explained. Read it as somebody who has never seen code.
+2. Nothing is used before it is taught, in no program of the lesson, not even in the broken ones.
+3. The programs in the course are run, not guessed. `node scripts/run-course.js` runs all of them with the Go on this computer (in a temporary folder) and compares output, error messages, boxes in the trace, formatting and the order in which things are taught.
+4. Lessons with `"where": "playground"` show messages as the [Go Playground](https://go.dev/play/) prints them (`./prog.go:6:22: ...`). The Playground tidies up the imports when you press Run, so try a broken program there: with `fmt.println` it removes the import and shows another message than Go on a computer.
+5. `metOn` only for a mistake that is recorded in `SESSION_LOG.md` or `study-notes.html`, with its date.
+6. Run `npm.cmd run validate`.
+
+### Lesson schema
+
+Texts may use `` `code` ``, `**bold**` and `- ` lists. Code is Go source with tabs and a newline at the end.
+
+| Field | Needed | What it is |
+|---|---|---|
+| `id` | yes | same as the file name and as in `course.json` |
+| `where` | yes | `playground`, `computer` or `any` (either) |
+| `adds` | yes | what this lesson teaches, in the words of `scripts/course-features.go`; `[]` for nothing new |
+| `remember` | not in the first lesson | `{ from, question, answer }`: one question about the earlier lesson `from` |
+| `idea` | yes | the explanation |
+| `picture` | yes | one comparison with everyday life |
+| `words` | yes | 1 to 5 of `{ word, meaning }` |
+| `program`, `output` | yes | the program to read, and exactly what it prints |
+| `trace` | yes | one entry for each line that runs, see below |
+| `typing` | no | extra help for typing it in; the first lesson explains the Playground there |
+| `change` | yes | 1 to 3 of `{ do, then }`: something to change, and what happens then |
+| `mistakes` | yes | 1 or 2 of `{ title, about, fix, metOn? }` and either `code`, `shows: { kind: "error" or "output", text }` and `fixed`, or `commands` |
+| `task` | yes | `{ text, expected, note?, hints, solution, commands? }` with 2 hints |
+| `check` | yes | 3 of `{ question, options, answer, why }`; `answer` counts from 0 |
+
+- **`trace`**: `{ line, explain, vars?, note?, print? }`. The state is the one after the line has run. `vars` is every box that exists then, as `{ name, value, type? }`, with the value as Go would write it (`"Asha"`, `1.62`). `type` is only given from the lesson about types on (`constant` for a `const`). `print` holds the lines this step prints. `note` is a few characters shown beside the code (24 at most), such as `20 * 3 = 60`. `explain` has 130 characters at most, so that it fits in the space the player keeps for it.
+- **`commands`**: a list of `{ run, see? }`: what you type in the terminal and what it answers.
+- **A lesson at the computer** has `setup` in place of `program`, `output` and `trace`: a list of `{ title, text, link?: { text, url }, commands?, code?, after? }`.
+- **A project** (`"project": true` in `course.json`) has only `id`, `where`, `adds: []`, `remember`, `brief`, `given?`, `expected`, `uses` (lesson ids), `plan` (3 to 6 steps), `hints` (2 to 5), `solution`, `test` (1 to 3 of `{ do, then }`) and `extra?`.
+
+The API: `/api/course` is `course.json` with `number` and `ready` added to every lesson; `/api/course/<id>` is the lesson file with `title`, `goal`, `stage`, `stageTitle`, `number`, `project`, `previous` and `next` (`{ id, title, number, project, ready, stage }` or null) added.
+
+If you change the rules in `scripts/validate-course.js`, run `node scripts/test-validate-course.js`.
 
 ## Go concepts
 

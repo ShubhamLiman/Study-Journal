@@ -1,0 +1,187 @@
+{
+  "id": "names",
+  "where": "playground",
+  "adds": [
+    ":=",
+    "="
+  ],
+  "remember": {
+    "from": "words-and-numbers",
+    "question": "What does `fmt.Println(\"3 + 4\")` print, and why?",
+    "answer": "It prints `3 + 4`. The quotes make it text, so nothing is worked out."
+  },
+  "idea": "You often need the same value in many places: a price, a score, somebody's name. Give it a name once, and then use the name.\n\n`price := 20` makes something new called `price` and puts 20 in it. From then on, `price` means 20.\n\n`count = 5` puts a new value into something you already have. The old value is gone.\n\nSo use `:=` the first time, and `=` every time after that.\n\nA name is one word. If you need two words, write them together with a capital in the middle, like `totalPrice`.",
+  "picture": "A variable is a box with a label. `:=` takes a new box and writes the label. `=` only changes what is inside.",
+  "words": [
+    {
+      "word": "value",
+      "meaning": "one piece of data, such as 20 or \"Asha\""
+    },
+    {
+      "word": "variable",
+      "meaning": "a named box that holds one value"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprice := 20\n\tcount := 3\n\tfmt.Println(\"Total:\", price*count)\n\tcount = 5\n\tfmt.Println(\"Total:\", price*count)\n}\n",
+  "output": "Total: 60\nTotal: 100",
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`. There are no boxes yet.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "`:=` makes a new box called `price` and puts 20 in it.",
+      "vars": [
+        {
+          "name": "price",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Another new box: `count`, with 3 in it.",
+      "vars": [
+        {
+          "name": "price",
+          "value": "20"
+        },
+        {
+          "name": "count",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Go looks into both boxes, multiplies, and prints the answer.",
+      "note": "20 * 3 = 60",
+      "vars": [
+        {
+          "name": "price",
+          "value": "20"
+        },
+        {
+          "name": "count",
+          "value": "3"
+        }
+      ],
+      "print": [
+        "Total: 60"
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "`=` without the colon: no new box. The 3 in `count` is replaced by 5.",
+      "vars": [
+        {
+          "name": "price",
+          "value": "20"
+        },
+        {
+          "name": "count",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The same sum as on line 8. The answer is different, because `count` now holds 5.",
+      "note": "20 * 5 = 100",
+      "vars": [
+        {
+          "name": "price",
+          "value": "20"
+        },
+        {
+          "name": "count",
+          "value": "5"
+        }
+      ],
+      "print": [
+        "Total: 100"
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The program is over, and the boxes are gone.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Make the price 35. How many lines do you have to change?",
+      "then": "Only line 6. It prints `Total: 105` and `Total: 175`. That is why the price has a name."
+    },
+    {
+      "do": "Change line 9 so that `count` becomes 0.",
+      "then": "The second line is now `Total: 0`."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Making the same box twice",
+      "about": "`:=` makes something new, but `count` exists already.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tcount := 3\n\tcount := 5\n\tfmt.Println(count)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": "./prog.go:7:8: no new variables on left side of :="
+      },
+      "fix": "Take out the colon on line 7. `=` gives a new value to a variable you already have.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tcount := 3\n\tcount = 5\n\tfmt.Println(count)\n}\n"
+    },
+    {
+      "title": "Making a box you never use",
+      "about": "Go does not run a program with a variable that nothing uses. It could be a typing mistake.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprice := 20\n\tcount := 3\n\tfmt.Println(price)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": "./prog.go:7:2: declared and not used: count"
+      },
+      "fix": "Use the variable, or delete its line. You will see this message when you run a program that is only half typed. Just go on typing.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprice := 20\n\tfmt.Println(price)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "The battery of a phone is at 80. Keep that in a variable and print it. Then let Go take away 15, and print it again.",
+    "expected": "Battery: 80\nBattery: 65",
+    "hints": [
+      "Four steps: make the variable, print it, change it, print it again.",
+      "The right side is worked out first, and it may use the old value: `battery = battery - 15`"
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tbattery := 80\n\tfmt.Println(\"Battery:\", battery)\n\tbattery = battery - 15\n\tfmt.Println(\"Battery:\", battery)\n}\n"
+  },
+  "check": [
+    {
+      "question": "You already have `score`. Which line gives it a new value?",
+      "options": [
+        "`score = 10`",
+        "`score := 10`",
+        "`10 = score`"
+      ],
+      "answer": 0,
+      "why": "`:=` is only for something new. The name always stands on the left."
+    },
+    {
+      "question": "First `x := 4`, then `x = x + 1`. What is in `x`?",
+      "options": [
+        "4",
+        "5",
+        "41"
+      ],
+      "answer": 1,
+      "why": "Go works out the right side first, 4 + 1, and puts the answer back into `x`."
+    },
+    {
+      "question": "After `tea := 3`, what does `fmt.Println(\"tea\")` print?",
+      "options": [
+        "`3`",
+        "`tea`"
+      ],
+      "answer": 1,
+      "why": "With quotes it is text, even if a variable has the same name. Without quotes it prints 3."
+    }
+  ]
+}

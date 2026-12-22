@@ -1,0 +1,304 @@
+{
+  "title": "Learn Go from zero",
+  "stages": [
+    {
+      "number": 1,
+      "title": "First steps",
+      "goal": "You can write a small program from an empty page and print neat results."
+    },
+    {
+      "number": 2,
+      "title": "Decide and repeat",
+      "goal": "You can make a program choose, repeat and split its work into functions."
+    },
+    {
+      "number": 3,
+      "title": "Many values",
+      "goal": "You can keep lists and look things up, and count anything."
+    },
+    {
+      "number": 4,
+      "title": "Your own types",
+      "goal": "You can describe real things in code and give them behaviour."
+    },
+    {
+      "number": 5,
+      "title": "Ready for trouble",
+      "goal": "You can handle bad input, and write code that works for many types."
+    },
+    {
+      "number": 6,
+      "title": "Prove that it works",
+      "goal": "You can test your code, and you are ready for Learn Go with Tests.",
+      "pages": [
+        "go-test",
+        "integers",
+        "iteration",
+        "arrays-and-slices",
+        "structs-methods-interfaces",
+        "pointers-and-errors"
+      ]
+    },
+    {
+      "number": 7,
+      "title": "Several things at once",
+      "goal": "You can run work side by side, safely.",
+      "pages": [
+        "goroutines",
+        "channels",
+        "buffered-channels",
+        "range-and-close",
+        "select",
+        "default-selection",
+        "data-races",
+        "mutex",
+        "safe-counter"
+      ],
+      "later": [
+        "equivalent-binary-trees",
+        "web-crawler"
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "say-hello",
+      "stage": 1,
+      "title": "Say hello",
+      "goal": "Run a Go program and make it print your own words."
+    },
+    {
+      "id": "words-and-numbers",
+      "stage": 1,
+      "title": "Words and numbers",
+      "goal": "Print text and sums together on one line."
+    },
+    {
+      "id": "names",
+      "stage": 1,
+      "title": "Give a value a name",
+      "goal": "Keep a value under a name, use it, and change it."
+    },
+    {
+      "id": "kinds-of-values",
+      "stage": 1,
+      "title": "Kinds of values",
+      "goal": "Tell text, whole numbers, decimals and yes/no values apart."
+    },
+    {
+      "id": "dividing",
+      "stage": 1,
+      "title": "Dividing numbers",
+      "goal": "Split an amount, and get a decimal answer when you want one."
+    },
+    {
+      "id": "printf",
+      "stage": 1,
+      "title": "Fill in the blanks",
+      "goal": "Print a sentence exactly the way you want it."
+    },
+    {
+      "id": "your-computer",
+      "stage": 1,
+      "title": "Go on your own computer",
+      "goal": "Install Go, make a project folder and run a program from it."
+    },
+    {
+      "id": "receipt",
+      "stage": 1,
+      "project": true,
+      "title": "Shop receipt",
+      "goal": "A receipt for three items, with the subtotal, 5% tax and the total."
+    },
+    {
+      "id": "if",
+      "stage": 2,
+      "title": "Make a choice",
+      "goal": "Run some lines only when a condition is true."
+    },
+    {
+      "id": "count",
+      "stage": 2,
+      "title": "Repeat a number of times",
+      "goal": "Do something 5 times without writing it 5 times."
+    },
+    {
+      "id": "until",
+      "stage": 2,
+      "title": "Repeat until it is done",
+      "goal": "Repeat when you do not know the number of rounds."
+    },
+    {
+      "id": "switch",
+      "stage": 2,
+      "title": "Choose from many",
+      "goal": "Pick one of several answers without a long chain of ifs."
+    },
+    {
+      "id": "functions",
+      "stage": 2,
+      "title": "Give a job a name",
+      "goal": "Write a function once and use it many times."
+    },
+    {
+      "id": "return",
+      "stage": 2,
+      "title": "Functions that answer",
+      "goal": "Get a value back from a function, or two."
+    },
+    {
+      "id": "savings",
+      "stage": 2,
+      "project": true,
+      "title": "Savings planner",
+      "goal": "How many months until you can buy something, shown month by month."
+    },
+    {
+      "id": "lists",
+      "stage": 3,
+      "title": "Keep a list",
+      "goal": "Keep many values under one name, and add more later."
+    },
+    {
+      "id": "range",
+      "stage": 3,
+      "title": "Go through a list",
+      "goal": "Do something with every item in a list."
+    },
+    {
+      "id": "part-of-a-list",
+      "stage": 3,
+      "title": "A part of a list",
+      "goal": "Take the first few or the last few items."
+    },
+    {
+      "id": "letters",
+      "stage": 3,
+      "title": "Inside a text",
+      "goal": "Look at the letters and the words of a text."
+    },
+    {
+      "id": "maps",
+      "stage": 3,
+      "title": "Look it up by name",
+      "goal": "Find a value by a word instead of a position."
+    },
+    {
+      "id": "counting",
+      "stage": 3,
+      "title": "Count with a map",
+      "goal": "Count how often each word appears."
+    },
+    {
+      "id": "votes",
+      "stage": 3,
+      "project": true,
+      "title": "Vote counter",
+      "goal": "Count votes from one line of text and name the winner."
+    },
+    {
+      "id": "structs",
+      "stage": 4,
+      "title": "Describe a thing",
+      "goal": "Keep the facts about one thing together."
+    },
+    {
+      "id": "copies",
+      "stage": 4,
+      "title": "Copies",
+      "goal": "Know when you are changing the original and when only a copy."
+    },
+    {
+      "id": "pointers",
+      "stage": 4,
+      "title": "Pointers",
+      "goal": "Let a function change your value, not a copy of it."
+    },
+    {
+      "id": "methods",
+      "stage": 4,
+      "title": "Methods",
+      "goal": "Attach a function to the thing it works on."
+    },
+    {
+      "id": "changing-methods",
+      "stage": 4,
+      "title": "Methods that change things",
+      "goal": "Write a method whose change stays."
+    },
+    {
+      "id": "library",
+      "stage": 4,
+      "project": true,
+      "title": "Small library",
+      "goal": "A shelf you can add books to, lend books from, and print."
+    },
+    {
+      "id": "errors",
+      "stage": 5,
+      "title": "When it can fail",
+      "goal": "Notice a problem and handle it, instead of using a wrong value."
+    },
+    {
+      "id": "own-errors",
+      "stage": 5,
+      "title": "Report a problem yourself",
+      "goal": "Write a function that says what went wrong."
+    },
+    {
+      "id": "nil",
+      "stage": 5,
+      "title": "Nothing there: nil",
+      "goal": "Read a crash message, and stop the crash."
+    },
+    {
+      "id": "interfaces",
+      "stage": 5,
+      "title": "Different things, one list",
+      "goal": "Write one function that works for several types."
+    },
+    {
+      "id": "stringer",
+      "stage": 5,
+      "title": "Print it your way",
+      "goal": "Decide how your own type looks when it is printed."
+    },
+    {
+      "id": "function-values",
+      "stage": 5,
+      "title": "Hand over a function",
+      "goal": "Give a function to another function."
+    },
+    {
+      "id": "closures",
+      "stage": 5,
+      "title": "Functions that remember",
+      "goal": "Make a function that keeps its own number between calls."
+    },
+    {
+      "id": "defer",
+      "stage": 5,
+      "title": "Do this last",
+      "goal": "Say now what must happen when the function ends."
+    },
+    {
+      "id": "orders",
+      "stage": 5,
+      "project": true,
+      "title": "Order checker",
+      "goal": "Read order lines such as `tea 2 20`, add up the good ones and explain the bad ones."
+    },
+    {
+      "id": "files",
+      "stage": 6,
+      "title": "More than one file",
+      "goal": "Split a program into files that work together."
+    },
+    {
+      "id": "first-test",
+      "stage": 6,
+      "title": "Your first test",
+      "goal": "Let Go check your function for you."
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import { BookOpen } from 'lucide-react';
 import { fetchConcepts } from '../api.js';
 import { useAsync } from '../useAsync.js';
-import { conceptHref } from '../router.js';
+import { conceptHref, learnHref } from '../router.js';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { ListPage, fmtDate, scrollToId } from '../components/PageParts.jsx';
 
@@ -79,7 +79,15 @@ function List({ status, data, error, retry }) {
 export default function ConceptList() {
   const concepts = useAsync(fetchConcepts, []);
   return (
-    <ListPage title="Go concepts" subtitle="What you have learned in Go, in the order you learned it. Each one has a run to watch step by step.">
+    <ListPage
+      title="Go concepts"
+      subtitle={(
+        <>
+          What you have learned in Go, in the order you learned it. Each one has a run to watch step by step.
+          <span className="mt-2 block text-base">New to Go? Start with the lessons in <a href={learnHref} className="text-now underline">Learn Go</a>.</span>
+        </>
+      )}
+    >
       <List {...concepts} />
     </ListPage>
   );

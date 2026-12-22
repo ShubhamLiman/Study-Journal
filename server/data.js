@@ -28,6 +28,38 @@ function loadJsonDir(dir) {
 export const loadProblems = () => loadJsonDir(path.join(root, "data", "problems"));
 export const loadConcepts = () => loadJsonDir(path.join(root, "data", "concepts"));
 
+const courseDir = path.join(root, "data", "course");
+const readJson = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (err) {
+    if (err.code !== "ENOENT") console.warn(`Skipping ${path.basename(file)}: ${err.message}`);
+    return null;
+  }
+};
+
+// The course from zero: course.json with a number for every lesson (projects have none) and "ready" for
+// every lesson that has a file in lessons/. Lessons come back separately, by id.
+export function loadCourse() {
+  const course = readJson(path.join(courseDir, "course.json"));
+  if (!course || !Array.isArray(course.lessons)) return { outline: null, lessons: {} };
+  const files = {};
+  let number = 0;
+  const list = course.lessons.map((l) => {
+    const file = /^[a-z0-9-]+$/.test(l.id) ? readJson(path.join(courseDir, "lessons", `${l.id}.json`)) : null;
+    if (file) files[l.id] = file;
+    return { ...l, number: l.project ? null : ++number, ready: Boolean(file) };
+  });
+  const brief = (l) => (l ? { id: l.id, title: l.title, number: l.number, project: Boolean(l.project), ready: l.ready, stage: l.stage } : null);
+  const lessons = {};
+  list.forEach((l, i) => {
+    if (!l.ready) return;
+    const stageTitle = course.stages.find((s) => s.number === l.stage)?.title;
+    lessons[l.id] = { ...files[l.id], ...l, project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
+  });
+  return { outline: { ...course, lessons: list }, lessons };
+}
+
 // One line per problem for the list. With several approaches, time/space are the last (best) one's.
 export function summarizeProblem(p) {
   const list = Array.isArray(p.approaches) ? p.approaches.filter((a) => a && typeof a === "object") : [];

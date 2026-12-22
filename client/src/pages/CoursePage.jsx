@@ -1,0 +1,111 @@
+import { ArrowRight } from 'lucide-react';
+import { fetchCourse } from '../api.js';
+import { useAsync } from '../useAsync.js';
+import { lessonHref } from '../router.js';
+import { useDone } from '../courseMarks.js';
+import { ListPage } from '../components/PageParts.jsx';
+import { InlineText } from '../components/MiniMarkdown.jsx';
+import { ErrorState, Loading } from '../components/Status.jsx';
+import { DoneMark, PRIMARY, arr, lessonName } from '../components/course/Parts.jsx';
+
+function StartCard({ lessons, done }) {
+  const ready = lessons.filter((l) => l.ready);
+  const count = ready.filter((l) => done.has(l.id)).length;
+  const next = ready.find((l) => !done.has(l.id));
+  const install = lessons.find((l) => l.id === 'your-computer');
+  return (
+    <div className="board mb-14 space-y-5 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        {next ? (
+          <a href={lessonHref(next.id)} className={`${PRIMARY} text-lg`}>
+            {count ? 'Continue' : 'Start'} with {lessonName(next)} <ArrowRight size={18} aria-hidden />
+          </a>
+        ) : <p className="text-lg font-bold text-ink">Well done. You have finished every lesson that is ready.</p>}
+        {count > 0 && (
+          <div className="w-40">
+            <div className="text-sm font-bold text-ink">{count} of {ready.length} done</div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+              <div className="h-full rounded-full bg-true" style={{ width: `${(100 * count) / ready.length}%` }} />
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="text-muted">
+        <p>You need a browser.{install && ` You install Go in lesson ${install.number}.`}</p>
+        <p>In each lesson you read a small program, guess what it prints, watch it run, type it yourself and solve one small task.</p>
+      </div>
+    </div>
+  );
+}
+
+function Row({ l, done }) {
+  const inner = (
+    <>
+      {l.project
+        ? <span className="flex-none rounded-full border-2 border-pattern px-3 text-sm font-bold text-pattern">Project</span>
+        : <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-ghost font-mono tabular-nums text-muted">{l.number}</span>}
+      <span className="min-w-0 flex-1 basis-48">
+        <span className={`block text-lg font-bold ${l.ready ? 'text-ink group-hover:text-now' : 'text-muted'}`}>{l.title}</span>
+        <span className="block text-muted"><InlineText text={l.goal} /></span>
+      </span>
+      {done && <DoneMark className="flex-none" />}
+      {!l.ready && <span className="flex-none text-sm text-muted">Not written yet</span>}
+    </>
+  );
+  const box = 'flex flex-wrap items-center gap-x-4 gap-y-2 p-4';
+  return (
+    <li>
+      {l.ready
+        ? <a href={lessonHref(l.id)} className={`group panel ${box} hover:border-now`}>{inner}</a>
+        : <div className={`rounded-xl border border-dashed border-line ${box}`}>{inner}</div>}
+    </li>
+  );
+}
+
+function Course({ course }) {
+  const { done } = useDone();
+  const lessons = arr(course?.lessons);
+  const stages = arr(course?.stages).map((s) => ({ ...s, lessons: lessons.filter((l) => l.stage === s.number) }));
+  const open = stages.filter((s) => s.lessons.some((l) => l.ready));
+  const later = stages.filter((s) => !open.includes(s));
+  if (!open.length) return <p className="panel p-6 text-muted">No lesson is written yet.</p>;
+  return (
+    <>
+      <StartCard lessons={lessons} done={done} />
+      <div className="space-y-14">
+        {open.map((s) => (
+          <section key={s.number} aria-labelledby={`stage-${s.number}`}>
+            <h2 id={`stage-${s.number}`} className="text-2xl font-bold text-ink">Stage {s.number}: {s.title}</h2>
+            <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /></p>
+            <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} l={l} done={l.ready && done.has(l.id)} />)}</ol>
+          </section>
+        ))}
+        {later.length > 0 && (
+          <section aria-labelledby="coming-next">
+            <h2 id="coming-next" className="mb-4 text-2xl font-bold text-ink">Coming next</h2>
+            <ul className="panel divide-y divide-line">
+              {later.map((s) => (
+                <li key={s.number} className="px-5 py-3">
+                  <span className="font-bold text-ink">Stage {s.number}: {s.title}</span>
+                  <span className="block text-muted"><InlineText text={s.goal} /></span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}
+
+/** The course from zero: where to start, and every lesson in order. */
+export default function CoursePage() {
+  const { status, data, error, retry } = useAsync(fetchCourse, []);
+  return (
+    <ListPage title="Learn Go" subtitle="For people who have never programmed. Start at lesson 1 and go down the list.">
+      {status === 'loading' && <Loading label="Loading lessons…" />}
+      {status === 'error' && <ErrorState message={error?.message} onRetry={retry} />}
+      {status === 'ok' && <Course course={data} />}
+    </ListPage>
+  );
+}

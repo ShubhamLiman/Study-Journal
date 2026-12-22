@@ -3,7 +3,7 @@ import express from "express";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
+import { loadConcepts, loadCourse, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
 import { TRACKING, loadTracking } from "./tracking.js";
 
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
@@ -87,6 +87,18 @@ app.get("/api/concepts/:slug", (req, res) => {
     return res.json({ ...concept, versions: concept.versions.map((v) => ({ ...v, learnerCode: readGoFiles(v.learnerCodePath) })) });
   }
   res.json({ ...concept, learnerCode: readGoFiles(concept.learnerCodePath) });
+});
+
+app.get("/api/course", (req, res) => {
+  const { outline } = loadCourse();
+  if (!outline) return res.status(404).json({ error: "No course found" });
+  res.json(outline);
+});
+
+app.get("/api/course/:id", (req, res) => {
+  const { lessons } = loadCourse();
+  if (!Object.hasOwn(lessons, req.params.id)) return res.status(404).json({ error: "Lesson not found" });
+  res.json(lessons[req.params.id]);
 });
 
 // The tutor's two dashboards, read live from the folder above (server/tracking.js).

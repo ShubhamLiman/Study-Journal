@@ -4,7 +4,7 @@
 // dashboards behind the Progress and Notes pages: online those pages only say where to see them.
 import fs from "node:fs";
 import path from "node:path";
-import { loadConcepts, loadProblems, root, summarizeConcept, summarizeProblem } from "../server/data.js";
+import { loadConcepts, loadCourse, loadProblems, root, summarizeConcept, summarizeProblem } from "../server/data.js";
 import { TRACKING } from "../server/tracking.js";
 
 const out = path.join(root, "dist", "api");
@@ -17,8 +17,9 @@ function write(name, value) {
 
 const problems = loadProblems();
 const concepts = loadConcepts();
-if (!problems.length || !concepts.length) {
-  console.error("export-api: no problems or no concepts found in data/");
+const course = loadCourse();
+if (!problems.length || !concepts.length || !course.outline) {
+  console.error("export-api: no problems, no concepts or no course found in data/");
   process.exit(1);
 }
 
@@ -27,5 +28,7 @@ write("problems", problems.map(summarizeProblem));
 write("concepts", concepts.map(summarizeConcept));
 for (const p of problems) write(`problems/${p.slug}`, p);
 for (const c of concepts) write(`concepts/${c.slug}`, c);
+write("course", course.outline);
+for (const [id, lesson] of Object.entries(course.lessons)) write(`course/${id}`, lesson);
 for (const [kind, { file }] of Object.entries(TRACKING)) write(kind, { localOnly: true, source: file });
-console.log(`dist/api: ${problems.length} problems and ${concepts.length} concepts written`);
+console.log(`dist/api: ${problems.length} problems, ${concepts.length} concepts and ${Object.keys(course.lessons).length} lessons written`);

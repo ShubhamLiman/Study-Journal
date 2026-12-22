@@ -1,13 +1,15 @@
-// Validates data/problems/*.json and data/concepts/*.json. Usage: npm run validate
+// Validates data/problems/*.json, data/concepts/*.json and the course in data/course. Usage: npm run validate
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getTracer } from "../client/src/tracers/index.js";
 import { checkConcept } from "./validate-concepts.js";
+import { checkCourse } from "./validate-course.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "data", "problems");
 const conceptsDir = path.join(root, "data", "concepts");
+const courseDir = path.join(root, "data", "course");
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
 const LANGS = ["go", "rust", "python", "java"];
 const isInt = (n) => Number.isInteger(n);
@@ -322,6 +324,13 @@ function checkRowsRun(steps, tn, err) {
   });
 }
 
+// One ok or FAIL line for a file, with its errors and warnings under it.
+function report(file, errors, warnings) {
+  console.log(`${errors.length ? "FAIL" : "ok  "} ${file}  (${errors.length} errors, ${warnings.length} warnings)`);
+  errors.forEach((m) => console.log(`   error: ${m}`));
+  warnings.forEach((m) => console.log(`   warn:  ${m}`));
+}
+
 // Runs one checker over every JSON file of a folder; returns the file and error counts.
 function checkFolder(folder, checker) {
   const files = fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).sort() : [];
@@ -336,9 +345,7 @@ function checkFolder(folder, checker) {
     } catch (e) {
       errors.push(`cannot parse: ${e.message}`);
     }
-    console.log(`${errors.length ? "FAIL" : "ok  "} ${file}  (${errors.length} errors, ${warnings.length} warnings)`);
-    errors.forEach((m) => console.log(`   error: ${m}`));
-    warnings.forEach((m) => console.log(`   warn:  ${m}`));
+    report(file, errors, warnings);
     totalErrors += errors.length;
   }
   return { count: files.length, totalErrors };
@@ -349,6 +356,38 @@ const problems = checkFolder(dir, check);
 console.log("\nConcepts");
 const seenNumbers = new Map();
 const concepts = checkFolder(conceptsDir, (c, file, errors, warnings) => checkConcept(c, file, errors, warnings, seenNumbers));
-const totalErrors = problems.totalErrors + concepts.totalErrors;
-console.log(`\n${problems.count + concepts.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts), ${totalErrors} error(s).`);
+// The course is checked as a whole (lessons refer to each other), then reported file by file.
+function checkCourseFolder() {
+  const lessonsDir = path.join(courseDir, "lessons");
+  const names = fs.existsSync(lessonsDir) ? fs.readdirSync(lessonsDir).filter((f) => f.endsWith(".json")).sort() : [];
+  const broken = new Map(); // file -> why it cannot be read
+  const read = (file, full) => {
+    try {
+      return JSON.parse(fs.readFileSync(full, "utf8"));
+    } catch (e) {
+      broken.set(file, `cannot parse: ${e.message}`);
+      return null;
+    }
+  };
+  const course = read("course.json", path.join(courseDir, "course.json"));
+  const lessons = Object.fromEntries(names.map((f) => [f.slice(0, -5), read(f, path.join(lessonsDir, f))]));
+  const conceptSlugs = fs.existsSync(conceptsDir) ? fs.readdirSync(conceptsDir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
+  // without course.json the lessons have no order, so there is nothing to check them against
+  const found = broken.has("course.json") ? { errors: [], warnings: [] } : checkCourse(course, lessons, { conceptSlugs });
+  const files = ["course.json", ...names];
+  let totalErrors = 0;
+  for (const file of files) {
+    const of = (all) => all.filter((e) => e.where === file).map((e) => e.message);
+    const errors = broken.has(file) ? [broken.get(file)] : of(found.errors);
+    const warnings = broken.has(file) ? [] : of(found.warnings);
+    report(file, errors, warnings);
+    totalErrors += errors.length;
+  }
+  return { count: files.length, totalErrors };
+}
+
+console.log("\nCourse");
+const course = checkCourseFolder();
+const totalErrors = problems.totalErrors + concepts.totalErrors + course.totalErrors;
+console.log(`\n${problems.count + concepts.count + course.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts, ${course.count} course files), ${totalErrors} error(s).`);
 process.exit(totalErrors ? 1 : 0);
