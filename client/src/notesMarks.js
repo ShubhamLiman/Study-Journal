@@ -1,6 +1,7 @@
 // The learner's own Again / Got it marks on flashcards, saved only in this browser.
-export const MARKS_KEY = 'study-journal:card-marks';
-export const VIEW_KEY = 'study-journal:notes-view';
+export const LOG_KEY = 'study-journal:card-log'; // see cardSchedule.js
+export const MARKS_KEY = 'study-journal:card-marks'; // the earlier format, read once more so that no mark is lost
+export const SIZE_KEY = 'study-journal:card-set-size';
 export const GROUP_KEY = 'study-journal:notes-group';
 
 // djb2, the same as the original study-notes.html
@@ -22,13 +23,3 @@ export function loadJson(key, fallback) {
 export function saveJson(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
 }
-
-export function loadMarks() {
-  const m = loadJson(MARKS_KEY, {});
-  if (!m || typeof m !== 'object' || Array.isArray(m)) return {};
-  const out = {};
-  for (const [k, v] of Object.entries(m)) if (v === 'again' || v === 'known') out[k] = v;
-  return out;
-}
-
-export const saveMarks = (marks) => saveJson(MARKS_KEY, marks);

@@ -1,66 +1,86 @@
-import { useMemo, useState } from 'react';
-import { fetchNotes } from '../api.js';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { fetchConcepts, fetchNotes, fetchProblems } from '../api.js';
+import { cardsHref, mistakesHref, notesHref } from '../router.js';
 import { useAsync } from '../useAsync.js';
-import { TrackingGate, SourceLine } from '../components/Tracking.jsx';
-import { ListPage, fmtDate } from '../components/PageParts.jsx';
-import NotesView from '../components/notes/NotesView.jsx';
+import { SourceLine, TrackingGate } from '../components/Tracking.jsx';
+import { fmtDate } from '../components/PageParts.jsx';
+import Library from '../components/notes/Library.jsx';
+import TopicPage from '../components/notes/TopicPage.jsx';
+import Mistakes from '../components/notes/Mistakes.jsx';
 import Flashcards from '../components/notes/Flashcards.jsx';
-import { cardKey, loadJson, saveJson, VIEW_KEY, GROUP_KEY } from '../notesMarks.js';
+import useCardLog from '../components/notes/useCardLog.js';
+import { buildNotes } from '../notesModel.js';
+import { isDue, today } from '../cardSchedule.js';
+import { GROUP_KEY, loadJson, saveJson } from '../notesMarks.js';
 
-const chip = (on) =>
-  `inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-4 font-bold ${on ? 'border-now bg-now-soft text-now-ink' : 'border-line bg-board text-ink hover:border-now'}`;
+const TABS = [
+  { id: 'library', label: 'Notes', href: notesHref },
+  { id: 'cards', label: 'Flashcards', href: cardsHref() },
+  { id: 'mistakes', label: 'Mistakes', href: mistakesHref },
+];
 
-function Body({ data, meta }) {
-  const topics = useMemo(() => (Array.isArray(data.topics) ? data.topics : []), [data]);
-  const groups = useMemo(() => (Array.isArray(data.groups) ? data.groups : []), [data]);
-  const [view, setView] = useState(() => { const v = loadJson(VIEW_KEY, 'notes'); return v === 'cards' ? 'cards' : 'notes'; });
-  const [group, setGroup] = useState(() => {
-    const g = loadJson(GROUP_KEY, 'all');
-    return g === 'all' || groups.some((x) => x.id === g) ? g : 'all';
-  });
-  const groupName = (id) => (groups.find((g) => g.id === id) || { name: id }).name;
+function Tabs({ tab, due }) {
+  const at = tab === 'topic' ? 'library' : tab;
+  return (
+    <nav aria-label="Notes" className="sticky top-0 z-20 mt-4 border-b border-line bg-page/90 backdrop-blur">
+      <div className="wrap flex gap-6 overflow-x-auto">
+        {TABS.map((t) => (
+          <a
+            key={t.id}
+            href={t.href}
+            aria-current={at === t.id ? 'page' : undefined}
+            className={`inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-b-4 px-1 pt-1 ${at === t.id ? 'border-now font-bold text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+          >
+            {t.label}
+            {t.id === 'cards' && due > 0 && <span className="rounded-full bg-now-soft px-2 text-sm font-bold tabular-nums text-now-ink" title={`${due} cards are due`}>{due}<span className="sr-only"> due</span></span>}
+          </a>
+        ))}
+      </div>
+    </nav>
+  );
+}
 
-  const allCards = useMemo(() => topics.flatMap((t) => (t.cards || []).map((c) => ({ ...c, topic: t, key: cardKey(t.id, c.q) }))), [topics]);
-  const shownTopics = topics.filter((t) => group === 'all' || t.g === group);
+function Body({ data, meta, tab, topicId }) {
+  const notes = useMemo(() => buildNotes(data), [data]);
+  const marks = useCardLog();
+  const day = today();
+  const [group, setGroupState] = useState(() => { const g = loadJson(GROUP_KEY, 'all'); return notes.groups.some((x) => x.id === g) ? g : 'all'; });
+  const setGroup = useCallback((g) => { setGroupState(g); saveJson(GROUP_KEY, g); }, []);
+  const [query, setQuery] = useState(''); // kept here, so that it is still there when a topic is closed again
+  const problems = useAsync(fetchProblems, []);
+  const concepts = useAsync(fetchConcepts, []);
+  const topic = topicId ? notes.topics.find((t) => t.id === topicId) ?? null : null;
+  const due = notes.cards.filter((c) => isDue(marks.log, c.key, day)).length;
 
-  const pickView = (v) => { setView(v); saveJson(VIEW_KEY, v); };
-  const pickGroup = (g) => { setGroup(g); saveJson(GROUP_KEY, g); };
-  const chips = [{ id: 'all', name: 'All', n: topics.length }, ...groups.map((g) => ({ id: g.id, name: g.name, n: topics.filter((t) => t.g === g.id).length }))];
+  const title = tab === 'topic' ? topic?.title ?? 'Topic not found' : TABS.find((t) => t.id === tab)?.label ?? 'Notes';
+  useEffect(() => { document.title = `${title}${title === 'Notes' ? '' : ' · Notes'} · Study Journal`; }, [title]);
+  // a layout effect, so that it comes before the practice screen moves itself into view
+  useLayoutEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab, topicId]);
 
+  const shared = { notes, marks, day, group, setGroup, query, setQuery };
   return (
     <>
-      <div className="-mt-6 mb-1"><SourceLine source={meta.source} modified={meta.modified} /></div>
-      <p className="mb-6 text-muted">{topics.length} topics · {allCards.length} cards{data.asOf ? ` · updated ${fmtDate(data.asOf)}` : ''}</p>
-      <div className="mb-8 flex flex-wrap items-center gap-x-8 gap-y-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === 'notes'} onClick={() => pickView('notes')} className={chip(view === 'notes')}>Notes</button>
-          <button type="button" aria-pressed={view === 'cards'} onClick={() => pickView('cards')} className={chip(view === 'cards')}>Flashcards</button>
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Subject">
-          {chips.map((c) => (
-            <button key={c.id} type="button" aria-pressed={group === c.id} onClick={() => pickGroup(c.id)} className={chip(group === c.id)}>
-              {c.name} <span className="font-mono text-sm font-normal tabular-nums text-muted">{c.n}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {view === 'notes'
-        ? <NotesView topics={shownTopics} groups={groups} groupName={groupName} />
-        : <div className="max-w-5xl"><Flashcards allCards={allCards} topics={topics} group={group} groupName={groupName} /></div>}
-
-      <p className="mt-12 max-w-3xl text-sm text-muted">
-        Again and Got it are your own marks, saved only in this browser. They are not evidence labels: recall in a session with your tutor is what counts.
-      </p>
+      <header className="wrap flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 pt-8">
+        <h1 className="text-4xl font-bold text-ink">Notes</h1>
+        <p className="text-sm text-muted">{notes.topics.length} topics · {notes.cards.length} cards{notes.asOf ? ` · as of ${fmtDate(notes.asOf)}` : ''}</p>
+      </header>
+      <Tabs tab={tab} due={due} />
+      <main className="wrap mt-6 pb-20">
+        {tab === 'library' && <Library {...shared} />}
+        {tab === 'topic' && <TopicPage {...shared} topic={topic} problems={problems.data?.problems ?? problems.data ?? []} concepts={concepts.data?.concepts ?? concepts.data ?? []} />}
+        {tab === 'cards' && <Flashcards {...shared} topic={topic} />}
+        {tab === 'mistakes' && <Mistakes {...shared} />}
+        <footer className="mt-10"><SourceLine source={meta.source} modified={meta.modified} /></footer>
+      </main>
     </>
   );
 }
 
-export default function NotesPage() {
+export default function NotesPage({ tab = 'library', topicId = null }) {
   const state = useAsync(fetchNotes, []);
   return (
-    <ListPage title="Notes" subtitle="What you have been taught so far, topic by topic, with cards for recall practice.">
-      <TrackingGate state={state} label="Loading notes…">{(data, meta) => <Body data={data} meta={meta} />}</TrackingGate>
-    </ListPage>
+    <TrackingGate state={state} label="Loading notes…">
+      {(data, meta) => <Body data={data} meta={meta} tab={tab} topicId={topicId} />}
+    </TrackingGate>
   );
 }

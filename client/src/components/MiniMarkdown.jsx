@@ -1,26 +1,33 @@
 import { Fragment } from 'react';
 
+const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// The searched words (mark: lower-case strings) inside a plain piece of text.
+function marked(text, mark) {
+  if (!mark?.length) return text;
+  return text.split(new RegExp(`(${mark.map(escape).join('|')})`, 'gi')).map((p, i) => (i % 2 ? <mark key={i} className="rounded-sm bg-medium/30 text-inherit">{p}</mark> : p));
+}
+
 // Subset: paragraphs (blank-line separated), `code`, **bold**, "- " bullets.
-function inline(text) {
+function inline(text, mark) {
   const parts = String(text).split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((p, i) => {
     if (p.length > 2 && p.startsWith('`') && p.endsWith('`')) {
       return (
         <code key={i} className={`${p.length <= 26 ? 'whitespace-nowrap ' : ''}rounded-md border border-line bg-ghost px-1.5 py-0.5 font-mono text-[0.9em] text-now-ink wrap-break-word`}>
-          {p.slice(1, -1)}
+          {marked(p.slice(1, -1), mark)}
         </code>
       );
     }
     if (p.length > 4 && p.startsWith('**') && p.endsWith('**')) {
-      return <strong key={i} className="font-bold text-ink">{inline(p.slice(2, -2))}</strong>;
+      return <strong key={i} className="font-bold text-ink">{inline(p.slice(2, -2), mark)}</strong>;
     }
-    return <Fragment key={i}>{p}</Fragment>;
+    return <Fragment key={i}>{marked(p, mark)}</Fragment>;
   });
 }
 
-/** One line of text with `code` and **bold**, no paragraph around it. */
-export function InlineText({ text }) {
-  return <>{inline(text)}</>;
+/** One line of text with `code` and **bold**, no paragraph around it. `mark`: words to highlight (a search). */
+export function InlineText({ text, mark = null }) {
+  return <>{inline(text, mark)}</>;
 }
 
 export default function MiniMarkdown({ text, className = '' }) {
