@@ -1,0 +1,248 @@
+{
+  "id": "functions",
+  "where": "computer",
+  "adds": [
+    "func",
+    "func:params"
+  ],
+  "remember": {
+    "from": "count",
+    "question": "You write `for i := 1; i <= 3; i++`. Can you print `i` below the loop?",
+    "answer": "No. `i` belongs to the loop, and after the `}` it is gone."
+  },
+  "idea": "You know two functions already. `fmt.Println` is one that you use, and `main` is one that you write. Now you write more of them.\n\nA function is a list of steps with a name. You write the steps once, and then you can use them as often as you like.\n\n`func greet(name string, age int) {` starts a function called `greet`. Between the brackets are its blanks: a text called `name`, and a whole number called `age`. You write the types yourself, because there are no values yet.\n\n`greet(\"Asha\", 31)` calls the function: now its steps run. The first value goes into the first blank, and the second into the second.\n\nInside the function, `name` and `age` are normal variables. When the function ends, they are gone.\n\nA function that nobody calls does nothing. Go always starts at `main`, wherever it is in the file.",
+  "picture": "A recipe lies in a drawer and does nothing. You take it out, say \"for 4 people\", and somebody cooks.",
+  "words": [
+    {
+      "word": "function",
+      "meaning": "a list of steps with a name"
+    },
+    {
+      "word": "call",
+      "meaning": "let a function run: write its name and `( )`"
+    },
+    {
+      "word": "parameter",
+      "meaning": "a blank of a function; the call fills it"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc greet(name string, age int) {\n\tfmt.Println(\"Hello,\", name)\n\tfmt.Println(\"You are\", age)\n}\n\nfunc main() {\n\tgreet(\"Asha\", 31)\n\tgreet(\"Ravi\", 28)\n\tfmt.Println(\"Done\")\n}\n",
+  "output": "Hello, Asha\nYou are 31\nHello, Ravi\nYou are 28\nDone",
+  "trace": [
+    {
+      "line": 10,
+      "in": "main",
+      "explain": "Go starts at `main`, not at the top. Nothing in `greet` has run yet.",
+      "vars": []
+    },
+    {
+      "line": 11,
+      "in": "main",
+      "explain": "A call with two values. Go remembers this place and jumps up to `greet`.",
+      "vars": []
+    },
+    {
+      "line": 5,
+      "in": "greet",
+      "explain": "The first value goes into `name`, the second into `age`.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "age",
+          "value": "31"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "greet",
+      "explain": "The steps of `greet` run, one after the other.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "age",
+          "value": "31"
+        }
+      ],
+      "print": [
+        "Hello, Asha"
+      ]
+    },
+    {
+      "line": 7,
+      "in": "greet",
+      "explain": "It uses the boxes that the call has filled.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "age",
+          "value": "31"
+        }
+      ],
+      "print": [
+        "You are 31"
+      ]
+    },
+    {
+      "line": 8,
+      "in": "greet",
+      "explain": "The function is over, and its boxes are gone. Go returns to `main` and goes on there.",
+      "vars": []
+    },
+    {
+      "line": 12,
+      "in": "main",
+      "explain": "The same function again, with other values.",
+      "vars": []
+    },
+    {
+      "line": 5,
+      "in": "greet",
+      "explain": "Two new boxes. They know nothing about Asha.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Ravi\""
+        },
+        {
+          "name": "age",
+          "value": "28"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "greet",
+      "explain": "The same steps as before.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Ravi\""
+        },
+        {
+          "name": "age",
+          "value": "28"
+        }
+      ],
+      "print": [
+        "Hello, Ravi"
+      ]
+    },
+    {
+      "line": 7,
+      "in": "greet",
+      "explain": "But with 28 this time.",
+      "vars": [
+        {
+          "name": "name",
+          "value": "\"Ravi\""
+        },
+        {
+          "name": "age",
+          "value": "28"
+        }
+      ],
+      "print": [
+        "You are 28"
+      ]
+    },
+    {
+      "line": 8,
+      "in": "greet",
+      "explain": "The end of `greet`. Go returns to `main` again.",
+      "vars": []
+    },
+    {
+      "line": 13,
+      "in": "main",
+      "explain": "The next line of `main`.",
+      "vars": [],
+      "print": [
+        "Done"
+      ]
+    },
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "`main` is over, and so is the program.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Put `//` in front of lines 11 and 12.",
+      "then": "It only prints `Done`. The function is still there, but nobody calls it."
+    },
+    {
+      "do": "Take the `//` away again, and greet a third person.",
+      "then": "You need one new line in `main`, and nothing changes in `greet`."
+    },
+    {
+      "do": "Swap the two values in a call: `greet(31, \"Asha\")`.",
+      "then": "Go does not run it. It says that it cannot use 31 as a `string`, and `\"Asha\"` as an `int`. The values must come in the same order as the blanks."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A blank that stays empty",
+      "about": "`greet` has two blanks, but the call has only one value.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc greet(name string, age int) {\n\tfmt.Println(\"Hello,\", name)\n\tfmt.Println(\"You are\", age)\n}\n\nfunc main() {\n\tgreet(\"Asha\")\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:11:8: not enough arguments in call to greet\n\thave (string)\n\twant (string, int)"
+      },
+      "fix": "Compare the last two lines. `have` is what you gave, `want` is what the function needs. The `int` is missing, and that is the age.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc greet(name string, age int) {\n\tfmt.Println(\"Hello,\", name)\n\tfmt.Println(\"You are\", age)\n}\n\nfunc main() {\n\tgreet(\"Asha\", 31)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Write a function `printTable(n int)`. It prints five lines, from `n` times 1 to `n` times 5. Call it for 3 and for 8.",
+    "expected": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n8 x 1 = 8\n8 x 2 = 16\n8 x 3 = 24\n8 x 4 = 32\n8 x 5 = 40",
+    "hints": [
+      "Inside the function you need a loop from 1 to 5. The value of `n` stays the same in every round.",
+      "One line of the table is `fmt.Println(n, \"x\", i, \"=\", n*i)`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc printTable(n int) {\n\tfor i := 1; i <= 5; i++ {\n\t\tfmt.Println(n, \"x\", i, \"=\", n*i)\n\t}\n}\n\nfunc main() {\n\tprintTable(3)\n\tprintTable(8)\n}\n"
+  },
+  "check": [
+    {
+      "question": "When do the lines inside a function run?",
+      "options": [
+        "When Go reads the file",
+        "When the function is called",
+        "At the end of the program"
+      ],
+      "answer": 1,
+      "why": "They run again for every call."
+    },
+    {
+      "question": "You have `func pay(item string, price int)`. Which call fits?",
+      "options": [
+        "`pay(20, \"Tea\")`",
+        "`pay(\"Tea\")`",
+        "`pay(\"Tea\", 20)`"
+      ],
+      "answer": 2,
+      "why": "First a text, then a whole number, just like the blanks."
+    },
+    {
+      "question": "Where does Go start?",
+      "options": [
+        "At `func main()`",
+        "At the first function in the file",
+        "At the first `fmt.Println`"
+      ],
+      "answer": 0,
+      "why": "`main` can be at the top or at the bottom of the file."
+    }
+  ]
+}

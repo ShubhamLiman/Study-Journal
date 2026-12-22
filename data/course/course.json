@@ -120,7 +120,7 @@
       "id": "count",
       "stage": 2,
       "title": "Repeat a number of times",
-      "goal": "Do something 5 times without writing it 5 times."
+      "goal": "Do the same steps many times, but write them only once."
     },
     {
       "id": "until",

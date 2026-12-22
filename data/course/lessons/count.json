@@ -1,0 +1,284 @@
+{
+  "id": "count",
+  "where": "computer",
+  "adds": [
+    "for:3",
+    "++",
+    "--",
+    "+="
+  ],
+  "remember": {
+    "from": "if",
+    "question": "What is the difference between `x = 5` and `x == 5`?",
+    "answer": "`x = 5` puts 5 into `x`. `x == 5` asks if `x` is 5."
+  },
+  "idea": "To print something a hundred times, you do not write a hundred lines. You write the line once and put it in a loop.\n\n`for i := 1; i <= 3; i++ {` has three parts, with a `;` between them:\n\n- **Start:** `i := 1` runs once, at the very beginning.\n- **Check:** Go asks `i <= 3` before every round. If the answer is no, the loop is over.\n- **Step:** `i++` runs after every round. It adds 1 to `i`.\n\nSo `i` counts the rounds: 1, 2, 3. It is a normal variable, and you can use it inside the loop.\n\n`saved += 50` is short for `saved = saved + 50`. Do that in every round, and you have a total at the end.",
+  "picture": "You run laps and count them on your fingers. Before each lap you look at your hand: is there one more to go?",
+  "words": [
+    {
+      "word": "loop",
+      "meaning": "lines that run again and again"
+    },
+    {
+      "word": "round",
+      "meaning": "one time through the lines of the loop"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsaved := 0\n\tfor i := 1; i <= 3; i++ {\n\t\tsaved += 50\n\t\tfmt.Println(\"Week\", i, \"saved:\", saved)\n\t}\n\tfmt.Println(\"Done\")\n}\n",
+  "output": "Week 1 saved: 50\nWeek 2 saved: 100\nWeek 3 saved: 150\nDone",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "Nothing is saved yet.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Start: `i` is 1. Check: 1 is at most 3, so round 1 begins.",
+      "note": "1 <= 3 is true",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Put 50 more into `saved`.",
+      "note": "0 + 50 = 50",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "50"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The last line of the round. After it, Go goes back up to line 7.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "50"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        }
+      ],
+      "print": [
+        "Week 1 saved: 50"
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Step: `i++` makes it 2. Check: 2 is at most 3, so round 2 begins.",
+      "note": "2 <= 3 is true",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "50"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "50 more.",
+      "note": "50 + 50 = 100",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "100"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The same line as before, but the boxes hold other values now.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "100"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        }
+      ],
+      "print": [
+        "Week 2 saved: 100"
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "`i` is 3, and that is still at most 3. Round 3 begins.",
+      "note": "3 <= 3 is true",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "100"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "50 more.",
+      "note": "100 + 50 = 150",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "150"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The end of round 3. Go back up to line 7.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "150"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        }
+      ],
+      "print": [
+        "Week 3 saved: 150"
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "`i` is 4, and that is too much. The answer is no, so the loop is over.",
+      "note": "4 <= 3 is false",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "150"
+        },
+        {
+          "name": "i",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Go goes on below the loop. `i` belonged to the loop, so it is gone. `saved` is still there.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "150"
+        }
+      ],
+      "print": [
+        "Done"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Let it run for 10 weeks. How many places do you have to change?",
+      "then": "Only one: `i <= 10`. The last week prints `Week 10 saved: 500`."
+    },
+    {
+      "do": "Write the loop as `for i := 3; i >= 1; i-- {`.",
+      "then": "It counts down: week 3, week 2, week 1. `i--` takes 1 away. `saved` still goes up, because it does not depend on `i`."
+    },
+    {
+      "do": "Go back to the first loop, and change line 8 to `saved += i * 50`. Guess the three amounts first.",
+      "then": "They are 50, 150 and 300. In week 2 you save 100, and in week 3 you save 150. You can use `i` like any other number."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "One round too many",
+      "about": "This should do 3 rounds. But it counts from 0, and 0, 1, 2 and 3 are four numbers.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfor i := 0; i <= 3; i++ {\n\t\tfmt.Println(\"Round\", i)\n\t}\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Round 0\nRound 1\nRound 2\nRound 3"
+      },
+      "fix": "If you count from 0, use `<`: `i < 3` gives 0, 1 and 2. If you count from 1, use `<=`: `i <= 3` gives 1, 2 and 3.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfor i := 0; i < 3; i++ {\n\t\tfmt.Println(\"Round\", i)\n\t}\n}\n",
+      "metOn": "2026-11-25"
+    }
+  ],
+  "task": {
+    "text": "Add up all the numbers from 1 to 100, and print the total once.",
+    "expected": "Total: 5050",
+    "hints": [
+      "You need a total that starts at 0 before the loop, and an `i` that goes from 1 to 100.",
+      "In every round, add `i` to the total. Print it below the `}` of the loop, or you will see a hundred lines."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\ttotal := 0\n\tfor i := 1; i <= 100; i++ {\n\t\ttotal += i\n\t}\n\tfmt.Println(\"Total:\", total)\n}\n"
+  },
+  "check": [
+    {
+      "question": "How many rounds does `for i := 0; i < 5; i++` run?",
+      "options": [
+        "4",
+        "5",
+        "6"
+      ],
+      "answer": 1,
+      "why": "`i` is 0, 1, 2, 3 and 4. That makes five rounds."
+    },
+    {
+      "question": "When does Go ask `i <= 3`?",
+      "options": [
+        "Once, at the beginning",
+        "Once, at the end",
+        "Before every round"
+      ],
+      "answer": 2,
+      "why": "If the first answer is already no, the loop does not run at all."
+    },
+    {
+      "question": "`points` is 10. What is in it after `points += 5`?",
+      "options": [
+        "15",
+        "5",
+        "105"
+      ],
+      "answer": 0,
+      "why": "It is short for `points = points + 5`."
+    }
+  ]
+}

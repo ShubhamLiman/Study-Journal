@@ -195,8 +195,8 @@ Example step:
 
 1. One main idea. Everyday words, short sentences, no word that has not been explained. Read it as somebody who has never seen code.
 2. Nothing is used before it is taught, in no program of the lesson, not even in the broken ones.
-3. The programs in the course are run, not guessed. `node scripts/run-course.js` runs all of them with the Go on this computer (in a temporary folder) and compares output, error messages, boxes in the trace, formatting and the order in which things are taught.
-4. Lessons with `"where": "playground"` show messages as the [Go Playground](https://go.dev/play/) prints them (`./prog.go:6:22: ...`). The Playground tidies up the imports when you press Run, so try a broken program there: with `fmt.println` it removes the import and shows another message than Go on a computer.
+3. The programs in the course are run, not guessed. `node scripts/run-course.js` runs all of them with the Go on this computer (in a temporary folder) and compares output, error messages, formatting and the order in which things are taught. For the traces, `scripts/course-trace.go` writes a copy of the program that reports every line while it runs: the lines, the function, the boxes and the printed text of each step must be the same, and notes such as `16 >= 18 is false` are worked out again. With lesson ids, `node scripts/run-course.js if count`, it runs only those.
+4. Lessons with `"where": "playground"` show messages as the [Go Playground](https://go.dev/play/) prints them (`./prog.go:6:22: ...`). The Playground tidies up the imports when you press Run, so try a broken program there: with `fmt.println` it removes the import and shows another message than Go on a computer. All other lessons show them as Go on Windows does (`.\main.go:7:9: ...`).
 5. `metOn` only for a mistake that is recorded in `SESSION_LOG.md` or `study-notes.html`, with its date.
 6. Run `npm.cmd run validate`.
 
@@ -216,12 +216,13 @@ Texts may use `` `code` ``, `**bold**` and `- ` lists. Code is Go source with ta
 | `program`, `output` | yes | the program to read, and exactly what it prints |
 | `trace` | yes | one entry for each line that runs, see below |
 | `typing` | no | extra help for typing it in; the first lesson explains the Playground there |
-| `change` | yes | 1 to 3 of `{ do, then }`: something to change, and what happens then |
-| `mistakes` | yes | 1 or 2 of `{ title, about, fix, metOn? }` and either `code`, `shows: { kind: "error" or "output", text }` and `fixed`, or `commands` |
+| `change` | yes | 1 to 3 of `{ do, then, code?, prints? }`: something to change, and what happens then. If the change is a big one, `code` shows the whole new program and `prints` its output (both or neither) |
+| `mistakes` | yes | 1 or 2 of `{ title, about, fix, metOn? }` and either `code`, `shows: { kind, text }` and `fixed`, or `commands` |
 | `task` | yes | `{ text, expected, note?, hints, solution, commands? }` with 2 hints |
 | `check` | yes | 3 of `{ question, options, answer, why }`; `answer` counts from 0 |
 
-- **`trace`**: `{ line, explain, vars?, note?, print? }`. The state is the one after the line has run. `vars` is every box that exists then, as `{ name, value, type? }`, with the value as Go would write it (`"Asha"`, `1.62`). `type` is only given from the lesson about types on (`constant` for a `const`). `print` holds the lines this step prints. `note` is a few characters shown beside the code (24 at most), such as `20 * 3 = 60`. `explain` has 130 characters at most, so that it fits in the space the player keeps for it.
+- **`shows.kind`**: `error` (what Go says), `output` (what it prints) or `endless` (a program that never stops: the first lines, and then a line `...`).
+- **`trace`**: `{ line, explain, in?, vars?, note?, print? }`. One entry for each line that runs, so a line in a loop comes again in every round, and the check of a loop also when it says no. In a program with more than one function, `in` names the one that runs, and `vars` are the boxes of that function. The step for the line with `return` is the last one of its function; then comes the line of the call again, with the answer. A function without `return` ends with its `}`. The state is the one after the line has run. `vars` is every box that exists then, as `{ name, value, type? }`, with the value as Go would write it (`"Asha"`, `1.62`). `type` is only given from the lesson about types on (`constant` for a `const`). `print` holds the lines this step prints. `note` is a few characters shown beside the code (24 at most), such as `20 * 3 = 60`. `explain` has 130 characters at most, so that it fits in the space the player keeps for it.
 - **`commands`**: a list of `{ run, see? }`: what you type in the terminal and what it answers.
 - **A lesson at the computer** has `setup` in place of `program`, `output` and `trace`: a list of `{ title, text, link?: { text, url }, commands?, code?, after? }`.
 - **A project** (`"project": true` in `course.json`) has only `id`, `where`, `adds: []`, `remember`, `brief`, `given?`, `expected`, `uses` (lesson ids), `plan` (3 to 6 steps), `hints` (2 to 5), `solution`, `test` (1 to 3 of `{ do, then }`) and `extra?`.

@@ -123,6 +123,8 @@ function checkTrace(d, typesTaught, c, warn) {
   if (mainEnd < 0) mainEnd = lines.length - 1;
   if (program !== null && mainStart < 0) c.say("program", `has no "func main"`);
   // only in a program with one function and no { } blocks in it can a box never go away before the end
+  const functions = [...source.matchAll(/^func (\w+)\(/gm)].map((m) => m[1]);
+  const manyFunctions = functions.length > 1;
   const flat = mainStart >= 0 && (source.match(/\bfunc\b/g) ?? []).length === 1 && !bare(lines.slice(mainStart + 1, mainEnd).join("\n")).includes("{");
 
   const seen = new Set();
@@ -135,7 +137,7 @@ function checkTrace(d, typesTaught, c, warn) {
 
   steps.forEach((s, i) => {
     const at = `trace step ${i + 1}`;
-    if (!c.object(s, ["line", "explain", "vars", "note", "print"], at)) return void (before = null);
+    if (!c.object(s, ["line", "in", "explain", "vars", "note", "print"], at)) return void (before = null);
     objects += 1;
 
     let line = null;
@@ -147,9 +149,14 @@ function checkTrace(d, typesTaught, c, warn) {
         if (!line.trim()) c.say(at, `line ${s.line} is blank`);
         else if (line.trim().startsWith("//")) c.say(at, `line ${s.line} is only a comment`);
         if (i === 0 && mainStart >= 0 && (s.line - 1 < mainStart || s.line - 1 > mainEnd)) c.say(at, `the first step must be at or inside "func main", line ${s.line} is not`);
-        if (seen.has(s.line) && !loops) c.say(at, `line ${s.line} runs twice, but the program has no "for"`);
+        if (seen.has(s.line) && !loops && !manyFunctions) c.say(at, `line ${s.line} runs twice, but the program has no "for" and no second function`);
         seen.add(s.line);
       }
+    }
+
+    if (program !== null) {
+      if (manyFunctions && !functions.includes(s.in)) c.say(at, `"in" must name the function that runs (${functions.join(", ")})`);
+      if (!manyFunctions && s.in !== undefined) c.say(at, `"in" is only for a program with more than one function`);
     }
 
     if (c.text(s.explain, at, `"explain"`)) {
@@ -228,16 +235,31 @@ function checkMistakes(d, c) {
     if (c.code(m.fixed, at, `"fixed"`) && m.fixed === m.code) c.say(at, `"fixed" is the same as "code"`);
     const shows = m.shows;
     if (!c.object(shows, ["kind", "text"], `${at}, shows`)) return;
-    if (!["error", "output"].includes(shows.kind)) c.say(at, `shows: "kind" must be "error" or "output"`);
+    if (!["error", "output", "endless"].includes(shows.kind)) c.say(at, `shows: "kind" must be "error", "output" or "endless"`);
     if (!isStr(shows.text)) return c.say(at, `shows: "text" must be a non-empty string`);
-    if (shows.kind !== "error" || d.where !== "playground") return;
+    if (shows.kind === "endless" && !/[^\n]\n\.\.\.$/.test(shows.text)) c.say(at, `shows: the text of an endless program must end with a line "..."`);
+    if (shows.kind !== "error") return;
+    const file = d.where === "playground" ? "./prog.go" : ".\\main.go";
     const count = codeOk ? m.code.replace(/\n$/, "").split("\n").length : null;
     shows.text.split("\n").forEach((line, j) => {
-      const found = /^\.\/prog\.go:(\d+):(\d+): \S/.exec(line);
-      if (!found) return c.say(at, `shows: line ${j + 1} must look like "./prog.go:LINE:COL: message"`);
+      if (j > 0 && line.startsWith("\t")) return; // more about the message above, such as "have (string)"
+      const found = new RegExp(`^${escape(file)}:(\\d+):(\\d+): \\S`).exec(line);
+      if (!found) return c.say(at, `shows: line ${j + 1} must look like "${file}:LINE:COL: message"`);
       const n = Number(found[1]);
       if (count !== null && (n < 1 || n > count)) c.say(at, `shows: names line ${n}, but "code" has ${count} lines`);
     });
+  });
+}
+
+// things to change, each with what happens then; "code" and "prints" are the changed program
+function checkChange(d, c) {
+  c.array(d.change, "", `"change"`, 1, 3).forEach((x, i) => {
+    const at = `change ${i + 1}`;
+    if (!c.object(x, ["do", "then", "code", "prints"], at)) return;
+    for (const f of ["do", "then"]) c.text(x[f], at, `"${f}"`);
+    if ((x.code === undefined) !== (x.prints === undefined)) c.say(at, `needs "code" and "prints" together`);
+    if (x.code !== undefined && c.code(x.code, at, `"code"`) && x.code === d.program) c.say(at, `"code" is the same as "program"`);
+    if (x.prints !== undefined) c.printed(x.prints, at, `"prints"`);
   });
 }
 
@@ -340,7 +362,7 @@ function checkLesson(d, file, ctx, c, warn) {
     c.printed(d.output, "", `"output"`);
     checkTrace(d, ctx.typesTaught, c, warn);
   }
-  c.pairs(d.change, "change", ["do", "then"], 1, 3);
+  checkChange(d, c);
   checkMistakes(d, c);
   checkTask(d.task, c);
   checkQuiz(d, c, warn);

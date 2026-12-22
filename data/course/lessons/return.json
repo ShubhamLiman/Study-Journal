@@ -1,0 +1,228 @@
+{
+  "id": "return",
+  "where": "computer",
+  "adds": [
+    "func:result",
+    "func:results",
+    "return",
+    ":=2"
+  ],
+  "remember": {
+    "from": "functions",
+    "question": "You have `func greet(name string, age int)`. How do you call it?",
+    "answer": "With its name and two values in the same order, such as `greet(\"Asha\", 31)`."
+  },
+  "idea": "`greet` did something: it printed. Other functions work something out, and you want the answer back.\n\n`func area(width, height int) int {` has one more type at the end. It says: the answer is an `int`. And `width, height int` is short for `width int, height int`.\n\n`return width * height` gives the answer back and ends the function at once.\n\nWhere you called the function, you now have the answer. You can print it, `fmt.Println(area(4, 3))`, or keep it, `a := area(4, 3)`.\n\nA function can also give back two answers. Write both types in brackets, `(int, int)`, and take both with two names: `h, m := hoursAndMinutes(135)`.\n\nIn a function without an answer, a `return` with nothing after it just ends the function early.",
+  "picture": "You ask somebody in the next room how big the table is. They measure it and call the answer back to you.",
+  "words": [
+    {
+      "word": "return",
+      "meaning": "give the answer back and end the function"
+    },
+    {
+      "word": "result",
+      "meaning": "the answer that comes back"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc area(width, height int) int {\n\treturn width * height\n}\n\nfunc hoursAndMinutes(total int) (int, int) {\n\treturn total / 60, total % 60\n}\n\nfunc main() {\n\tfmt.Println(area(4, 3))\n\n\th, m := hoursAndMinutes(135)\n\tfmt.Println(h, \"h\", m, \"min\")\n}\n",
+  "output": "12\n2 h 15 min",
+  "trace": [
+    {
+      "line": 13,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "Before it can print, Go needs the answer of `area(4, 3)`. So it jumps up to `area`.",
+      "vars": []
+    },
+    {
+      "line": 5,
+      "in": "area",
+      "explain": "4 goes into `width`, and 3 goes into `height`.",
+      "vars": [
+        {
+          "name": "width",
+          "value": "4"
+        },
+        {
+          "name": "height",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "area",
+      "explain": "Go works it out and gives the answer back. The function is over.",
+      "note": "4 * 3 = 12",
+      "vars": [
+        {
+          "name": "width",
+          "value": "4"
+        },
+        {
+          "name": "height",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "Back in `main`. The answer is 12, and now Go can print it.",
+      "vars": [],
+      "print": [
+        "12"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Another call. This one gives back two answers, so there are two names on the left.",
+      "vars": []
+    },
+    {
+      "line": 9,
+      "in": "hoursAndMinutes",
+      "explain": "135 goes into `total`.",
+      "vars": [
+        {
+          "name": "total",
+          "value": "135"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "hoursAndMinutes",
+      "explain": "The first answer is how often 60 fits into 135. The second is what is left over.",
+      "note": "2 and 15",
+      "vars": [
+        {
+          "name": "total",
+          "value": "135"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Back in `main`. The first answer goes into `h`, the second into `m`.",
+      "vars": [
+        {
+          "name": "h",
+          "value": "2"
+        },
+        {
+          "name": "m",
+          "value": "15"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "From now on they are normal variables.",
+      "vars": [
+        {
+          "name": "h",
+          "value": "2"
+        },
+        {
+          "name": "m",
+          "value": "15"
+        }
+      ],
+      "print": [
+        "2 h 15 min"
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Keep the first answer before you print it: `a := area(4, 3)`, and below it `fmt.Println(a)`.",
+      "then": "It still prints 12. The call works wherever a value can be."
+    },
+    {
+      "do": "Take only one answer: write `h := hoursAndMinutes(135)` on line 16.",
+      "then": "Go does not run it. It says `assignment mismatch: 1 variable but hoursAndMinutes returns 2 values`. Two answers need two names."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A way out without an answer",
+      "about": "For 16 there is an answer. But what about 40? Go wants an answer for every age, even if you never ask for it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc price(age int) int {\n\tif age < 18 {\n\t\treturn 50\n\t}\n}\n\nfunc main() {\n\tfmt.Println(price(16))\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:9:1: missing return"
+      },
+      "fix": "Add a `return` below the `if`. Go only gets there when the answer to the `if` was no.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc price(age int) int {\n\tif age < 18 {\n\t\treturn 50\n\t}\n\treturn 100\n}\n\nfunc main() {\n\tfmt.Println(price(16))\n}\n"
+    },
+    {
+      "title": "An answer that nobody uses",
+      "about": "The function works out the answer, but `main` does nothing with it. Go does not warn you.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc area(width, height int) int {\n\treturn width * height\n}\n\nfunc main() {\n\tarea(4, 3)\n\tfmt.Println(\"Done\")\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Done"
+      },
+      "fix": "Print the answer, or keep it in a variable.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc area(width, height int) int {\n\treturn width * height\n}\n\nfunc main() {\n\tfmt.Println(area(4, 3))\n\tfmt.Println(\"Done\")\n}\n",
+      "metOn": "2026-11-25"
+    }
+  ],
+  "task": {
+    "text": "Write two functions. `isEven(n int) bool` tells you if a number is even. `biggest(a, b int) int` gives back the bigger one of two numbers. Print two answers from each.",
+    "expected": "true false\n9 9",
+    "note": "This is for `isEven` with 4 and with 7, and for `biggest` with 3, 9 and with 9, 3.",
+    "hints": [
+      "A number is even if nothing is left over when you divide it by 2. `n%2 == 0` is already true or false, so you can return it.",
+      "`biggest` needs an `if` that returns `a`. Below the `if`, `return b` is enough."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc isEven(n int) bool {\n\treturn n%2 == 0\n}\n\nfunc biggest(a, b int) int {\n\tif a > b {\n\t\treturn a\n\t}\n\treturn b\n}\n\nfunc main() {\n\tfmt.Println(isEven(4), isEven(7))\n\tfmt.Println(biggest(3, 9), biggest(9, 3))\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `func double(n int) int` give back?",
+      "options": [
+        "A whole number",
+        "A text",
+        "Nothing"
+      ],
+      "answer": 0,
+      "why": "The type after the brackets is the type of the answer."
+    },
+    {
+      "question": "There are more lines below a `return` that has just run. What happens to them?",
+      "options": [
+        "They run next",
+        "They run at the end of the program",
+        "Go skips them"
+      ],
+      "answer": 2,
+      "why": "`return` ends the function at once."
+    },
+    {
+      "question": "`double` gives back two times its number. What is `double(double(3))`?",
+      "options": [
+        "6",
+        "12",
+        "9"
+      ],
+      "answer": 1,
+      "why": "First Go works out the inner call, and that is 6. Then `double(6)` is 12."
+    }
+  ]
+}

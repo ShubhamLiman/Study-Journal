@@ -20,6 +20,9 @@ function Reserved({ all, children }) {
   );
 }
 
+// "16 >= 18 is false" beside a check is red, "is true" is green, every other note is blue
+const noteTone = (note) => note.match(/\bis (true|false)$/)?.[1] ?? 'var';
+
 const explainText = (text) => <p className="text-lg font-bold leading-snug text-ink"><InlineText text={text || ''} /></p>;
 
 // before = the boxes of the step before; a box that is new or has another value is marked
@@ -80,7 +83,7 @@ export default function LessonPlayer({ program, trace, output }) {
                 lang="go"
                 activeLine={cur.line}
                 doneLines={new Set(steps.slice(0, at).map((s) => s.line))}
-                notes={cur.note ? { [cur.line]: [{ text: cur.note, tone: 'var' }] } : null}
+                notes={cur.note ? { [cur.line]: [{ text: cur.note, tone: noteTone(cur.note) }] } : null}
                 lineRem={lineRem}
                 label="Go program, stepping"
               />
@@ -94,7 +97,8 @@ export default function LessonPlayer({ program, trace, output }) {
 
             {hasBoxes && (
               <div>
-                <h3 className="mb-1 text-sm font-bold text-muted">Boxes</h3>
+                {/* a program with several functions: each has boxes of its own */}
+                <h3 className="mb-1 text-sm font-bold text-muted">Boxes{cur.in && <> in <span className="font-mono text-ink">{cur.in}</span></>}</h3>
                 <Reserved all={steps.map((s) => <Boxes vars={arr(s.vars)} before={null} />)}>
                   <Boxes vars={arr(cur.vars)} before={at > 0 ? arr(steps[at - 1].vars) : []} />
                 </Reserved>

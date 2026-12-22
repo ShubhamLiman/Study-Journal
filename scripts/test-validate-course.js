@@ -28,6 +28,9 @@ const dividing = of("dividing");
 const printf = of("printf");
 const setup = of("your-computer");
 const project = of("receipt");
+const count = of("count"); // a loop, written on the computer
+const until = of("until"); // an endless mistake and a changed program
+const functions = of("functions"); // two functions
 
 const lessonAt = (course, id) => course.lessons.find((l) => l.id === id);
 const move = (course, id, to) => {
@@ -68,7 +71,7 @@ const cases = [
   list("written after unwritten", (c, lessons) => { delete lessons.names; }, `is written, but "names" before it is not`),
   list("title with an em dash", (c) => { c.lessons[0].title = "Say \u2014 hello"; }, `"title" has an em dash`),
   ["a file without an entry", (c, lessons) => { lessons.extra = structuredClone(lessons.names); lessons.extra.id = "extra"; lessons.extra.adds = []; }, "not listed in course.json", "extra.json"],
-  ["the last written lesson may be missing", (c, lessons) => { delete lessons.receipt; }, null],
+  ["the last written lesson may be missing", (c, lessons) => { delete lessons.savings; }, null],
 
   // ---- every lesson ----
   hello("lesson is null", (d, lessons) => { lessons["say-hello"] = null; }, "the lesson must be an object"),
@@ -106,6 +109,12 @@ const cases = [
   hello("no change", (d) => { d.change = []; }, `"change" must have 1 to 3`),
   hello("four changes", (d) => { d.change = Array(4).fill(d.change[0]); }, `"change" must have 1 to 3`),
   hello("change without then", (d) => { delete d.change[0].then; }, `change 1: "then"`),
+  hello("change unknown field", (d) => { d.change[0].output = "x"; }, `change 1: unknown field "output"`),
+  until("changed program without its output", (d) => { delete d.change[1].prints; }, `change 2: needs "code" and "prints" together`),
+  until("output without a changed program", (d) => { delete d.change[1].code; }, `change 2: needs "code" and "prints" together`),
+  until("changed program is not changed", (d) => { d.change[1].code = d.program; }, `"code" is the same as "program"`),
+  until("changed program with spaces", (d) => { d.change[1].code = d.change[1].code.replace("\t", "  "); }, `change 2: "code" line 6 is indented`),
+  until("changed output ends with a newline", (d) => { d.change[1].prints += "\n"; }, `change 2: "prints" has a space or newline`),
 
   // ---- code ----
   hello("program missing", (d) => { delete d.program; }, `"program" must be a non-empty string`),
@@ -134,6 +143,10 @@ const cases = [
   numbers("line is a comment", (d) => { step(d, 2).line = 6; }, "trace step 2: line 6 is only a comment"),
   hello("line twice without for", (d) => { step(d, 3).line = 6; }, `line 6 runs twice, but the program has no "for"`),
   hello("line twice with for", (d) => { setProgram(d, "func main() {", "func main() { // for"); step(d, 3).line = 6; }, "runs twice"),
+  functions("line twice with a second function is fine", (d) => { d.trace.forEach((s) => { if (s.note) delete s.note; }); }, null),
+  functions("in missing", (d) => { delete step(d, 3).in; }, `trace step 3: "in" must name the function that runs (greet, main)`),
+  functions("in names no function", (d) => { step(d, 3).in = "greeting"; }, `trace step 3: "in" must name the function that runs`),
+  count("in with one function", (d) => { step(d, 2).in = "main"; }, `trace step 2: "in" is only for a program with more than one function`),
   hello("first step outside main", (d) => { step(d, 1).line = 3; }, `the first step must be at or inside "func main"`),
   hello("print lines differ from output", (d) => { step(d, 2).print = ["Hello"]; }, `not exactly "output"`),
   hello("a print is missing", (d) => { delete step(d, 3).print; }, `not exactly "output"`),
@@ -172,13 +185,18 @@ const cases = [
   hello("code without shows", (d) => { delete d.mistakes[0].shows; }, "shows: must be an object"),
   hello("code without fixed", (d) => { delete d.mistakes[0].fixed; }, `"fixed" must be a non-empty string`),
   hello("fixed equals code", (d) => { d.mistakes[0].fixed = d.mistakes[0].code; }, `"fixed" is the same as "code"`),
-  hello("shows kind unknown", (d) => { d.mistakes[0].shows.kind = "warning"; }, `"kind" must be "error" or "output"`),
+  hello("shows kind unknown", (d) => { d.mistakes[0].shows.kind = "warning"; }, `"kind" must be "error", "output" or "endless"`),
   hello("shows text empty", (d) => { d.mistakes[0].shows.text = ""; }, `shows: "text"`),
   hello("shows unknown field", (d) => { d.mistakes[0].shows.line = 3; }, `unknown field "line"`),
   hello("message not as the Playground prints it", (d) => { d.mistakes[0].shows.text = ".\\main.go:6:6: undefined: x"; }, `must look like "./prog.go:LINE:COL: message"`),
   hello("second message line wrong", (d) => { d.mistakes[0].shows.text += "\nexit status 1"; }, "shows: line 3 must look like"),
   hello("message names a line that is not there", (d) => { d.mistakes[0].shows.text = "./prog.go:40:2: oops"; }, `names line 40, but "code" has 7 lines`),
-  hello("any message is fine at the computer", (d) => { d.where = "any"; d.mistakes[0].shows.text = "main.go: oops"; }, null),
+  functions("message at the computer without a place", (d) => { d.mistakes[0].shows.text = "main.go: oops"; }, "must look like \".\\main.go:LINE:COL: message\""),
+  functions("message as the Playground prints it", (d) => { d.mistakes[0].shows.text = "./prog.go:11:8: oops"; }, "must look like \".\\main.go:"),
+  functions("message at the computer names a line that is not there", (d) => { d.mistakes[0].shows.text = ".\\main.go:40:2: oops"; }, "names line 40, but \"code\" has 12 lines"),
+  functions("message that starts with a tab", (d) => { d.mistakes[0].shows.text = "\thave (string)"; }, "shows: line 1 must look like"),
+  until("endless without dots", (d) => { d.mistakes[0].shows.text = "Week 1 saved: 0"; }, "must end with a line \"...\""),
+  until("endless with only dots", (d) => { d.mistakes[0].shows.text = "..."; }, "must end with a line \"...\""),
   numbers("metOn not a date", (d) => { d.mistakes[0].metOn = "2026-02-30"; }, `"metOn" must be a real date`),
   numbers("metOn too early", (d) => { d.mistakes[0].metOn = "2026-11-22"; }, "is before 2026-11-23"),
   setup("commands empty", (d) => { d.mistakes[0].commands = []; }, `"commands" must have at least 1`),

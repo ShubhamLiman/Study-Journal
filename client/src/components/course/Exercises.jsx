@@ -13,6 +13,12 @@ export function Changes({ items, label = 'What happens?' }) {
           <div className="mb-3 max-w-[65ch] text-lg text-ink"><InlineText text={c.do} /></div>
           <Reveal label={label}>
             <MiniMarkdown text={c.then} className="max-w-[65ch] border-l-4 border-now pl-4" />
+            {c.code && (
+              <div className="mt-3 space-y-2">
+                <CodeBox code={c.code} label="Changed program" />
+                {c.prints && <OutputBox title="It prints" text={c.prints} />}
+              </div>
+            )}
           </Reveal>
         </li>
       ))}

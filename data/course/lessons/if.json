@@ -1,0 +1,194 @@
+{
+  "id": "if",
+  "where": "computer",
+  "adds": [
+    "if",
+    "else",
+    "op:==",
+    "op:!=",
+    "op:<",
+    "op:>",
+    "op:<=",
+    "op:>=",
+    "op:&&",
+    "op:||"
+  ],
+  "remember": {
+    "from": "kinds-of-values",
+    "question": "Which type is only ever yes or no, and how do you write its two values?",
+    "answer": "`bool`. The values are `true` and `false`, without quotes."
+  },
+  "idea": "Until now, every line of your program ran. With `if`, some lines run only when something is true.\n\nAfter `if` comes a question. If the answer is yes, Go runs the lines between `{` and `}`. If the answer is no, it skips them.\n\n- `else if` asks another question, but only if the answer before was no\n- `else` is for everything that is left\n\nOnly one of these parts runs. Then the program goes on below them.\n\nTo ask something about two values, compare them:\n\n- `==` is the same as, `!=` is not the same as\n- `<` is less than, `>` is more than\n- `<=` is at most, `>=` is at least\n\nYou can join two questions. `&&` means \"and\": both must be true. `||` means \"or\": one is enough.",
+  "picture": "You come to a fork in the road and read the sign. You take one way, never two.",
+  "words": [
+    {
+      "word": "condition",
+      "meaning": "the question after `if`; the answer is true or false"
+    },
+    {
+      "word": "block",
+      "meaning": "the lines between `{` and `}`"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tage := 16\n\thasTicket := true\n\n\tif age >= 18 && hasTicket {\n\t\tfmt.Println(\"Come in.\")\n\t} else if hasTicket {\n\t\tfmt.Println(\"Come in with an adult.\")\n\t} else {\n\t\tfmt.Println(\"Please buy a ticket.\")\n\t}\n}\n",
+  "output": "Come in with an adult.",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "The visitor is 16.",
+      "vars": [
+        {
+          "name": "age",
+          "value": "16"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "And has a ticket.",
+      "vars": [
+        {
+          "name": "age",
+          "value": "16"
+        },
+        {
+          "name": "hasTicket",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "\"And\" needs two times yes. 16 is not at least 18, so the answer is no. Go skips line 10.",
+      "note": "16 >= 18 is false",
+      "vars": [
+        {
+          "name": "age",
+          "value": "16"
+        },
+        {
+          "name": "hasTicket",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The next question. `hasTicket` is already a yes or a no, so it needs no sign.",
+      "note": "hasTicket is true",
+      "vars": [
+        {
+          "name": "age",
+          "value": "16"
+        },
+        {
+          "name": "hasTicket",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "The answer was yes, so this line runs.",
+      "vars": [
+        {
+          "name": "age",
+          "value": "16"
+        },
+        {
+          "name": "hasTicket",
+          "value": "true"
+        }
+      ],
+      "print": [
+        "Come in with an adult."
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "One part has run, so Go skips the `else`. The program is over.",
+      "vars": []
+    }
+  ],
+  "typing": "From here on you work on your own computer. Open your `hello` project from lesson 7, empty `main.go`, type this program and save it. Then type `go run .` in the terminal.\n\nYou can use the same file again for the next lessons. If you want to keep your old programs, make a new project instead.",
+  "change": [
+    {
+      "do": "Change `age` to 20.",
+      "then": "It prints `Come in.` The first answer is yes now, so Go does not even ask the second question."
+    },
+    {
+      "do": "Set `age` back to 16, and write `||` instead of `&&`.",
+      "then": "It prints `Come in.` With \"or\", the ticket alone is enough."
+    },
+    {
+      "do": "Go back to `&&`, and change `hasTicket` to `false`.",
+      "then": "It prints `Please buy a ticket.` Both answers are no, so only `else` is left."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using a box that is gone",
+      "about": "`price` is made between `{` and `}`. At the `}` it is gone, so the last line does not know it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tage := 16\n\tif age < 18 {\n\t\tprice := 50\n\t\tfmt.Println(\"Child ticket:\", price)\n\t}\n\tfmt.Println(\"To pay:\", price)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:11:25: undefined: price"
+      },
+      "fix": "Make the variable before the `if`. Inside, only change it: `=` without the colon.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tage := 16\n\tprice := 100\n\tif age < 18 {\n\t\tprice = 50\n\t}\n\tfmt.Println(\"To pay:\", price)\n}\n",
+      "metOn": "2026-11-25"
+    },
+    {
+      "title": "One = in a question",
+      "about": "`=` puts a value into a box. That is not a question.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tage := 18\n\tif age = 18 {\n\t\tfmt.Println(\"Just 18\")\n\t}\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:7:9: syntax error: cannot use assignment age = 18 as value"
+      },
+      "fix": "To ask if two values are the same, write `==`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tage := 18\n\tif age == 18 {\n\t\tfmt.Println(\"Just 18\")\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Put a temperature into a variable. Print `Cold` if it is below 10, `Nice` if it is below 25, and `Hot` for everything else. Try 9, 10, 24 and 25.",
+    "expected": "Nice",
+    "note": "This is for 24. For 9 it prints `Cold`, for 10 `Nice` and for 25 `Hot`.",
+    "hints": [
+      "You need three parts: `if`, `else if` and `else`. The first question is `temperature < 10`.",
+      "The second question is only `temperature < 25`. When Go gets there, you already know that it is not below 10."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\ttemperature := 24\n\n\tif temperature < 10 {\n\t\tfmt.Println(\"Cold\")\n\t} else if temperature < 25 {\n\t\tfmt.Println(\"Nice\")\n\t} else {\n\t\tfmt.Println(\"Hot\")\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `age >= 18` ask?",
+      "options": [
+        "Is `age` more than 18?",
+        "Is `age` 18 or more?",
+        "It puts 18 into `age`"
+      ],
+      "answer": 1,
+      "why": "`>=` says yes to 18 itself too. `>` would say no."
+    },
+    {
+      "question": "`isMember` is true and `age` is 12. What is `isMember && age >= 18`?",
+      "options": [
+        "`false`",
+        "`true`"
+      ],
+      "answer": 0,
+      "why": "\"And\" needs both, and 12 is not at least 18."
+    },
+    {
+      "question": "There is an `if` and an `else if`, and both questions would get a yes. What runs?",
+      "options": [
+        "Both parts",
+        "Only the `else if` part",
+        "Only the `if` part"
+      ],
+      "answer": 2,
+      "why": "Go takes the first part with a yes and skips the rest."
+    }
+  ]
+}

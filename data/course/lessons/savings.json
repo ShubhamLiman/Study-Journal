@@ -1,0 +1,47 @@
+{
+  "id": "savings",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "until",
+    "question": "What happens in `for saved < goal {` if nothing in the loop changes `saved`?",
+    "answer": "It never ends. You stop it with Ctrl+C."
+  },
+  "brief": "Somebody wants to buy something and saves money every month. Write a planner that prints month after month until there is enough, and then how many months it took.\n\nUse it for three things: a phone, a book and a car. One function has to work for all of them, so that only the values in the call are different.\n\nLook closely at the book and the car. For one of them there is enough money already. For the other one nobody saves anything. What would a simple loop do then?",
+  "given": "- The phone costs 12000. There is 3000 already, and 2500 more every month.\n- The book costs 300. There is 500 already, and 100 more every month.\n- The car costs 500000. There is nothing yet, and 0 more every month.",
+  "expected": "Phone costs 12000\nMonth 1: 5500 saved, 6500 to go\nMonth 2: 8000 saved, 4000 to go\nMonth 3: 10500 saved, 1500 to go\nMonth 4: 13000 saved, 0 to go\nMonths needed: 4\nBook costs 300\nYou can buy it now.\nCar costs 500000\nYou have to save something every month.",
+  "uses": [
+    "printf",
+    "if",
+    "until",
+    "functions",
+    "return"
+  ],
+  "plan": [
+    "Write `toGo(goal, saved int) int`. It gives back how much is still missing, and 0 if there is enough. Print two answers to test it.",
+    "Write `printPlan(item string, goal, saved, perMonth int)`. For now it only prints what the thing costs. Call it for the phone.",
+    "Add the loop. As long as there is not enough, add the money of one more month and print the line.",
+    "Count the months, and print the number below the loop.",
+    "Now the book. If there is enough already, print the sentence and leave the function.",
+    "Last, the car. If nothing is saved every month, print the sentence and leave the function before the loop starts."
+  ],
+  "hints": [
+    "`toGo` needs an `if` that returns 0 when `saved >= goal`. Below it, return `goal - saved`.",
+    "The loop is `for saved < goal {`. Inside it you need `saved += perMonth` and `months++`.",
+    "To print one month: `fmt.Printf(\"Month %d: %d saved, %d to go\\n\", months, saved, toGo(goal, saved))`",
+    "To leave `printPlan` early, write `return` with nothing after it. Put it below the sentence, inside the `if`.",
+    "For the car, ask `perMonth <= 0`. If your program never ends, this check is missing or comes too late."
+  ],
+  "solution": "package main\n\nimport \"fmt\"\n\nfunc toGo(goal, saved int) int {\n\tif saved >= goal {\n\t\treturn 0\n\t}\n\treturn goal - saved\n}\n\nfunc printPlan(item string, goal, saved, perMonth int) {\n\tfmt.Println(item, \"costs\", goal)\n\tif toGo(goal, saved) == 0 {\n\t\tfmt.Println(\"You can buy it now.\")\n\t\treturn\n\t}\n\tif perMonth <= 0 {\n\t\tfmt.Println(\"You have to save something every month.\")\n\t\treturn\n\t}\n\tmonths := 0\n\tfor saved < goal {\n\t\tsaved += perMonth\n\t\tmonths++\n\t\tfmt.Printf(\"Month %d: %d saved, %d to go\\n\", months, saved, toGo(goal, saved))\n\t}\n\tfmt.Println(\"Months needed:\", months)\n}\n\nfunc main() {\n\tprintPlan(\"Phone\", 12000, 3000, 2500)\n\tprintPlan(\"Book\", 300, 500, 100)\n\tprintPlan(\"Car\", 500000, 0, 0)\n}\n",
+  "test": [
+    {
+      "do": "Save 9000 a month for the phone.",
+      "then": "There is one month: `Month 1: 12000 saved, 0 to go`. If you see two, look at the check of your loop. It should be `<`, not `<=`."
+    },
+    {
+      "do": "Save 0 a month for the book. It still costs 300, and there is still 500.",
+      "then": "It still prints `You can buy it now.` If you see the sentence for the car, swap the two checks."
+    }
+  ],
+  "extra": "Every third month there is a bonus of 500. Which months are that? The `%` from lesson 5 can tell you."
+}

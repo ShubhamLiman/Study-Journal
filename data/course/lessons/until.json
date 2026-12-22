@@ -1,0 +1,306 @@
+{
+  "id": "until",
+  "where": "computer",
+  "adds": [
+    "for:1",
+    "for:0",
+    "break"
+  ],
+  "remember": {
+    "from": "count",
+    "question": "What are the three parts in `for i := 1; i <= 3; i++`, and when do they run?",
+    "answer": "The start runs once. The check runs before every round. The step runs after every round."
+  },
+  "idea": "In the last lesson you knew the number of rounds before you started. Often you do not. How many weeks does it take until you have 1000?\n\nThen write `for` with only the check: `for saved < 1000 {`. Read it like this: as long as `saved` is below 1000, do another round.\n\nTwo things are your job now:\n\n- Make the variables before the loop.\n- Change something inside the loop, so that the answer becomes no one day. If nothing changes, the loop never ends.\n\n`for {` has no check at all, so it never ends by itself. `break` ends it: Go leaves the loop at once.\n\nIf a program does not stop, press Ctrl+C in the terminal. That does no harm.",
+  "picture": "You fill a glass with water. You do not count the drops. You look at the glass, and stop when it is full.",
+  "words": [
+    {
+      "word": "endless loop",
+      "meaning": "a loop that never stops by itself"
+    },
+    {
+      "word": "break",
+      "meaning": "leave the loop now"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsaved := 0\n\tweeks := 0\n\tfor saved < 1000 {\n\t\tsaved += 400\n\t\tweeks++\n\t}\n\tfmt.Println(\"Weeks:\", weeks)\n\tfmt.Println(\"Saved:\", saved)\n}\n",
+  "output": "Weeks: 3\nSaved: 1200",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "Nothing is saved yet.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Here the loop does not count for you, so you make a counter yourself.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "0"
+        },
+        {
+          "name": "weeks",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "0 is below 1000, so a round begins.",
+      "note": "0 < 1000 is true",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "0"
+        },
+        {
+          "name": "weeks",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Save 400.",
+      "note": "0 + 400 = 400",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "400"
+        },
+        {
+          "name": "weeks",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "That was one week. Go back up to the check.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "400"
+        },
+        {
+          "name": "weeks",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "400 is still below 1000. Another round.",
+      "note": "400 < 1000 is true",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "400"
+        },
+        {
+          "name": "weeks",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "400 more.",
+      "note": "400 + 400 = 800",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "800"
+        },
+        {
+          "name": "weeks",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Two weeks.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "800"
+        },
+        {
+          "name": "weeks",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "800 is still below 1000. Go does not look ahead, so there is another round.",
+      "note": "800 < 1000 is true",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "800"
+        },
+        {
+          "name": "weeks",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Now it is more than 1000, but the loop does not stop here. The check only comes before a round.",
+      "note": "800 + 400 = 1200",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "1200"
+        },
+        {
+          "name": "weeks",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "So this line still runs. Three weeks.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "1200"
+        },
+        {
+          "name": "weeks",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The answer is no. The loop is over.",
+      "note": "1200 < 1000 is false",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "1200"
+        },
+        {
+          "name": "weeks",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Go goes on below the loop.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "1200"
+        },
+        {
+          "name": "weeks",
+          "value": "3"
+        }
+      ],
+      "print": [
+        "Weeks: 3"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "It is 1200, not exactly 1000.",
+      "vars": [
+        {
+          "name": "saved",
+          "value": "1200"
+        },
+        {
+          "name": "weeks",
+          "value": "3"
+        }
+      ],
+      "print": [
+        "Saved: 1200"
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Save only 100 a week.",
+      "then": "It prints `Weeks: 10` and `Saved: 1000`. You did not have to work out the number of rounds. The loop found it."
+    },
+    {
+      "do": "Now write the same loop with `for {` and `break`. Ask inside the loop if there is enough.",
+      "then": "It prints the same as at the start. The loop has no check of its own, so the `if` has to end it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsaved := 0\n\tweeks := 0\n\tfor {\n\t\tif saved >= 1000 {\n\t\t\tbreak\n\t\t}\n\t\tsaved += 400\n\t\tweeks++\n\t}\n\tfmt.Println(\"Weeks:\", weeks)\n\tfmt.Println(\"Saved:\", saved)\n}\n",
+      "prints": "Weeks: 3\nSaved: 1200"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A loop that never ends",
+      "about": "Nothing in this loop changes `saved`. It stays 0, so the answer is always yes.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsaved := 0\n\tweeks := 0\n\tfor saved < 1000 {\n\t\tweeks++\n\t\tfmt.Println(\"Week\", weeks, \"saved:\", saved)\n\t}\n}\n",
+      "shows": {
+        "kind": "endless",
+        "text": "Week 1 saved: 0\nWeek 2 saved: 0\nWeek 3 saved: 0\n..."
+      },
+      "fix": "Stop the program with Ctrl+C. Then change `saved` inside the loop, so that every round brings it closer to 1000.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsaved := 0\n\tweeks := 0\n\tfor saved < 1000 {\n\t\tsaved += 400\n\t\tweeks++\n\t\tfmt.Println(\"Week\", weeks, \"saved:\", saved)\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "You get 1 rupee today, and your money doubles every day. After how many days do you have more than 1000?",
+    "expected": "Days: 10 Money: 1024",
+    "hints": [
+      "Start with `money := 1` and `days := 0`. Go on as long as `money` is 1000 or less.",
+      "To double your money, write `money = money * 2`. Count the day in the same round."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tmoney := 1\n\tdays := 0\n\tfor money <= 1000 {\n\t\tmoney = money * 2\n\t\tdays++\n\t}\n\tfmt.Println(\"Days:\", days, \"Money:\", money)\n}\n"
+  },
+  "check": [
+    {
+      "question": "In a round of `for x < 10 {`, `x` becomes 12. What happens?",
+      "options": [
+        "The round runs to its end, and then the loop is over",
+        "The loop stops at once, in the middle of the round",
+        "The loop goes on, because `x` is not exactly 10"
+      ],
+      "answer": 0,
+      "why": "Go only asks before a round. 12 is not below 10, so there is no next round."
+    },
+    {
+      "question": "Which of these loops never ends by itself?",
+      "options": [
+        "`for i := 0; i < 3; i++ {`",
+        "`for x < 10 {`, with `x++` inside",
+        "`for {`"
+      ],
+      "answer": 2,
+      "why": "It has no check. You have to leave it with `break`."
+    },
+    {
+      "question": "Your program prints the same line again and again. How do you stop it?",
+      "options": [
+        "Press Enter",
+        "Press Ctrl+C",
+        "Save the file"
+      ],
+      "answer": 1,
+      "why": "Ctrl+C stops the program that is running in the terminal."
+    }
+  ]
+}

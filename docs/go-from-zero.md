@@ -100,13 +100,13 @@ A receipt for three items, with the subtotal, 5% tax and the total. Change a pri
 
 Run some lines only when a condition is true.
 
-- **New:** `if`, `else if`, `else`; compare with `==` `!=` `<` `>=`; `&&` means and, `||` means or; a name made inside `{ }` stays inside
-- **Mistake to know:** Using a name outside the `{ }` it was made in. *(Met by the author, 25 Nov.)*
+- **New:** `if`, `else if`, `else`; compare with `==` `!=` `<` `>` `<=` `>=`; `&&` means and, `||` means or; a name made inside `{ }` stays inside
+- **Mistakes to know:** Using a name outside the `{ }` it was made in *(met by the author, 25 Nov)*, and one `=` in a question.
 - **Your turn:** From a temperature, print Cold (below 10), Nice (below 25) or Hot. Try 9, 10, 24 and 25.
 
 ### 9. Repeat a number of times
 
-Do something 5 times without writing it 5 times.
+Do the same steps many times, but write them only once.
 
 - **New:** `for` has a start, a check and a step; `i++` adds 1; `total += i` adds to a running total
 - **Mistake to know:** One round too many: from 0 with `i <= 3` runs 4 times, not 3. *(Met by the author, 25 Nov.)*
@@ -117,7 +117,7 @@ Do something 5 times without writing it 5 times.
 Repeat when you do not know the number of rounds.
 
 - **New:** `for` with only a check; `for { }` never stops by itself; `break` leaves the loop; Ctrl+C stops a program that hangs
-- **Mistake to know:** Expecting the loop to stop exactly at 1000. The check only happens before each round, so it ends at 1050.
+- **Mistake to know:** A loop that never ends, because nothing inside it changes what the check asks. The lesson also shows that the check only comes before a round, so 400 a week ends at 1200, not at 1000.
 - **Your turn:** You get 1 rupee, and it doubles every day. After how many days do you have more than 1000?
 
 ### 11. Choose from many
@@ -125,7 +125,7 @@ Repeat when you do not know the number of rounds.
 Pick one of several answers without a long chain of ifs.
 
 - **New:** `switch` compares one value with each `case`; only the first match runs; `default` is for everything else
-- **Mistake to know:** Forgetting that the program goes on after the switch. The last line always prints. *(Met by the author, 26 Nov.)*
+- **Mistake to know:** Forgetting that the program goes on after the switch. The line below it always prints; what you want on all other days belongs in `default`. *(Met by the author, 26 Nov.)*
 - **Your turn:** A traffic light is `"red"`, `"yellow"` or `"green"`. Print stop, wait or go, and "broken light" for anything else.
 
 ### 12. Give a job a name
@@ -141,7 +141,7 @@ Write a function once and use it many times.
 Get a value back from a function, or two.
 
 - **New:** the type after `( )` says what comes back; `return` gives the answer and ends the function; a function can return two values
-- **Mistake to know:** A path through the function that returns nothing.
+- **Mistakes to know:** A path through the function that returns nothing, and an answer that nobody uses *(met by the author, 25 Nov)*.
 - **Your turn:** Write `isEven(n int) bool` and `biggest(a, b int) int`. Print a few answers from each.
 
 ### Project: Savings planner

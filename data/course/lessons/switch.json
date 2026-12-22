@@ -1,0 +1,167 @@
+{
+  "id": "switch",
+  "where": "computer",
+  "adds": [
+    "switch"
+  ],
+  "remember": {
+    "from": "if",
+    "question": "There is an `if`, two `else if` and an `else`. How many of these four parts run?",
+    "answer": "Always one: the first with a yes, or the `else` if there is none."
+  },
+  "idea": "Sometimes you compare one value again and again. Is it 1? Is it 2? Is it 3? With `switch` you name the value only once.\n\n`switch day {` takes the value of `day`. Below it are the cases, and Go looks at them from top to bottom:\n\n- `case 1:` means \"if it is 1\"\n- `case 6, 7:` means \"if it is 6 or 7\"\n- `default:` means \"if nothing else fits\"\n\nGo runs the lines of the first case that fits, and then leaves the `switch`. It does not look at the cases below.\n\nYou can leave out `default`. Then nothing happens when no case fits.",
+  "picture": "You press one button in a lift. It takes you to that floor, and not to the others.",
+  "words": [
+    {
+      "word": "case",
+      "meaning": "one possible value, and what to do then"
+    },
+    {
+      "word": "default",
+      "meaning": "what to do when no case fits"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tday := 6\n\n\tswitch day {\n\tcase 1:\n\t\tfmt.Println(\"Monday\")\n\tcase 6, 7:\n\t\tfmt.Println(\"Weekend\")\n\tdefault:\n\t\tfmt.Println(\"Some other day\")\n\t}\n\tfmt.Println(\"Have a nice day\")\n}\n",
+  "output": "Weekend\nHave a nice day",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "We count from Monday, so day 6 is Saturday.",
+      "vars": [
+        {
+          "name": "day",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Go takes the 6 and looks for a case that fits.",
+      "vars": [
+        {
+          "name": "day",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Is it 1? No. Go skips line 10 and looks at the next case.",
+      "note": "6 == 1 is false",
+      "vars": [
+        {
+          "name": "day",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Is it 6 or 7? Yes, this case fits.",
+      "note": "6 == 6 is true",
+      "vars": [
+        {
+          "name": "day",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "So this line runs. Then Go leaves the `switch`, without a look at `default`.",
+      "vars": [
+        {
+          "name": "day",
+          "value": "6"
+        }
+      ],
+      "print": [
+        "Weekend"
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "This line is below the `switch`. It runs on every day.",
+      "vars": [
+        {
+          "name": "day",
+          "value": "6"
+        }
+      ],
+      "print": [
+        "Have a nice day"
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Change `day` to 3.",
+      "then": "It prints `Some other day`, and then `Have a nice day`. No case fits, so `default` runs."
+    },
+    {
+      "do": "Add a case for Friday, which is day 5, and try it.",
+      "then": "You need two lines: `case 5:` and below it `fmt.Println(\"Friday\")`. It does not matter if they come before or after the other cases."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The line below the switch runs too",
+      "about": "On day 7 this should only print `Weekend`. But the last line does not belong to the `switch`, so it runs on every day.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tday := 7\n\n\tswitch day {\n\tcase 6, 7:\n\t\tfmt.Println(\"Weekend\")\n\t}\n\tfmt.Println(\"Time to work\")\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Weekend\nTime to work"
+      },
+      "fix": "What you want on all other days belongs in `default`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tday := 7\n\n\tswitch day {\n\tcase 6, 7:\n\t\tfmt.Println(\"Weekend\")\n\tdefault:\n\t\tfmt.Println(\"Time to work\")\n\t}\n}\n",
+      "metOn": "2026-11-26"
+    }
+  ],
+  "task": {
+    "text": "Put the colour of a traffic light into a variable. For `\"red\"` print `stop`, for `\"yellow\"` print `wait`, and for `\"green\"` print `go`. For anything else print `broken light`.",
+    "expected": "wait",
+    "note": "This is for `\"yellow\"`. Try all three colours, and then `\"blue\"`.",
+    "hints": [
+      "A `switch` works with text too: `case \"red\":`",
+      "You need three cases and a `default`. Each of them has one line that prints."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tlight := \"yellow\"\n\n\tswitch light {\n\tcase \"red\":\n\t\tfmt.Println(\"stop\")\n\tcase \"yellow\":\n\t\tfmt.Println(\"wait\")\n\tcase \"green\":\n\t\tfmt.Println(\"go\")\n\tdefault:\n\t\tfmt.Println(\"broken light\")\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "No case fits, and there is no `default`. What happens?",
+      "options": [
+        "Go stops with a mistake",
+        "Nothing, the program goes on below the `switch`",
+        "The last case runs"
+      ],
+      "answer": 1,
+      "why": "You only need a `default` if something should happen then."
+    },
+    {
+      "question": "A `switch` has the cases `case 1, 2:` and `case 3:` and a `default:`. How many of them run when the value is 2?",
+      "options": [
+        "One",
+        "Two",
+        "All three"
+      ],
+      "answer": 0,
+      "why": "Go runs the first one that fits, and leaves the `switch`."
+    },
+    {
+      "question": "Which question is the same as `case 6, 7:`?",
+      "options": [
+        "`day == 6 && day == 7`",
+        "`day > 6`",
+        "`day == 6 || day == 7`"
+      ],
+      "answer": 2,
+      "why": "It means 6 or 7. A day cannot be 6 and 7 at the same time."
+    }
+  ]
+}

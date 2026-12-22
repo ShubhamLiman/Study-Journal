@@ -76,7 +76,9 @@ function lessonSections(l) {
                 ? 'Type the program into your `main.go` and run it. Typing it yourself teaches you more than copying it.'
                 : 'Open the Go Playground, delete what is there and type the program. Typing it yourself teaches you more than copying it.')}
             />
-            {!computer && <ExternalButton href={PLAYGROUND} className={PRIMARY}>Open the Go Playground</ExternalButton>}
+            {computer
+              ? <ExternalButton href={PLAYGROUND} className={QUIET}>Or use the Go Playground</ExternalButton>
+              : <ExternalButton href={PLAYGROUND} className={PRIMARY}>Open the Go Playground</ExternalButton>}
           </div>
           <div>
             <h3 className="mb-3 text-xl font-bold text-ink">Now change it</h3>
@@ -133,7 +135,7 @@ function projectSections(l, titles) {
     {
       id: 'solution', label: 'Solution', title: 'A solution',
       body: (
-        <div className="max-w-3xl space-y-8">
+        <div className="max-w-4xl space-y-8">
           <Reveal label="Show a solution"><CodeBox code={l.solution} label="Solution" copy /></Reveal>
           {l.extra && (
             <div className="panel p-5">
