@@ -2,7 +2,7 @@
 import { ArrowRight } from 'lucide-react';
 import { learnHref, lessonHref } from '../../router.js';
 import { useDone } from '../../courseMarks.js';
-import { DoneMark, PRIMARY, QUIET, StagePages, StageProblems, arr, lessonName } from './Parts.jsx';
+import { DoneMark, PRIMARY, QUIET, StageProblems, arr, lessonName } from './Parts.jsx';
 
 const LINK = 'inline-flex min-h-11 items-center text-now hover:underline';
 
@@ -35,7 +35,6 @@ export default function EndBlock({ lesson, course }) {
         )}
       </div>
       {isDone && <StageProblems stage={stage} />}
-      {isDone && <StagePages stage={stage} />}
       {previous?.ready && <a href={lessonHref(previous.id)} className={LINK}>Back to {lessonName(previous)}</a>}
     </div>
   );

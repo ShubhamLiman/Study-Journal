@@ -1,10 +1,9 @@
 # Study Journal
 
-A small local website for studying, in five parts:
+A small local website for studying, in four parts:
 
 - **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
-- **Learn Go** (`#/learn`, one lesson at `#/learn/<id>`): a course for somebody who has never programmed, with short lessons and a project after each stage. It leads up to the Go concepts.
-- **Go concepts** (`#/concepts`, one concept at `#/concepts/<slug>`): Go ideas already taught, grouped by course. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
+- **Learn Go** (`#/learn`, one lesson at `#/learn/<id>`): a course for somebody who has never programmed, with short lessons and a project after most stages. Its last two stages are the Go concepts, as numbered lessons: ideas the learner has been taught, each with a run to watch. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
 - **Progress** (`#/progress`): the tutor's progress dashboard, `../learning-progress.html`, as a page of the site.
 - **Notes** (`#/notes`): the tutor's notes and flashcards, `../study-notes.html`, as a page of the site.
 
@@ -82,7 +81,7 @@ The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark 
 - Code colours come from shiki: `github-light-default` and `github-dark-dimmed` (`client/src/highlight.js`).
 - The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra. A variable that is there from the first step, such as `target`, is an input and gets no note.
 
-API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/:slug` (full problem plus `learnerCode`, or `null` if the file is missing). `GET /api/concepts` and `GET /api/concepts/:slug` do the same for concepts, with `learnerCode` as a list of `{ path, code }`. Data files are read on every request, so new files appear without restarting. A file that fails to parse is skipped with a warning in the server console.
+API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/:slug` (full problem plus `learnerCode`, or `null` if the file is missing). `GET /api/concepts` and `GET /api/concepts/:slug` do the same for concepts, with `learnerCode` as a list of `{ path, code }` (the course page does not use the list, the Notes page does). Data files are read on every request, so new files appear without restarting. A file that fails to parse is skipped with a warning in the server console.
 
 ## Add a problem
 
@@ -184,9 +183,9 @@ Example step:
 
 ## Learn Go (the course from zero)
 
-`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. The plan of all stages is in `docs/go-from-zero.md`. It differs from Go concepts: a concept page explains something the learner has been taught, a lesson teaches it to a beginner and has a small task.
+`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. The plan of all stages is in `docs/go-from-zero.md`. Two kinds of page share the list. A lesson is written for beginners and has a small task. A concept page comes from the learner's own study: it explains something they have been taught, and a line at its top tells other readers so. Old addresses, `#/concepts` and `#/concepts/<slug>`, still work.
 
-- `data/course/course.json`: the stages, and every lesson in order with its title and goal. A lesson is numbered by its place in the list; projects have no number. A stage may list `problems`: DSA problems of this site whose Go solutions use only what is taught by then (compare them with `adds`). The course page and the end of the stage link to them. In the same way `pages` and `later` list pages of the Go concepts section, in reading order. A stage without lessons is only such a list; it appears when every lesson of the course is written.
+- `data/course/course.json`: the stages, and every lesson in order with its title and goal. A lesson is numbered by its place in the list; projects have no number. A stage may list `problems`: DSA problems of this site whose Go solutions use only what is taught by then (compare them with `adds`). The course page and the end of the stage link to them. `pages` and `later` list concept pages (`data/concepts`), in reading order. They follow the lessons of the stage as lessons with a number (`later` ones are marked "Harder"), and `/api/course/<slug>` gives their place in the course with `concept: true`. Every concept must be in one of these lists.
 - `data/course/lessons/<id>.json`: the content of one lesson. A lesson without a file is shown as "not written yet" and has no link, so a stage can be added lesson by lesson.
 - `client/src/courseMarks.js`: which lessons are done, kept in this browser only (`localStorage`, key `study-journal:course-done`).
 
@@ -243,7 +242,8 @@ Add a concept only after a tutor session has taught it. Nothing about a concept 
 3. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
 4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`), a crash (`safe-counter`), open calls and a `WaitGroup` (versions 1 and 2 of `web-crawler`).
 5. Add a `diagram` (schema below): one still picture that shows the idea at a glance, usually how it goes well next to how it goes wrong.
-6. Run `npm.cmd run validate` and fix every error. Reload the site.
+6. Put the slug into `data/course/course.json`, where it belongs in the order: `pages` of stage 6 (tests) or 7 (concurrency), or `later` for a hard one.
+7. Run `npm.cmd run validate` and fix every error. Reload the site.
 
 If you change the rules in `scripts/validate-concepts.js`, run `node scripts/test-validate-concepts.js` and `node scripts/test-validate-diagram.js`: they break correct data in every known way and check that each mistake is caught.
 
@@ -259,7 +259,7 @@ When the learner writes the program again in a better way, keep both versions on
 
 A chapter of Learn Go with Tests is one page with `"kind": "test"` (example: `data/concepts/go-test.json`). Its player shows both files, the tests, `got` and `want` letter by letter, and the terminal. A track on top holds every moment of the chapter: rounds of red, green and (if there was one) refactor, as the learner really did them.
 
-When the learner goes on with the same chapter, add the new rounds to its page. A new chapter gets a new page with the next `number`.
+When the learner goes on with the same chapter, add the new rounds to its page. A new chapter gets a new page with the next `number`, and its slug goes at the end of `pages` of stage 6 in `data/course/course.json`.
 
 1. Read the commits in `../LEARN_GO/lgwt` and the session log. A stage that was committed is the learner's own code; one in between is put together from the log or, when the log does not describe it, follows the book's order with the learner's code (say which in `programNote`).
 2. Put the files of every stage in a scratch folder and run its command there. Copy the output into `output` exactly. A benchmark's numbers change every run: use one real run and say so in `programNote`.

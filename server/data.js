@@ -39,13 +39,22 @@ const readJson = (file) => {
 };
 
 // The course from zero: course.json with a number for every lesson (projects have none) and "ready" for
-// every lesson that has a file in lessons/. The problems of a stage get their titles. Lessons come back separately, by id.
+// every lesson that has a file in lessons/. After the lessons of a stage come its concept pages ("pages", then the harder
+// ones, "later"), numbered on. The problems of a stage get their titles. Lessons come back separately, by id; for a
+// concept page that is only its place in the course ("concept": true), its content is in data/concepts.
 export function loadCourse() {
   const course = readJson(path.join(courseDir, "course.json"));
   if (!course || !Array.isArray(course.lessons)) return { outline: null, lessons: {} };
   const files = {};
   let number = 0;
-  const list = course.lessons.map((l) => {
+  const concepts = new Map(loadConcepts().map((c) => [c.slug, c]));
+  const pagesOf = (s, key, harder) => (Array.isArray(s[key]) ? s[key] : []).filter((slug) => concepts.has(slug))
+    .map((slug) => ({ id: slug, stage: s.number, title: concepts.get(slug).title, goal: concepts.get(slug).summary, concept: true, ...harder }));
+  const entries = course.stages.flatMap((s) => [
+    ...course.lessons.filter((l) => l.stage === s.number), ...pagesOf(s, "pages"), ...pagesOf(s, "later", { harder: true }),
+  ]);
+  const list = entries.map((l) => {
+    if (l.concept) return { ...l, number: ++number, ready: true };
     const file = /^[a-z0-9-]+$/.test(l.id) ? readJson(path.join(courseDir, "lessons", `${l.id}.json`)) : null;
     if (file) files[l.id] = file;
     return { ...l, number: l.project ? null : ++number, ready: Boolean(file) };
@@ -58,14 +67,8 @@ export function loadCourse() {
     lessons[l.id] = { ...files[l.id], ...l, project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
   });
   const titles = new Map(loadProblems().map((p) => [p.slug, p.title]));
-  const named = (slugs, names) => slugs.map((slug) => ({ slug, title: names.get(slug) ?? slug }));
-  const concepts = new Map(loadConcepts().map((c) => [c.slug, c.title]));
-  const stages = course.stages.map((s) => ({
-    ...s,
-    ...(Array.isArray(s.problems) ? { problems: named(s.problems, titles) } : {}),
-    ...(Array.isArray(s.pages) ? { pages: named(s.pages, concepts) } : {}),
-    ...(Array.isArray(s.later) ? { later: named(s.later, concepts) } : {}),
-  }));
+  // the pages are lessons in the list now
+  const stages = course.stages.map(({ pages, later, ...s }) => (Array.isArray(s.problems) ? { ...s, problems: s.problems.map((slug) => ({ slug, title: titles.get(slug) ?? slug })) } : s));
   return { outline: { ...course, stages, lessons: list }, lessons };
 }
 

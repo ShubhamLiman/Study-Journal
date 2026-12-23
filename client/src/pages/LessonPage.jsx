@@ -13,6 +13,7 @@ import Guess from '../components/course/Guess.jsx';
 import LessonPlayer from '../components/course/LessonPlayer.jsx';
 import Mistakes from '../components/course/Mistakes.jsx';
 import SetupSteps from '../components/course/SetupSteps.jsx';
+import ConceptPage from './ConceptPage.jsx';
 import EndBlock from '../components/course/EndBlock.jsx';
 
 const PLAYGROUND = 'https://go.dev/play/';
@@ -225,5 +226,5 @@ export default function LessonPage({ slug }) {
       </div>
     );
   }
-  return <Lesson lesson={data} />;
+  return data.concept ? <ConceptPage place={data} /> : <Lesson lesson={data} />;
 }

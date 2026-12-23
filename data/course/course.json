@@ -41,7 +41,7 @@
     {
       "number": 6,
       "title": "Prove that it works",
-      "goal": "You can test your code, and you are ready for Learn Go with Tests.",
+      "goal": "You can test your code, and write the test first.",
       "pages": [
         "go-test",
         "integers",

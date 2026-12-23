@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { InlineText } from '../MiniMarkdown.jsx';
 import { fmtDate } from '../PageParts.jsx';
-import { cardsHref, conceptHref, notesHref, problemHref, topicHref } from '../../router.js';
+import { cardsHref, lessonHref, notesHref, problemHref, topicHref } from '../../router.js';
 import { relatedPages, words } from '../../notesModel.js';
 import { countCards } from '../../cardSchedule.js';
 import NoteCode, { langFor } from './NoteCode.jsx';
@@ -135,7 +135,7 @@ export default function TopicPage({ notes, marks, day, query, topic, problems, c
               <ul>
                 {related.map((r) => (
                   <li key={`${r.kind}-${r.slug}`}>
-                    <a href={r.kind === 'problem' ? problemHref(r.slug) : conceptHref(r.slug)} className="flex min-h-11 items-center justify-between gap-3 text-now hover:underline">
+                    <a href={r.kind === 'problem' ? problemHref(r.slug) : lessonHref(r.slug)} className="flex min-h-11 items-center justify-between gap-3 text-now hover:underline">
                       <span className="min-w-0 wrap-anywhere">{r.title}</span>
                       <ArrowRight size={16} aria-hidden className="flex-none" />
                     </a>

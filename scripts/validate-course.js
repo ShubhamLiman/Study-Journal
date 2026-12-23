@@ -497,6 +497,8 @@ function checkList(course, lessons, slugs, problemSlugs, c) {
     }
   });
 
+  for (const slug of slugs) if (!listed.has(slug)) c.say("", `the concept page "${slug}" is in no stage, so nobody can find it: add it to "pages" or "later"`);
+
   // DSA problems that can be read after this stage
   const solved = new Map();
   stages.forEach((s, i) => {
@@ -534,6 +536,7 @@ function checkList(course, lessons, slugs, problemSlugs, c) {
     }
     if (!isStr(l.id) || ids.has(l.id)) return;
     ids.add(l.id);
+    if (slugs.has(l.id)) c.say(at, `the id "${l.id}" is also a concept page`);
     entries.push(l);
     if (!Object.hasOwn(lessons, l.id)) unwritten ??= l.id;
     else if (unwritten !== null) c.say(at, `is written, but "${unwritten}" before it is not`);

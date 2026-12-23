@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarCheck, ExternalLink, FileCode2, FileQuestion, Play } from 'lucide-react';
-import { fetchConcept } from '../api.js';
-import { conceptsHref } from '../router.js';
+import { CalendarCheck, ExternalLink, FileCode2, Play } from 'lucide-react';
+import { fetchConcept, fetchCourse } from '../api.js';
+import { learnHref } from '../router.js';
+import { useDone } from '../courseMarks.js';
 import { useAsync } from '../useAsync.js';
 import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
 import CodeViewer from '../components/CodeViewer.jsx';
@@ -9,6 +10,8 @@ import CopyButton from '../components/CopyButton.jsx';
 import ConceptPlayer from '../components/ConceptPlayer.jsx';
 import TestPlayer from '../components/TestPlayer.jsx';
 import ConceptDiagram from '../components/ConceptDiagram.jsx';
+import EndBlock from '../components/course/EndBlock.jsx';
+import { DoneMark } from '../components/course/Parts.jsx';
 import ApproachSwitch from '../components/ApproachSwitch.jsx';
 import VersionCompare from '../components/VersionCompare.jsx';
 import { numberWord } from '../approaches.js';
@@ -26,20 +29,6 @@ function tabLabel(p, files) {
   const folder = (x) => String(x).split('/').slice(0, -1).join('/');
   const parts = String(p).split('/');
   return parts.length > 1 && files.some((f) => folder(f.path) !== folder(p)) ? parts[parts.length - 2] : parts[parts.length - 1];
-}
-
-function NotFound() {
-  useEffect(() => { document.title = 'Not found · Study Journal'; }, []);
-  return (
-    <div className="mx-auto max-w-md px-6 py-28 text-center">
-      <FileQuestion className="mx-auto mb-5 text-dim" size={36} aria-hidden />
-      <h1 className="text-2xl font-bold text-ink">Concept not found</h1>
-      <p className="mt-2 text-muted">There is no concept with that address in your journal.</p>
-      <a href={conceptsHref} className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90">
-        <ArrowLeft size={15} aria-hidden /> Back to all Go concepts
-      </a>
-    </div>
-  );
 }
 
 function BulletPanel({ title, items }) {
@@ -131,7 +120,10 @@ function ReadingOutput({ rows }) {
 
 const capital = (s) => String(s).replace(/^./, (x) => x.toUpperCase());
 
-function Page({ c }) {
+// place: where the page stands in the course (stage, number, previous, next)
+function Page({ c, place }) {
+  const course = useAsync(fetchCourse, []).data; // only for the end block
+  const { done } = useDone();
   useEffect(() => { document.title = `${c.title} · Study Journal`; }, [c.title]);
   // A concept the learner programmed more than once has versions; everything below the header belongs to one of them.
   const versions = Array.isArray(c.versions) && c.versions.length > 1 ? c.versions : null;
@@ -159,15 +151,15 @@ function Page({ c }) {
   return (
     <div className="pb-28">
       <div className="wrap pt-8">
-        <BackLink href={conceptsHref}>All Go concepts</BackLink>
+        <BackLink href={learnHref}>All lessons</BackLink>
 
         <header className="mt-6">
-          {c.number != null && <div className="font-mono text-sm tabular-nums text-dim">Go concept #{c.number}</div>}
+          <div className="text-sm text-muted">Stage {place.stage}: {place.stageTitle}, lesson {place.number}{place.harder && ' (harder)'}</div>
           <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{c.title}</h1>
           {c.summary && <p className="mt-3 max-w-5xl text-lg text-muted">{c.summary}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             {c.taughtOn && (
-              <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> Learned {fmtDate(c.taughtOn)}{c.updatedOn && `, continued ${fmtDate(c.updatedOn)}`}</span>
+              <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> The author learned this on {fmtDate(c.taughtOn)}{c.updatedOn && `, continued ${fmtDate(c.updatedOn)}`}</span>
             )}
             {lesson?.url && (
               <a href={lesson.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-now hover:underline">
@@ -176,7 +168,9 @@ function Page({ c }) {
               </a>
             )}
           </div>
-          <div className="mt-7">
+          {done.has(place.id) && <DoneMark className="mt-3" />}
+          <p className="mt-3 max-w-[65ch] text-sm text-muted">This page comes from the author's own study notes. Where it speaks of your code or your runs on a date, it means the author's.</p>
+          <div className="mt-6">
             <a
               href="#player"
               onClick={(e) => { e.preventDefault(); scrollToId('player'); }}
@@ -252,24 +246,23 @@ function Page({ c }) {
             <YourCode key={`${c.slug}:${v.id ?? ''}`} files={files} />
           </Section>
         )}
+        <EndBlock lesson={place} course={course} />
       </main>
     </div>
   );
 }
 
-export default function ConceptPage({ slug }) {
-  const { status, data, error, retry } = useAsync(() => fetchConcept(slug), [slug]);
-  useEffect(() => { document.title = 'Study Journal'; window.scrollTo(0, 0); }, [slug]);
-
-  if (status === 'loading') return <Loading label="Loading concept…" />;
+/** A lesson of the course that is a concept page: its content is in data/concepts. */
+export default function ConceptPage({ place }) {
+  const { status, data, error, retry } = useAsync(() => fetchConcept(place.id), [place.id]);
+  if (status === 'loading') return <Loading label="Loading lesson…" />;
   if (status === 'error') {
-    if (error?.status === 404) return <NotFound />;
     return (
       <div className="wrap pt-8">
-        <BackLink href={conceptsHref}>All Go concepts</BackLink>
+        <BackLink href={learnHref}>All lessons</BackLink>
         <ErrorState message={error?.message} onRetry={retry} />
       </div>
     );
   }
-  return <Page c={data} />;
+  return <Page c={data} place={place} />;
 }

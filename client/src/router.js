@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
-// #/problems and #/concepts are the two lists, #/problems/<slug> and #/concepts/<slug> one page each.
-// #/learn is the course from zero, #/learn/<id> one lesson.
+// #/problems is the list of problems, #/problems/<slug> one of them.
+// #/learn is the course from zero, #/learn/<id> one lesson. The Go concepts are lessons too; they had a section
+// of their own until 23 Dec 2026, so old links (#/concepts and #/concepts/<slug>) lead to the course.
 // #/progress is a dashboard with its own tabs: #/progress/topics, /plan and /log. #/notes is the library,
 // #/notes/t/<id> one topic, #/notes/cards the flashcards (#/notes/cards/<id>: one topic's) and #/notes/mistakes.
 // Anything else, such as the bare address, shows the problems. `section` is the part the top bar marks.
@@ -20,12 +21,10 @@ export function parseHash(hash) {
   if (progress) {
     return { name: 'progress', section: 'progress', tab: PROGRESS_TABS.includes(progress[1]) ? progress[1] : 'overview' };
   }
-  const learn = path.match(/^\/learn(?:\/([^/?#]+))?\/?$/);
+  const learn = path.match(/^\/(?:learn|concepts)(?:\/([^/?#]+))?\/?$/);
   if (learn) return learn[1] ? { name: 'page', section: 'learn', slug: decode(learn[1]) } : { name: 'list', section: 'learn' };
-  const m = path.match(/^\/(problems|concepts)(?:\/([^/?#]+))?\/?$/);
-  const section = m ? m[1] : 'problems';
-  if (!m?.[2]) return { name: 'list', section };
-  return { name: 'page', section, slug: decode(m[2]) };
+  const m = path.match(/^\/problems\/([^/?#]+)\/?$/);
+  return m ? { name: 'page', section: 'problems', slug: decode(m[1]) } : { name: 'list', section: 'problems' };
 }
 
 export function useRoute() {
@@ -39,7 +38,6 @@ export function useRoute() {
 }
 
 export const problemsHref = '#/problems';
-export const conceptsHref = '#/concepts';
 export const learnHref = '#/learn';
 export const lessonHref = (id) => `${learnHref}/${encodeURIComponent(id)}`;
 export const progressHref = '#/progress';
@@ -49,4 +47,3 @@ export const topicHref = (id) => `${notesHref}/t/${encodeURIComponent(id)}`;
 export const cardsHref = (id) => (id ? `${notesHref}/cards/${encodeURIComponent(id)}` : `${notesHref}/cards`);
 export const mistakesHref = `${notesHref}/mistakes`;
 export const problemHref = (slug) => `${problemsHref}/${encodeURIComponent(slug)}`;
-export const conceptHref = (slug) => `${conceptsHref}/${encodeURIComponent(slug)}`;

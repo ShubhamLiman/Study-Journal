@@ -1,8 +1,8 @@
 # Go from zero: the lesson plan
 
-For someone who has never written a line of Go, or of any language. 34 short lessons and 5 small projects, one after the other. They end where the Go concepts section begins, so nobody has to start in the middle.
+For someone who has never written a line of Go, or of any language. 34 short lessons and 5 small projects, one after the other. After them the course goes on with 17 concept pages from the author's own study, numbered 35 to 51.
 
-**Time:** about 25 minutes for a lesson and an hour for a project, so roughly 20 hours before the first Go concepts page. This is an estimate; nobody has followed the plan yet.
+**Time:** about 25 minutes for a lesson and an hour for a project, so roughly 20 hours before the first concept page. This is an estimate; nobody has followed the plan yet.
 
 **You need:** a browser. The first six lessons run in the [Go Playground](https://go.dev/play/). Installing Go is lesson 7, when there is already something worth installing it for.
 
@@ -328,7 +328,7 @@ Read order lines such as `tea 2 20`, add up the good ones and explain the bad on
 
 ## Stage 6: Prove that it works
 
-**At the end:** You can test your code, and you are ready for Learn Go with Tests.
+**At the end:** You can test your code, and write the test first.
 
 ### 33. More than one file
 
@@ -346,15 +346,15 @@ Let Go check your function for you.
 - **Mistakes to know:** Swapping `got` and `want` in the message. It then sends you looking in the wrong place. *(Met by the author, 22 Dec.)* And a test name with a small letter: it never runs.
 - **Your turn:** Write tests for `parse` from the Order checker: one good line and one bad line. Then break `parse` and watch a test fail.
 
-**Then these Go concepts pages, in this order:** Testing with go test → Integers: more checks, and examples → Iteration: loops, benchmarks and examples → Arrays and slices: Sum, SumAll and SumAllTails → Structs, methods and interfaces → Pointers and errors.
+**Lessons 35 to 40 are concept pages:** Testing with go test → Integers: more checks, and examples → Iteration: loops, benchmarks and examples → Arrays and slices: Sum, SumAll and SumAllTails → Structs, methods and interfaces → Pointers and errors.
 
 ## Stage 7: Several things at once
 
 **At the end:** You can run work side by side, safely.
 
-No new lessons are needed. Read these Go concepts pages in this order: Goroutines → Channels → Buffered channels → Range and close → Select → Default selection → Data races → sync.Mutex → SafeCounter.
+Lessons 41 to 49 are concept pages: Goroutines → Channels → Buffered channels → Range and close → Select → Default selection → Data races → sync.Mutex → SafeCounter.
 
-Harder, for later: Equivalent Binary Trees and Web Crawler.
+Lessons 50 and 51 are harder: Equivalent Binary Trees and Web Crawler.
 
 ## What is different from the path the author took
 
@@ -363,7 +363,7 @@ The author started with A Tour of Go on 23 November and finished it on 15 Decemb
 - **Starts lower.** Go's official first tutorial asks for "some programming experience". This plan asks for none.
 - **Lists and maps come before pointers.** The Tour starts with pointers, before there is anything useful to point at. Here they arrive when a function needs to change a struct.
 - **Errors come early in stage 5,** before interfaces, because real programs meet bad input first.
-- **Left out for now:** square roots, picture exercises, rot13, readers, type assertions and generics. None of them is needed to reach the Go concepts pages.
+- **Left out for now:** square roots, picture exercises, rot13, readers, type assertions and generics. None of them is needed to reach the concept pages.
 
 ## Not covered yet
 

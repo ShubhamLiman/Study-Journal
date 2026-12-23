@@ -67,6 +67,8 @@ const cases = [
   list("pages is a string", (c) => { c.stages[5].pages = "go-test"; }, `stage 6: "pages" must be a list`),
   list("page that does not exist", (c) => { c.stages[5].pages[0] = "go-tests"; }, `no concept page "go-tests"`),
   list("later page that does not exist", (c) => { c.stages[6].later.push("nothing"); }, `no concept page "nothing"`),
+  list("concept page in no stage", (c) => { c.stages[6].pages.shift(); }, `the concept page "goroutines" is in no stage`),
+  list("lesson with the id of a concept page", (c, l) => { lessonAt(c, "files").id = "mutex"; l.mutex = l.files; delete l.files; }, `the id "mutex" is also a concept page`),
   list("page twice", (c) => { c.stages[5].pages.push("integers"); }, `"integers" is listed already`),
   list("page in pages and later", (c) => { c.stages[6].later.push("mutex"); }, `"mutex" is listed already`),
   list("problem that does not exist", (c) => { c.stages[2].problems.push("two-sums"); }, `"problems": there is no problem "two-sums"`),
