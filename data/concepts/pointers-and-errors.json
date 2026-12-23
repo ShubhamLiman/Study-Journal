@@ -14,7 +14,7 @@
     "lgwt/pointers/wallet_test.go",
     "lgwt/pointers/wallet.go"
   ],
-  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`. The chapter goes on; this page has the part done so far.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.\n\n**The same check, once.** With `Withdraw` there are two subtests, and both end by comparing a balance. That check moves into a helper, `assertBalance(t, wallet, want)`. `Withdraw` must change the wallet, so it needs `*Wallet`. The helper only reads, so a copy, `wallet Wallet`, is enough.",
+  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`. The chapter goes on; this page has the part done so far.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.\n\n**The same check, once.** With `Withdraw` there are two subtests, and both end by comparing a balance. That check moves into a helper, `assertBalance(t, wallet, want)`. `Withdraw` must change the wallet, so it needs `*Wallet`. The helper only reads, so a copy, `wallet Wallet`, is enough.\n\n**An error is a value.** `Withdraw` can fail, so it returns an `error`: `nil` when all is well, or `errors.New(\"...\")` when there is not enough money. It checks **before** it takes anything out, so a refused withdrawal leaves the wallet as it was. The test looks at both: the balance and `err`.",
   "diagram": {
     "title": "A copy, or the real wallet",
     "caption": "The test calls `wallet.Deposit(10)`. What `w` is inside the method decides whether the test's wallet changes.",
@@ -107,7 +107,9 @@
     "`type Bitcoin int` is a new type. `mismatched types Bitcoin and int`: convert with `Bitcoin(10)`.",
     "An untyped constant such as `10` can be used where a `Bitcoin` is needed.",
     "A `String() string` method (Stringer) sets what `%s` and `%v` print.",
-    "A test in the same package may use names that start with a small letter: `Wallet{balance: Bitcoin(20)}`."
+    "A test in the same package may use names that start with a small letter: `Wallet{balance: Bitcoin(20)}`.",
+    "A method that can fail returns an `error`. Check first, change after, and return `nil` when it worked.",
+    "A method that can fail returns an `error`. Check first, change after, and return `nil` when it worked."
   ],
   "rust": "Rust writes the same choice in the method's first parameter: `&mut self` may change the value and `&self` only reads it, and a new type like `Bitcoin` is usually `struct Bitcoin(i64);`.",
   "rounds": [
@@ -4737,9 +4739,1973 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Not enough money",
+      "date": "2026-12-23",
+      "stages": [
+        {
+          "id": "p4-novalue",
+          "phase": "red",
+          "note": "Take 100 out of a wallet with 20: the test expects an error.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc assertBalance(t testing.TB, wallet Wallet, want Bitcoin) {\n\tt.Helper()\n\tbalance := wallet.Balance()\n\tif balance != want {\n\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t}\n}\nfunc TestWallet(t *testing.T) {\n\n\tt.Run(\"Deposit into wallet\", func(t *testing.T) {\n\t\twallet := Wallet{}\n\n\t\twallet.Deposit(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\t})\n\n\tt.Run(\"withdraw from wallet\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\n\t\twallet.Withdraw(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\n\t})\n\n\tt.Run(\"withdraw insufficient funds\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\t\terr := wallet.Withdraw(Bitcoin(100))\n\n\t\twant := Bitcoin(20)\n\t\tassertBalance(t, wallet, want)\n\n\t\tif err == nil {\n\t\t\tt.Error(\"wanted an error but didn't get one\")\n\t\t}\n\n\t})\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Withdraw(amount Bitcoin) {\n\tw.balance -= amount\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `wallet.go` and `wallet_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 39,
+              "explain": "The test wants an answer from `Withdraw`, but the method returns nothing.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "no value",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:39:10: wallet.Withdraw(Bitcoin(100)) (no value) used as value"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. `Withdraw` needs a result of type `error`.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "no value",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:39:10: wallet.Withdraw(Bitcoin(100)) (no value) used as value",
+                "FAIL\texample/lgwt/pointers [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p4-stub",
+          "phase": "red",
+          "note": "`Withdraw` returns an `error` now, but always `nil`.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc assertBalance(t testing.TB, wallet Wallet, want Bitcoin) {\n\tt.Helper()\n\tbalance := wallet.Balance()\n\tif balance != want {\n\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t}\n}\nfunc TestWallet(t *testing.T) {\n\n\tt.Run(\"Deposit into wallet\", func(t *testing.T) {\n\t\twallet := Wallet{}\n\n\t\twallet.Deposit(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\t})\n\n\tt.Run(\"withdraw from wallet\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\n\t\twallet.Withdraw(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\n\t})\n\n\tt.Run(\"withdraw insufficient funds\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\t\terr := wallet.Withdraw(Bitcoin(100))\n\n\t\twant := Bitcoin(20)\n\t\tassertBalance(t, wallet, want)\n\n\t\tif err == nil {\n\t\t\tt.Error(\"wanted an error but didn't get one\")\n\t\t}\n\n\t})\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Withdraw(amount Bitcoin) error {\n\tw.balance -= amount\n\treturn nil\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "`TestWallet` starts. It has three subtests now.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 35,
+              "explain": "The first two subtests pass, as before. The second one does not look at the result.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 37,
+              "explain": "Subtest: \"withdraw insufficient funds\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 38,
+              "explain": "A wallet with 20 in it.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 39,
+              "explain": "Try to take out 100. `err` will keep the answer.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 21,
+              "explain": "`w` points at the wallet of this subtest, and `amount` is 100.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 22,
+              "explain": "20 - 100 = -80. Nothing checks whether there is enough.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 22,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 23,
+              "explain": "It returns `nil`: \"no error\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 22,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39,
+                "returned": "<nil>"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 39,
+              "explain": "`err` is `nil`, and the wallet holds -80.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = nil",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 41,
+              "explain": "If there is not enough, the 20 should stay.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "20 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = nil",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 42,
+              "explain": "The helper compares.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "20 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = nil",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 9,
+              "explain": "It asks for the balance: -80 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = -80 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 42
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = -80 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 10,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 42
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 11,
+              "explain": "`t.Errorf` reports it at line 42, where the helper was called. The test goes on.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = -80 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 10,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "    wallet_test.go:42: expected 20 BTC but got -80 BTC"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 42
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 44,
+              "explain": "Is `err` nil? Yes, so no error came back.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = nil",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 44,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "    wallet_test.go:42: expected 20 BTC but got -80 BTC"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 45,
+              "explain": "So the same subtest reports a second problem.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {-80}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = nil",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 44,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "    wallet_test.go:42: expected 20 BTC but got -80 BTC",
+                "    wallet_test.go:45: wanted an error but didn't get one"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 48,
+              "explain": "The subtest ends. It failed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "    wallet_test.go:42: expected 20 BTC but got -80 BTC",
+                "    wallet_test.go:45: wanted an error but didn't get one"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 49,
+              "explain": "`TestWallet` ends, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "    wallet_test.go:42: expected 20 BTC but got -80 BTC",
+                "    wallet_test.go:45: wanted an error but didn't get one",
+                "--- FAIL: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)",
+                "    --- FAIL: TestWallet/withdraw_insufficient_funds (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red, with two clear messages: money that was not there is gone, and nobody was told.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "-80 BTC",
+                "want": "20 BTC",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "    wallet_test.go:42: expected 20 BTC but got -80 BTC",
+                "    wallet_test.go:45: wanted an error but didn't get one",
+                "--- FAIL: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)",
+                "    --- FAIL: TestWallet/withdraw_insufficient_funds (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/pointers\t0.408s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p4-green",
+          "phase": "green",
+          "note": "Check the balance first, and return an error if there is too little.",
+          "command": "go test -v",
+          "commit": "96bdf25",
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc assertBalance(t testing.TB, wallet Wallet, want Bitcoin) {\n\tt.Helper()\n\tbalance := wallet.Balance()\n\tif balance != want {\n\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t}\n}\nfunc TestWallet(t *testing.T) {\n\n\tt.Run(\"Deposit into wallet\", func(t *testing.T) {\n\t\twallet := Wallet{}\n\n\t\twallet.Deposit(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\t})\n\n\tt.Run(\"withdraw from wallet\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\n\t\twallet.Withdraw(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\n\t})\n\n\tt.Run(\"withdraw insufficient funds\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\t\terr := wallet.Withdraw(Bitcoin(100))\n\n\t\twant := Bitcoin(20)\n\t\tassertBalance(t, wallet, want)\n\n\t\tif err == nil {\n\t\t\tt.Error(\"wanted an error but didn't get one\")\n\t\t}\n\n\t})\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Withdraw(amount Bitcoin) error {\n\tif w.balance >= amount {\n\t\tw.balance -= amount\n\t\treturn nil\n\t}\n\treturn errors.New(\"cannot withdraw, insufficient funds\")\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "`TestWallet` starts. It has three subtests now.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 35,
+              "explain": "The first two subtests pass, as before. The second one does not look at the result.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 37,
+              "explain": "Subtest: \"withdraw insufficient funds\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 38,
+              "explain": "A wallet with 20 in it.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 39,
+              "explain": "Try to take out 100. `err` will keep the answer.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 24,
+              "explain": "`w` points at the wallet of this subtest, and `amount` is 100.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 24,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 25,
+              "explain": "Is there enough? 20 is not 100 or more, so the wallet is left alone.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 24,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 25,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 29,
+              "explain": "`errors.New` makes an error with this text, and it goes back to the test.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 24,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 25,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(100))",
+                "line": 39,
+                "returned": "an error"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 39,
+              "explain": "`err` holds the error. The wallet still holds 20.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = an error",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 41,
+              "explain": "The 20 should still be there.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "20 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = an error",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 42,
+              "explain": "The helper compares.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "20 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = an error",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 9,
+              "explain": "It asks for the balance: 20 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "20 BTC",
+                "want": "20 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = 20 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 42
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "Are they different? No, so there is no message.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "20 BTC",
+                "want": "20 BTC",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = 20 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 10,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 42
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 44,
+              "explain": "Is `err` nil? No: an error came back, as it should.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "20 BTC",
+                "want": "20 BTC",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 38,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 39,
+                  "text": "err = an error",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 41,
+                  "text": "want = 20 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 44,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 48,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "20 BTC",
+                "want": "20 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 49,
+              "explain": "`TestWallet` ends, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "20 BTC",
+                "want": "20 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "--- PASS: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_insufficient_funds (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. The caller hears about the problem and can decide what to do.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw insufficient funds",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "20 BTC",
+                "want": "20 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "=== RUN   TestWallet/withdraw_insufficient_funds",
+                "--- PASS: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_insufficient_funds (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/pointers\t0.489s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
-  "programNote": "Your code from 22 and 23 Dec: stages with a commit are your commits, the others are put together from your notes, your code and the book's order. Your first failure message had got and want swapped; you fixed it. `%p` addresses are from one run.",
+  "programNote": "Your code from 22 and 23 Dec: stages with a commit are your commits, the others are put together from your session log, your code and the book's order. Your first failure message had got and want swapped; you fixed it. `%p` addresses are from one run.",
   "reading": [
     {
       "text": ".\\wallet_test.go:8:12: undefined: Wallet",
@@ -4760,6 +6726,14 @@
     {
       "text": ".\\wallet_test.go:24:10: wallet.Withdraw undefined\n\t(type Wallet has no field or method Withdraw)",
       "meaning": "The type exists, but it has no method with this name yet."
+    },
+    {
+      "text": ".\\wallet_test.go:39:10: wallet.Withdraw(Bitcoin(100)) (no value) used as value",
+      "meaning": "`err :=` waits for a result, but the method returns nothing."
+    },
+    {
+      "text": ".\\wallet.go:15:22: fmt.Sprintf format %v with arg b causes recursive\n\t(example/lgwt/pointers.Bitcoin).String method call",
+      "meaning": "You tried `%v` inside `String()`. It would call `String()` again and again, and `go test` checks for that before it runs anything."
     }
   ]
 }
