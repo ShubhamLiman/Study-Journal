@@ -868,6 +868,89 @@ function StackView({ s, prev, stepKey }) {
   );
 }
 
+const T_NODE = 36; // diameter of a node
+const T_PITCH_Y = 50; // distance between levels
+const T_PITCH_X = 34; // distance between columns; nodes on the same level are at least two columns apart
+const T_NIL_X = 20; // a nil box stands this far to the side of its node
+const T_PAD_X = 22; // room for that box beside the first and the last column
+
+/**
+ * A binary tree. Every node has a column of its own, in the order left side, node, right side, so everything on the
+ * left of a node stands to its left, and a tree that is one long chain stays narrow. The nodes never move.
+ * `highlight` is the node of the call that runs now, `open` the nodes whose calls are open,
+ * `results` the answers so far, beside their nodes. `nil` draws the missing child that the running call is at;
+ * the level below the tree is kept free for it, so the drawing does not move.
+ */
+function TreeView({ s, prev, stepKey }) {
+  const nodes = arr(s.nodes);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const at = new Map(); // id -> { col, level, side }
+  const seen = new Set();
+  const place = (id, level, side) => {
+    const n = byId.get(id);
+    if (!n || seen.has(id)) return;
+    seen.add(id);
+    place(n.left, level + 1, 'left');
+    at.set(id, { col: at.size, level, side });
+    place(n.right, level + 1, 'right');
+  };
+  if (nodes.length) place(nodes[0].id, 0, 'right');
+  const levels = Math.max(0, ...[...at.values()].map((p) => p.level + 1));
+  const width = Math.max(0, at.size - 1) * T_PITCH_X + T_NODE + 2 * T_PAD_X;
+  const height = levels * T_PITCH_Y + T_NODE + 4;
+  const xy = (p) => ({ x: T_PAD_X + T_NODE / 2 + p.col * T_PITCH_X, y: p.level * T_PITCH_Y + T_NODE / 2 + 2 });
+  const results = new Map(arr(s.results));
+  const before = prev ? new Map(arr(prev.results)) : results;
+  let nil = null;
+  if (s.nil) {
+    const p = at.get(s.nil.parent);
+    if (!p) nil = { x: width / 2, y: T_NODE / 2 + 2 };
+    else {
+      const from = xy(p);
+      nil = { x: from.x + (s.nil.side === 'left' ? -T_NIL_X : T_NIL_X), y: from.y + T_PITCH_Y, from };
+    }
+  }
+  const line = (a, b) => ({ x1: a.x, y1: a.y + T_NODE / 2, x2: b.x, y2: b.y - T_NODE / 2 });
+  const words = nodes.map((n) => `${n.val}${results.has(n.id) ? ` (depth ${results.get(n.id)})` : ''}: left ${byId.get(n.left)?.val ?? 'nil'}, right ${byId.get(n.right)?.val ?? 'nil'}`);
+  return (
+    <div className="min-w-0 max-w-full">
+      <Title name={s.name} kind="tree" desc={nodes.length ? countOf(nodes.length, 'node', 'nodes') : 'empty'} />
+      <div className="max-w-full overflow-x-auto">
+        <div role="img" aria-label={words.join('; ') || 'nil'} className="relative" style={{ width, height }}>
+          <svg width={width} height={height} className="absolute inset-0" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            {nodes.flatMap((n) => [n.left, n.right].filter((c) => at.has(c)).map((c) => (
+              <line key={c} {...line(xy(at.get(n.id)), xy(at.get(c)))} className={inList(s.open, c) ? 'text-now' : 'text-stroke'} stroke="currentColor" />
+            )))}
+            {nil?.from && <line {...line(nil.from, { x: nil.x, y: nil.y + 6 })} className="text-now" stroke="currentColor" strokeDasharray="3 5" />}
+          </svg>
+          {nodes.filter((n) => at.has(n.id)).map((n) => {
+            const { x, y } = xy(at.get(n.id));
+            const hl = inList(s.highlight, n.id);
+            const open = inList(s.open, n.id);
+            const fresh = results.has(n.id) && !before.has(n.id);
+            return (
+              <div key={n.id} data-now={hl ? 'true' : undefined} className="absolute" style={{ left: x - T_NODE / 2, top: y - T_NODE / 2, width: T_NODE, height: T_NODE }}>
+                <div className={`grid h-full w-full place-items-center rounded-full font-mono text-sm tabular-nums transition-colors duration-200 ${hl ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink' : open ? 'border-2 border-now text-ink' : 'border-2 border-stroke text-ink'}`}>
+                  {bare(n.val)}
+                </div>
+                {results.has(n.id) && (
+                  <span key={fresh ? stepKey : 'x'} className={`absolute top-1/2 -translate-y-1/2 rounded font-mono text-base font-bold leading-none text-true ${at.get(n.id).side === 'left' ? 'right-full mr-1' : 'left-full ml-1'} ${fresh ? 'changed' : ''}`}>{results.get(n.id)}</span>
+                )}
+              </div>
+            );
+          })}
+          {nil && (
+            <div data-now="true" className="absolute grid h-6 w-9 place-items-center rounded-md border-2 border-dashed border-now bg-now-soft font-mono text-xs font-bold text-now-ink" style={{ left: nil.x - 18, top: nil.y - 12 }}>
+              nil
+            </div>
+          )}
+        </div>
+      </div>
+      {nodes.length > 0 && <p className="m-0 mt-1 text-sm text-dim">Green: the depth from that node down.</p>}
+    </div>
+  );
+}
+
 function Fallback({ s }) {
   return (
     <div>
@@ -877,7 +960,7 @@ function Fallback({ s }) {
   );
 }
 
-const RENDERERS = { array: ArrayView, range: RangeView, list: ListView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView };
+const RENDERERS = { array: ArrayView, range: RangeView, list: ListView, bars: BarsView, string: StringView, set: SetView, map: MapView, stack: StackView, words: WordsView, counts: CountsView, groups: GroupsView, tree: TreeView };
 
 // Words, plain strings, ranges, bars and the main list of groups take a whole row; an inline string shares it.
 const wholeRow = (s) => (s.kind === 'string' && !s.inline) || s.kind === 'words' || s.kind === 'range' || s.kind === 'list' || s.kind === 'bars' || (s.kind === 'groups' && arr(s.entries).some((e) => e?.key));

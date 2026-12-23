@@ -25,6 +25,7 @@ import { validParenthesesTracer } from "./valid-parentheses.js";
 import { reverseListLoopTracer, reverseListRecursiveTracer } from "./reverse-linked-list.js";
 import { mergeTwoSortedListsTracer } from "./merge-two-sorted-lists.js";
 import { linkedListCycleTracer } from "./linked-list-cycle.js";
+import { maximumDepthOfBinaryTreeTracer } from "./maximum-depth-of-binary-tree.js";
 
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
@@ -43,6 +44,7 @@ const TRACERS = {
   "reverse-linked-list/recursive": reverseListRecursiveTracer,
   "merge-two-sorted-lists": mergeTwoSortedListsTracer,
   "linked-list-cycle": linkedListCycleTracer,
+  "maximum-depth-of-binary-tree": maximumDepthOfBinaryTreeTracer,
 };
 
 /** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */

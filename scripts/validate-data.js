@@ -215,6 +215,9 @@ function checkRuns(p, err) {
             else for (const [k, id] of Object.entries(d.pointers)) if (id !== null && !pos.has(id)) err(`${dn}: pointer "${k}" points to ${id}, which is not a node`);
             break;
           }
+          case "tree":
+            checkTree(d, dn, err, hl);
+            break;
           case "range": {
             const n = Array.isArray(d.values) ? d.values.length : 0;
             if (!n) return err(`${dn}: range needs a non-empty values array`);
@@ -282,6 +285,33 @@ function checkRuns(p, err) {
     checkRowsRun(t.steps, tn, err);
   });
 
+}
+
+// A binary tree: the first node is the root, every other node is the child of exactly one node, at most 4 levels.
+function checkTree(d, dn, err, hl) {
+  const isId = (n) => n === null || isInt(n);
+  if (!Array.isArray(d.nodes) || !d.nodes.every((n) => isObj(n) && isInt(n.id) && isScalar(n.val) && n.val !== null && isId(n.left) && isId(n.right))) return err(`${dn}: tree needs nodes [{ id, val, left, right }]`);
+  const byId = new Map(d.nodes.map((n) => [n.id, n]));
+  if (byId.size !== d.nodes.length) return err(`${dn}: node ids must be different`);
+  const level = new Map();
+  const visit = (id, l) => {
+    if (id === null) return;
+    if (!byId.has(id)) return err(`${dn}: child ${id} is not a node`);
+    if (level.has(id)) return err(`${dn}: node ${id} is reached twice`);
+    level.set(id, l);
+    visit(byId.get(id).left, l + 1);
+    visit(byId.get(id).right, l + 1);
+  };
+  if (d.nodes.length) visit(d.nodes[0].id, 1);
+  if (level.size !== d.nodes.length) err(`${dn}: every node must hang below the first one, the root`);
+  if (Math.max(0, ...level.values()) > 4) err(`${dn}: a tree may have at most 4 levels`);
+  hl.forEach((id) => { if (!byId.has(id)) err(`${dn}: highlight ${id} is not a node`); });
+  if (!Array.isArray(d.open) || !d.open.every((id) => byId.has(id))) err(`${dn}: open must be a list of node ids`);
+  if (!Array.isArray(d.results) || !d.results.every((r) => Array.isArray(r) && r.length === 2 && byId.has(r[0]) && isScalar(r[1]))) err(`${dn}: results must be a list of [node id, value]`);
+  if (d.nil !== undefined) {
+    if (!isObj(d.nil) || !["left", "right"].includes(d.nil.side)) err(`${dn}: nil needs parent and side ("left" or "right")`);
+    else if (d.nil.parent === null ? d.nodes.length > 0 : byId.get(d.nil.parent)?.[d.nil.side] !== null) err(`${dn}: nil must be a missing child, or the root of an empty tree (parent null)`);
+  }
 }
 
 // A list with layout "rows": each node has a fixed row (0 top, 1 middle, 2 bottom) and col, and next may be any node.
