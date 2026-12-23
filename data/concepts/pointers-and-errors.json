@@ -9,11 +9,12 @@
     "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/pointers-and-errors"
   },
   "taughtOn": "2026-12-22",
+  "updatedOn": "2026-12-23",
   "learnerCodePath": [
     "lgwt/pointers/wallet_test.go",
     "lgwt/pointers/wallet.go"
   ],
-  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`. The chapter goes on; this page has the part done so far.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.",
+  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`. The chapter goes on; this page has the part done so far.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.\n\n**The same check, once.** With `Withdraw` there are two subtests, and both end by comparing a balance. That check moves into a helper, `assertBalance(t, wallet, want)`. `Withdraw` must change the wallet, so it needs `*Wallet`. The helper only reads, so a copy, `wallet Wallet`, is enough.",
   "diagram": {
     "title": "A copy, or the real wallet",
     "caption": "The test calls `wallet.Deposit(10)`. What `w` is inside the method decides whether the test's wallet changes.",
@@ -105,7 +106,8 @@
     "If one method of a type needs a pointer receiver, give its other methods pointer receivers too.",
     "`type Bitcoin int` is a new type. `mismatched types Bitcoin and int`: convert with `Bitcoin(10)`.",
     "An untyped constant such as `10` can be used where a `Bitcoin` is needed.",
-    "A `String() string` method (Stringer) sets what `%s` and `%v` print."
+    "A `String() string` method (Stringer) sets what `%s` and `%v` print.",
+    "A test in the same package may use names that start with a small letter: `Wallet{balance: Bitcoin(20)}`."
   ],
   "rust": "Rust writes the same choice in the method's first parameter: `&mut self` may change the value and `&self` only reads it, and a new type like `Bitcoin` is usually `struct Bitcoin(i64);`.",
   "rounds": [
@@ -3263,9 +3265,1481 @@
           ]
         }
       ]
+    },
+    {
+      "title": "Taking money out",
+      "date": "2026-12-23",
+      "stages": [
+        {
+          "id": "p3-undefined",
+          "phase": "red",
+          "note": "Two subtests now. The new one takes 10 out of a wallet that holds 20.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\n\tt.Run(\"Deposit into wallet\", func(t *testing.T) {\n\t\twallet := Wallet{}\n\n\t\twallet.Deposit(Bitcoin(10))\n\t\tbalance := wallet.Balance()\n\t\twant := Bitcoin(10)\n\n\t\tif balance != want {\n\t\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t\t}\n\t})\n\n\tt.Run(\"withdraw from wallet\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\n\t\twallet.Withdraw(Bitcoin(10))\n\t\tbalance := wallet.Balance()\n\t\twant := Bitcoin(10)\n\n\t\tif balance != want {\n\t\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t\t}\n\t})\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` starts to build `wallet.go` and `wallet_test.go` together.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 24,
+              "explain": "The new subtest calls `Withdraw`, but `Wallet` has no such method yet.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 24,
+                  "text": "undefined",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:24:10: wallet.Withdraw undefined (type Wallet has no field or method Withdraw)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: `[build failed]`. `Deposit` worked before, but now not even its test can run.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 24,
+                  "text": "undefined",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "# example/lgwt/pointers [example/lgwt/pointers.test]",
+                ".\\wallet_test.go:24:10: wallet.Withdraw undefined (type Wallet has no field or method Withdraw)",
+                "FAIL\texample/lgwt/pointers [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p3-green",
+          "phase": "green",
+          "note": "`Withdraw`, with a pointer receiver like `Deposit`.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc TestWallet(t *testing.T) {\n\n\tt.Run(\"Deposit into wallet\", func(t *testing.T) {\n\t\twallet := Wallet{}\n\n\t\twallet.Deposit(Bitcoin(10))\n\t\tbalance := wallet.Balance()\n\t\twant := Bitcoin(10)\n\n\t\tif balance != want {\n\t\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t\t}\n\t})\n\n\tt.Run(\"withdraw from wallet\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\n\t\twallet.Withdraw(Bitcoin(10))\n\t\tbalance := wallet.Balance()\n\t\twant := Bitcoin(10)\n\n\t\tif balance != want {\n\t\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t\t}\n\t})\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Withdraw(amount Bitcoin) {\n\tw.balance -= amount\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds `wallet.go` and `wallet_test.go` together into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "`TestWallet` starts. It has two subtests now.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 19,
+              "explain": "The first subtest puts 10 into an empty wallet, as before, and passes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 21,
+              "explain": "Subtest: \"withdraw from wallet\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 22,
+              "explain": "The test is in the same package, so it may fill the small-letter field `balance`: 20.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 24,
+              "explain": "Now take 10 out. Go passes `&wallet`, as it did for `Deposit`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(10))",
+                "line": 24
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 21,
+              "explain": "`w` points at the wallet of this subtest.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(10))",
+                "line": 24
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 22,
+              "explain": "20 - 10 = 10, and it is the real wallet that changes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {20}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 21,
+                  "text": "w = &wallet",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "call": {
+                "text": "wallet.Withdraw(Bitcoin(10))",
+                "line": 24
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 24,
+              "explain": "`Withdraw` returns nothing. The wallet in the test holds 10.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 25,
+              "explain": "Ask for the balance.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 25
+              }
+            },
+            {
+              "file": "wallet.go",
+              "line": 26,
+              "explain": "It returns 10 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "call": {
+                "text": "wallet.Balance()",
+                "line": 25,
+                "returned": "10 BTC"
+              }
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 25,
+              "explain": "The answer goes into `balance`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 25,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 26,
+              "explain": "`want` is `Bitcoin(10)`: what is left of 20.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 25,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 26,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 28,
+              "explain": "Are they different? No, so there is no message.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 22,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 25,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 26,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 28,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 31,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 32,
+              "explain": "`TestWallet` ends, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "--- PASS: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. But the same five lines now stand in both subtests.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "--- PASS: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/pointers\t0.439s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "p3-helper",
+          "phase": "refactor",
+          "note": "Both subtests share one check: `assertBalance`.",
+          "command": "go test -v",
+          "commit": "f65a15c",
+          "focus": "test",
+          "files": [
+            {
+              "name": "wallet_test.go",
+              "code": "package pointers\n\nimport (\n\t\"testing\"\n)\n\nfunc assertBalance(t testing.TB, wallet Wallet, want Bitcoin) {\n\tt.Helper()\n\tbalance := wallet.Balance()\n\tif balance != want {\n\t\tt.Errorf(\"expected %s but got %s\", want, balance)\n\t}\n}\nfunc TestWallet(t *testing.T) {\n\n\tt.Run(\"Deposit into wallet\", func(t *testing.T) {\n\t\twallet := Wallet{}\n\n\t\twallet.Deposit(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\t})\n\n\tt.Run(\"withdraw from wallet\", func(t *testing.T) {\n\t\twallet := Wallet{balance: Bitcoin(20)}\n\n\t\twallet.Withdraw(Bitcoin(10))\n\n\t\twant := Bitcoin(10)\n\n\t\tassertBalance(t, wallet, want)\n\n\t})\n}"
+            },
+            {
+              "name": "wallet.go",
+              "code": "package pointers\n\nimport \"fmt\"\n\ntype Wallet struct {\n\tbalance Bitcoin\n}\n\ntype Bitcoin int\n\nfunc (b Bitcoin) String() string {\n\treturn fmt.Sprintf(\"%d BTC\", b)\n}\n\nfunc (w *Wallet) Deposit(amount Bitcoin) {\n\n\tw.balance += amount\n\n}\n\nfunc (w *Wallet) Withdraw(amount Bitcoin) {\n\tw.balance -= amount\n}\n\nfunc (w *Wallet) Balance() Bitcoin {\n\treturn w.balance\n}"
+            }
+          ],
+          "names": {
+            "got": "balance",
+            "want": "want"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files. `wallet.go` has not changed.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 14,
+              "explain": "`TestWallet` starts.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 16,
+              "explain": "Subtest: \"Deposit into wallet\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 19,
+              "explain": "10 goes into an empty wallet, as before.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 17,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 21,
+              "explain": "`want` is `Bitcoin(10)`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 17,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 21,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 23,
+              "explain": "The whole check is one line now. It passes on `t`, the wallet and `want`.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 17,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 21,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 7,
+              "explain": "Inside the helper. `wallet` is a copy here. That is fine: the helper only reads it.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "10 BTC"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 8,
+              "explain": "`t.Helper()`: a failure is reported at the line that called the helper.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "10 BTC"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 9,
+              "explain": "It asks for the balance itself: 10 BTC.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "Are they different? No, so there is no message.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 10,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 24,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 26,
+              "explain": "Subtest: \"withdraw from wallet\".",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 29,
+              "explain": "It starts with 20 and takes out 10. That leaves 10, as before.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 27,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 31,
+              "explain": "`want` is `Bitcoin(10)` again.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 27,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 31,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 33,
+              "explain": "The same helper checks this wallet too.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "10 BTC"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 27,
+                  "text": "wallet = {10}",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 31,
+                  "text": "want = 10 BTC",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 10,
+              "explain": "10 BTC and 10 BTC: no message.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 9,
+                  "text": "balance = 10 BTC",
+                  "tone": "var"
+                },
+                {
+                  "file": "wallet_test.go",
+                  "line": 10,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ],
+              "waits": [
+                {
+                  "file": "wallet_test.go",
+                  "line": 33
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 35,
+              "explain": "The subtest passes.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet"
+              ]
+            },
+            {
+              "file": "wallet_test.go",
+              "line": 36,
+              "explain": "`TestWallet` ends, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "--- PASS: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green. The check is written once, and every new subtest can use it.",
+              "tests": [
+                {
+                  "name": "TestWallet",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "Deposit into wallet",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "withdraw from wallet",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "10 BTC",
+                "want": "10 BTC",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestWallet",
+                "=== RUN   TestWallet/Deposit_into_wallet",
+                "=== RUN   TestWallet/withdraw_from_wallet",
+                "--- PASS: TestWallet (0.00s)",
+                "    --- PASS: TestWallet/Deposit_into_wallet (0.00s)",
+                "    --- PASS: TestWallet/withdraw_from_wallet (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/pointers\t0.456s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
-  "programNote": "Your code from 22 Dec: stages with a commit are your commits, the others are put together from your notes and the book's order. Your first failure message had got and want swapped; you fixed it. `%p` addresses are from one run.",
+  "programNote": "Your code from 22 and 23 Dec: stages with a commit are your commits, the others are put together from your notes, your code and the book's order. Your first failure message had got and want swapped; you fixed it. `%p` addresses are from one run.",
   "reading": [
     {
       "text": ".\\wallet_test.go:8:12: undefined: Wallet",
@@ -3282,6 +4756,10 @@
     {
       "text": "wallet_test.go:15: expected 9 BTC but got 10 BTC",
       "meaning": "`want` first, then `balance`, each written by `String()`."
+    },
+    {
+      "text": ".\\wallet_test.go:24:10: wallet.Withdraw undefined\n\t(type Wallet has no field or method Withdraw)",
+      "meaning": "The type exists, but it has no method with this name yet."
     }
   ]
 }
