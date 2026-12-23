@@ -314,6 +314,7 @@ function checkTree(d, dn, err, hl) {
   hl.forEach((id) => { if (!byId.has(id)) err(`${dn}: highlight ${id} is not a node`); });
   if (!Array.isArray(d.open) || !d.open.every((id) => byId.has(id))) err(`${dn}: open must be a list of node ids`);
   if (!Array.isArray(d.results) || !d.results.every((r) => Array.isArray(r) && r.length === 2 && byId.has(r[0]) && isScalar(r[1]))) err(`${dn}: results must be a list of [node id, value]`);
+  if (d.legend !== undefined && !isStr(d.legend)) err(`${dn}: legend must be a line of text`);
   if (d.nil !== undefined) {
     if (!isObj(d.nil) || !["left", "right"].includes(d.nil.side)) err(`${dn}: nil needs parent and side ("left" or "right")`);
     else if (d.nil.parent === null ? d.nodes.length > 0 : byId.get(d.nil.parent)?.[d.nil.side] !== null) err(`${dn}: nil must be a missing child, or the root of an empty tree (parent null)`);

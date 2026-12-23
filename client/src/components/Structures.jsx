@@ -870,7 +870,7 @@ function StackView({ s, prev, stepKey }) {
 
 const T_NODE = 36; // diameter of a node
 const T_PITCH_Y = 50; // distance between levels
-const T_PITCH_X = 34; // distance between columns; nodes on the same level are at least two columns apart
+const T_PITCH_X = 31; // distance between columns, small enough for seven nodes beside the open calls; nodes on the same level are at least two columns apart
 const T_NIL_X = 20; // a nil box stands this far to the side of its node
 const T_PAD_X = 22; // room for that box beside the first and the last column
 
@@ -910,8 +910,12 @@ function TreeView({ s, prev, stepKey }) {
       nil = { x: from.x + (s.nil.side === 'left' ? -T_NIL_X : T_NIL_X), y: from.y + T_PITCH_Y, from };
     }
   }
-  const line = (a, b) => ({ x1: a.x, y1: a.y + T_NODE / 2, x2: b.x, y2: b.y - T_NODE / 2 });
-  const words = nodes.map((n) => `${n.val}${results.has(n.id) ? ` (depth ${results.get(n.id)})` : ''}: left ${byId.get(n.left)?.val ?? 'nil'}, right ${byId.get(n.right)?.val ?? 'nil'}`);
+  // The path is also a style, because only a style can glide along when a child changes sides.
+  const line = (a, b) => {
+    const d = `M${a.x} ${a.y + T_NODE / 2}L${b.x} ${b.y - T_NODE / 2}`;
+    return { d, style: { d: `path("${d}")` } };
+  };
+  const words = nodes.map((n) => `${n.val}${results.has(n.id) ? ` (${s.legend ? 'done' : `depth ${results.get(n.id)}`})` : ''}: left ${byId.get(n.left)?.val ?? 'nil'}, right ${byId.get(n.right)?.val ?? 'nil'}`);
   return (
     <div className="min-w-0 max-w-full">
       <Title name={s.name} kind="tree" desc={nodes.length ? countOf(nodes.length, 'node', 'nodes') : 'empty'} />
@@ -919,9 +923,9 @@ function TreeView({ s, prev, stepKey }) {
         <div role="img" aria-label={words.join('; ') || 'nil'} className="relative" style={{ width, height }}>
           <svg width={width} height={height} className="absolute inset-0" fill="none" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             {nodes.flatMap((n) => [n.left, n.right].filter((c) => at.has(c)).map((c) => (
-              <line key={c} {...line(xy(at.get(n.id)), xy(at.get(c)))} className={inList(s.open, c) ? 'text-now' : 'text-stroke'} stroke="currentColor" />
+              <path key={c} {...line(xy(at.get(n.id)), xy(at.get(c)))} className={`motion-safe:transition-[d] motion-safe:duration-300 ${inList(s.open, c) ? 'text-now' : 'text-stroke'}`} stroke="currentColor" />
             )))}
-            {nil?.from && <line {...line(nil.from, { x: nil.x, y: nil.y + 6 })} className="text-now" stroke="currentColor" strokeDasharray="3 5" />}
+            {nil?.from && <path {...line(nil.from, { x: nil.x, y: nil.y + 6 })} className="text-now" stroke="currentColor" strokeDasharray="3 5" />}
           </svg>
           {nodes.filter((n) => at.has(n.id)).map((n) => {
             const { x, y } = xy(at.get(n.id));
@@ -929,7 +933,7 @@ function TreeView({ s, prev, stepKey }) {
             const open = inList(s.open, n.id);
             const fresh = results.has(n.id) && !before.has(n.id);
             return (
-              <div key={n.id} data-now={hl ? 'true' : undefined} className="absolute" style={{ left: x - T_NODE / 2, top: y - T_NODE / 2, width: T_NODE, height: T_NODE }}>
+              <div key={n.id} data-now={hl ? 'true' : undefined} className="absolute motion-safe:transition-[left,top] motion-safe:duration-300" style={{ left: x - T_NODE / 2, top: y - T_NODE / 2, width: T_NODE, height: T_NODE }}>
                 <div className={`grid h-full w-full place-items-center rounded-full font-mono text-sm tabular-nums transition-colors duration-200 ${hl ? 'border-[3px] border-now bg-now-soft font-bold text-now-ink' : open ? 'border-2 border-now text-ink' : 'border-2 border-stroke text-ink'}`}>
                   {bare(n.val)}
                 </div>
@@ -946,7 +950,7 @@ function TreeView({ s, prev, stepKey }) {
           )}
         </div>
       </div>
-      {nodes.length > 0 && <p className="m-0 mt-1 text-sm text-dim">Green: the depth from that node down.</p>}
+      {nodes.length > 0 && <p className="m-0 mt-1 text-sm text-dim" style={{ maxWidth: Math.max(width, 264) }}>{s.legend ?? 'Green: the depth from that node down.'}</p>}
     </div>
   );
 }
