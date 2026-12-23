@@ -1,19 +1,8 @@
 // Guess what the program prints, then compare line by line. Nothing is stored.
 import { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { AlertTriangle, Check, X } from 'lucide-react';
 import { CodeBox, OutputBox, PRIMARY, QUIET, SECONDARY } from './Parts.jsx';
-
-// spaces at the end of a line and empty lines at the end do not count
-function toLines(text) {
-  const lines = String(text || '').split('\n').map((l) => l.trimEnd());
-  while (lines.length && !lines[lines.length - 1]) lines.pop();
-  return lines;
-}
-
-const inQuotes = (mine, real) => {
-  const m = String(mine ?? '').trim().match(/^["'`“‘](.*)["'`”’]$/);
-  return Boolean(m) && m[1] === real?.trim();
-};
+import { checkGuess, listWords } from '../../guessCheck.js';
 
 function Line({ label, text }) {
   return (
@@ -26,30 +15,32 @@ function Line({ label, text }) {
   );
 }
 
+const LOOK = {
+  same: { border: 'border-true', text: 'text-true', Icon: Check },
+  almost: { border: 'border-wait', text: 'text-wait', Icon: AlertTriangle },
+  different: { border: 'border-false', text: 'text-false', Icon: X },
+};
+
 function Result({ guess, output }) {
-  const mine = toLines(guess);
-  const real = toLines(output);
-  const rows = Array.from({ length: Math.max(mine.length, real.length) }, (_, i) => ({ mine: mine[i], real: real[i], same: mine[i] === real[i] }));
-  const right = rows.filter((r) => r.same).length;
-  const n = rows.length;
-  const quoted = rows.some((r) => !r.same && inQuotes(r.mine, r.real));
-  const all = n === 1 ? 'Your line is right.' : n === 2 ? 'Both lines are right.' : `All ${n} lines are right.`;
+  const { rows, headline, almost } = checkGuess(guess, output);
   return (
     <div className="space-y-3">
-      <p className="text-lg font-bold text-ink">
-        {right === n ? all : `${right} of ${n} ${n === 1 ? 'line' : 'lines'} ${right === 1 ? 'is' : 'are'} right. Step through the program below to see why.`}
-      </p>
-      {quoted && <p className="text-ink">Go prints the words without the quotes.</p>}
+      <p className="text-lg font-bold text-ink">{headline}</p>
+      {almost > 0 && <p className="text-ink">Go prints exactly what is between the quotes.</p>}
       <ol className="space-y-2">
-        {rows.map((r, i) => (
-          <li key={i} className={`rounded-xl border-2 px-3 py-2 ${r.same ? 'border-true' : 'border-false'}`}>
-            <div className={`flex items-center gap-1.5 text-sm font-bold ${r.same ? 'text-true' : 'text-false'}`}>
-              {r.same ? <Check size={16} strokeWidth={3} aria-hidden /> : <X size={16} strokeWidth={3} aria-hidden />}
-              Line {i + 1}: {r.same ? 'same' : 'different'}
-            </div>
-            {r.same ? <Line text={r.real} /> : <><Line label="You wrote" text={r.mine} /><Line label="Go prints" text={r.real} /></>}
-          </li>
-        ))}
+        {rows.map((r, i) => {
+          const { border, text, Icon } = LOOK[r.result];
+          return (
+            <li key={i} className={`rounded-xl border-2 px-3 py-2 ${border}`}>
+              <div className={`flex items-center gap-1.5 text-sm font-bold ${text}`}>
+                <Icon size={16} strokeWidth={3} className="flex-none" aria-hidden />
+                Line {i + 1}: {r.result}
+              </div>
+              {r.why.length > 0 && <p className="text-sm text-muted">Check {listWords(r.why)}.</p>}
+              {r.result === 'same' ? <Line text={r.real} /> : <><Line label="You wrote" text={r.mine} /><Line label="Go prints" text={r.real} /></>}
+            </li>
+          );
+        })}
       </ol>
     </div>
   );

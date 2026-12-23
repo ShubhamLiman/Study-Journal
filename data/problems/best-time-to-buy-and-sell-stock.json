@@ -73,6 +73,12 @@
       "note": "the price only rises: buy first, sell last"
     }
   ],
+  "hints": [
+    "You must buy before you sell. If you sell on a certain day, which earlier day is the best one to have bought on?",
+    "You do not need to compare every pair of days. Go through the prices once and remember the best day to buy so far.",
+    "Keep two positions, `buy` and `sell`. While the sell price is higher, compare the profit with the best one so far. When you meet a price that is not higher, that day is a better day to buy."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// maxProfit returns the best profit of one buy and one later sale, or 0.\nfunc maxProfit(prices []int) int {\n\t// Write your code here.\n\treturn 0\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(maxProfit([]int{7, 1, 5, 3, 6, 4}), \"  want:\", \"5\")\n\tfmt.Println(maxProfit([]int{7, 6, 4, 3, 1}), \"  want:\", \"0\")\n\tfmt.Println(maxProfit([]int{2, 4, 1}), \"  want:\", \"2\")\n\tfmt.Println(maxProfit([]int{5, 6, 1, 4}), \"  want:\", \"3\")\n\tfmt.Println(maxProfit([]int{7}), \"  want:\", \"0\")\n}\n",
   "approach": {
     "summary": "Walk through the days once with two pointers: buy stays on the cheapest day so far, and sell moves one day at a time. For every sell day, the best partner is the cheapest day before it, so one comparison per day is enough.",
     "steps": [

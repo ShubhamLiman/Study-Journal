@@ -78,6 +78,12 @@
       "note": "my own: every value is in both lists"
     }
   ],
+  "hints": [
+    "Both lists are sorted. So where can the smallest number of all be?",
+    "Compare the first nodes of the two lists, take the smaller one, and do the same again with what is left. Remember the end of the new list, so that you can add to it.",
+    "A helper node in front of the new list saves you a special case for the first node: you return what comes after it. When one list is empty, you can attach the rest of the other one in one go."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\n// mergeTwoLists joins two sorted lists into one sorted list.\nfunc mergeTwoLists(list1, list2 *ListNode) *ListNode {\n\t// Write your code here.\n\treturn nil\n}\n\n// build makes a linked list from numbers.\nfunc build(nums ...int) *ListNode {\n\tvar head *ListNode\n\tfor i := len(nums) - 1; i >= 0; i-- {\n\t\thead = &ListNode{Val: nums[i], Next: head}\n\t}\n\treturn head\n}\n\n// show turns a linked list into text.\nfunc show(n *ListNode) string {\n\ts := \"(empty)\"\n\tfor i := 0; n != nil; i++ {\n\t\tif i == 0 {\n\t\t\ts = fmt.Sprint(n.Val)\n\t\t} else {\n\t\t\ts += fmt.Sprint(\" -> \", n.Val)\n\t\t}\n\t\tn = n.Next\n\t}\n\treturn s\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(show(mergeTwoLists(build(1, 2, 4), build(1, 3, 4))), \"  want:\", \"1 -> 1 -> 2 -> 3 -> 4 -> 4\")\n\tfmt.Println(show(mergeTwoLists(build(), build())), \"  want:\", \"(empty)\")\n\tfmt.Println(show(mergeTwoLists(build(), build(0))), \"  want:\", \"0\")\n\tfmt.Println(show(mergeTwoLists(build(5, 6), build(1, 2))), \"  want:\", \"1 -> 2 -> 5 -> 6\")\n}\n",
   "approach": {
     "summary": "Start the answer with an empty **dummy node**, so there is always a node to attach to. Then, again and again, hang the **smaller head** of the two lists after the end of the answer.",
     "steps": [

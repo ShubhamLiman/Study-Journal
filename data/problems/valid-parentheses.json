@@ -88,6 +88,12 @@
       "note": "three levels deep"
     }
   ],
+  "hints": [
+    "When you meet a closing bracket, which one of the open brackets must it fit?",
+    "It is always the one that was opened last. Keep the open brackets in a stack: a slice where you add and remove only at the end.",
+    "There are three ways to fail: a closing bracket meets an empty stack, it does not fit the last open one, or something is still open when the text ends."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// isValid says whether every bracket is closed by the right one, in the right order.\nfunc isValid(s string) bool {\n\t// Write your code here.\n\treturn false\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(isValid(\"()[]{}\"), \"  want:\", \"true\")\n\tfmt.Println(isValid(\"(]\"), \"  want:\", \"false\")\n\tfmt.Println(isValid(\"([])\"), \"  want:\", \"true\")\n\tfmt.Println(isValid(\"([)]\"), \"  want:\", \"false\")\n\tfmt.Println(isValid(\"(((((\"), \"  want:\", \"false\")\n\tfmt.Println(isValid(\")\"), \"  want:\", \"false\")\n}\n",
   "approach": {
     "summary": "Read the text once and keep the brackets that are still open on a stack. A stack is a pile: you can only add or take away at the top. That is exactly the rule here, because the bracket that was opened last must be closed first.",
     "steps": [

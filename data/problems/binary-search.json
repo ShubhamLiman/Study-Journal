@@ -75,6 +75,12 @@
       "note": "bigger than everything: p1 ends past the last index"
     }
   ],
+  "hints": [
+    "The list is sorted. If you look at one number and it is too small, what do you know about all the numbers before it?",
+    "Look at the number in the middle. Each look removes half of what is left.",
+    "Keep the first and the last position that are still possible. Work out the middle, compare, and move one of the two past the middle. Which condition says that nothing is left?"
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// search returns the position of target in the sorted nums, or -1.\nfunc search(nums []int, target int) int {\n\t// Write your code here.\n\treturn -1\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(search([]int{-1, 0, 3, 5, 9, 12}, 9), \"  want:\", \"4\")\n\tfmt.Println(search([]int{-1, 0, 3, 5, 9, 12}, 2), \"  want:\", \"-1\")\n\tfmt.Println(search([]int{-1, 0, 3, 5, 9, 12}, 12), \"  want:\", \"5\")\n\tfmt.Println(search([]int{5}, 5), \"  want:\", \"0\")\n\tfmt.Println(search([]int{2, 4}, 7), \"  want:\", \"-1\")\n}\n",
   "approach": {
     "summary": "The list is sorted, so one look at the middle value tells you in which half the target must be. Forget the other half, and do the same again with what is left.",
     "steps": [

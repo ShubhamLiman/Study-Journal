@@ -78,6 +78,12 @@ function check(p, file, errors, warnings) {
   if (!Array.isArray(p.testCases) || !p.testCases.length) err(`"testCases" must be a non-empty array`);
   else p.testCases.forEach((t, i) => { if (typeof t?.input !== "string" || typeof t?.expected !== "string") err(`testCases[${i}] needs input and expected strings`); });
 
+  // help for a reader who solves it first: three hints, and a program with the empty function
+  if (!Array.isArray(p.hints) || p.hints.length !== 3 || !p.hints.every(isStr)) err('"hints" must be three strings, from a nudge to almost the whole idea');
+  if (!isStr(p.starter) || !p.starter.startsWith("package main\n") || !p.starter.includes("// Write your code here.") || !p.starter.includes("func main() {")) {
+    err('"starter" must be a Go program with "// Write your code here." in the empty function and a main that prints the results');
+  }
+
   if (p.approaches !== undefined) checkApproaches(p, err, warnings);
   else {
     const a = p.approach;

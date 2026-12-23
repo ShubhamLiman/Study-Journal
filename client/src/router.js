@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 
-// #/problems is the list of problems, #/problems/<slug> one of them.
+// The bare address (and #/) is the home page. #/problems is the list of problems, #/problems/<slug> one of them.
 // #/learn is the course from zero, #/learn/<id> one lesson. The Go concepts are lessons too; they had a section
 // of their own until 23 Dec 2026, so old links (#/concepts and #/concepts/<slug>) lead to the course.
 // #/progress is a dashboard with its own tabs: #/progress/topics, /plan and /log. #/notes is the library,
 // #/notes/t/<id> one topic, #/notes/cards the flashcards (#/notes/cards/<id>: one topic's) and #/notes/mistakes.
-// Anything else, such as the bare address, shows the problems. `section` is the part the top bar marks.
+// Anything else also shows the home page. `section` is the part the top bar marks (none of its links for home).
 const PROGRESS_TABS = ['topics', 'plan', 'log'];
 
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
@@ -23,8 +23,9 @@ export function parseHash(hash) {
   }
   const learn = path.match(/^\/(?:learn|concepts)(?:\/([^/?#]+))?\/?$/);
   if (learn) return learn[1] ? { name: 'page', section: 'learn', slug: decode(learn[1]) } : { name: 'list', section: 'learn' };
-  const m = path.match(/^\/problems\/([^/?#]+)\/?$/);
-  return m ? { name: 'page', section: 'problems', slug: decode(m[1]) } : { name: 'list', section: 'problems' };
+  const m = path.match(/^\/problems(?:\/([^/?#]+))?\/?$/);
+  if (m) return m[1] ? { name: 'page', section: 'problems', slug: decode(m[1]) } : { name: 'list', section: 'problems' };
+  return { name: 'home', section: 'home' };
 }
 
 export function useRoute() {
@@ -37,6 +38,7 @@ export function useRoute() {
   return route;
 }
 
+export const homeHref = '#/';
 export const problemsHref = '#/problems';
 export const learnHref = '#/learn';
 export const lessonHref = (id) => `${learnHref}/${encodeURIComponent(id)}`;

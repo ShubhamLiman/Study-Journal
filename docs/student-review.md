@@ -1,7 +1,14 @@
 # Student review: from personal log to learning site
 
-**Status: parked.** Written 23 Dec 2026, to be picked up when the site is turned from a personal log into a
-professional learning experience for students. Nothing here is built yet, and the order below is a proposal.
+**Status: the interface part is built (23 Dec 2026), the content part is parked** until the site is turned from a personal
+log into a professional learning experience for students.
+
+- Built: step 1 (front door), step 3 (problem pages for learners), step 5 (small fixes), and from step 4 the folded Rust boxes.
+- Open: step 2 (a DSA path), the rest of step 4 (neutral wording, a task and a quiz in lessons 35–51), checking a
+  student's code on the site, the length of lesson 1, the recursion remark in stage 5, the three problems that the
+  course does not link, and both questions at the end.
+
+The text below is the review as it was written, before any of this.
 
 **How it was done:** the live site, used as a visitor who has never programmed and wants to learn Go and DSA.
 Tested in dark mode at 1440×900 and 375×812. A sample of the lessons was read closely; the others were only opened.

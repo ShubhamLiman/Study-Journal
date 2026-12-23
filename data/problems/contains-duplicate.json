@@ -73,6 +73,12 @@
       "note": "one element"
     }
   ],
+  "hints": [
+    "Go through the numbers one at a time. What would you need to remember to know that you have met a number before?",
+    "You could compare every pair, but that is slow for a long list. A `map` can answer \"have I seen this number?\" in one step.",
+    "For each number, first look it up in the map. If it is there, the answer is `true`. If not, put it in and go on. What is the answer when the loop ends?"
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// containsDuplicate says whether any number appears more than once.\nfunc containsDuplicate(nums []int) bool {\n\t// Write your code here.\n\treturn false\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(containsDuplicate([]int{1, 2, 3, 1}), \"  want:\", \"true\")\n\tfmt.Println(containsDuplicate([]int{1, 2, 3, 4}), \"  want:\", \"false\")\n\tfmt.Println(containsDuplicate([]int{1, 2, 3, 4, 4}), \"  want:\", \"true\")\n\tfmt.Println(containsDuplicate([]int{}), \"  want:\", \"false\")\n\tfmt.Println(containsDuplicate([]int{4}), \"  want:\", \"false\")\n}\n",
   "approach": {
     "summary": "Walk through the array once, keeping a hash set of the values seen so far. If the current value is already in the set, a duplicate exists, so return true at once.",
     "steps": [

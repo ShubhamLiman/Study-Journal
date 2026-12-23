@@ -40,6 +40,15 @@ function StartCard({ lessons, done }) {
   );
 }
 
+// a stage's total: minutes up to an hour, then rounded to half hours
+function stageTime(lessons) {
+  const min = lessons.reduce((n, l) => n + (l.minutes || 0), 0);
+  if (!min) return '';
+  if (min < 60) return `about ${min} min`;
+  const half = Math.round(min / 30);
+  return `about ${Math.floor(half / 2)} h${half % 2 ? ' 30 min' : ''}`;
+}
+
 function Row({ l, done }) {
   const inner = (
     <>
@@ -50,6 +59,7 @@ function Row({ l, done }) {
         <span className={`block text-lg font-bold ${l.ready ? 'text-ink group-hover:text-now' : 'text-muted'}`}>{l.title}</span>
         <span className="block text-muted"><InlineText text={l.goal} /></span>
       </span>
+      {l.minutes && <span className="flex-none text-sm text-muted">about {l.minutes} min</span>}
       {l.harder && <span className="flex-none text-sm text-muted">Harder</span>}
       {done && <DoneMark className="flex-none" />}
       {!l.ready && <span className="flex-none text-sm text-muted">Not written yet</span>}
@@ -85,7 +95,10 @@ function Course({ course }) {
       <div className="space-y-14">
         {open.map((s) => (
           <section key={s.number} aria-labelledby={`stage-${s.number}`}>
-            <h2 id={`stage-${s.number}`} className="scroll-mt-6 text-2xl font-bold text-ink">Stage {s.number}: {s.title}</h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h2 id={`stage-${s.number}`} className="scroll-mt-6 text-2xl font-bold text-ink">Stage {s.number}: {s.title}</h2>
+              <span className="text-sm text-muted">{stageTime(s.lessons)}</span>
+            </div>
             <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /></p>
             <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} l={l} done={l.ready && done.has(l.id)} />)}</ol>
             {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} /></div>}

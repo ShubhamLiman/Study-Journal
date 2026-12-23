@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Clock, Database, ExternalLink, CalendarCheck, FileQuestion, FileCode2, Play } from 'lucide-react';
+import { ArrowLeft, Clock, Database, ExternalLink, CalendarCheck, FileQuestion, FileCode2, PencilLine, Play } from 'lucide-react';
 import { fetchProblem } from '../api.js';
 import { useAsync } from '../useAsync.js';
 import DifficultyBadge from '../components/DifficultyBadge.jsx';
@@ -12,39 +12,40 @@ import ApproachCompare from '../components/ApproachCompare.jsx';
 import { problemsHref } from '../router.js';
 import { getTracer } from '../tracers/index.js';
 import { approachesOf, extractFunc, numberWord } from '../approaches.js';
+import TryIt from '../components/problem/TryIt.jsx';
+import ProblemEnd from '../components/problem/ProblemEnd.jsx';
+import { DoneMark, PRIMARY, SECONDARY, QUIET } from '../components/course/Parts.jsx';
+import { useProblemsDone } from '../problemMarks.js';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../components/PageParts.jsx';
 
 const SECTIONS = [
   { id: 'problem', label: 'Problem' },
   { id: 'tests', label: 'Test cases' },
+  { id: 'try', label: 'Try it' },
   { id: 'approach', label: 'Approach' },
   { id: 'visualizer', label: 'Run it' },
   { id: 'solutions', label: 'Solutions' },
 ];
 
-const SECTIONS_MULTI = SECTIONS.map((s) => (s.id === 'approach' ? { ...s, label: 'Approaches' } : s));
-
 const RECALL_KEY = 'dsa-site:recall';
 
 function readRecall() {
-  try { return localStorage.getItem(RECALL_KEY) === '1'; } catch { return false; }
+  // on until the reader chooses otherwise, so that the solution is not given away
+  try { return localStorage.getItem(RECALL_KEY) !== '0'; } catch { return true; }
 }
 function writeRecall(on) {
   try { localStorage.setItem(RECALL_KEY, on ? '1' : '0'); } catch { /* ignore */ }
 }
 
-function Covered({ buttonLabel, onShow }) {
+function Covered({ buttonLabel, onShow, onShowAll = null }) {
   return (
     <div className="panel flex flex-col items-center gap-4 border-2 border-dashed border-line px-6 py-12 text-center">
-      <p className="text-muted">Hidden for recall: try to explain it first.</p>
-      <button
-        type="button"
-        onClick={onShow}
-        className="min-h-11 rounded-xl border-2 border-stroke bg-board px-4 font-bold text-ink hover:bg-ghost"
-      >
-        {buttonLabel}
-      </button>
+      <p className="text-muted">Hidden, so that you can try it first.</p>
+      <div className="flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={onShow} className={SECONDARY}>{buttonLabel}</button>
+        {onShowAll && <button type="button" onClick={onShowAll} className={QUIET}>Show everything on this page</button>}
+      </div>
     </div>
   );
 }
@@ -184,8 +185,8 @@ function RecallSwitch({ checked, onChange }) {
         className="h-5 w-5 flex-none cursor-pointer accent-now"
       />
       <span className="leading-tight">
-        <span className="block font-bold text-ink">Recall mode</span>
-        <span className="block text-sm text-muted">Hide the approach and code until you ask</span>
+        <span className="block font-bold text-ink">Hide the solution</span>
+        <span className="block text-sm text-muted">Approach, run and code stay covered until you ask</span>
       </span>
     </label>
   );
@@ -201,7 +202,22 @@ function Page({ p }) {
     setShown({ approach: false, visualizer: false, solutions: false });
     writeRecall(on);
   }
-  const reveal = (key) => setShown((s) => ({ ...s, [key]: true }));
+  // where to scroll and focus, once what was just revealed is on the page
+  const [goTo, setGoTo] = useState(null);
+  useEffect(() => {
+    if (!goTo) return;
+    if (goTo.scroll) scrollToId(goTo.scroll);
+    document.getElementById(`${goTo.focus}-body`)?.focus({ preventScroll: true });
+  }, [goTo]);
+  // the pressed button goes away, so the focus moves to what took its place
+  const reveal = (key, scroll = false) => {
+    setShown((s) => ({ ...s, [key]: true }));
+    setGoTo({ focus: key, scroll: scroll ? key : null });
+  };
+  const revealAll = () => {
+    setShown({ approach: true, visualizer: true, solutions: true });
+    setGoTo({ focus: 'approach', scroll: null });
+  };
   const visible = (key) => !recall || shown[key];
 
   const examples = Array.isArray(p.examples) ? p.examples : [];
@@ -210,6 +226,10 @@ function Page({ p }) {
   const ap = p.approach || {};
   const approaches = useMemo(() => approachesOf(p), [p]);
   const multi = approaches.length > 1;
+  const hints = arr(p.hints);
+  const starter = typeof p.starter === 'string' && p.starter.trim() ? p.starter : '';
+  const hasTry = Boolean(starter) || hints.length > 0;
+  const { done } = useProblemsDone();
   const [ai, setAi] = useState(0);
   const cur = approaches[Math.min(ai, approaches.length - 1)] || {};
   const [run, setRun] = useState(() => ({ traceIdx: 0, args: arr(approaches[0]?.traces)[0]?.input ?? null }));
@@ -232,7 +252,11 @@ function Page({ p }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [multi, p.slug, argsKey, approaches]);
   const vizProblem = useMemo(() => ({ ...p, solutions: cur.solutions, traces: cur.traces }), [p, cur]);
-  const pickAndRun = (i) => { setAi(i); scrollToId('visualizer'); };
+  const pickAndRun = (i) => { setAi(i); reveal('visualizer', true); };
+  // memoised: SectionNav starts observing again whenever this array changes
+  const sections = useMemo(() => SECTIONS
+    .filter((s) => hasTry || s.id !== 'try')
+    .map((s) => (multi && s.id === 'approach' ? { ...s, label: 'Approaches' } : s)), [hasTry, multi]);
   const alts = Array.isArray(ap.alternatives) ? ap.alternatives : [];
   const hasNote = tests.some((t) => t.note);
 
@@ -246,11 +270,12 @@ function Page({ p }) {
           <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{p.title}</h1>
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
             <DifficultyBadge difficulty={p.difficulty} />
+            {done.has(p.slug) && <DoneMark />}
             {p.pattern && (
               <span className="rounded-full border-2 border-pattern px-2.5 py-0.5 text-xs font-bold text-pattern">{p.pattern}</span>
             )}
             {p.solvedOn && (
-              <span className="inline-flex items-center gap-1.5 text-muted"><CalendarCheck size={14} aria-hidden /> Solved {fmtDate(p.solvedOn)}</span>
+              <span className="inline-flex items-center gap-1.5 text-muted"><CalendarCheck size={14} aria-hidden /> The author solved this on {fmtDate(p.solvedOn)}</span>
             )}
             {p.source?.url && (
               <a href={p.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-now hover:underline">
@@ -264,19 +289,22 @@ function Page({ p }) {
             )}
           </div>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <a
-              href="#visualizer"
-              onClick={(e) => { e.preventDefault(); scrollToId('visualizer'); }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-now px-4 font-bold text-on-now hover:opacity-90"
-            >
-              <Play size={16} aria-hidden /> Run it
-            </a>
+            <div className="flex flex-wrap gap-3">
+              {hasTry && (
+                <button type="button" onClick={() => setGoTo({ focus: 'try', scroll: 'try' })} className={PRIMARY}>
+                  <PencilLine size={16} aria-hidden /> Try it yourself
+                </button>
+              )}
+              <button type="button" onClick={() => reveal('visualizer', true)} className={hasTry ? SECONDARY : PRIMARY}>
+                <Play size={16} aria-hidden /> Run it
+              </button>
+            </div>
             <RecallSwitch checked={recall} onChange={changeRecall} />
           </div>
         </header>
       </div>
 
-      <SectionNav sections={multi ? SECTIONS_MULTI : SECTIONS} />
+      <SectionNav sections={sections} />
 
       <main className="wrap mt-12 space-y-24">
         <Section id="problem" title="Problem">
@@ -311,7 +339,7 @@ function Page({ p }) {
 
         </Section>
 
-        <Section id="tests" title="Test cases" subtitle="Inputs I check the solution against, including edge cases.">
+        <Section id="tests" title="Test cases" subtitle="Inputs to check a solution against, including edge cases.">
           {tests.length === 0 ? (
             <p className="text-muted">No test cases recorded.</p>
           ) : (
@@ -340,70 +368,80 @@ function Page({ p }) {
           )}
         </Section>
 
-        <Section id="approach" title={multi ? `${numberWord(approaches.length).replace(/^./, (c) => c.toUpperCase())} approaches` : 'Approach'}>
-          {!visible('approach') ? (
-            <Covered buttonLabel="Show the approach" onShow={() => reveal('approach')} />
-          ) : multi ? (
-            <ApproachCompare approaches={approaches} comparison={p.comparison} onRun={pickAndRun} />
-          ) : (
-            <>
-              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
-                <div>
-                  {ap.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink"><InlineText text={ap.summary} /></p>}
-                  {Array.isArray(ap.steps) && ap.steps.length > 0 && (
-                    <ol className="mt-6 max-w-5xl space-y-4">
-                      {ap.steps.map((s, i) => (
-                        <li key={i} className="flex gap-3.5">
-                          <span className="hand grid h-8 w-8 flex-none place-items-center font-hand font-bold text-now">{i + 1}</span>
-                          <span className="pt-1 leading-relaxed text-ink"><InlineText text={s} /></span>
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
-                <div className="space-y-3">
-                  <ComplexityCard icon={Clock} label="Time" value={ap.time || p.time} />
-                  <ComplexityCard icon={Database} label="Space" value={ap.space || p.space} />
-                </div>
-              </div>
+        {hasTry && (
+          <Section id="try" title="Try it yourself">
+            <div id="try-body" tabIndex={-1} className="focus:outline-none">
+              <TryIt starter={starter} hints={hints} />
+            </div>
+          </Section>
+        )}
 
-              {(alts.length > 0 || ap.time) && (
-                <div className="mt-10">
-                  <h3 className="mb-4 text-base font-bold text-ink">Compared with other approaches</h3>
-                  <div className="panel overflow-x-auto">
-                    <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-                      <thead>
-                        <tr className="text-sm text-dim">
-                          <th className="border-l-4 border-transparent px-4 py-3 font-bold">Approach</th>
-                          <th className="px-4 py-3 font-bold">Time</th>
-                          <th className="px-4 py-3 font-bold">Space</th>
-                          <th className="px-4 py-3 font-bold">Note</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="border-t border-line bg-now-soft">
-                          <td className="border-l-4 border-now px-4 py-3 font-bold text-now-ink">
-                            Chosen approach <span className="ml-1 rounded border border-now px-1.5 text-xs">mine</span>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{ap.time || p.time}</Mono></td>
-                          <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{ap.space || p.space}</Mono></td>
-                          <td className="px-4 py-3 text-muted">{ap.summary ? 'The solution recorded on this page.' : ''}</td>
-                        </tr>
-                        {alts.map((a, i) => (
-                          <tr key={i} className="border-t border-line">
-                            <td className="border-l-4 border-transparent px-4 py-3 text-ink">{a.name}</td>
-                            <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.time}</Mono></td>
-                            <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.space}</Mono></td>
-                            <td className="px-4 py-3 text-muted"><InlineText text={a.note} /></td>
-                          </tr>
+        <Section id="approach" title={multi ? `${numberWord(approaches.length).replace(/^./, (c) => c.toUpperCase())} approaches` : 'Approach'}>
+          <div id="approach-body" tabIndex={-1} className="focus:outline-none">
+            {!visible('approach') ? (
+              <Covered buttonLabel="Show the approach" onShow={() => reveal('approach')} onShowAll={revealAll} />
+            ) : multi ? (
+              <ApproachCompare approaches={approaches} comparison={p.comparison} onRun={pickAndRun} />
+            ) : (
+              <>
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                  <div>
+                    {ap.summary && <p className="max-w-5xl text-[18px] leading-relaxed text-ink"><InlineText text={ap.summary} /></p>}
+                    {Array.isArray(ap.steps) && ap.steps.length > 0 && (
+                      <ol className="mt-6 max-w-5xl space-y-4">
+                        {ap.steps.map((s, i) => (
+                          <li key={i} className="flex gap-3.5">
+                            <span className="hand grid h-8 w-8 flex-none place-items-center font-hand font-bold text-now">{i + 1}</span>
+                            <span className="pt-1 leading-relaxed text-ink"><InlineText text={s} /></span>
+                          </li>
                         ))}
-                      </tbody>
-                    </table>
+                      </ol>
+                    )}
+                  </div>
+                  <div className="space-y-3">
+                    <ComplexityCard icon={Clock} label="Time" value={ap.time || p.time} />
+                    <ComplexityCard icon={Database} label="Space" value={ap.space || p.space} />
                   </div>
                 </div>
-              )}
-            </>
-          )}
+
+                {(alts.length > 0 || ap.time) && (
+                  <div className="mt-10">
+                    <h3 className="mb-4 text-base font-bold text-ink">Compared with other approaches</h3>
+                    <div className="panel overflow-x-auto">
+                      <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+                        <thead>
+                          <tr className="text-sm text-dim">
+                            <th className="border-l-4 border-transparent px-4 py-3 font-bold">Approach</th>
+                            <th className="px-4 py-3 font-bold">Time</th>
+                            <th className="px-4 py-3 font-bold">Space</th>
+                            <th className="px-4 py-3 font-bold">Note</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-t border-line bg-now-soft">
+                            <td className="border-l-4 border-now px-4 py-3 font-bold text-now-ink">
+                              Chosen approach <span className="ml-1 rounded border border-now px-1.5 text-xs">used here</span>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{ap.time || p.time}</Mono></td>
+                            <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{ap.space || p.space}</Mono></td>
+                            <td className="px-4 py-3 text-muted">{ap.summary ? 'The solution recorded on this page.' : ''}</td>
+                          </tr>
+                          {alts.map((a, i) => (
+                            <tr key={i} className="border-t border-line">
+                              <td className="border-l-4 border-transparent px-4 py-3 text-ink">{a.name}</td>
+                              <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.time}</Mono></td>
+                              <td className="whitespace-nowrap px-4 py-3"><Mono className="text-ink">{a.space}</Mono></td>
+                              <td className="px-4 py-3 text-muted"><InlineText text={a.note} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </Section>
 
         <Section
@@ -412,15 +450,17 @@ function Page({ p }) {
           subtitle="Step through the code one line at a time and watch the data change."
           aside={multi && visible('visualizer') ? <ApproachSwitch approaches={approaches} value={ai} onChange={setAi} counts={counts} /> : null}
         >
-          {visible('visualizer') ? (
-            multi ? (
-              <Visualizer key={`${p.slug}:${cur.id}`} problem={vizProblem} approachId={cur.id} initialTraceIdx={run.traceIdx} onRun={onRun} />
+          <div id="visualizer-body" tabIndex={-1} className="focus:outline-none">
+            {visible('visualizer') ? (
+              multi ? (
+                <Visualizer key={`${p.slug}:${cur.id}`} problem={vizProblem} approachId={cur.id} initialTraceIdx={run.traceIdx} onRun={onRun} />
+              ) : (
+                <Visualizer key={p.slug} problem={p} />
+              )
             ) : (
-              <Visualizer key={p.slug} problem={p} />
-            )
-          ) : (
-            <Covered buttonLabel="Show the visualizer" onShow={() => reveal('visualizer')} />
-          )}
+              <Covered buttonLabel="Show the visualizer" onShow={() => reveal('visualizer')} />
+            )}
+          </div>
         </Section>
 
         <Section
@@ -428,12 +468,16 @@ function Page({ p }) {
           title="Solutions"
           aside={multi && visible('solutions') ? <ApproachSwitch approaches={approaches} value={ai} onChange={setAi} /> : null}
         >
-          {visible('solutions') ? (
-            <Solutions key={p.slug} problem={p} approach={cur} multi={multi} />
-          ) : (
-            <Covered buttonLabel="Show the solutions" onShow={() => reveal('solutions')} />
-          )}
+          <div id="solutions-body" tabIndex={-1} className="focus:outline-none">
+            {visible('solutions') ? (
+              <Solutions key={p.slug} problem={p} approach={cur} multi={multi} />
+            ) : (
+              <Covered buttonLabel="Show the solutions" onShow={() => reveal('solutions')} />
+            )}
+          </div>
         </Section>
+
+        <ProblemEnd slug={p.slug} />
       </main>
     </div>
   );

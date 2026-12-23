@@ -68,6 +68,12 @@
       "note": "t has a letter that s does not"
     }
   ],
+  "hints": [
+    "The order of the letters does not matter. What does matter about each letter?",
+    "Count how often each letter appears in both words. When can you say `false` without counting anything?",
+    "Use one map of counts per word, and compare the counts letter by letter. If the words have the same length, it is enough to go through the letters of one of them."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// isAnagram says whether t has exactly the letters of s, in any order.\nfunc isAnagram(s string, t string) bool {\n\t// Write your code here.\n\treturn false\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(isAnagram(\"anagram\", \"nagaram\"), \"  want:\", \"true\")\n\tfmt.Println(isAnagram(\"rat\", \"car\"), \"  want:\", \"false\")\n\tfmt.Println(isAnagram(\"\", \"\"), \"  want:\", \"true\")\n\tfmt.Println(isAnagram(\"aa\", \"a\"), \"  want:\", \"false\")\n\tfmt.Println(isAnagram(\"aab\", \"abb\"), \"  want:\", \"false\")\n}\n",
   "approach": {
     "summary": "Count how often each letter appears in each word, then compare the counts. The words are anagrams exactly when every count matches. Each map holds at most 26 letters, so the extra space does not grow with the length of the words.",
     "steps": [

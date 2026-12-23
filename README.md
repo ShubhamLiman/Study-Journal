@@ -1,6 +1,6 @@
 # Study Journal
 
-A small local website for studying, in four parts:
+A small website for studying. The bare address is a home page for newcomers (`pages/HomePage.jsx`) that leads to its parts:
 
 - **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
 - **Learn Go** (`#/learn`, one lesson at `#/learn/<id>`): a course for somebody who has never programmed, with short lessons and a project after most stages. Its last two stages are the Go concepts, as numbered lessons: ideas the learner has been taught, each with a run to watch. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
@@ -30,7 +30,7 @@ npm.cmd start          # serves dist/ and the API on http://localhost:5180
 
 ## Online copy
 
-The site also runs on Vercel, which only serves files. So `npm run build` ends with `scripts/export-api.js`, which writes every API answer into `dist/api/` as a `.json` file, and the frontend always asks for those names. `vercel.json` holds the settings. The online copy leaves out "My Go" and "Your code", because those are read live from folders on the laptop. For the same reason the Progress and Notes pages only work locally: online, `dist/api/progress.json` and `dist/api/notes.json` say `localOnly: true` and the pages say so.
+The site also runs on Vercel, which only serves files. So `npm run build` ends with `scripts/export-api.js`, which writes every API answer into `dist/api/` as a `.json` file, and the frontend always asks for those names. `vercel.json` holds the settings. The online copy leaves out "My Go" and "Your code", because those are read live from folders on the laptop. For the same reason the Progress and Notes pages only work locally: the menu leaves them out online (`client/src/localSite.js` looks at the host name), and on a direct visit `dist/api/progress.json` and `dist/api/notes.json` say `localOnly: true`, so the pages say where to see them.
 
 ## Progress and Notes
 
@@ -78,6 +78,8 @@ The site uses a "whiteboard" look with a light and a dark theme. The Light/Dark 
 - Fonts: Atkinson Hyperlegible Next (text), JetBrains Mono (code), Kalam (handwriting, only for notes and labels drawn on the board).
 - Shared classes (`.wrap`, `.board`, `.panel`, `.hand`, `.hand-loop`, `.code-line`) live in `@layer components`, so utility classes can override them.
 - Every page is as wide as `.wrap` in `client/src/index.css`: 80% of the window, and never less than 69rem when the window has room for it.
+- Scrolling inside the players goes through `client/src/follow.js`. A smooth scroll can stop half way and leave the running line out of view, so every move is finished after a moment. Use `scrollBox` or `keepInBox` there, never `scrollTo` with `smooth` on its own.
+- Below the `lg` width the players are stacked. `StepText` in `PlaybackControls.jsx` then shows the explanation (and in a lesson the last printed line) right above the buttons, which stay at the bottom of the window.
 - Code colours come from shiki: `github-light-default` and `github-dark-dimmed` (`client/src/highlight.js`).
 - The handwritten notes beside the code in the visualizer (`v = 2`, `→ false`) are computed from the trace steps by `client/src/notes.js`; problem files need nothing extra. A variable that is there from the first step, such as `target`, is an input and gets no note.
 
@@ -89,8 +91,11 @@ API: `GET /api/problems` (summaries, sorted by `number`) and `GET /api/problems/
 2. Change every field (schema below). The `slug` must equal the file name without `.json`. `number` is the order in which you solved it.
 3. Write the four solutions so they have the same logical structure; this lets one trace point at the matching line in every language.
 4. Write one or more traces (rules below). Give each preset trace an `input` object (see Tracers).
-5. Write a tracer in `client/src/tracers/<slug>.js` (copy `contains-duplicate.js`) and register it in `client/src/tracers/index.js`. Every new problem needs one, otherwise custom inputs are unavailable.
-6. Run `npm.cmd run validate` and fix every error. Reload the site.
+5. Write `hints` and `starter` for a reader who solves it first. Compile the starter as it is, then run it with the solution filled in: every printed result must equal its `want`.
+6. Write a tracer in `client/src/tracers/<slug>.js` (copy `contains-duplicate.js`) and register it in `client/src/tracers/index.js`. Every new problem needs one, otherwise custom inputs are unavailable.
+7. Run `npm.cmd run validate` and fix every error. Reload the site.
+
+On the page the approach, the run and the solutions are covered until the reader asks (switch "Hide the solution", `localStorage` key `dsa-site:recall`, on unless it is `0`). "Done" is the reader's own mark (`client/src/problemMarks.js`, key `study-journal:problems-done`), not `solvedOn`.
 
 ### A problem solved in more than one way
 
@@ -136,6 +141,7 @@ Top-level fields:
 - `source`: `{ name, url }`. `solvedOn`: `YYYY-MM-DD`. `learnerCodePath`: file path relative to `../LEARN_DSA`.
 - `statement`: a tiny markdown subset: blank-line-separated paragraphs, `` `inline code` ``, `**bold**`, and lines starting with `- ` for bullets.
 - `constraints`: array of strings. `examples`: `[{ input, output, explanation }]`. `testCases`: `[{ input, expected, note }]`.
+- `hints`: three strings, from a nudge to almost the whole idea. `starter`: a complete Go program with the empty function (`// Write your code here.`, then a return that compiles) and a `main` that prints each result beside the one it should be.
 - `approach`: `{ summary, steps[], time, space, alternatives: [{ name, time, space, note }] }`.
 - `solutions`: `{ go, rust, python, java }`, each a code string.
 - `traces`: `[{ id, label, title?, input?, steps[] }]`, at least one trace with at least one step. The tab shows `title` when there is one, else `label`; use short titles when there are four or more traces. `input` is the tracer arguments that reproduce the trace (required for the validator to check it against the tracer).
@@ -188,6 +194,8 @@ Example step:
 
 - `data/course/course.json`: the stages, and every lesson in order with its title and goal. A lesson is numbered by its place in the list; projects have no number. A stage may list `problems`: DSA problems of this site whose Go solutions use only what is taught by then (compare them with `adds`). The course page and the end of the stage link to them. `pages` and `later` list concept pages (`data/concepts`), in reading order. They follow the lessons of the stage as lessons with a number (`later` ones are marked "Harder"), and `/api/course/<slug>` gives their place in the course with `concept: true`. Every concept must be in one of these lists.
 - `data/course/lessons/<id>.json`: the content of one lesson. A lesson without a file is shown as "not written yet" and has no link, so a stage can be added lesson by lesson.
+- `server/minutes.js`: about how long each lesson takes, worked out from its content (`minutes` in the API). An estimate: nobody was timed.
+- `client/src/guessCheck.js`: compares a guess with the output line by line: same, almost (only capitals, punctuation, quotes or spaces differ) or different.
 - `client/src/courseMarks.js`: which lessons are done, kept in this browser only (`localStorage`, key `study-journal:course-done`).
 
 ### Rules for a lesson

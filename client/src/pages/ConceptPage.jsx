@@ -108,7 +108,7 @@ function ReadingOutput({ rows }) {
       <h3 className="mb-4 text-base font-bold text-ink">Reading the output of go test</h3>
       <dl className="panel m-0 divide-y divide-line">
         {rows.map((r, i) => (
-          <div key={i} className="grid gap-x-8 gap-y-1 px-5 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div key={i} className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-1 px-5 py-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <dt className="whitespace-pre-wrap break-words font-mono text-[15px] text-ink [tab-size:4]">{r.text}</dt>
             <dd className="m-0 leading-relaxed text-ink"><InlineText text={r.meaning} /></dd>
           </div>
@@ -154,7 +154,7 @@ function Page({ c, place }) {
         <BackLink href={learnHref}>All lessons</BackLink>
 
         <header className="mt-6">
-          <div className="text-sm text-muted">Stage {place.stage}: {place.stageTitle}, lesson {place.number}{place.harder && ' (harder)'}</div>
+          <div className="text-sm text-muted">Stage {place.stage}: {place.stageTitle}, lesson {place.number}{place.harder && ' (harder)'}{place.minutes ? `, about ${place.minutes} min` : ''}</div>
           <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{c.title}</h1>
           {c.summary && <p className="mt-3 max-w-5xl text-lg text-muted">{c.summary}</p>}
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
@@ -195,10 +195,11 @@ function Page({ c, place }) {
           <div className={v.rust ? 'grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : 'max-w-5xl'}>
             <div className="text-[18px]"><MiniMarkdown text={v.explanation} /></div>
             {v.rust && (
-              <div className="panel self-start p-5">
-                <h3 className="mb-2 text-base font-bold text-ink">In Rust</h3>
-                <p className="leading-relaxed text-muted"><InlineText text={v.rust} /></p>
-              </div>
+              // closed: a beginner does not need Rust to follow the page
+              <details className="panel self-start">
+                <summary className="min-h-11 cursor-pointer rounded-xl px-5 py-2.5 text-base font-bold text-ink hover:bg-ghost">Compare with Rust (optional)</summary>
+                <p className="px-5 pb-5 pt-1 leading-relaxed text-muted"><InlineText text={v.rust} /></p>
+              </details>
             )}
           </div>
 

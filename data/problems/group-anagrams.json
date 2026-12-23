@@ -69,6 +69,12 @@
       "note": "two empty words belong together"
     }
   ],
+  "hints": [
+    "What do all words of one group have in common, and words of different groups not?",
+    "Find a key that is the same for every word of a group. Then a `map` from that key to a list of words does the grouping for you.",
+    "The count of each letter is such a key. In Go an array like `[26]int` can be the key of a map, and `s[i]-'a'` turns a small letter into a position from 0 to 25."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// groupAnagrams puts words with the same letters into one group. The order of the groups may differ from run to run.\nfunc groupAnagrams(strs []string) [][]string {\n\t// Write your code here.\n\treturn nil\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(groupAnagrams([]string{\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"}), \"  want:\", \"[[eat tea ate] [tan nat] [bat]]\")\n\tfmt.Println(groupAnagrams([]string{\"a\"}), \"  want:\", \"[[a]]\")\n\tfmt.Println(groupAnagrams([]string{\"abb\", \"aab\"}), \"  want:\", \"[[abb] [aab]]\")\n\tfmt.Println(groupAnagrams([]string{\"abb\", \"abb\"}), \"  want:\", \"[[abb abb]]\")\n}\n",
   "approach": {
     "summary": "Give every word a key that is the same for all its anagrams and different for every other word. The counts of its 26 letters are such a key. Then a map from key to words collects all the groups in one pass. In the costs, n is the number of words and k the length of a word.",
     "steps": [

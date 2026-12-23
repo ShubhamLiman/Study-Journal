@@ -6,6 +6,8 @@ import { problemHref } from '../router.js';
 import DifficultyBadge, { DIFF_DOT } from '../components/DifficultyBadge.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { ListPage } from '../components/PageParts.jsx';
+import { DoneMark } from '../components/course/Parts.jsx';
+import { useProblemsDone } from '../problemMarks.js';
 
 const DIFFS = ['Easy', 'Medium', 'Hard'];
 
@@ -34,7 +36,7 @@ function Chip({ active, onClick, children, dot }) {
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm ${
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-3.5 text-sm ${
         active
           ? 'border-now bg-now-soft font-bold text-now-ink'
           : 'border-line text-muted hover:bg-ghost hover:text-ink'
@@ -60,7 +62,7 @@ function Complexity({ icon: Icon, label, value }) {
   );
 }
 
-function Row({ p }) {
+function Row({ p, done }) {
   return (
     <li>
       <a
@@ -74,6 +76,7 @@ function Row({ p }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-lg font-bold text-ink group-hover:text-now">{p.title}</h2>
             <DifficultyBadge difficulty={p.difficulty} />
+            {done && <DoneMark className="text-sm" />}
             {p.pattern && (
               <span className="rounded-full border-2 border-pattern px-2.5 py-0.5 text-xs font-bold text-pattern">
                 {p.pattern}
@@ -96,7 +99,7 @@ function Row({ p }) {
             <Complexity icon={Clock} label="Time" value={p.time} />
             <Complexity icon={Database} label="Space" value={p.space} />
           </div>
-          <div className="text-xs tabular-nums text-dim">Solved {fmtDate(p.solvedOn)}</div>
+          <div className="text-xs tabular-nums text-dim">Added {fmtDate(p.solvedOn)}</div>
         </div>
       </a>
     </li>
@@ -109,6 +112,8 @@ export default function ProblemList() {
   const [q, setQ] = useState('');
   const [diff, setDiff] = useState(null);
   const [pattern, setPattern] = useState(null);
+  const [todo, setTodo] = useState(false);
+  const { done } = useProblemsDone();
 
   const problems = Array.isArray(data) ? data : [];
   const patterns = useMemo(() => [...new Set(problems.map((p) => p.pattern).filter(Boolean))].sort(), [problems]);
@@ -122,9 +127,14 @@ export default function ProblemList() {
     return { counts, last };
   }, [problems]);
 
+  const doneCount = problems.filter((p) => done.has(p.slug)).length;
+  // the chip is only there once something is done, so the filter goes off with it
+  const onlyTodo = todo && doneCount > 0;
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return problems.filter((p) => {
+      if (onlyTodo && done.has(p.slug)) return false;
       if (diff && p.difficulty !== diff) return false;
       if (pattern && p.pattern !== pattern) return false;
       if (!needle) return true;
@@ -135,19 +145,19 @@ export default function ProblemList() {
         String(p.number).includes(needle)
       );
     });
-  }, [problems, q, diff, pattern]);
+  }, [problems, q, diff, pattern, onlyTodo, done]);
 
-  const filtering = q || diff || pattern;
+  const filtering = q || diff || pattern || onlyTodo;
 
   return (
-    <ListPage title="DSA problems" subtitle="Problems I have solved, each one with a run to watch step by step.">
+    <ListPage title="DSA problems" subtitle="Try each problem yourself, then watch a solution run step by step.">
       {status === 'loading' && <Loading label="Loading problems…" />}
       {status === 'error' && <ErrorState message={error?.message} onRetry={retry} />}
 
       {status === 'ok' && (
         <>
           <section aria-label="Summary" className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat icon={Trophy} label="Solved">{problems.length}</Stat>
+            <Stat icon={Trophy} label="Problems">{problems.length}</Stat>
             <Stat icon={Sparkles} label="Easy / Medium / Hard">
               <span className="text-easy">{stats.counts.Easy}</span>
               <span className="text-dim"> / </span>
@@ -156,10 +166,14 @@ export default function ProblemList() {
               <span className="text-hard">{stats.counts.Hard}</span>
             </Stat>
             <Stat icon={Layers} label="Patterns">{patterns.length}</Stat>
-            <Stat icon={CalendarCheck} label="Last solved">
+            <Stat icon={CalendarCheck} label="Last added">
               <span className="text-xl">{fmtDate(stats.last)}</span>
             </Stat>
           </section>
+
+          {doneCount > 0 && (
+            <p className="mb-4 text-lg text-ink">You have done {doneCount} of {problems.length}.</p>
+          )}
 
           {problems.length > 0 && (
             <section aria-label="Filters" className="mb-6 space-y-4">
@@ -185,6 +199,12 @@ export default function ProblemList() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {doneCount > 0 && (
+                  <>
+                    <Chip active={onlyTodo} onClick={() => setTodo(!onlyTodo)}>Not done yet</Chip>
+                    <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+                  </>
+                )}
                 {DIFFS.map((d) => (
                   <Chip key={d} dot={DIFF_DOT[d]} active={diff === d} onClick={() => setDiff(diff === d ? null : d)}>{d}</Chip>
                 ))}
@@ -195,8 +215,8 @@ export default function ProblemList() {
                 {filtering && (
                   <button
                     type="button"
-                    onClick={() => { setQ(''); setDiff(null); setPattern(null); }}
-                    className="ml-auto min-h-9 px-2 text-sm text-muted underline-offset-2 hover:text-ink hover:underline"
+                    onClick={() => { setQ(''); setDiff(null); setPattern(null); setTodo(false); }}
+                    className="ml-auto min-h-11 px-2 text-sm text-muted underline-offset-2 hover:text-ink hover:underline"
                   >
                     Clear filters
                   </button>
@@ -220,7 +240,7 @@ export default function ProblemList() {
               <p className="mb-3 text-sm text-dim" aria-live="polite">
                 Showing {filtered.length} of {problems.length}
               </p>
-              <ul className="space-y-4">{filtered.map((p) => <Row key={p.slug} p={p} />)}</ul>
+              <ul className="space-y-4">{filtered.map((p) => <Row key={p.slug} p={p} done={done.has(p.slug)} />)}</ul>
             </>
           )}
         </>

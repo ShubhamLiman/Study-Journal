@@ -180,7 +180,7 @@ function Lesson({ lesson: l }) {
       <div className="wrap pt-8">
         <BackLink href={learnHref}>All lessons</BackLink>
         <header className="mt-6">
-          <div className="text-sm text-muted">Stage {l.stage}: {l.stageTitle}, {l.project ? 'project' : `lesson ${l.number}`}</div>
+          <div className="text-sm text-muted">Stage {l.stage}: {l.stageTitle}, {l.project ? 'project' : `lesson ${l.number}`}{l.minutes ? `, about ${l.minutes} min` : ''}</div>
           <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{l.title}</h1>
           <p className="mt-3 max-w-3xl text-xl text-muted"><InlineText text={l.goal} /></p>
           {done.has(l.id) && <DoneMark className="mt-3" />}

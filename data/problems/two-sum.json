@@ -75,6 +75,12 @@
       "note": "two zeros and a target of 0"
     }
   ],
+  "hints": [
+    "Take one number of the list. Which other number does it need to reach the target?",
+    "A first solution: for each number, look for that other number in the rest of the list. That is two loops, one inside the other.",
+    "To need only one loop, remember the numbers you have passed in a `map`, each with its position. Look for the missing number in the map before you add the current one."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// twoSum returns the positions of the two numbers that add up to target.\nfunc twoSum(nums []int, target int) []int {\n\t// Write your code here.\n\treturn nil\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(twoSum([]int{2, 7, 11, 15}, 9), \"  want:\", \"[0 1]\")\n\tfmt.Println(twoSum([]int{3, 2, 4}, 6), \"  want:\", \"[1 2]\")\n\tfmt.Println(twoSum([]int{3, 3}, 6), \"  want:\", \"[0 1]\")\n\tfmt.Println(twoSum([]int{5, 7, -3, 4, 9}, 2), \"  want:\", \"[0 2]\")\n\tfmt.Println(twoSum([]int{0, 4, 3, 0}, 0), \"  want:\", \"[0 3]\")\n}\n",
   "approaches": [
     {
       "id": "brute-force",

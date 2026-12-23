@@ -128,7 +128,7 @@ export default function ApproachCompare({ approaches, comparison, onRun }) {
               {approaches.map((a, i) => (
                 <tr key={a.id ?? i} className="border-t border-line bg-now-soft">
                   <td className="whitespace-nowrap border-l-4 border-now px-4 py-3 font-bold text-now-ink">
-                    {a.name} <span className="ml-1 rounded border border-now px-1.5 text-xs">mine</span>
+                    {a.name} <span className="ml-1 rounded border border-now px-1.5 text-xs">used here</span>
                   </td>
                   <td className="px-4 py-3"><Mono className="whitespace-nowrap text-ink">{a.time}</Mono></td>
                   <td className="px-4 py-3"><Mono className="whitespace-nowrap text-ink">{a.space}</Mono></td>

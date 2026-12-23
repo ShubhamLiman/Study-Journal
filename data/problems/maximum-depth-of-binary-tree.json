@@ -63,6 +63,12 @@
       "note": "my own: every node hangs on the left, so the tree is a chain"
     }
   ],
+  "hints": [
+    "What is the depth of an empty tree? And of a tree with only one node?",
+    "Suppose you already knew the depth of the left part and of the right part. How would you get the depth of the whole tree?",
+    "The left part and the right part are trees too, so the function can call itself on them. It needs a case that stops: the empty tree."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\ntype TreeNode struct {\n\tVal   int\n\tLeft  *TreeNode\n\tRight *TreeNode\n}\n\n// maxDepth returns the number of nodes on the longest way down.\nfunc maxDepth(root *TreeNode) int {\n\t// Write your code here.\n\treturn 0\n}\n\nfunc main() {\n\tleaf := func(v int) *TreeNode { return &TreeNode{Val: v} }\n\tfirst := &TreeNode{3, leaf(9), &TreeNode{20, leaf(15), leaf(7)}}\n\tsecond := &TreeNode{1, nil, leaf(2)}\n\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(maxDepth(first), \"  want:\", \"3\")\n\tfmt.Println(maxDepth(second), \"  want:\", \"2\")\n\tfmt.Println(maxDepth(nil), \"  want:\", \"0\")\n\tfmt.Println(maxDepth(leaf(5)), \"  want:\", \"1\")\n}\n",
   "approach": {
     "summary": "A tree is a node with two smaller trees below it. Ask both sides for their depth, take the **larger** answer, and add 1 for the node itself.",
     "steps": [

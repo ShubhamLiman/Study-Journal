@@ -74,6 +74,12 @@
       "note": "my own: head is nil"
     }
   ],
+  "hints": [
+    "If you follow `Next` in a list with a cycle, you never reach the end. How could you notice that you are going round?",
+    "You could remember every node you have visited. To do it without extra memory, think of two runners on a round track, one faster than the other.",
+    "Move one pointer one node at a time and another one two nodes at a time. In a cycle they meet. Without a cycle the fast one reaches `nil`: check for that before you take its two steps."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\n// hasCycle says whether the list runs in a circle.\nfunc hasCycle(head *ListNode) bool {\n\t// Write your code here.\n\treturn false\n}\n\n// buildCycle makes a list whose last node points back to position pos (-1: nowhere).\nfunc buildCycle(pos int, nums ...int) *ListNode {\n\tvar nodes []*ListNode\n\tfor _, n := range nums {\n\t\tnodes = append(nodes, &ListNode{Val: n})\n\t}\n\tfor i := range nodes {\n\t\tif i+1 < len(nodes) {\n\t\t\tnodes[i].Next = nodes[i+1]\n\t\t} else if pos >= 0 {\n\t\t\tnodes[i].Next = nodes[pos]\n\t\t}\n\t}\n\tif len(nodes) == 0 {\n\t\treturn nil\n\t}\n\treturn nodes[0]\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(hasCycle(buildCycle(1, 3, 2, 0, -4)), \"  want:\", \"true\")\n\tfmt.Println(hasCycle(buildCycle(0, 1, 2)), \"  want:\", \"true\")\n\tfmt.Println(hasCycle(buildCycle(-1, 1)), \"  want:\", \"false\")\n\tfmt.Println(hasCycle(buildCycle(-1, 1, 2, 3, 4, 5, 6)), \"  want:\", \"false\")\n\tfmt.Println(hasCycle(buildCycle(-1)), \"  want:\", \"false\")\n}\n",
   "approach": {
     "summary": "Send two pointers along the list: **slow** moves one node at a time, **fast** moves two. Without a cycle, fast reaches the end. With a cycle, fast goes round and catches up with slow.",
     "steps": [

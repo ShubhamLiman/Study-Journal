@@ -62,6 +62,12 @@
       "note": "my own: reads the same both ways, so a wrong answer could look right"
     }
   ],
+  "hints": [
+    "No node has to move. What has to change is where each `Next` points.",
+    "Walk through the list and let each node point to the one before it. So you need to remember the node before.",
+    "As soon as you change `Next`, you lose the way to the rest of the list. Save the next node first, then change the pointer, then move both of your variables one step."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\n// reverseList turns the list around and returns its new first node.\nfunc reverseList(head *ListNode) *ListNode {\n\t// Write your code here.\n\treturn head\n}\n\n// build makes a linked list from numbers.\nfunc build(nums ...int) *ListNode {\n\tvar head *ListNode\n\tfor i := len(nums) - 1; i >= 0; i-- {\n\t\thead = &ListNode{Val: nums[i], Next: head}\n\t}\n\treturn head\n}\n\n// show turns a linked list into text.\nfunc show(n *ListNode) string {\n\ts := \"(empty)\"\n\tfor i := 0; n != nil; i++ {\n\t\tif i == 0 {\n\t\t\ts = fmt.Sprint(n.Val)\n\t\t} else {\n\t\t\ts += fmt.Sprint(\" -> \", n.Val)\n\t\t}\n\t\tn = n.Next\n\t}\n\treturn s\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(show(reverseList(build(1, 2, 3, 4, 5))), \"  want:\", \"5 -> 4 -> 3 -> 2 -> 1\")\n\tfmt.Println(show(reverseList(build(1, 2))), \"  want:\", \"2 -> 1\")\n\tfmt.Println(show(reverseList(build())), \"  want:\", \"(empty)\")\n\tfmt.Println(show(reverseList(build(1))), \"  want:\", \"1\")\n}\n",
   "approaches": [
     {
       "id": "loop",

@@ -73,6 +73,12 @@
       "note": "only punctuation"
     }
   ],
+  "hints": [
+    "There are two jobs here: decide which characters count, and check whether they read the same from both ends.",
+    "Do the first job first: make a clean copy with only letters and digits, all in small letters.",
+    "On the clean copy, put one position at the start and one at the end. Compare the two characters, then move both one step towards the middle. When can you stop?"
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// isPalindrome looks only at letters and digits, and ignores capitals.\nfunc isPalindrome(s string) bool {\n\t// Write your code here.\n\treturn false\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(isPalindrome(\"A man, a plan, a canal: Panama\"), \"  want:\", \"true\")\n\tfmt.Println(isPalindrome(\"race a car\"), \"  want:\", \"false\")\n\tfmt.Println(isPalindrome(\" \"), \"  want:\", \"true\")\n\tfmt.Println(isPalindrome(\"0P\"), \"  want:\", \"false\")\n\tfmt.Println(isPalindrome(\"ab\"), \"  want:\", \"false\")\n}\n",
   "approach": {
     "summary": "First copy the letters and digits into a clean list, all in lowercase. Then compare that list from both ends with two pointers that move towards each other. One pair that differs means it is not a palindrome.",
     "steps": [

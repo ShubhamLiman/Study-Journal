@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { conceptMinutes, lessonMinutes } from "./minutes.js";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -49,7 +50,7 @@ export function loadCourse() {
   let number = 0;
   const concepts = new Map(loadConcepts().map((c) => [c.slug, c]));
   const pagesOf = (s, key, harder) => (Array.isArray(s[key]) ? s[key] : []).filter((slug) => concepts.has(slug))
-    .map((slug) => ({ id: slug, stage: s.number, title: concepts.get(slug).title, goal: concepts.get(slug).summary, concept: true, ...harder }));
+    .map((slug) => ({ id: slug, stage: s.number, title: concepts.get(slug).title, goal: concepts.get(slug).summary, minutes: conceptMinutes(concepts.get(slug)), concept: true, ...harder }));
   const entries = course.stages.flatMap((s) => [
     ...course.lessons.filter((l) => l.stage === s.number), ...pagesOf(s, "pages"), ...pagesOf(s, "later", { harder: true }),
   ]);
@@ -57,7 +58,7 @@ export function loadCourse() {
     if (l.concept) return { ...l, number: ++number, ready: true };
     const file = /^[a-z0-9-]+$/.test(l.id) ? readJson(path.join(courseDir, "lessons", `${l.id}.json`)) : null;
     if (file) files[l.id] = file;
-    return { ...l, number: l.project ? null : ++number, ready: Boolean(file) };
+    return { ...l, number: l.project ? null : ++number, ready: Boolean(file), ...(file ? { minutes: lessonMinutes(file) } : {}) };
   });
   const brief = (l) => (l ? { id: l.id, title: l.title, number: l.number, project: Boolean(l.project), ready: l.ready, stage: l.stage } : null);
   const lessons = {};
