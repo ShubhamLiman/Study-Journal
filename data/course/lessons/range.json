@@ -1,0 +1,439 @@
+{
+  "id": "range",
+  "where": "computer",
+  "adds": [
+    "range",
+    "_"
+  ],
+  "remember": {
+    "from": "lists",
+    "question": "A list has 4 values. How do you get the last one?",
+    "answer": "It is at position 3, because Go starts to count at 0. `list[len(list)-1]` finds it in a list of any length."
+  },
+  "idea": "Often you want to do the same with every value in a list: print it, add it up, compare it. You could count the positions yourself, but there is an easier way.\n\n`for i, p := range prices {` does one round for every value. At the start of each round, Go fills two variables for you:\n\n- `i` is the position\n- `p` is the value at that position\n\nYou choose the two names. After the last value the loop is over, so you need no check and no step.\n\nMany times you want only the values. But Go does not allow a variable that nobody uses. Write `_` in its place: `for _, p := range prices {`. It means \"I do not need this one\".\n\n`p` is a copy of the value. If you change `p`, nothing happens to the list.",
+  "picture": "You walk along a shelf from left to right. In front of each thing you stop, look at it, and go on. At the end of the shelf you are done.",
+  "words": [
+    {
+      "word": "range",
+      "meaning": "go through all values, one after the other"
+    },
+    {
+      "word": "_",
+      "meaning": "a place for something you do not need"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 15}\n\ttotal := 0\n\tfor i, p := range prices {\n\t\tfmt.Println(i, p)\n\t\ttotal += p\n\t}\n\tfmt.Println(\"Total:\", total)\n}\n",
+  "output": "0 20\n1 35\n2 15\nTotal: 70",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "A list with three prices.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Nothing is added up yet.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ]
+        },
+        {
+          "name": "total",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The first round. Go fills both: `i` is the position, and `p` is the price there.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "total",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "p",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Print the position and the price.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "total",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "p",
+          "value": "20"
+        }
+      ],
+      "print": [
+        "0 20"
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Add the price to the total.",
+      "note": "0 + 20 = 20",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "total",
+          "value": "20"
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "p",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The second round. Go moves one place on, and fills `i` and `p` again.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "total",
+          "value": "20"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "p",
+          "value": "35"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Print both.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "total",
+          "value": "20"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "p",
+          "value": "35"
+        }
+      ],
+      "print": [
+        "1 35"
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Add this price too.",
+      "note": "20 + 35 = 55",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "total",
+          "value": "55"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "p",
+          "value": "35"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The third round, with the last price.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "total",
+          "value": "55"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "p",
+          "value": "15"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Print both.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "total",
+          "value": "55"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "p",
+          "value": "15"
+        }
+      ],
+      "print": [
+        "2 15"
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Add the last price.",
+      "note": "55 + 15 = 70",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "total",
+          "value": "70"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "p",
+          "value": "15"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "There are no more prices, so the loop is over. `i` and `p` are gone.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ]
+        },
+        {
+          "name": "total",
+          "value": "70"
+        }
+      ],
+      "print": [
+        "Total: 70"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "You do not need the position. Write `_` instead of `i` on line 8, and print only `p` on line 9.",
+      "then": "It prints 20, 35 and 15 below each other, and the same total."
+    },
+    {
+      "do": "Add a fourth price to the list on line 6.",
+      "then": "The loop does four rounds, and the total is right. You did not have to change anything in the loop."
+    },
+    {
+      "do": "Make the list empty: `prices := []int{}`.",
+      "then": "It only prints `Total: 0`. Without a value there is no round."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Only one name before range",
+      "about": "You want the prices, but you get 0, 1 and 2. With one name, Go gives you the position and not the value.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 15}\n\tfor p := range prices {\n\t\tfmt.Println(p)\n\t}\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "0\n1\n2"
+      },
+      "fix": "The value always comes second. Write `_` for the position that you do not need.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 15}\n\tfor _, p := range prices {\n\t\tfmt.Println(p)\n\t}\n}\n"
+    },
+    {
+      "title": "Changing the copy",
+      "about": "Every price should double. But `p` is only a copy, and the list never hears about it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 15}\n\tfor _, p := range prices {\n\t\tp = p * 2\n\t}\n\tfmt.Println(prices)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "[20 35 15]"
+      },
+      "fix": "Write into the list itself. For that you need the position.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 15}\n\tfor i, p := range prices {\n\t\tprices[i] = p * 2\n\t}\n\tfmt.Println(prices)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "These are the temperatures of one week: 28, 31, 33, 29, 30, 35 and 27. Print the highest one, and on how many days it was more than 30.",
+    "expected": "Highest: 35\nHot days: 3",
+    "hints": [
+      "Before the loop, take the first value as the highest one so far: `highest := temperatures[0]`. In every round, ask if the new one is higher.",
+      "You need two questions in the loop, each with an `if` of its own. For the hot days, count with `hotDays++`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\ttemperatures := []int{28, 31, 33, 29, 30, 35, 27}\n\thighest := temperatures[0]\n\thotDays := 0\n\tfor _, t := range temperatures {\n\t\tif t > highest {\n\t\t\thighest = t\n\t\t}\n\t\tif t > 30 {\n\t\t\thotDays++\n\t\t}\n\t}\n\tfmt.Println(\"Highest:\", highest)\n\tfmt.Println(\"Hot days:\", hotDays)\n}\n"
+  },
+  "check": [
+    {
+      "question": "You have `drinks := []string{\"tea\", \"milk\"}`, and the loop starts with `for i, d := range drinks {`. What is in `i` and `d` in the first round?",
+      "options": [
+        "1 and `\"tea\"`",
+        "0 and `\"tea\"`",
+        "`\"tea\"` and `\"milk\"`"
+      ],
+      "answer": 1,
+      "why": "First comes the position, and Go starts to count at 0. Then comes the value."
+    },
+    {
+      "question": "Which line gives you only the values?",
+      "options": [
+        "`for p := range prices {`",
+        "`for p, _ := range prices {`",
+        "`for _, p := range prices {`"
+      ],
+      "answer": 2,
+      "why": "The value is always the second one. `_` throws the position away."
+    },
+    {
+      "question": "In the loop `for _, p := range prices {` you write `p = 0`. What happens to the list?",
+      "options": [
+        "Nothing",
+        "All values become 0",
+        "Only the first value becomes 0"
+      ],
+      "answer": 0,
+      "why": "`p` is a copy. To change the list, write `prices[i] = 0`."
+    }
+  ]
+}

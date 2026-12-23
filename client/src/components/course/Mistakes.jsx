@@ -2,20 +2,20 @@ import MiniMarkdown from '../MiniMarkdown.jsx';
 import { fmtDate } from '../PageParts.jsx';
 import { CodeBox, Commands, OutputBox, arr } from './Parts.jsx';
 
-// The lines to look at. With an error it is the line that Go names. Otherwise it is where the two programs differ
+// The lines to look at. With an error or a crash it is the line that Go names. Otherwise it is where the two programs differ
 // first: marked in both if the line was changed, in the longer one only if it was added or deleted.
 function markedLines({ code, fixed, shows }) {
   const [a, b] = [code, fixed].map((s) => String(s ?? '').split('\n'));
   const i = a.findIndex((line, j) => line !== b[j]);
-  const named = shows?.kind === 'error' ? Number(shows.text.match(/\.go:(\d+):/)?.[1]) || null : null;
+  const named = ['error', 'crash'].includes(shows?.kind) ? Number(shows.text.match(/\.go:(\d+)[: ]/)?.[1]) || null : null;
   if (i < 0 || !fixed) return [named, null];
   return [named ?? (a.length >= b.length ? i + 1 : null), a.length <= b.length ? i + 1 : null];
 }
 
-const SHOWS = { error: 'Go says', output: 'It prints', endless: 'It prints, and never stops' };
+const SHOWS = { error: 'Go says', output: 'It prints', endless: 'It prints, and never stops', crash: 'It starts, and then it crashes', varies: 'One time it prints' };
 
 function Mistake({ m }) {
-  const error = m.shows?.kind === 'error';
+  const error = ['error', 'crash'].includes(m.shows?.kind);
   const [wrongLine, fixedLine] = markedLines(m);
   return (
     <article className="panel space-y-4 p-5">
@@ -29,6 +29,7 @@ function Mistake({ m }) {
             <>
               <CodeBox code={m.code} label="Program with the mistake" markLine={wrongLine} />
               {m.shows && <OutputBox title={SHOWS[m.shows.kind] ?? SHOWS.output} text={m.shows.text} tone={error ? 'text-false' : 'text-ink'} />}
+              {m.shows?.again && <OutputBox title="Another time it prints" text={m.shows.again} />}
             </>
           )}
         </div>

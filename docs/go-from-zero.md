@@ -157,32 +157,32 @@ How many months until you can buy something, shown month by month. It must also 
 Keep many values under one name, and add more later.
 
 - **New:** a slice is a list: `[]int{20, 35, 10}`; counting starts at 0; `len` counts, `append` adds
-- **Mistake to know:** Asking for an item that is not there. This is a crash while running (a panic), not a compile error.
+- **Mistakes to know:** Asking for a value that is not there. This is a crash while running (a panic), not a compile error. And calling `append` without keeping the longer list.
 - **Your turn:** Start with an empty list of names (`var names []string`), add three, then print the first, the last and how many there are.
 
 ### 15. Go through a list
 
-Do something with every item in a list.
+Do something with every value in a list.
 
 - **New:** `range` gives the position and the value; `_` throws away the one you do not need; the value is a copy
-- **Mistake to know:** Changing the copy. `p = p * 2` changes nothing in the list; `prices[i] = p * 2` does.
+- **Mistakes to know:** Only one name before `range`: that is the position, not the value. And changing the copy: `p = p * 2` changes nothing in the list; `prices[i] = p * 2` does.
 - **Your turn:** From a week of temperatures, print the highest, and how many days were over 30.
 
 ### 16. A part of a list
 
-Take the first few or the last few items.
+Take the first few or the last few values.
 
-- **New:** `list[1:3]` takes items 1 and 2, not 3; leave a side empty for "from the start" or "to the end"; a part looks at the same items; it is not a copy
-- **Mistake to know:** Expecting the part to be a separate copy. Change it, and the whole list shows the change. *(Met by the author, 27 Nov.)*
-- **Your turn:** From six scores, highest first, print the top three and then the others.
+- **New:** `list[1:3]` takes the positions 1 and 2, not 3; leave a side empty for "from the start" or "to the end"; a part looks at the same values; it is not a copy
+- **Mistakes to know:** Taking the part for a separate copy. Change it, and the whole list shows the change. *(Met by the author, 27 Nov.)* And one value too few: `[0:2]` for the first three.
+- **Your turn:** From six scores, highest first, print the top three, the others, and the last two.
 
 ### 17. Inside a text
 
 Look at the letters and the words of a text.
 
-- **New:** a letter is stored as a number; `string(r)` shows the letter again; single quotes for one letter: `'a'`; `strings.Fields` cuts a text into words
-- **Mistake to know:** Printing a letter and getting 71 instead of G. Use `string(...)` around it. *(Met by the author, 25 Nov.)*
-- **Your turn:** Count the letter a in `"banana"`, and the words in a sentence of your own.
+- **New:** a letter is stored as a number; `string(r)` shows the letter again; single quotes for one letter: `'a'`; `strings.Fields` cuts a text into words; two imports
+- **Mistakes to know:** Printing a letter and getting a number. Use `string(...)` around it. *(Met by the author, 25 Nov.)* And double quotes around one letter: `r == "a"`.
+- **Your turn:** Count the letter a in `"banana"`, and the words in `"Go is fun to learn"`.
 
 ### 18. Look it up by name
 
@@ -204,7 +204,7 @@ Count how often each word appears.
 
 Count votes from one line of text and name the winner. It must say so when there is a tie, and when nobody voted.
 
-**The reader can now also follow these DSA problems:** Valid Palindrome, Valid Parentheses, Contains Duplicate and Valid Anagram.
+**The reader can now also follow these DSA problems:** Contains Duplicate, Valid Anagram, Valid Palindrome and Binary Search. The course links to them. (Valid Parentheses has to wait for lesson 25: its solution uses `continue`.)
 
 ## Stage 4: Your own types
 

@@ -14,7 +14,13 @@
     {
       "number": 3,
       "title": "Many values",
-      "goal": "You can keep lists and look things up, and count anything."
+      "goal": "You can keep lists and look things up, and count anything.",
+      "problems": [
+        "contains-duplicate",
+        "valid-anagram",
+        "valid-palindrome",
+        "binary-search"
+      ]
     },
     {
       "number": 4,
@@ -163,13 +169,13 @@
       "id": "range",
       "stage": 3,
       "title": "Go through a list",
-      "goal": "Do something with every item in a list."
+      "goal": "Do something with every value in a list."
     },
     {
       "id": "part-of-a-list",
       "stage": 3,
       "title": "A part of a list",
-      "goal": "Take the first few or the last few items."
+      "goal": "Take the first few or the last few values."
     },
     {
       "id": "letters",

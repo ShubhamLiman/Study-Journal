@@ -1,6 +1,6 @@
 // Checks the course "Learn Go": data/course/course.json and data/course/lessons/*.json.
 // The format is in README.md, "Learn Go (the course from zero)". No files are read here; validate-data.js does that.
-// checkCourse(course, lessons, { conceptSlugs }) returns { errors, warnings }, each a list of { where, message }.
+// checkCourse(course, lessons, { conceptSlugs, problemSlugs }) returns { errors, warnings }, each a list of { where, message }.
 // "lessons" is { "<file name without .json>": parsed content }, "where" is the file: "course.json" or "<id>.json".
 // Whether programs really run as written is checked by run-course.js.
 
@@ -9,6 +9,8 @@ const WHERE = ["playground", "computer", "any"];
 const FIRST_MET_ON = "2026-11-23";
 const NOTE_MAX = 24;
 const EXPLAIN_MAX = 130;
+// where a program of the course is when it crashes
+const CRASH_PLACE = /^\tC:\/Users\/asha\/hello\/main\.go:(\d+) \+0x[0-9a-f]+$/;
 
 const COMMON = ["id", "where", "adds", "remember"];
 const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
@@ -112,6 +114,39 @@ function makeChecks(err) {
   return { say, known, text, object, array, pairs, code, printed, commands };
 }
 
+// What is in a box: a value, or the pieces of a list, of a text or of a map. "earlier" are the boxes before it.
+function checkInside(v, at, earlier, c) {
+  const kinds = ["value", "items", "letters", "pairs"].filter((k) => v[k] !== undefined);
+  if (kinds.length !== 1) return c.say(at, `needs exactly one of "value", "items", "letters" and "pairs"`);
+  const kind = kinds[0];
+  for (const f of ["look", "part"]) if (kind === "value" && v[f] !== undefined) c.say(at, `"${f}" does not belong to a "value"`);
+  if (kind === "value") return isStr(v.value) || c.say(at, `"value" must be a non-empty string`);
+
+  const pieces = c.array(v[kind], at, `"${kind}"`, 0);
+  if (kind === "pairs") {
+    const ok = pieces.every((p) => Array.isArray(p) && p.length === 2 && p.every(isStr));
+    if (!ok) return c.say(at, `"pairs" must hold pairs of a key and a value`);
+    if (new Set(pieces.map((p) => p[0])).size < pieces.length) c.say(at, "a key is there twice");
+  } else if (!pieces.every(isStr)) return c.say(at, `"${kind}" must hold non-empty strings`);
+
+  if (v.look !== undefined) {
+    const look = c.array(v.look, at, `"look"`, 1);
+    look.forEach((l, i) => {
+      const there = kind === "pairs" ? pieces.some((p) => p[0] === l) : isInt(l) && l >= 0 && l < pieces.length;
+      if (!there) c.say(at, `"look": ${show(l)} is not ${kind === "pairs" ? "a key" : "a position"} in the box`);
+      if (look.indexOf(l) < i) c.say(at, `"look" has ${show(l)} twice`);
+    });
+  }
+  if (v.part === undefined) return;
+  if (kind !== "items") return c.say(at, `"part" is only for a list`);
+  if (!c.object(v.part, ["of", "from"], `${at}, part`)) return;
+  const whole = earlier.find((b) => isObj(b) && b.name === v.part.of);
+  if (!whole || !Array.isArray(whole.items)) return c.say(at, `"part": there is no list ${show(v.part.of)} before this box`);
+  const from = v.part.from;
+  if (!isInt(from) || from < 0) return c.say(at, `"part": "from" must be a position`);
+  if (!pieces.every((p, i) => p === whole.items[from + i])) c.say(at, `"part": the values are not those of ${show(v.part.of)} from position ${from} on`);
+}
+
 function checkTrace(d, typesTaught, c, warn) {
   const steps = c.array(d.trace, "", `"trace"`, 2);
   const program = typeof d.program === "string" ? d.program : null;
@@ -186,7 +221,7 @@ function checkTrace(d, typesTaught, c, warn) {
         names = new Set();
         s.vars.forEach((v, j) => {
           const vt = `${at}, box ${j + 1}`;
-          if (!c.object(v, ["name", "value", "type"], vt)) return;
+          if (!c.object(v, ["name", "value", "items", "letters", "pairs", "look", "part", "type"], vt)) return;
           boxes += 1;
           if (!isStr(v.name)) c.say(vt, `"name" must be a non-empty string`);
           else {
@@ -194,7 +229,7 @@ function checkTrace(d, typesTaught, c, warn) {
             names.add(v.name);
             if (program !== null && !new RegExp(`(?<!\\w)${escape(v.name)}(?!\\w)`).test(program)) c.say(vt, `"${v.name}" is not a word of the program`);
           }
-          if (!isStr(v.value)) c.say(vt, `"value" must be a non-empty string`);
+          checkInside(v, vt, s.vars.slice(0, j), c);
           if (v.type !== undefined) {
             typed += 1;
             if (!isStr(v.type)) c.say(vt, `"type" must be a non-empty string when present`);
@@ -234,13 +269,28 @@ function checkMistakes(d, c) {
     const codeOk = c.code(m.code, at, `"code"`);
     if (c.code(m.fixed, at, `"fixed"`) && m.fixed === m.code) c.say(at, `"fixed" is the same as "code"`);
     const shows = m.shows;
-    if (!c.object(shows, ["kind", "text"], `${at}, shows`)) return;
-    if (!["error", "output", "endless"].includes(shows.kind)) c.say(at, `shows: "kind" must be "error", "output" or "endless"`);
+    if (!c.object(shows, ["kind", "text", "again"], `${at}, shows`)) return;
+    if (!["error", "output", "endless", "crash", "varies"].includes(shows.kind)) c.say(at, `shows: "kind" must be "error", "output", "endless", "crash" or "varies"`);
+    if (shows.kind !== "varies" && shows.again !== undefined) c.say(at, `shows: "again" is only for "varies"`);
     if (!isStr(shows.text)) return c.say(at, `shows: "text" must be a non-empty string`);
     if (shows.kind === "endless" && !/[^\n]\n\.\.\.$/.test(shows.text)) c.say(at, `shows: the text of an endless program must end with a line "..."`);
+    const count = codeOk ? m.code.replace(/\n$/, "").split("\n").length : null;
+    if (shows.kind === "varies") {
+      const lines = (text) => text.split("\n").sort().join("\n");
+      if (!isStr(shows.again)) c.say(at, `shows: "varies" needs "again", what it prints another time`);
+      else if (shows.again === shows.text) c.say(at, `shows: "again" is the same as "text"`);
+      else if (lines(shows.again) !== lines(shows.text)) c.say(at, `shows: "again" must have the lines of "text" in another order`);
+    }
+    if (shows.kind === "crash") {
+      const lines = shows.text.split("\n");
+      if (!lines.some((l) => /^(panic|fatal error): \S/.test(l))) c.say(at, `shows: a crash has a line that starts with "panic: " or "fatal error: "`);
+      const place = lines.map((l) => CRASH_PLACE.exec(l)).find(Boolean);
+      if (!place) c.say(at, `shows: a crash names the place in a line such as "\\tC:/Users/asha/hello/main.go:8 +0x92"`);
+      else if (count !== null && (Number(place[1]) < 1 || Number(place[1]) > count)) c.say(at, `shows: names line ${place[1]}, but "code" has ${count} lines`);
+      if (lines.at(-1) !== "exit status 2") c.say(at, `shows: a crash ends with the line "exit status 2"`);
+    }
     if (shows.kind !== "error") return;
     const file = d.where === "playground" ? "./prog.go" : ".\\main.go";
-    const count = codeOk ? m.code.replace(/\n$/, "").split("\n").length : null;
     shows.text.split("\n").forEach((line, j) => {
       if (j > 0 && line.startsWith("\t")) return; // more about the message above, such as "have (string)"
       const found = new RegExp(`^${escape(file)}:(\\d+):(\\d+): \\S`).exec(line);
@@ -369,7 +419,7 @@ function checkLesson(d, file, ctx, c, warn) {
 }
 
 // course.json itself. Returns the lesson entries that have a usable id, in course order.
-function checkList(course, lessons, slugs, c) {
+function checkList(course, lessons, slugs, problemSlugs, c) {
   if (!isObj(course)) return c.say("", "the course must be an object"), [];
   c.known(course, ["title", "stages", "lessons"], "");
   c.text(course.title, "", `"title"`);
@@ -379,7 +429,7 @@ function checkList(course, lessons, slugs, c) {
   const listed = new Map(); // concept slug -> where it is listed
   stages.forEach((s, i) => {
     const at = `stage ${i + 1}`;
-    if (!c.object(s, ["number", "title", "goal", "pages", "later"], at)) return;
+    if (!c.object(s, ["number", "title", "goal", "pages", "later", "problems"], at)) return;
     if (s.number !== i + 1) c.say(at, `"number" is ${show(s.number)}, it must be ${i + 1}`);
     numbers.add(s.number);
     c.text(s.title, at, `"title"`);
@@ -392,6 +442,18 @@ function checkList(course, lessons, slugs, c) {
         else listed.set(slug, `${at}, "${key}"`);
       });
     }
+  });
+
+  // DSA problems that can be read after this stage
+  const solved = new Map();
+  stages.forEach((s, i) => {
+    if (!isObj(s) || s.problems === undefined) return;
+    const at = `stage ${i + 1}`;
+    c.array(s.problems, at, `"problems"`, 1).forEach((slug) => {
+      if (!problemSlugs.has(slug)) c.say(at, `"problems": there is no problem ${show(slug)}`);
+      if (solved.has(slug)) c.say(at, `"problems": ${show(slug)} is listed already (stage ${solved.get(slug)})`);
+      else solved.set(slug, i + 1);
+    });
   });
 
   const entries = [];
@@ -441,12 +503,13 @@ export function checkCourse(course, lessons, options) {
 
   const files = isObj(lessons) ? lessons : {};
   if (!isObj(lessons)) errors.push({ where: COURSE_FILE, message: "the lessons must be an object from file name to content" });
-  const given = options?.conceptSlugs;
-  const slugs = new Set(given instanceof Set || Array.isArray(given) ? given : []);
+  const setOf = (given) => new Set(given instanceof Set || Array.isArray(given) ? given : []);
+  const slugs = setOf(options?.conceptSlugs);
+  const problemSlugs = setOf(options?.problemSlugs);
 
   let entries = [];
   guard(COURSE_FILE, () => {
-    entries = checkList(course, files, slugs, checksFor(COURSE_FILE));
+    entries = checkList(course, files, slugs, problemSlugs, checksFor(COURSE_FILE));
   });
 
   // the written lessons in course order, then the files that are not listed

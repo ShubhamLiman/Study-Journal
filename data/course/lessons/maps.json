@@ -1,0 +1,276 @@
+{
+  "id": "maps",
+  "where": "computer",
+  "adds": [
+    "map:lit",
+    "type:map",
+    ",ok",
+    "delete"
+  ],
+  "remember": {
+    "from": "lists",
+    "question": "A list has 3 values. What happens if you ask for the value at position 3?",
+    "answer": "The program crashes: index out of range. The last position is 2."
+  },
+  "idea": "In a list you find a value by its position. But often you do not know a position, you know a name. How old is Asha? A map answers that.\n\nA map keeps pairs: a key, and the value that belongs to it. `map[string]int{\"Asha\": 31, \"Ravi\": 27}` is a map with two pairs. The type of the keys is in the brackets, and the type of the values comes after them.\n\n- `ages[\"Asha\"]` gives you the value for this key\n- `ages[\"Meena\"] = 45` adds a pair, or changes it if the key is there already\n- `delete(ages, \"Ravi\")` takes a pair out\n- `len(ages)` counts the pairs\n\nIf you look up a key that is not there, nothing crashes. You get the empty value: 0 for an `int`.\n\nBut then you do not know if Tom is 0 years old, or if there is no Tom. So you can ask for a second answer: `age, ok := ages[\"Tom\"]`. `ok` is `true` if the key is there, and `false` if it is not.",
+  "picture": "The contacts in your phone. You do not know that Asha is number 12 in the list. You look for the name, and next to it is what you want.",
+  "words": [
+    {
+      "word": "map",
+      "meaning": "pairs of a key and a value"
+    },
+    {
+      "word": "key",
+      "meaning": "what you look for; every key is there only once"
+    },
+    {
+      "word": "value",
+      "meaning": "what belongs to the key"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tages := map[string]int{\"Asha\": 31, \"Ravi\": 27}\n\tfmt.Println(ages[\"Asha\"])\n\n\tages[\"Meena\"] = 45\n\tdelete(ages, \"Ravi\")\n\tfmt.Println(ages, len(ages))\n\n\tage, ok := ages[\"Tom\"]\n\tfmt.Println(age, ok)\n}\n",
+  "output": "31\nmap[Asha:31 Meena:45] 2\n0 false",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "Two pairs. The name is the key, and the age is the value.",
+      "vars": [
+        {
+          "name": "ages",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Ravi\"",
+              "27"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Go looks for the key `\"Asha\"` and finds the value that belongs to it.",
+      "vars": [
+        {
+          "name": "ages",
+          "look": [
+            "\"Asha\""
+          ],
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Ravi\"",
+              "27"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "31"
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The key `\"Meena\"` is not there yet, so this makes a new pair.",
+      "vars": [
+        {
+          "name": "ages",
+          "look": [
+            "\"Meena\""
+          ],
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Meena\"",
+              "45"
+            ],
+            [
+              "\"Ravi\"",
+              "27"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The pair with the key `\"Ravi\"` goes out.",
+      "vars": [
+        {
+          "name": "ages",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Meena\"",
+              "45"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The whole map, and the number of pairs.",
+      "vars": [
+        {
+          "name": "ages",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Meena\"",
+              "45"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "map[Asha:31 Meena:45] 2"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "There is no `\"Tom\"`. So `age` gets the empty value 0, and `ok` says no.",
+      "vars": [
+        {
+          "name": "ages",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Meena\"",
+              "45"
+            ]
+          ]
+        },
+        {
+          "name": "age",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Without `false` you would think that Tom is 0 years old.",
+      "vars": [
+        {
+          "name": "ages",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "31"
+            ],
+            [
+              "\"Meena\"",
+              "45"
+            ]
+          ]
+        },
+        {
+          "name": "age",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ],
+      "print": [
+        "0 false"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Ask for `\"Asha\"` on line 13 instead of `\"Tom\"`.",
+      "then": "The last line is `31 true`. The key is there, so you can trust the value."
+    },
+    {
+      "do": "Add the line `ages[\"Asha\"] = 32` below line 9.",
+      "then": "The map is `map[Asha:32 Meena:45]`. There is still only one Asha. A key is never there twice."
+    },
+    {
+      "do": "Delete a name that is not in the map.",
+      "then": "Nothing happens, and nothing crashes."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Writing into a map that was never made",
+      "about": "With a list, `var names []string` is enough, because `append` makes the room. A map is different. After `var ages map[string]int` there is no map yet, only a name for one.\n\nLooking something up still works, but writing crashes. Go calls such a map a `nil map`.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvar ages map[string]int\n\tfmt.Println(\"Asha:\", ages[\"Asha\"])\n\tages[\"Asha\"] = 31\n\tfmt.Println(\"Asha:\", ages[\"Asha\"])\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "Asha: 0\npanic: assignment to entry in nil map\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:8 +0xa5\nexit status 2"
+      },
+      "fix": "Start with an empty map: `map[string]int{}`. The two brackets at the end make it.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tages := map[string]int{}\n\tfmt.Println(\"Asha:\", ages[\"Asha\"])\n\tages[\"Asha\"] = 31\n\tfmt.Println(\"Asha:\", ages[\"Asha\"])\n}\n"
+    }
+  ],
+  "task": {
+    "text": "A shop has 5 apples and 2 pears. Keep that in a map. Sell one apple, take the pears out, and print the map. Then check if the shop has mangoes, and print the answer.",
+    "expected": "map[apple:4]\nMangoes: false",
+    "hints": [
+      "To sell an apple, look up the old number, take 1 away and write it back: `stock[\"apple\"] = stock[\"apple\"] - 1`.",
+      "For the mangoes you need only the second answer. Throw the first one away: `_, ok := stock[\"mango\"]`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tstock := map[string]int{\"apple\": 5, \"pear\": 2}\n\tstock[\"apple\"] = stock[\"apple\"] - 1\n\tdelete(stock, \"pear\")\n\tfmt.Println(stock)\n\n\t_, ok := stock[\"mango\"]\n\tfmt.Println(\"Mangoes:\", ok)\n}\n"
+  },
+  "check": [
+    {
+      "question": "You have `stock := map[string]int{\"tea\": 4}`. What is `stock[\"milk\"]`?",
+      "options": [
+        "The program crashes",
+        "0",
+        "4"
+      ],
+      "answer": 1,
+      "why": "A key that is not there gives the empty value."
+    },
+    {
+      "question": "How do you find out if the key `\"milk\"` is there?",
+      "options": [
+        "`n, ok := stock[\"milk\"]`",
+        "`len(stock)`",
+        "`stock[\"milk\"] == 0`"
+      ],
+      "answer": 0,
+      "why": "`ok` tells you. A 0 does not: the shop may know milk and have none left."
+    },
+    {
+      "question": "The map has `\"Asha\": 31`, and you write `ages[\"Asha\"] = 40`. What is in the map?",
+      "options": [
+        "Two pairs for Asha",
+        "Still 31",
+        "One pair for Asha, with 40"
+      ],
+      "answer": 2,
+      "why": "Every key is there only once. The old value is gone."
+    }
+  ]
+}

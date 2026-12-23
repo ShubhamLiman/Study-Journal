@@ -2,7 +2,7 @@
 import { ArrowRight } from 'lucide-react';
 import { learnHref, lessonHref } from '../../router.js';
 import { useDone } from '../../courseMarks.js';
-import { DoneMark, PRIMARY, QUIET, arr, lessonName } from './Parts.jsx';
+import { DoneMark, PRIMARY, QUIET, StageProblems, arr, lessonName } from './Parts.jsx';
 
 const LINK = 'inline-flex min-h-11 items-center text-now hover:underline';
 
@@ -12,6 +12,7 @@ export default function EndBlock({ lesson, course }) {
   const { next, previous } = lesson;
   const ready = next?.ready ? next : null;
   const allDone = Boolean(course) && arr(course.lessons).filter((l) => l.ready).every((l) => done.has(l.id));
+  const stage = next?.stage === lesson.stage ? null : arr(course?.stages).find((s) => s.number === lesson.stage); // only at its end
   const after = !next ? '' : next.stage !== lesson.stage ? ` Next comes stage ${next.stage}.` : ' The next lesson is not written yet.';
   const go = () => { setDone(lesson.id, true); window.location.hash = lessonHref(ready.id); };
 
@@ -33,6 +34,7 @@ export default function EndBlock({ lesson, course }) {
           </p>
         )}
       </div>
+      {isDone && <StageProblems stage={stage} />}
       {previous?.ready && <a href={lessonHref(previous.id)} className={LINK}>Back to {lessonName(previous)}</a>}
     </div>
   );

@@ -3,6 +3,7 @@ import CodeViewer from '../CodeViewer.jsx';
 import PlaybackControls from '../PlaybackControls.jsx';
 import { InlineText } from '../MiniMarkdown.jsx';
 import usePlayback from '../../usePlayback.js';
+import Boxes from './Boxes.jsx';
 import { arr } from './Parts.jsx';
 
 const CELL = 'col-start-1 row-start-1 min-w-0';
@@ -24,28 +25,6 @@ function Reserved({ all, children }) {
 const noteTone = (note) => note.match(/\bis (true|false)$/)?.[1] ?? 'var';
 
 const explainText = (text) => <p className="text-lg font-bold leading-snug text-ink"><InlineText text={text || ''} /></p>;
-
-// before = the boxes of the step before; a box that is new or has another value is marked
-function Boxes({ vars, before }) {
-  if (!vars.length) return <p className="pt-3 text-sm text-muted">No boxes right now.</p>;
-  return (
-    <ul className="flex flex-wrap items-start gap-x-3 gap-y-2">
-      {vars.map((v) => {
-        const now = before !== null && before.find((b) => b.name === v.name)?.value !== v.value;
-        return (
-          <li key={`${v.name}=${v.value}`} className="flex max-w-full flex-col">
-            {/* the label sits on the top edge, and a long one makes the box wider */}
-            <span className="relative z-10 mx-3 -mb-3 self-start rounded bg-board px-1.5 font-mono text-sm font-bold leading-6 text-ink">{v.name}</span>
-            <div className={`hand min-w-24 px-4 pb-1.5 pt-3.5 text-center ${now ? 'changed border-now bg-now-soft' : 'border-stroke-dim'}`}>
-              <div className={`break-words font-mono text-lg [overflow-wrap:anywhere] ${now ? 'font-bold text-now-ink' : 'text-ink'}`}>{v.value}</div>
-              {v.type && <div className={`text-xs ${now ? 'text-muted' : 'text-dim'}`}>{v.type}</div>}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /** Step through a lesson's program: the code, one sentence, the boxes and the screen. */
 export default function LessonPlayer({ program, trace, output }) {

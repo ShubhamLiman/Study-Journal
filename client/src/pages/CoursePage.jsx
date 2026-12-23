@@ -6,7 +6,7 @@ import { useDone } from '../courseMarks.js';
 import { ListPage } from '../components/PageParts.jsx';
 import { InlineText } from '../components/MiniMarkdown.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
-import { DoneMark, PRIMARY, arr, lessonName } from '../components/course/Parts.jsx';
+import { DoneMark, PRIMARY, StageProblems, arr, lessonName } from '../components/course/Parts.jsx';
 
 function StartCard({ lessons, done }) {
   const ready = lessons.filter((l) => l.ready);
@@ -78,6 +78,7 @@ function Course({ course }) {
             <h2 id={`stage-${s.number}`} className="text-2xl font-bold text-ink">Stage {s.number}: {s.title}</h2>
             <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /></p>
             <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} l={l} done={l.ready && done.has(l.id)} />)}</ol>
+            {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} /></div>}
           </section>
         ))}
         {later.length > 0 && (

@@ -15,7 +15,7 @@ export function Changes({ items, label = 'What happens?' }) {
             <MiniMarkdown text={c.then} className="max-w-[65ch] border-l-4 border-now pl-4" />
             {c.code && (
               <div className="mt-3 space-y-2">
-                <CodeBox code={c.code} label="Changed program" />
+                <CodeBox code={c.code} label="Changed program" tight />
                 {c.prints && <OutputBox title="It prints" text={c.prints} />}
               </div>
             )}

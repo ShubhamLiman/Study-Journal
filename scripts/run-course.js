@@ -1,8 +1,9 @@
 // Runs every program of the course (data/course/lessons/*.json) with the Go on this computer and compares
 // the result with what the lesson says. Usage: node scripts/run-course.js [lesson ids], without ids for all lessons
+// With --steps it only prints, as JSON, what each program really does step by step: the start of a new trace.
 // It checks: output, error messages, the steps of the trace (lines, boxes and printed text), formatting (gofmt),
 // go vet, and that nothing is used before a lesson has taught it. Works in a temporary folder.
-import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,21 +13,20 @@ const { outline, lessons } = loadCourse();
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "course-"));
 const problems = [];
 const report = (name, message) => problems.push(`${name}: ${message}`);
-const run = (cmd, args, cwd = work) => {
-  const r = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout: 60000, windowsHide: true });
-  if (r.error) throw r.error;
-  return { code: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
-};
-// Runs many programs, a few at a time. then(result, item) gets { code, out, err }; code is null if it was stopped.
+// Runs one program: { code, out, err }, where code is null if it was stopped.
+const run = (cmd, args = [], limits = {}) =>
+  new Promise((done, failed) => {
+    execFile(cmd, args, { cwd: work, encoding: "utf8", windowsHide: true, timeout: 120000, maxBuffer: 1 << 26, ...limits }, (e, out, err) => {
+      if (e && typeof e.code === "string" && e.code !== "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") failed(e); // it did not start
+      else done({ code: e ? (Number.isInteger(e.code) ? e.code : null) : 0, out, err });
+    });
+  });
+// Runs many programs, a few at a time, and then calls then(result, item) for each, in order.
 async function runAll(items, fileOf, limits, then) {
   const queue = [...items];
   const results = new Map();
   const worker = async () => {
-    for (let item = queue.shift(); item; item = queue.shift()) {
-      results.set(item, await new Promise((done) => {
-        execFile(fileOf(item), [], { cwd: work, encoding: "utf8", windowsHide: true, timeout: 60000, ...limits }, (e, out, err) => done({ code: e ? (Number.isInteger(e.code) ? e.code : null) : 0, out, err }));
-      }));
-    }
+    for (let item = queue.shift(); item; item = queue.shift()) results.set(item, await run(fileOf(item), [], limits));
   };
   await Promise.all(Array.from({ length: 4 }, worker));
   for (const item of items) then(results.get(item), item);
@@ -42,21 +42,30 @@ function checkNote(where, note) {
   if (String(answer) !== String(typeof answer === "number" ? Number(m[4]) : m[4])) report(where, `the note says ${short(note)}, but it is ${answer}`);
 }
 
-// Compares the trace with what the program made by course-trace.go reported while it ran.
+// What the program made by course-trace.go reported while it ran, as steps like those of a lesson:
+// { kind, line, in, ok?, vars, print }, where print is the text printed since the step before.
+function stepsOf(out) {
+  const parts = out.split(/@@step (\{.*\})\n/); // printed, report, printed, report, ... printed
+  const steps = [];
+  for (let p = 0; p + 1 < parts.length; p += 2) steps.push({ ...JSON.parse(parts[p + 1]), print: parts[p] });
+  return steps;
+}
+const mayBeLeftOut = (s) => s.kind === "leave" || s.kind === "back?" || (s.kind === "enter" && s.in === "main");
+
+// a box without its name and type, always written in the same way
+const inside = ({ value, items, letters, pairs, look, part }) => JSON.stringify({ value, items, letters, pairs, look, part: part && [part.of, part.from] });
+
+// Compares the trace with what the program really did.
 function compareTrace(name, lesson, out) {
-  const parts = out.split(/@@step (\[.*\])\n/); // printed, report, printed, report, ... printed
   const manyFunctions = (lesson.program.match(/^func /gm) ?? []).length > 1;
   let i = 0;
   let printed = "";
-  for (let p = 0; p + 1 < parts.length; p += 2) {
-    printed += parts[p];
-    const [kind, lineText, fn, ok, ...boxes] = JSON.parse(parts[p + 1]);
-    const line = Number(lineText);
+  for (const { kind, line, in: fn, ok, vars: boxes, print } of stepsOf(out)) {
+    printed += print;
     const step = lesson.trace[i];
     const where = `${name}, step ${i + 1}`;
     if (step?.line !== line || (manyFunctions && step.in !== fn)) {
-      const mayBeLeftOut = kind === "leave" || kind === "back?" || (kind === "enter" && fn === "main");
-      if (mayBeLeftOut && !printed) continue;
+      if (mayBeLeftOut({ kind, in: fn }) && !printed) continue;
       return report(where, `Go is at line ${line} in ${fn} now, the trace is at ${step ? `line ${step.line}${step.in ? ` in ${step.in}` : ""}` : "its end"}`);
     }
     i += 1;
@@ -65,39 +74,43 @@ function compareTrace(name, lesson, out) {
     printed = "";
     if (step.note) checkNote(where, step.note);
     const said = step.note?.match(/\b(true|false)$/)?.[1];
-    if (ok && said && said !== ok) report(where, `the check is ${ok}, the note says ${said}`);
+    if (ok !== undefined && said && said !== String(ok)) report(where, `the check is ${ok}, the note says ${said}`);
     if (!step.vars) continue;
-    const names = boxes.map((b) => b[0]).join(", ");
+    const names = boxes.map((b) => b.name).join(", ");
     if (step.vars.map((v) => v.name).join(", ") !== names) { report(where, `the boxes should be: ${names || "none"}`); continue; }
     step.vars.forEach((v, j) => {
-      const [, value, type] = boxes[j];
-      if (value !== v.value) report(where, `${v.name} is ${value}, the trace says ${v.value}`);
-      if (v.type && v.type !== "constant" && v.type !== type) report(where, `${v.name} has type ${type}, the trace says ${v.type}`);
+      if (inside(boxes[j]) !== inside(v)) report(where, `${v.name} is ${inside(boxes[j])}, the trace says ${inside(v)}`);
+      if (v.type && v.type !== "constant" && v.type !== boxes[j].type) report(where, `${v.name} has type ${boxes[j].type}, the trace says ${v.type}`);
     });
   }
   if (i < lesson.trace.length) report(name, `the program ends after step ${i}, the trace has ${lesson.trace.length}`);
 }
 
-// every program: { name, code, kind: "good" | "error" | "endless", want }
+// What a crash says differs in two things on every computer: the folder and the number at the end of the line.
+const tidyCrash = (text) => text.replace(/^\t.*[\\/](main\.go:\d+) \+0x[0-9a-f]+$/gm, "\t$1");
+const mixed = (text) => text.split("\n").sort().join("\n");
+
+// every program: { name, code, kind: "good" | "error" | "endless" | "crash" | "varies", want, again }
 const programs = [];
-const only = process.argv.slice(2);
+const onlySteps = process.argv.includes("--steps");
+const only = process.argv.slice(2).filter((a) => a !== "--steps");
 for (const id of only) if (!lessons[id]) report(id, "there is no such lesson");
 for (const { id } of outline.lessons) {
   const l = lessons[id];
   if (!l || (only.length && !only.includes(id))) continue;
-  const add = (part, code, want, kind = "good") => code && programs.push({ name: `${id}-${part}`, id, code, want, kind });
+  const add = (part, code, want, kind = "good", again) => code && programs.push({ name: `${id}-${part}`, id, code, want, kind, again });
   add("program", l.program, l.output);
   add("solution", l.task?.solution ?? l.solution, l.task?.expected ?? l.expected);
   (l.mistakes ?? []).forEach((m, i) => {
     if (!m.code) return;
-    add(`mistake${i + 1}`, m.code, m.shows.text, m.shows.kind === "output" ? "good" : m.shows.kind);
+    add(`mistake${i + 1}`, m.code, m.shows.text, m.shows.kind === "output" ? "good" : m.shows.kind, m.shows.again);
     add(`fixed${i + 1}`, m.fixed);
   });
   (l.setup ?? []).forEach((s, i) => add(`setup${i + 1}`, s.code));
   (l.change ?? []).forEach((c, i) => add(`change${i + 1}`, c.code, c.prints));
 }
 
-try {
+checks: try {
   fs.writeFileSync(path.join(work, "go.mod"), "module example/course\n\ngo 1.27\n");
   fs.mkdirSync(path.join(work, "bin"));
   const exe = process.platform === "win32" ? ".exe" : "";
@@ -106,69 +119,107 @@ try {
     fs.writeFileSync(path.join(work, name, "main.go"), code);
   };
   // the small Go programs beside this script; each prints JSON { file: result }
-  const tool = (name, files) => {
+  const tool = async (name, files) => {
     const file = path.join(work, "bin", name + exe);
-    execFileSync("go", ["build", "-o", file, path.join(root, "scripts", `${name}.go`)], { cwd: work });
-    return JSON.parse(run(file, files).out);
+    const made = await run("go", ["build", "-o", file, path.join(root, "scripts", `${name}.go`)]);
+    if (made.code) throw new Error(`${name}.go: ${made.err}`);
+    return JSON.parse((await run(file, files)).out);
   };
   const dirs = (list) => list.map((p) => `./${p.name}`);
+  const binary = (name) => path.join(work, "bin", name + exe);
   for (const p of programs) write(p.name, p.code);
+
+  // runs the programs of the lessons with a trace in the version that reports every step
+  const watch = async (then) => {
+    const watched = outline.lessons.filter(({ id }) => lessons[id]?.trace && (!only.length || only.includes(id)));
+    const reporting = await tool("course-trace", watched.map(({ id }) => `${id}-program/main.go`));
+    for (const { id } of watched) write(`${id}-trace`, reporting[`${id}-program/main.go`]);
+    const ready = await run("go", ["build", "-o", "bin/", ...watched.map(({ id }) => `./${id}-trace`)]);
+    if (ready.code) report("trace", ready.err.trim());
+    await runAll(ready.code ? [] : watched, ({ id }) => binary(`${id}-trace`), {}, (r, { id }) => then(id, r.out));
+    return watched;
+  };
+  if (onlySteps) {
+    const found = {};
+    await watch((id, out) => { found[id] = stepsOf(out).map((s) => ({ ...s, mayBeLeftOut: mayBeLeftOut(s) })); });
+    console.log(JSON.stringify(found));
+    problems.forEach((m) => console.error(`error: ${m}`));
+    break checks;
+  }
   const running = programs.filter((p) => p.kind !== "error");
   const broken = programs.filter((p) => p.kind === "error");
 
-  const build = run("go", ["build", "-o", "bin/", ...dirs(running)]);
-  if (build.code) report("go build", build.err.trim());
-  const vet = run("go", ["vet", ...dirs(running)]);
-  if (vet.code) report("go vet", vet.err.trim());
-  const binary = (name) => path.join(work, "bin", name + exe);
-  const kind = (endless) => (build.code ? [] : running.filter((p) => (p.kind === "endless") === endless));
-  // stopped after a moment, or when it has printed a lot
-  await runAll(kind(true), (p) => binary(p.name), { timeout: 1000, maxBuffer: 1 << 16 }, (r, p) => {
-    const start = p.want.replace(/\.\.\.$/, "");
-    if (r.code !== null) report(p.name, "should never end, but it does");
-    else if (!r.out.startsWith(start)) report(p.name, `starts with ${short(r.out.slice(0, start.length))}, the lesson says ${short(p.want)}`);
-  });
-  await runAll(kind(false), (p) => binary(p.name), {}, (r, p) => {
-    const out = r.out.replace(/\n$/, "");
-    if (r.code !== 0) report(p.name, `ended with code ${r.code}: ${short(r.err)}`);
-    if (p.want !== undefined && out !== p.want) report(p.name, `prints ${short(out)}, the lesson says ${short(p.want)}`);
-  });
+  const results = async () => {
+    const build = await run("go", ["build", "-o", "bin/", ...dirs(running)]);
+    if (build.code) return report("go build", build.err.trim());
+    const kind = (k) => running.filter((p) => p.kind === k);
+    await runAll(kind("good"), (p) => binary(p.name), {}, (r, p) => {
+      const out = r.out.replace(/\n$/, "");
+      if (r.code !== 0) report(p.name, `ended with code ${r.code}: ${short(r.err)}`);
+      if (p.want !== undefined && out !== p.want) report(p.name, `prints ${short(out)}, the lesson says ${short(p.want)}`);
+    });
+    // stopped when it has printed a lot, or after a while
+    await runAll(kind("endless"), (p) => binary(p.name), { timeout: 3000, maxBuffer: 1 << 16 }, (r, p) => {
+      const start = p.want.replace(/\.\.\.$/, "");
+      if (r.code !== null) report(p.name, "should never end, but it does");
+      else if (!r.out.startsWith(start)) report(p.name, `starts with ${short(r.out.slice(0, start.length))}, the lesson says ${short(p.want)}`);
+    });
+    // "go run" adds the last line
+    await runAll(kind("crash"), (p) => binary(p.name), {}, (r, p) => {
+      const text = `${r.out}${r.err}exit status ${r.code}`;
+      if (r.code !== 2) report(p.name, `should crash, but it ends with code ${r.code}`);
+      else if (tidyCrash(text) !== tidyCrash(p.want)) report(p.name, `says ${short(text)}, the lesson says ${short(p.want)}`);
+    });
+    // both orders in the lesson must really happen
+    for (const p of kind("varies")) {
+      const seen = new Set();
+      for (let i = 0; i < 200 && !(seen.has(p.want) && seen.has(p.again)); i++) seen.add((await run(binary(p.name))).out.replace(/\n$/, ""));
+      for (const text of [p.want, p.again]) if (!seen.has(text)) report(p.name, `never prints ${short(text)}`);
+      for (const text of seen) if (mixed(text) !== mixed(p.want)) report(p.name, `prints ${short(text)}, which is more than another order`);
+    }
+  };
+
+  const vet = async () => {
+    const r = await run("go", ["vet", ...dirs(running)]);
+    if (r.code) report("go vet", r.err.trim());
+  };
 
   // Go names the file main.go here; the Playground calls it prog.go, and Windows writes .\main.go
-  const said = broken.length ? run("go", ["build", ...dirs(broken)]).err : "";
-  for (const p of broken) {
-    const file = lessons[p.id].where === "playground" ? "./prog.go" : ".\\main.go";
-    const part = said.split(/^# /m).find((x) => x.startsWith(`example/course/${p.name}\n`));
-    const text = part?.split("\n").slice(1).join("\n").trim().replace(/^\S*main\.go/gm, () => file);
-    if (!text) report(p.name, "should not compile, but it does");
-    else if (text !== p.want) report(p.name, `Go says ${short(text)}, the lesson says ${short(p.want)}`);
-  }
-
-  const watched = outline.lessons.filter(({ id }) => lessons[id]?.trace && !build.code && (!only.length || only.includes(id)));
-  const reporting = tool("course-trace", watched.map(({ id }) => `${id}-program/main.go`));
-  for (const { id } of watched) write(`${id}-trace`, reporting[`${id}-program/main.go`]);
-  const ready = run("go", ["build", "-o", "bin/", ...watched.map(({ id }) => `./${id}-trace`)]);
-  if (ready.code) report("trace", ready.err.trim());
-  await runAll(ready.code ? [] : watched, ({ id }) => binary(`${id}-trace`), {}, (r, { id }) => compareTrace(`${id}-trace`, lessons[id], r.out));
-
-  // a program with a missing quote cannot be formatted or read, so gofmt and the order check skip it
-  const unreadable = run("gofmt", ["-e", "-l", ...programs.map((p) => p.name)]).err;
-  const readable = programs.filter((p) => !unreadable.split("\n").some((l) => l.split(/[\\/]/)[0] === p.name));
-  const unformatted = run("gofmt", ["-l", ...readable.map((p) => p.name)]).out.trim();
-  if (unformatted) report("gofmt", `not formatted: ${unformatted}`);
-
-  const used = tool("course-features", readable.map((p) => `${p.name}/main.go`));
-  const taught = new Set();
-  for (const { id } of outline.lessons) {
-    for (const a of lessons[id]?.adds ?? []) taught.add(a);
-    for (const p of readable.filter((x) => x.id === id)) {
-      const early = used[`${p.name}/main.go`].filter((f) => !taught.has(f));
-      if (early.length) report(p.name, `uses something that is not taught yet: ${early.join(", ")}`);
+  const messages = async () => {
+    const said = broken.length ? (await run("go", ["build", ...dirs(broken)])).err : "";
+    for (const p of broken) {
+      const file = lessons[p.id].where === "playground" ? "./prog.go" : ".\\main.go";
+      const part = said.split(/^# /m).find((x) => x.startsWith(`example/course/${p.name}\n`));
+      const text = part?.split("\n").slice(1).join("\n").trim().replace(/^\S*main\.go/gm, () => file);
+      if (!text) report(p.name, "should not compile, but it does");
+      else if (text !== p.want) report(p.name, `Go says ${short(text)}, the lesson says ${short(p.want)}`);
     }
-  }
+  };
+
+  // a program with a missing quote cannot be formatted or read, so both checks skip it
+  const formatAndOrder = async () => {
+    const unreadable = (await run("gofmt", ["-e", "-l", ...programs.map((p) => p.name)])).err;
+    const readable = programs.filter((p) => !unreadable.split("\n").some((l) => l.split(/[\\/]/)[0] === p.name));
+    const unformatted = (await run("gofmt", ["-l", ...readable.map((p) => p.name)])).out.trim();
+    if (unformatted) report("gofmt", `not formatted: ${unformatted}`);
+    const used = await tool("course-features", readable.map((p) => `${p.name}/main.go`));
+    const taught = new Set();
+    for (const { id } of outline.lessons) {
+      for (const a of lessons[id]?.adds ?? []) taught.add(a);
+      for (const p of readable.filter((x) => x.id === id)) {
+        const early = used[`${p.name}/main.go`].filter((f) => !taught.has(f));
+        if (early.length) report(p.name, `uses something that is not taught yet: ${early.join(", ")}`);
+      }
+    }
+  };
+
+  // these do not need each other, so they run side by side
+  const traces = watch((id, out) => compareTrace(`${id}-trace`, lessons[id], out));
+  await Promise.all([results(), vet(), messages(), formatAndOrder(), traces]);
+  const watched = await traces;
   problems.forEach((m) => console.log(`error: ${m}`));
   console.log(`${programs.length} programs of ${new Set(programs.map((p) => p.id)).size} lessons, ${watched.length} traces compared step by step, ${problems.length} error(s).`);
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
 }
-process.exit(problems.length ? 1 : 0);
+process.exitCode = problems.length ? 1 : 0;

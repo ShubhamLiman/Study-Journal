@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Check, ExternalLink } from 'lucide-react';
 import CodeViewer from '../CodeViewer.jsx';
 import CopyButton from '../CopyButton.jsx';
+import { problemHref } from '../../router.js';
 
 const BTN = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 transition';
 export const PRIMARY = `${BTN} border-now bg-now font-bold text-on-now hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40`;
@@ -31,10 +32,10 @@ export function ExternalButton({ href, children, className = SECONDARY }) {
   );
 }
 
-/** Code to read. Long lines scroll inside the box. markLine: the line to look at. */
-export function CodeBox({ code, label = 'Go program', copy = false, markLine = null }) {
+/** Code to read. Long lines scroll inside the box. markLine: the line to look at. tight: less space at the sides. */
+export function CodeBox({ code, label = 'Go program', copy = false, markLine = null, tight = false }) {
   return (
-    <div className="panel min-w-0 p-1 [tab-size:4]">
+    <div className={`panel min-w-0 p-1 [tab-size:4] ${tight ? '[&_.gutter]:w-11 [&_.text]:pr-0' : ''}`}>
       {copy && <div className="flex justify-end p-1"><CopyButton text={code} className="min-h-11" /></div>}
       <CodeViewer code={code || ''} lang="go" label={label} activeLine={markLine} />
     </div>
@@ -76,6 +77,21 @@ export function Reveal({ label, className = QUIET, children }) {
     <div className="min-w-0">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={className}>{label}</button>
       <div aria-live="polite">{open && <div className="pop-in mt-3">{children}</div>}</div>
+    </div>
+  );
+}
+
+/** Problems of the site that use only what the course has taught up to this stage. */
+export function StageProblems({ stage }) {
+  const problems = arr(stage?.problems);
+  if (!problems.length) return null;
+  return (
+    <div className="panel p-5">
+      <h3 className="text-base font-bold text-ink">Ready for real problems</h3>
+      <p className="mb-3 mt-1 max-w-[65ch] text-muted">You now know all the Go in these solutions. Try to solve one yourself before you open the approach and the solution.</p>
+      <ul className="flex flex-wrap gap-2">
+        {problems.map((p) => <li key={p.slug}><a href={problemHref(p.slug)} className={QUIET}>{p.title}</a></li>)}
+      </ul>
     </div>
   );
 }

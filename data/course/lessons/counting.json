@@ -1,0 +1,490 @@
+{
+  "id": "counting",
+  "where": "computer",
+  "adds": [
+    "make"
+  ],
+  "remember": {
+    "from": "maps",
+    "question": "What do you get if you look up a key that is not in the map?",
+    "answer": "The empty value, such as 0 for an `int`. Nothing crashes."
+  },
+  "idea": "Somebody gives you a list of orders, and you want to know how often each drink was ordered. One counter is not enough. You need one for each drink, and you do not know the drinks before.\n\nA map can do that: the drink is the key, and the count is the value.\n\n`make(map[string]int)` makes an empty map. It is the same as `map[string]int{}`, and you will see both.\n\n`counts[drink]++` adds 1 to the counter of this drink. If the drink is not in the map yet, Go starts at the empty value 0 and makes it 1. So you never have to ask if it is there.\n\nYou can go through a map with `range` too: `for drink, n := range counts {`. In each round you get a key and its value.\n\nBe careful with the order. `fmt.Println` sorts the keys for you, but `range` does not. A map has no fixed order.",
+  "picture": "You count votes on a blackboard. If a name comes up for the first time, you write it down and make one mark. If it is there already, you only add a mark.",
+  "words": [
+    {
+      "word": "make",
+      "meaning": "make something empty that is ready to be filled"
+    }
+  ],
+  "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\nfunc main() {\n\torders := strings.Fields(\"tea milk tea juice\")\n\tcounts := make(map[string]int)\n\tfor _, drink := range orders {\n\t\tcounts[drink]++\n\t}\n\tfmt.Println(counts)\n\tfmt.Println(\"Teas:\", counts[\"tea\"])\n}\n",
+  "output": "map[juice:1 milk:1 tea:2]\nTeas: 2",
+  "trace": [
+    {
+      "line": 9,
+      "explain": "Cut the text into words. There are four orders.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "An empty map. No drink has a counter yet.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ]
+        },
+        {
+          "name": "counts",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The first order.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "counts",
+          "pairs": []
+        },
+        {
+          "name": "drink",
+          "value": "\"tea\""
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "`\"tea\"` is not in the map, so Go starts at 0 and adds 1.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "counts",
+          "look": [
+            "\"tea\""
+          ],
+          "pairs": [
+            [
+              "\"tea\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"tea\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The second order.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"tea\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"milk\""
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "`\"milk\"` is new too. It gets a counter of its own.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "counts",
+          "look": [
+            "\"milk\""
+          ],
+          "pairs": [
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"milk\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The third order is tea again.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"tea\""
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "This time the counter is there already, and it goes up.",
+      "note": "1 + 1 = 2",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "counts",
+          "look": [
+            "\"tea\""
+          ],
+          "pairs": [
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"tea\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The last order.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            3
+          ]
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"juice\""
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "One more new counter.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ],
+          "look": [
+            3
+          ]
+        },
+        {
+          "name": "counts",
+          "look": [
+            "\"juice\""
+          ],
+          "pairs": [
+            [
+              "\"juice\"",
+              "1"
+            ],
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "2"
+            ]
+          ]
+        },
+        {
+          "name": "drink",
+          "value": "\"juice\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "All the counters. `fmt.Println` sorts the keys from a to z.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ]
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"juice\"",
+              "1"
+            ],
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "map[juice:1 milk:1 tea:2]"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "And one of them.",
+      "vars": [
+        {
+          "name": "orders",
+          "items": [
+            "\"tea\"",
+            "\"milk\"",
+            "\"tea\"",
+            "\"juice\""
+          ]
+        },
+        {
+          "name": "counts",
+          "look": [
+            "\"tea\""
+          ],
+          "pairs": [
+            [
+              "\"juice\"",
+              "1"
+            ],
+            [
+              "\"milk\"",
+              "1"
+            ],
+            [
+              "\"tea\"",
+              "2"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "Teas: 2"
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Add two more juices to the text on line 9.",
+      "then": "The map is `map[juice:3 milk:1 tea:2]`. You did not change the loop."
+    },
+    {
+      "do": "Write the first `tea` with a capital: `Tea`.",
+      "then": "The map is `map[Tea:1 juice:1 milk:1 tea:1]`. For Go, `\"Tea\"` and `\"tea\"` are two different keys."
+    },
+    {
+      "do": "Which drink was ordered most often? Go through the map, and remember the highest count so far.",
+      "then": "It prints `tea 2`. It is the same idea as the highest temperature in lesson 15. You will need it again in the project.",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\nfunc main() {\n\torders := strings.Fields(\"tea milk tea juice\")\n\tcounts := make(map[string]int)\n\tfor _, drink := range orders {\n\t\tcounts[drink]++\n\t}\n\n\tbest := \"\"\n\tmost := 0\n\tfor drink, n := range counts {\n\t\tif n > most {\n\t\t\tbest = drink\n\t\t\tmost = n\n\t\t}\n\t}\n\tfmt.Println(best, most)\n}\n",
+      "prints": "tea 2"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Trusting the order of a map",
+      "about": "This program prints every drink with its count. All the lines are right, but they do not always come in the same order. Run it ten times and you will see it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tcounts := make(map[string]int)\n\tcounts[\"tea\"] = 2\n\tcounts[\"coffee\"] = 1\n\tcounts[\"juice\"] = 1\n\tfor drink, n := range counts {\n\t\tfmt.Println(drink, n)\n\t}\n}\n",
+      "shows": {
+        "kind": "varies",
+        "text": "tea 2\ncoffee 1\njuice 1",
+        "again": "juice 1\ntea 2\ncoffee 1"
+      },
+      "fix": "If the order matters, keep it in a list. Go through the list, and look up each drink in the map.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tcounts := make(map[string]int)\n\tcounts[\"tea\"] = 2\n\tcounts[\"coffee\"] = 1\n\tcounts[\"juice\"] = 1\n\tmenu := []string{\"tea\", \"coffee\", \"juice\"}\n\tfor _, drink := range menu {\n\t\tfmt.Println(drink, counts[drink])\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Count how often each letter is in `\"mississippi\"`, and print the map.",
+    "expected": "map[i:4 m:1 p:2 s:4]",
+    "hints": [
+      "Go through the text with `range`, as in lesson 17. The letter is the key.",
+      "If you see numbers instead of letters, turn each letter into a text first: `counts[string(r)]++`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tcounts := make(map[string]int)\n\tfor _, r := range \"mississippi\" {\n\t\tcounts[string(r)]++\n\t}\n\tfmt.Println(counts)\n}\n"
+  },
+  "check": [
+    {
+      "question": "The key `\"coffee\"` is not in the map `counts` yet. What does `counts[\"coffee\"]++` do?",
+      "options": [
+        "It crashes",
+        "Nothing",
+        "It makes the pair `\"coffee\"` with the value 1"
+      ],
+      "answer": 2,
+      "why": "Go starts at the empty value 0 and adds 1."
+    },
+    {
+      "question": "What does `make(map[string]int)` give you?",
+      "options": [
+        "An empty map that you can write into",
+        "A list of texts",
+        "A map with one pair"
+      ],
+      "answer": 0,
+      "why": "After `var counts map[string]int` there would be no map, and writing would crash."
+    },
+    {
+      "question": "You go through a map with `range`. In which order do the pairs come?",
+      "options": [
+        "From a to z",
+        "In no fixed order",
+        "In the order you added them"
+      ],
+      "answer": 1,
+      "why": "It can be another order each time. If the order matters, go through a list."
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 // Prints every Go file given with calls added that report each line as it runs, as JSON { file: source }.
 // Used by scripts/run-course.js to compare the "trace" of a lesson with the real run, line by line.
 //
-// A report looks like this: @@step ["kind","line","function","true or false",["name","value","type"],...]
-// The boxes are all variables the function has at that moment, in the order they were made. Kinds:
+// A report is one line, "@@step " and then JSON: { kind, line, in, ok?, vars }. "ok" is the answer of a check.
+// "vars" are all variables the function has at that moment, in the order they were made, each as it is written
+// in a lesson (see "trace" in README.md): a value, or the items of a list, the letters of a text (if the function
+// looks at them one by one) or the pairs of a map, with "look" and "part". Kinds:
 //
 //	step   a line that has run; the check of an if or a for; a switch, a case, a default
 //	call   a line that calls a function of this program, before it does (back: when it is done)
@@ -23,29 +25,147 @@ import (
 	"strings"
 )
 
+const imports = `; import (
+	traceJSON "encoding/json"
+	traceFmt "fmt"
+	traceReflect "reflect"
+	traceSort "sort"
+)`
+
+// "boxes" are pairs: a name and its value, or traceAt("prices") and the position the line looks at.
 const helpers = `
-func traceStep(kind string, line int, in string, boxes ...any) { traceReport(kind, line, in, "", boxes) }
+type traceAt string
+
+type traceLetters string // the name of a variable that is looked at letter by letter, if it is a text
+
+type traceRound int // the rounds of a "range", from 0
+
+func traceStep(kind string, line int, in string, boxes ...any) { traceReport(kind, line, in, nil, boxes) }
 
 func traceCheck(line int, in string, ok bool, boxes ...any) bool {
-	traceReport("step", line, in, fmt.Sprint(ok), boxes)
+	traceReport("step", line, in, &ok, boxes)
 	return ok
 }
 
 func traceValue[T any](line int, in string, value T, boxes ...any) T {
-	traceReport("step", line, in, "", boxes)
+	traceReport("step", line, in, nil, boxes)
 	return value
 }
 
-func traceReport(kind string, line int, in, ok string, boxes []any) {
-	text := fmt.Sprintf("%q,\"%d\",%q,%q", kind, line, in, ok)
-	for i := 0; i < len(boxes); i += 2 {
-		value := fmt.Sprintf("%v", boxes[i+1])
-		if s, isText := boxes[i+1].(string); isText {
-			value = fmt.Sprintf("%q", s)
-		}
-		text += fmt.Sprintf(",[%q,%q,\"%T\"]", boxes[i], value, boxes[i+1])
+func traceText(v traceReflect.Value) string {
+	if v.Kind() == traceReflect.String {
+		return traceFmt.Sprintf("%q", v)
 	}
-	fmt.Println("@@step [" + text + "]")
+	return traceFmt.Sprint(v)
+}
+
+func traceReport(kind string, line int, in string, ok *bool, boxes []any) {
+	vars := []map[string]any{}
+	made := map[string]map[string]any{}
+	lists := map[string]traceReflect.Value{}
+	for i := 0; i < len(boxes); i += 2 {
+		value := traceReflect.ValueOf(boxes[i+1])
+		if at, isLook := boxes[i].(traceAt); isLook {
+			traceLook(made[string(at)], boxes[i+1])
+			continue
+		}
+		name, byLetter := traceFmt.Sprint(boxes[i]), false
+		if _, isLetters := boxes[i].(traceLetters); isLetters {
+			byLetter = value.Kind() == traceReflect.String
+		}
+		box := map[string]any{"name": name, "type": traceFmt.Sprintf("%T", boxes[i+1])}
+		vars = append(vars, box)
+		made[name] = box
+		switch {
+		case byLetter:
+			letters := []string{}
+			for _, r := range value.String() {
+				letters = append(letters, string(r))
+			}
+			box["letters"] = letters
+		case value.Kind() == traceReflect.Slice:
+			items := []string{}
+			for j := 0; j < value.Len(); j++ {
+				items = append(items, traceText(value.Index(j)))
+			}
+			box["items"] = items
+			for _, other := range vars[:len(vars)-1] {
+				if from, isPart := tracePart(value, lists[other["name"].(string)]); isPart {
+					box["part"] = map[string]any{"of": other["name"], "from": from}
+					break
+				}
+			}
+			lists[name] = value
+		case value.Kind() == traceReflect.Map:
+			pairs := [][2]string{}
+			for _, k := range value.MapKeys() {
+				pairs = append(pairs, [2]string{traceText(k), traceText(value.MapIndex(k))})
+			}
+			traceSort.Slice(pairs, func(a, b int) bool { return pairs[a][0] < pairs[b][0] })
+			box["pairs"] = pairs
+		default:
+			box["value"] = traceText(value)
+		}
+	}
+	report := map[string]any{"kind": kind, "line": line, "in": in, "vars": vars}
+	if ok != nil {
+		report["ok"] = *ok
+	}
+	text, _ := traceJSON.Marshal(report)
+	traceFmt.Println("@@step " + string(text))
+}
+
+// marks the place in a list or text, or the key in a map, if there is one
+func traceLook(box map[string]any, at any) {
+	var place any
+	round, isRound := at.(traceRound)
+	position, isInt := at.(int)
+	switch {
+	case box["pairs"] != nil:
+		for _, p := range box["pairs"].([][2]string) {
+			if !isRound && p[0] == traceText(traceReflect.ValueOf(at)) {
+				place = p[0]
+			}
+		}
+	case box["items"] != nil:
+		if isRound {
+			position = int(round)
+		}
+		if (isRound || isInt) && position >= 0 && position < len(box["items"].([]string)) {
+			place = position
+		}
+	case box["letters"] != nil:
+		// text[i] counts in bytes, and a letter such as é has more than one
+		bytes := 0
+		for i, l := range box["letters"].([]string) {
+			if (isRound && i == int(round)) || (isInt && position >= bytes && position < bytes+len(l)) {
+				place = i
+			}
+			bytes += len(l)
+		}
+	}
+	look, _ := box["look"].([]any)
+	for _, p := range look {
+		if p == place {
+			return
+		}
+	}
+	if place != nil {
+		box["look"] = append(look, place)
+	}
+}
+
+// tracePart: does the list look at values of the other list, and from which position on?
+func tracePart(list, of traceReflect.Value) (int, bool) {
+	if !of.IsValid() || list.Type() != of.Type() || list.Len() == 0 || of.Len() == 0 {
+		return 0, false
+	}
+	size := list.Type().Elem().Size()
+	if size == 0 || list.Pointer() < of.Pointer() {
+		return 0, false
+	}
+	from := int((list.Pointer() - of.Pointer()) / size)
+	return from, from+list.Len() <= of.Len()
 }
 `
 
@@ -56,11 +176,17 @@ type insert struct {
 
 type tracer struct {
 	files   *token.FileSet
+	source  []byte
 	inserts []insert
 	own     map[string]bool // functions of this program
 	imports map[string]bool
-	in      string // the function we are in
+	in      string          // the function we are in
+	letters map[string]bool // its variables that are looked at piece by piece
+	loops   []look          // the lists we go through with "range" right now
 }
+
+// look is a place in a list, text or map that a line looks at; "at" is Go code
+type look struct{ name, at string }
 
 func (t *tracer) line(p token.Pos) int { return t.files.Position(p).Line }
 
@@ -68,21 +194,71 @@ func (t *tracer) add(p token.Pos, text string) {
 	t.inserts = append(t.inserts, insert{t.files.Position(p).Offset, text})
 }
 
-func boxes(names []string) string {
+// boxes writes the variables, and the places that the code in n looks at
+func (t *tracer) boxes(names []string, n ast.Node) string {
 	var b strings.Builder
-	for _, n := range names {
-		fmt.Fprintf(&b, ", %q, %s", n, n)
+	known := map[string]bool{}
+	for _, name := range names {
+		known[name] = true
+		kind := ""
+		if t.letters[name] {
+			kind = "traceLetters"
+		}
+		fmt.Fprintf(&b, ", %s(%q), %s", kind, name, name)
+	}
+	for _, l := range append(append([]look{}, t.loops...), t.looks(n)...) {
+		if known[l.name] {
+			fmt.Fprintf(&b, ", traceAt(%q), %s", l.name, l.at)
+		}
 	}
 	return b.String()
 }
 
-func (t *tracer) step(kind string, line int, names []string) string {
-	return fmt.Sprintf("traceStep(%q, %d, %q%s)", kind, line, t.in, boxes(names))
+// looks finds every list[i] in one line of code, when i can be worked out again without changing anything
+func (t *tracer) looks(n ast.Node) []look {
+	var found []look
+	if n == nil {
+		return nil
+	}
+	ast.Inspect(n, func(x ast.Node) bool {
+		switch e := x.(type) {
+		case *ast.FuncLit, *ast.BlockStmt:
+			return false
+		case *ast.IndexExpr:
+			name, ok := e.X.(*ast.Ident)
+			if ok && !t.callsAny(e.Index) {
+				found = append(found, look{name.Name, t.code(e.Index)})
+			}
+		}
+		return true
+	})
+	return found
+}
+
+// callsAny: a call of anything but len and string
+func (t *tracer) callsAny(n ast.Node) bool {
+	found := false
+	ast.Inspect(n, func(x ast.Node) bool {
+		if c, ok := x.(*ast.CallExpr); ok {
+			f, isName := c.Fun.(*ast.Ident)
+			found = found || !isName || (f.Name != "len" && f.Name != "string")
+		}
+		return !found
+	})
+	return found
+}
+
+func (t *tracer) code(n ast.Node) string {
+	return string(t.source[t.files.Position(n.Pos()).Offset:t.files.Position(n.End()).Offset])
+}
+
+func (t *tracer) step(kind string, line int, names []string, n ast.Node) string {
+	return fmt.Sprintf("traceStep(%q, %d, %q%s)", kind, line, t.in, t.boxes(names, n))
 }
 
 func (t *tracer) wrap(helper string, line int, e ast.Expr, names []string) {
 	t.add(e.Pos(), fmt.Sprintf("%s(%d, %q, ", helper, line, t.in))
-	t.add(e.End(), boxes(names)+")")
+	t.add(e.End(), t.boxes(names, e)+")")
 }
 
 // isOwn: a call of a function or method that is written in this program
@@ -179,7 +355,7 @@ func (t *tracer) statement(s ast.Stmt, names []string) []string {
 		if x.Cond != nil {
 			t.wrap("traceCheck", line, x.Cond, inner)
 		} else {
-			t.add(x.Body.Lbrace+1, t.step("round", line, inner)+"; ")
+			t.add(x.Body.Lbrace+1, t.step("round", line, inner, nil)+"; ")
 		}
 		t.block(x.Body.List, inner)
 	case *ast.RangeStmt:
@@ -190,8 +366,20 @@ func (t *tracer) statement(s ast.Stmt, names []string) []string {
 				inner = with(inner, x.Value)
 			}
 		}
-		t.add(x.Body.Lbrace+1, t.step("round", line, inner)+"; ")
+		// what we go through keeps its mark for the whole round
+		before, count := t.loops, ""
+		if of, ok := x.X.(*ast.Ident); ok && len(with(names, of)) == len(names) {
+			round := fmt.Sprintf("traceRound%d", line)
+			t.add(s.Pos(), "var "+round+" traceRound = -1; ")
+			count = round + "++; "
+			t.loops = append(append([]look{}, before...), look{of.Name, round})
+			if key, ok := x.Key.(*ast.Ident); ok && key.Name != "_" {
+				t.loops = append(t.loops, look{of.Name, key.Name})
+			}
+		}
+		t.add(x.Body.Lbrace+1, count+t.step("round", line, inner, nil)+"; ")
 		t.block(x.Body.List, inner)
+		t.loops = before
 	case *ast.SwitchStmt:
 		if x.Tag != nil {
 			t.wrap("traceValue", line, x.Tag, names)
@@ -199,7 +387,7 @@ func (t *tracer) statement(s ast.Stmt, names []string) []string {
 		for _, c := range x.Body.List {
 			c := c.(*ast.CaseClause)
 			if c.List == nil {
-				t.add(c.Colon+1, " "+t.step("step", t.line(c.Pos()), names)+"; ")
+				t.add(c.Colon+1, " "+t.step("step", t.line(c.Pos()), names, nil)+"; ")
 			} else if x.Tag != nil {
 				t.wrap("traceValue", t.line(c.Pos()), c.List[0], names)
 			} else {
@@ -214,19 +402,19 @@ func (t *tracer) statement(s ast.Stmt, names []string) []string {
 		if t.callsOwn(s) {
 			kind = "call"
 		}
-		t.add(s.Pos(), t.step(kind, line, names)+"; ")
+		t.add(s.Pos(), t.step(kind, line, names, s)+"; ")
 	default:
 		after := made(names, s)
 		if !t.callsOwn(s) {
-			t.add(s.End(), "; "+t.step("step", line, after))
+			t.add(s.End(), "; "+t.step("step", line, after, s))
 			return after
 		}
 		back := "back"
 		if e, ok := s.(*ast.ExprStmt); ok && t.isOwn(e.X) {
 			back = "back?" // nothing new to see when a call on its own is done
 		}
-		t.add(s.Pos(), t.step("call", line, names)+"; ")
-		t.add(s.End(), "; "+t.step(back, line, after))
+		t.add(s.Pos(), t.step("call", line, names, nil)+"; ")
+		t.add(s.End(), "; "+t.step(back, line, after, s))
 		return after
 	}
 	return names
@@ -237,7 +425,7 @@ func traced(path string) string {
 	if err != nil {
 		panic(err)
 	}
-	t := tracer{files: token.NewFileSet(), own: map[string]bool{}, imports: map[string]bool{}}
+	t := tracer{files: token.NewFileSet(), source: source, own: map[string]bool{}, imports: map[string]bool{}}
 	f, err := parser.ParseFile(t.files, path, source, 0)
 	if err != nil {
 		panic(err)
@@ -246,6 +434,7 @@ func traced(path string) string {
 		p := strings.Trim(i.Path.Value, `"`)
 		t.imports[p[strings.LastIndex(p, "/")+1:]] = true
 	}
+	t.add(f.Name.End(), imports)
 	for _, d := range f.Decls {
 		if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil {
 			t.own[fn.Name.Name] = true
@@ -257,6 +446,20 @@ func traced(path string) string {
 			continue
 		}
 		t.in = fn.Name.Name
+		t.letters = map[string]bool{}
+		ast.Inspect(fn.Body, func(x ast.Node) bool {
+			var of ast.Expr
+			switch e := x.(type) {
+			case *ast.IndexExpr:
+				of = e.X
+			case *ast.RangeStmt:
+				of = e.X
+			}
+			if id, ok := of.(*ast.Ident); ok {
+				t.letters[id.Name] = true
+			}
+			return true
+		})
 		var names []string
 		lists := []*ast.FieldList{fn.Recv, fn.Type.Params}
 		for _, l := range lists {
@@ -269,10 +472,10 @@ func traced(path string) string {
 				}
 			}
 		}
-		t.add(fn.Body.Lbrace+1, t.step("enter", t.line(fn.Pos()), names)+"; ")
+		t.add(fn.Body.Lbrace+1, t.step("enter", t.line(fn.Pos()), names, nil)+"; ")
 		t.block(fn.Body.List, names)
 		if fn.Type.Results == nil {
-			t.add(fn.Body.Rbrace, t.step("leave", t.line(fn.Body.Rbrace), nil)+"\n")
+			t.add(fn.Body.Rbrace, t.step("leave", t.line(fn.Body.Rbrace), nil, nil)+"\n")
 		}
 	}
 	// in the order of the source; at the same place in the order they were added

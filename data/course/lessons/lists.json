@@ -1,0 +1,204 @@
+{
+  "id": "lists",
+  "where": "computer",
+  "adds": [
+    "slice:lit",
+    "type:slice",
+    "index",
+    "len",
+    "append"
+  ],
+  "remember": {
+    "from": "count",
+    "question": "A loop starts with `for i := 0; i < 3; i++`. Which values does `i` have?",
+    "answer": "0, 1 and 2. That is three rounds, and 3 itself is not one of them."
+  },
+  "idea": "A variable is a box with one value. For the prices of ten things you would need ten names. A list keeps many values under one name. Go calls it a slice.\n\n`prices := []int{20, 35, 10}` makes a list with three values. `[]int` means \"a list of `int`\". All values in it have the same type.\n\nEvery value has a position, and Go starts to count at 0:\n\n- `prices[0]` is the first value, 20\n- `prices[2]` is the third value, 10\n\n`prices[2] = 15` puts another value in that place.\n\n`len(prices)` tells you how many values there are. Here it is 3, and the last position is 2. The last position is always one less than the length.\n\n`append(prices, 50)` gives you a longer list, with 50 at the end. Keep it under the same name: `prices = append(prices, 50)`.\n\nYou can also start with an empty list and add to it later: `var names []string`.",
+  "picture": "A row of lockers. The row has one name, and every locker in it has a number. In Go, the first locker is number 0.",
+  "words": [
+    {
+      "word": "slice",
+      "meaning": "Go's word for a list"
+    },
+    {
+      "word": "index",
+      "meaning": "the position of a value in the list; the first one is 0"
+    },
+    {
+      "word": "panic",
+      "meaning": "a crash: the program stops in the middle"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 10}\n\tfmt.Println(prices[0], len(prices))\n\n\tprices[2] = 15\n\tprices = append(prices, 50)\n\tfmt.Println(prices)\n}\n",
+  "output": "20 3\n[20 35 15 50]",
+  "trace": [
+    {
+      "line": 6,
+      "explain": "One name, three values. The small number below each value is its position.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "10"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Position 0 is the first value. And there are three values.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "10"
+          ],
+          "look": [
+            0
+          ]
+        }
+      ],
+      "print": [
+        "20 3"
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Position 2 is the third value. 15 takes the place of 10.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15"
+          ],
+          "look": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "`append` makes a longer list, and `=` keeps it under the same name.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15",
+            "50"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The whole list. Go prints it in `[ ]`, without commas.",
+      "vars": [
+        {
+          "name": "prices",
+          "items": [
+            "20",
+            "35",
+            "15",
+            "50"
+          ]
+        }
+      ],
+      "print": [
+        "[20 35 15 50]"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Print the last value too. Add this line at the end: `fmt.Println(prices[len(prices)-1])`",
+      "then": "It prints 50. There are 4 values, so the last position is 3. This line works for a list of any length, as long as it is not empty."
+    },
+    {
+      "do": "Add two values at once: `append(prices, 50, 60)`.",
+      "then": "It prints `[20 35 15 50 60]`. You can give `append` as many values as you like."
+    },
+    {
+      "do": "Write `prices[2] = \"free\"` on line 9.",
+      "then": "Go does not run it. It says that it cannot use `\"free\"` as an `int`. In a list of whole numbers there is no place for a text."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Asking for a value that is not there",
+      "about": "The list has three values, at the positions 0, 1 and 2. There is no position 3.\n\nThis is a new kind of mistake. Go starts the program, and the first line still prints. Then the program crashes. Go calls that a panic.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 10}\n\tfmt.Println(\"First:\", prices[0])\n\tfmt.Println(\"Last:\", prices[3])\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "First: 20\npanic: runtime error: index out of range [3] with length 3\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:8 +0x92\nexit status 2"
+      },
+      "fix": "Read the line with `panic:` first. It says that you asked for position 3 of a list with 3 values. Further down, `main.go:8` is the line to look at. You can skip all the rest.\n\nThe last position is `len(prices)-1`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 10}\n\tfmt.Println(\"First:\", prices[0])\n\tfmt.Println(\"Last:\", prices[len(prices)-1])\n}\n"
+    },
+    {
+      "title": "Not keeping the longer list",
+      "about": "`append` gives the longer list back. Here nobody takes it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 10}\n\tappend(prices, 50)\n\tfmt.Println(prices)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:7:2: append(prices, 50) (value of type []int) is not used"
+      },
+      "fix": "Put the answer back into the variable.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tprices := []int{20, 35, 10}\n\tprices = append(prices, 50)\n\tfmt.Println(prices)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Start with an empty list of names: `var names []string`. Add Asha, Ravi and Meena, one after the other. Then print the first name, the last name, and how many there are.",
+    "expected": "First: Asha\nLast: Meena\nNames: 3",
+    "hints": [
+      "Every name needs a line of its own. The first one is `names = append(names, \"Asha\")`.",
+      "The last name is `names[len(names)-1]`. Then it is still right when you add a fourth name."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvar names []string\n\tnames = append(names, \"Asha\")\n\tnames = append(names, \"Ravi\")\n\tnames = append(names, \"Meena\")\n\n\tfmt.Println(\"First:\", names[0])\n\tfmt.Println(\"Last:\", names[len(names)-1])\n\tfmt.Println(\"Names:\", len(names))\n}\n"
+  },
+  "check": [
+    {
+      "question": "You have `scores := []int{7, 9, 4}`. What is `scores[1]`?",
+      "options": [
+        "7",
+        "9",
+        "4"
+      ],
+      "answer": 1,
+      "why": "Go starts to count at 0. So position 1 is the second value."
+    },
+    {
+      "question": "A list has 5 values. What is the last position?",
+      "options": [
+        "4",
+        "5",
+        "6"
+      ],
+      "answer": 0,
+      "why": "The positions are 0, 1, 2, 3 and 4."
+    },
+    {
+      "question": "What does `scores = append(scores, 8)` do?",
+      "options": [
+        "It puts 8 at the front",
+        "It puts 8 in place of the last value",
+        "It puts 8 at the end"
+      ],
+      "answer": 2,
+      "why": "The list is one value longer after that. All the others stay where they are."
+    }
+  ]
+}

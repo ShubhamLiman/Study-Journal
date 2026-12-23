@@ -371,9 +371,9 @@ function checkCourseFolder() {
   };
   const course = read("course.json", path.join(courseDir, "course.json"));
   const lessons = Object.fromEntries(names.map((f) => [f.slice(0, -5), read(f, path.join(lessonsDir, f))]));
-  const conceptSlugs = fs.existsSync(conceptsDir) ? fs.readdirSync(conceptsDir).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
+  const slugsIn = (folder) => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []);
   // without course.json the lessons have no order, so there is nothing to check them against
-  const found = broken.has("course.json") ? { errors: [], warnings: [] } : checkCourse(course, lessons, { conceptSlugs });
+  const found = broken.has("course.json") ? { errors: [], warnings: [] } : checkCourse(course, lessons, { conceptSlugs: slugsIn(conceptsDir), problemSlugs: slugsIn(dir) });
   const files = ["course.json", ...names];
   let totalErrors = 0;
   for (const file of files) {

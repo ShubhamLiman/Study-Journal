@@ -1,0 +1,52 @@
+{
+  "id": "votes",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "counting",
+    "question": "How do you count how often each word is in a list of words?",
+    "answer": "With a map. The word is the key, and in every round you write `counts[word]++`."
+  },
+  "brief": "A class votes. Every vote is a name, and all the votes are in one line of text. Write a program that counts them and says who won.\n\nSometimes two people have the same number of votes. Then nobody has won, and your program has to say so. And sometimes the line is empty.\n\nOne function has to work for all three lines, so that only the text in the call is different.",
+  "given": "- `\"asha ravi asha meena asha ravi\"`\n- `\"asha ravi asha ravi meena\"`\n- `\"\"`",
+  "expected": "asha wins with 3 votes.\nA tie: 2 people have 2 votes each.\nNobody voted.",
+  "uses": [
+    "printf",
+    "switch",
+    "return",
+    "lists",
+    "letters",
+    "counting"
+  ],
+  "plan": [
+    "Write `countVotes(text string) map[string]int`. It cuts the text into names, counts them, and gives the map back. Print the answer for the first line to test it.",
+    "Write `printWinner(text string)`. It calls `countVotes`, goes through the map and finds the highest number of votes. For now, print only that number.",
+    "Now remember who has that many votes. That can be more than one person, so keep the names in a list.",
+    "Look at the length of the list. If there is one name, print the winner.",
+    "If there are more names, it is a tie. If there is no name at all, nobody voted.",
+    "Call `printWinner` for all three lines."
+  ],
+  "hints": [
+    "`strings.Fields(text)` gives you the names. Then count them as in lesson 19.",
+    "Before the loop you need two things: `most := 0` and `var winners []string`.",
+    "If `n > most`, this person is alone at the top. Remember the number, and start a new list: `winners = []string{name}`.",
+    "If `n == most`, somebody else has just as many. Add the name with `append`.",
+    "At the end, use `switch len(winners)` with `case 0`, `case 1` and `default`."
+  ],
+  "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\nfunc countVotes(text string) map[string]int {\n\tcounts := make(map[string]int)\n\tfor _, name := range strings.Fields(text) {\n\t\tcounts[name]++\n\t}\n\treturn counts\n}\n\nfunc printWinner(text string) {\n\tmost := 0\n\tvar winners []string\n\tfor name, n := range countVotes(text) {\n\t\tif n > most {\n\t\t\tmost = n\n\t\t\twinners = []string{name}\n\t\t} else if n == most {\n\t\t\twinners = append(winners, name)\n\t\t}\n\t}\n\tswitch len(winners) {\n\tcase 0:\n\t\tfmt.Println(\"Nobody voted.\")\n\tcase 1:\n\t\tfmt.Printf(\"%s wins with %d votes.\\n\", winners[0], most)\n\tdefault:\n\t\tfmt.Printf(\"A tie: %d people have %d votes each.\\n\", len(winners), most)\n\t}\n}\n\nfunc main() {\n\tprintWinner(\"asha ravi asha meena asha ravi\")\n\tprintWinner(\"asha ravi asha ravi meena\")\n\tprintWinner(\"\")\n}\n",
+  "test": [
+    {
+      "do": "Give Ravi one more vote in the first line.",
+      "then": "Now it is a tie: `A tie: 2 people have 3 votes each.` If it still says that somebody wins, your program does not look at `n == most`."
+    },
+    {
+      "do": "Give Ravi two more votes in the first line.",
+      "then": "It prints `ravi wins with 4 votes.` If it says that there is a tie, your list still has the name of somebody with fewer votes. A higher number has to start a new list."
+    },
+    {
+      "do": "Run the program ten times.",
+      "then": "It prints the same every time. The names come out of the map in another order, but the numbers stay the same. That is why the tie says how many people there are, and not who."
+    }
+  ],
+  "extra": "Print the names in a tie too, always in the order of the votes. You cannot take that order from the map, but the line of text has it. And with a single vote, your program should print `1 vote`, not `1 votes`."
+}

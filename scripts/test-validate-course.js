@@ -14,7 +14,8 @@ const original = {
   lessons: Object.fromEntries(names("course", "lessons").map((id) => [id, json("course", "lessons", `${id}.json`)])),
 };
 const conceptSlugs = names("concepts");
-const run = (course, lessons) => checkCourse(course, lessons, { conceptSlugs });
+const problemSlugs = names("problems");
+const run = (course, lessons) => checkCourse(course, lessons, { conceptSlugs, problemSlugs });
 
 // Cases are [name, change, text the error must contain (or null: no error at all), file the error must be in].
 // "of" makes cases that change one lesson; "list" makes cases that change course.json.
@@ -31,6 +32,11 @@ const project = of("receipt");
 const count = of("count"); // a loop, written on the computer
 const until = of("until"); // an endless mistake and a changed program
 const functions = of("functions"); // two functions
+const lists = of("lists"); // a list, and a crash
+const parts = of("part-of-a-list"); // parts of a list
+const letters = of("letters"); // a text letter by letter
+const maps = of("maps");
+const counting = of("counting"); // a map, and an output in changing order
 
 const lessonAt = (course, id) => course.lessons.find((l) => l.id === id);
 const move = (course, id, to) => {
@@ -38,6 +44,8 @@ const move = (course, id, to) => {
   course.lessons.splice(to, 0, l);
 };
 const step = (d, i) => d.trace[i - 1];
+const box = (d, i, name) => step(d, i).vars.find((v) => v.name === name);
+const crash = (from, to) => (d) => { d.mistakes[0].shows.text = d.mistakes[0].shows.text.replace(from, to); };
 const eachBox = (d, f) => d.trace.forEach((s) => (s.vars ?? []).forEach(f));
 const setProgram = (d, from, to) => { d.program = d.program.replace(from, to); };
 const COMMANDS = [{ run: "go run .", see: "hi" }];
@@ -56,6 +64,9 @@ const cases = [
   list("later page that does not exist", (c) => { c.stages[6].later.push("nothing"); }, `no concept page "nothing"`),
   list("page twice", (c) => { c.stages[5].pages.push("integers"); }, `"integers" is listed already`),
   list("page in pages and later", (c) => { c.stages[6].later.push("mutex"); }, `"mutex" is listed already`),
+  list("problem that does not exist", (c) => { c.stages[2].problems.push("two-sums"); }, `"problems": there is no problem "two-sums"`),
+  list("problem in two stages", (c) => { c.stages[3].problems = ["binary-search"]; }, `"binary-search" is listed already (stage 3)`),
+  list("problems empty", (c) => { c.stages[2].problems = []; }, `stage 3: "problems" must have at least 1`),
   list("lessons missing", (c) => { delete c.lessons; }, `"lessons" must be a list`),
   list("lesson is null", (c) => { c.lessons.push(null); }, "must be an object"),
   list("lesson unknown field", (c) => { c.lessons[2].goals = "x"; }, `lesson 3 (names): unknown field "goals"`),
@@ -71,7 +82,7 @@ const cases = [
   list("written after unwritten", (c, lessons) => { delete lessons.names; }, `is written, but "names" before it is not`),
   list("title with an em dash", (c) => { c.lessons[0].title = "Say \u2014 hello"; }, `"title" has an em dash`),
   ["a file without an entry", (c, lessons) => { lessons.extra = structuredClone(lessons.names); lessons.extra.id = "extra"; lessons.extra.adds = []; }, "not listed in course.json", "extra.json"],
-  ["the last written lesson may be missing", (c, lessons) => { delete lessons.savings; }, null],
+  ["the last written lesson may be missing", (c, lessons) => { delete lessons[c.lessons.findLast((l) => lessons[l.id]).id]; }, null],
 
   // ---- every lesson ----
   hello("lesson is null", (d, lessons) => { lessons["say-hello"] = null; }, "the lesson must be an object"),
@@ -147,6 +158,33 @@ const cases = [
   functions("in missing", (d) => { delete step(d, 3).in; }, `trace step 3: "in" must name the function that runs (greet, main)`),
   functions("in names no function", (d) => { step(d, 3).in = "greeting"; }, `trace step 3: "in" must name the function that runs`),
   count("in with one function", (d) => { step(d, 2).in = "main"; }, `trace step 2: "in" is only for a program with more than one function`),
+  lists("value and items", (d) => { box(d, 1, "prices").value = "[20 35 10]"; }, `trace step 1, box 1: needs exactly one of "value", "items", "letters" and "pairs"`),
+  lists("neither value nor items", (d) => { delete box(d, 1, "prices").items; }, "needs exactly one of"),
+  lists("items is a text", (d) => { box(d, 1, "prices").items = "20"; }, `"items" must be a list`),
+  lists("item is a number", (d) => { box(d, 1, "prices").items[0] = 20; }, `"items" must hold non-empty strings`),
+  lists("an empty list is fine", (d) => { d.trace.forEach((s) => s.vars.forEach((v) => { v.items = []; delete v.look; })); }, null),
+  lists("look beyond the list", (d) => { box(d, 2, "prices").look = [3]; }, `"look": 3 is not a position in the box`),
+  lists("look below 0", (d) => { box(d, 2, "prices").look = [-1]; }, `"look": -1 is not a position`),
+  lists("look is a number", (d) => { box(d, 2, "prices").look = 0; }, `"look" must be a list`),
+  lists("look empty", (d) => { box(d, 2, "prices").look = []; }, `"look" must have at least 1`),
+  lists("look twice", (d) => { box(d, 2, "prices").look = [0, 0]; }, `"look" has 0 twice`),
+  until("look in a value", (d) => { step(d, 1).vars[0].look = [0]; }, `"look" does not belong to a "value"`),
+  until("part in a value", (d) => { step(d, 1).vars[0].part = { of: "x", from: 0 }; }, `"part" does not belong to a "value"`),
+  parts("part of a list that is not there", (d) => { box(d, 2, "early").part.of = "week"; }, `"part": there is no list "week" before this box`),
+  parts("part of itself", (d) => { box(d, 2, "early").part.of = "early"; }, `there is no list "early" before`),
+  parts("part from the wrong place", (d) => { box(d, 3, "late").part.from = 1; }, `the values are not those of "days" from position 1 on`),
+  parts("part longer than the list", (d) => { box(d, 3, "late").items.push('"Sat"'); }, `the values are not those of "days"`),
+  parts("part from a text", (d) => { box(d, 3, "late").part.from = "2"; }, `"from" must be a position`),
+  parts("part unknown field", (d) => { box(d, 3, "late").part.to = 5; }, `unknown field "to"`),
+  parts("part is a text", (d) => { box(d, 3, "late").part = "days"; }, "part: must be an object"),
+  letters("letter empty", (d) => { box(d, 1, "word").letters[0] = ""; }, `"letters" must hold non-empty strings`),
+  letters("part of a text", (d) => { box(d, 1, "word").part = { of: "word", from: 0 }; }, `"part" is only for a list`),
+  letters("look beyond the text", (d) => { box(d, 2, "word").look = [3]; }, "is not a position in the box"),
+  maps("pair without a value", (d) => { box(d, 1, "ages").pairs[0].pop(); }, `"pairs" must hold pairs of a key and a value`),
+  maps("pairs is an object", (d) => { box(d, 1, "ages").pairs = {}; }, `"pairs" must be a list`),
+  maps("key twice", (d) => { const p = box(d, 1, "ages").pairs; p.push(p[0]); }, "a key is there twice"),
+  maps("look for a key that is not there", (d) => { box(d, 2, "ages").look = ['"Tom"']; }, "is not a key in the box"),
+  maps("look by position in a map", (d) => { box(d, 2, "ages").look = [0]; }, `"look": 0 is not a key in the box`),
   hello("first step outside main", (d) => { step(d, 1).line = 3; }, `the first step must be at or inside "func main"`),
   hello("print lines differ from output", (d) => { step(d, 2).print = ["Hello"]; }, `not exactly "output"`),
   hello("a print is missing", (d) => { delete step(d, 3).print; }, `not exactly "output"`),
@@ -185,7 +223,7 @@ const cases = [
   hello("code without shows", (d) => { delete d.mistakes[0].shows; }, "shows: must be an object"),
   hello("code without fixed", (d) => { delete d.mistakes[0].fixed; }, `"fixed" must be a non-empty string`),
   hello("fixed equals code", (d) => { d.mistakes[0].fixed = d.mistakes[0].code; }, `"fixed" is the same as "code"`),
-  hello("shows kind unknown", (d) => { d.mistakes[0].shows.kind = "warning"; }, `"kind" must be "error", "output" or "endless"`),
+  hello("shows kind unknown", (d) => { d.mistakes[0].shows.kind = "warning"; }, `"kind" must be "error", "output", "endless", "crash" or "varies"`),
   hello("shows text empty", (d) => { d.mistakes[0].shows.text = ""; }, `shows: "text"`),
   hello("shows unknown field", (d) => { d.mistakes[0].shows.line = 3; }, `unknown field "line"`),
   hello("message not as the Playground prints it", (d) => { d.mistakes[0].shows.text = ".\\main.go:6:6: undefined: x"; }, `must look like "./prog.go:LINE:COL: message"`),
@@ -197,6 +235,17 @@ const cases = [
   functions("message that starts with a tab", (d) => { d.mistakes[0].shows.text = "\thave (string)"; }, "shows: line 1 must look like"),
   until("endless without dots", (d) => { d.mistakes[0].shows.text = "Week 1 saved: 0"; }, "must end with a line \"...\""),
   until("endless with only dots", (d) => { d.mistakes[0].shows.text = "..."; }, "must end with a line \"...\""),
+  lists("crash without panic", crash("panic: ", ""), `a crash has a line that starts with "panic: "`),
+  lists("fatal error is a crash too", crash("panic: ", "fatal error: "), null),
+  lists("crash without a place", crash(/\n\t.*/, ""), "a crash names the place"),
+  lists("crash in the folder of the author", crash("C:/Users/asha", "C:/Users/somebody"), "a crash names the place"),
+  lists("crash without the number at the end", crash(" +0x92", ""), "a crash names the place"),
+  lists("crash names a line that is not there", crash("main.go:8", "main.go:80"), `names line 80, but "code" has 9 lines`),
+  lists("crash without the exit status", crash("\nexit status 2", ""), `ends with the line "exit status 2"`),
+  lists("again without varies", (d) => { d.mistakes[0].shows.again = "x"; }, `"again" is only for "varies"`),
+  counting("varies without again", (d) => { delete d.mistakes[0].shows.again; }, `"varies" needs "again"`),
+  counting("again is the same", (d) => { d.mistakes[0].shows.again = d.mistakes[0].shows.text; }, `"again" is the same as "text"`),
+  counting("again has other lines", (d) => { d.mistakes[0].shows.again += "\ntea 9"; }, `"again" must have the lines of "text" in another order`),
   numbers("metOn not a date", (d) => { d.mistakes[0].metOn = "2026-02-30"; }, `"metOn" must be a real date`),
   numbers("metOn too early", (d) => { d.mistakes[0].metOn = "2026-11-22"; }, "is before 2026-11-23"),
   setup("commands empty", (d) => { d.mistakes[0].commands = []; }, `"commands" must have at least 1`),
@@ -317,7 +366,7 @@ const JUNK = [null, undefined, 0, -1, 1.5, true, "", "x", "`", [], [null], [1], 
 const paths = (value, at = []) =>
   value !== null && typeof value === "object" ? Object.entries(value).flatMap(([k, v]) => [[...at, k], ...paths(v, [...at, k])]) : [];
 
-function survives(course, lessons, options = { conceptSlugs }) {
+function survives(course, lessons, options = { conceptSlugs, problemSlugs }) {
   try {
     const found = checkCourse(course, lessons, options);
     if (!Array.isArray(found.errors) || !Array.isArray(found.warnings)) return "no lists came back";
@@ -328,39 +377,45 @@ function survives(course, lessons, options = { conceptSlugs }) {
   }
 }
 
-// every place of one file gets every junk value (undefined also stands for a removed field)
-function fuzz(file, pick, put) {
+// Every place of one file gets every junk value (undefined also stands for a removed field).
+// Only the lessons in "lessons" are checked with it: all of them, thousands of times, would take minutes.
+function fuzz(file, value, lessons, put) {
+  const copy = structuredClone(value);
   let runs = 0;
   let bad = null;
-  for (const at of paths(pick(original))) {
-    for (const junk of JUNK) {
-      const copy = structuredClone(original);
-      let parent = pick(copy);
-      for (const key of at.slice(0, -1)) parent = parent[key];
-      parent[at.at(-1)] = structuredClone(junk);
-      runs += 1;
-      bad ??= survives(copy.course, copy.lessons) && `${at.join(".")} = ${JSON.stringify(junk)}: ${survives(copy.course, copy.lessons)}`;
-    }
-  }
-  for (const junk of JUNK) {
-    const copy = structuredClone(original);
-    put(copy, structuredClone(junk));
+  const attempt = (content, what) => {
     runs += 1;
-    bad ??= survives(copy.course, copy.lessons);
+    const { course, lessons: files } = put(content, lessons);
+    const why = survives(course, files);
+    if (why) bad ??= `${what}: ${why}`;
+  };
+  for (const at of paths(value)) {
+    const parent = at.slice(0, -1).reduce((o, key) => o[key], copy);
+    const before = parent[at.at(-1)];
+    for (const junk of JUNK) {
+      parent[at.at(-1)] = structuredClone(junk);
+      attempt(copy, `${at.join(".")} = ${JSON.stringify(junk)}`);
+    }
+    parent[at.at(-1)] = before;
   }
+  for (const junk of JUNK) attempt(structuredClone(junk), JSON.stringify(junk));
   report(bad === null, `${file}: rough values never throw (${runs} runs)`, `: ${bad}`);
+  report(JSON.stringify(copy) === JSON.stringify(value), `${file}: is whole again after the rough values`);
   return runs;
 }
 
-let roughRuns = fuzz("course.json", (d) => d.course, (d, junk) => { d.course = junk; });
-for (const id of Object.keys(original.lessons)) roughRuns += fuzz(`${id}.json`, (d) => d.lessons[id], (d, junk) => { d.lessons[id] = junk; });
+const few = Object.fromEntries(["say-hello", "receipt"].map((id) => [id, original.lessons[id]]));
+let roughRuns = fuzz("course.json", original.course, few, (course, lessons) => ({ course, lessons }));
+for (const [id, lesson] of Object.entries(original.lessons)) {
+  roughRuns += fuzz(`${id}.json`, lesson, {}, (content) => ({ course: original.course, lessons: { [id]: content } }));
+}
 for (const junk of JUNK) {
   for (const [name, args] of [
     ["course", [junk, original.lessons]],
     ["lessons", [original.course, junk]],
     ["both", [junk, junk]],
     ["options", [original.course, original.lessons, junk]],
-    ["slugs", [original.course, original.lessons, { conceptSlugs: junk }]],
+    ["slugs", [original.course, original.lessons, { conceptSlugs: junk, problemSlugs: junk }]],
     ["a listed id without content", [original.course, { "say-hello": junk }]],
   ]) {
     const bad = survives(...args);
