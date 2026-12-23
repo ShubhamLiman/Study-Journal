@@ -1,0 +1,51 @@
+{
+  "id": "orders",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "errors",
+    "question": "In a loop, one value is bad. How do you skip it and go on with the next one?",
+    "answer": "Look at the error, say what is wrong, and use `continue`."
+  },
+  "brief": "A shop gets its orders as lines of text: `tea 2 20` means 2 teas for 20 each. People type these lines, so some of them are wrong.\n\nWrite a program that prints what each good line costs, and adds it all up. For a bad line it says which line it is, and what is wrong with it. One bad line must never stop the others.",
+  "given": "- `\"tea 2 20\"`\n- `\"bread one 40\"`\n- `\"milk 3\"`\n- `\"cake 1 150\"`\n- `\"nuts 0 90\"`",
+  "expected": "2 x tea = 40\nLine 2: the count is not a number\nLine 3: must have 3 words\n1 x cake = 150\nLine 5: the count must be 1 or more\nTotal: 190",
+  "uses": [
+    "letters",
+    "structs",
+    "methods",
+    "errors",
+    "own-errors",
+    "stringer"
+  ],
+  "plan": [
+    "Make the type `Order` with `Item`, `Count` and `Price`. Give it the method `Cost() int`, and test it in `main` with one order that you write yourself.",
+    "Give it the method `String() string`, so that `Println` prints `2 x tea = 40`.",
+    "Write `parse(line string) (Order, error)`. It cuts the line into words and makes an order out of them. At first, do it only for good lines.",
+    "Now the problems, one after the other. There must be three words, the count and the price must be numbers, and the count must be 1 or more.",
+    "In `main`, go through all lines. If there is an error, print the number of the line and the error, and go on.",
+    "Add up what the good orders cost, and print the total."
+  ],
+  "hints": [
+    "`parts := strings.Fields(line)` gives you the words. First check `len(parts)`. If there are only two words, `parts[2]` would crash.",
+    "If something is wrong, give back an empty order and an error: `return Order{}, errors.New(\"the count is not a number\")`.",
+    "`strconv.Atoi` has an error of its own. If it is not `nil`, make your own error with words that the people in the shop understand.",
+    "The position in the list starts at 0, but people count lines from 1. So print `i+1`."
+  ],
+  "solution": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"strconv\"\n\t\"strings\"\n)\n\ntype Order struct {\n\tItem  string\n\tCount int\n\tPrice int\n}\n\nfunc (o Order) Cost() int {\n\treturn o.Count * o.Price\n}\n\nfunc (o Order) String() string {\n\treturn fmt.Sprintf(\"%d x %s = %d\", o.Count, o.Item, o.Cost())\n}\n\nfunc parse(line string) (Order, error) {\n\tparts := strings.Fields(line)\n\tif len(parts) != 3 {\n\t\treturn Order{}, errors.New(\"must have 3 words\")\n\t}\n\tcount, err := strconv.Atoi(parts[1])\n\tif err != nil {\n\t\treturn Order{}, errors.New(\"the count is not a number\")\n\t}\n\tprice, err := strconv.Atoi(parts[2])\n\tif err != nil {\n\t\treturn Order{}, errors.New(\"the price is not a number\")\n\t}\n\tif count <= 0 {\n\t\treturn Order{}, errors.New(\"the count must be 1 or more\")\n\t}\n\treturn Order{Item: parts[0], Count: count, Price: price}, nil\n}\n\nfunc main() {\n\tlines := []string{\n\t\t\"tea 2 20\",\n\t\t\"bread one 40\",\n\t\t\"milk 3\",\n\t\t\"cake 1 150\",\n\t\t\"nuts 0 90\",\n\t}\n\n\ttotal := 0\n\tfor i, line := range lines {\n\t\torder, err := parse(line)\n\t\tif err != nil {\n\t\t\tfmt.Printf(\"Line %d: %s\\n\", i+1, err)\n\t\t\tcontinue\n\t\t}\n\t\tfmt.Println(order)\n\t\ttotal += order.Cost()\n\t}\n\tfmt.Println(\"Total:\", total)\n}\n",
+  "test": [
+    {
+      "do": "Add an empty line `\"\"` to the list.",
+      "then": "It prints `Line 6: must have 3 words`. If your program crashes, it looks at `parts[1]` before it checks how many words there are."
+    },
+    {
+      "do": "Add the line `\"tea two two\"`.",
+      "then": "It says that the count is not a number. It names only the first problem, because `parse` ends there."
+    },
+    {
+      "do": "Add a good line after all the bad ones.",
+      "then": "It is printed and added up like the others. If it is missing, look for a `return` or a `break` where you need `continue`."
+    }
+  ],
+  "extra": "What about a price below 0? Decide for yourself if a shop wants that, and write the check. And if every line is bad, print `No good orders` instead of a total of 0."
+}

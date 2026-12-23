@@ -1,6 +1,6 @@
 import MiniMarkdown from '../MiniMarkdown.jsx';
 import { fmtDate } from '../PageParts.jsx';
-import { CodeBox, Commands, OutputBox, arr } from './Parts.jsx';
+import { CodeBox, Commands, Files, OutputBox, arr } from './Parts.jsx';
 
 // The lines to look at. With an error or a crash it is the line that Go names. Otherwise it is where the two programs differ
 // first: marked in both if the line was changed, in the longer one only if it was added or deleted.
@@ -25,6 +25,7 @@ function Mistake({ m }) {
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-2">
+          <Files files={m.files} />
           {m.commands ? <Commands commands={m.commands} /> : (
             <>
               <CodeBox code={m.code} label="Program with the mistake" markLine={wrongLine} />

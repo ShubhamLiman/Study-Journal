@@ -1,0 +1,412 @@
+{
+  "id": "function-values",
+  "where": "computer",
+  "adds": [
+    "func:lit",
+    "type:func"
+  ],
+  "remember": {
+    "from": "range",
+    "question": "How do you do something with every value in a list?",
+    "answer": "With `for _, n := range numbers {`. In every round, the next value is in `n`."
+  },
+  "idea": "You want to double all numbers in a list. Tomorrow you want to add 1 to all of them. The loop is always the same, and only one small thing in it is different. Can you give that small thing to the function?\n\nYes. In Go, a function is a value, like a number or a text. You can put it into a variable:\n\n`double := func(n int) int { return n * 2 }`\n\nThis function has no name of its own. It sits in the box `double`, and you call it as usual: `double(5)`.\n\nAnd you can hand it over to another function. The parameter needs a type, and that is `func(int) int`: a function that takes an `int` and gives back an `int`.\n\nLook at the brackets:\n\n- `double` is the function itself\n- `double(5)` calls it, and that is a number",
+  "picture": "You give a cook a pile of vegetables and a recipe card. The cook does the same with every vegetable: read the card, and do it. With another card, the same cook makes something else.",
+  "words": [
+    {
+      "word": "func(int) int",
+      "meaning": "the type of a function that takes an `int` and gives back an `int`"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc change(numbers []int, f func(int) int) []int {\n\tvar out []int\n\tfor _, n := range numbers {\n\t\tout = append(out, f(n))\n\t}\n\treturn out\n}\n\nfunc main() {\n\tdouble := func(n int) int { return n * 2 }\n\tfmt.Println(double(5))\n\tfmt.Println(change([]int{1, 2, 3}, double))\n}\n",
+  "output": "10\n[2 4 6]",
+  "trace": [
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "A function goes into the box `double`. It does not run yet.",
+      "vars": [
+        {
+          "name": "double",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "The brackets call it with 5.",
+      "note": "5 * 2 = 10",
+      "vars": [
+        {
+          "name": "double",
+          "value": "a function"
+        }
+      ],
+      "print": [
+        "10"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Hand over a list, and the function itself. There are no brackets after `double`.",
+      "vars": [
+        {
+          "name": "double",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "in": "change",
+      "explain": "In here the function is called `f`.",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "change",
+      "explain": "An empty list for the results.",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": []
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "change",
+      "explain": "The first number.",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": []
+        },
+        {
+          "name": "n",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "change",
+      "explain": "`f(n)` calls `double` with 1. The result goes into the new list.",
+      "note": "1 * 2 = 2",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": [
+            "2"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "change",
+      "explain": "The next number.",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": [
+            "2"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "change",
+      "explain": "Call it again.",
+      "note": "2 * 2 = 4",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": [
+            "2",
+            "4"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "change",
+      "explain": "The last number.",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": [
+            "2",
+            "4"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "change",
+      "explain": "And once more.",
+      "note": "3 * 2 = 6",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ],
+          "look": [
+            2
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": [
+            "2",
+            "4",
+            "6"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "change",
+      "explain": "Give the new list back.",
+      "vars": [
+        {
+          "name": "numbers",
+          "items": [
+            "1",
+            "2",
+            "3"
+          ]
+        },
+        {
+          "name": "f",
+          "value": "a function"
+        },
+        {
+          "name": "out",
+          "items": [
+            "2",
+            "4",
+            "6"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Back in `main`: print the list.",
+      "vars": [
+        {
+          "name": "double",
+          "value": "a function"
+        }
+      ],
+      "print": [
+        "[2 4 6]"
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Write a second function in `main`: `addOne := func(n int) int { return n + 1 }`. Hand it over instead of `double`.",
+      "then": "The last line is `[2 3 4]`. You did not touch `change`."
+    },
+    {
+      "do": "Write the function on the spot: `change([]int{1, 2, 3}, func(n int) int { return n * n })`",
+      "then": "It gives you `[1 4 9]`. If you need a function only once, it does not need a box."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Brackets when you hand it over",
+      "about": "With `double()` you call the function at once. And it complains that it needs a number.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc use(f func(int) int) {\n\tfmt.Println(f(5))\n}\n\nfunc main() {\n\tdouble := func(n int) int { return n * 2 }\n\tuse(double())\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:11:6: not enough arguments in call to double\n\thave ()\n\twant (int)\n.\\main.go:11:6: cannot use double() (value of type int) as func(int) int value in argument to use"
+      },
+      "fix": "Leave the brackets out. You want to hand over the function, and not its answer.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc use(f func(int) int) {\n\tfmt.Println(f(5))\n}\n\nfunc main() {\n\tdouble := func(n int) int { return n * 2 }\n\tuse(double)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Write `keep(numbers []int, test func(int) bool) []int`. It gives back only the numbers for which `test` says yes. Use it to keep the even numbers from 1 to 6.",
+    "expected": "[2 4 6]",
+    "hints": [
+      "It looks almost like `change`. But in the loop you ask `if test(n) {`, and then you add `n` itself.",
+      "A number is even if nothing is left over: `isEven := func(n int) bool { return n%2 == 0 }`"
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc keep(numbers []int, test func(int) bool) []int {\n\tvar out []int\n\tfor _, n := range numbers {\n\t\tif test(n) {\n\t\t\tout = append(out, n)\n\t\t}\n\t}\n\treturn out\n}\n\nfunc main() {\n\tisEven := func(n int) bool { return n%2 == 0 }\n\tfmt.Println(keep([]int{1, 2, 3, 4, 5, 6}, isEven))\n}\n"
+  },
+  "check": [
+    {
+      "question": "You have `half := func(n int) int { return n / 2 }`. What is `half`?",
+      "options": [
+        "A number",
+        "A function",
+        "A list"
+      ],
+      "answer": 1,
+      "why": "It is only a number when you call it: `half(8)` is 4."
+    },
+    {
+      "question": "Which type has a function that takes a `string` and gives back a `bool`?",
+      "options": [
+        "`func(string) bool`",
+        "`func(bool) string`",
+        "`string(bool)`"
+      ],
+      "answer": 0,
+      "why": "First what goes in, and then what comes out."
+    },
+    {
+      "question": "You want to give `half` to `change`. What do you write?",
+      "options": [
+        "`change(list, half())`",
+        "`change(list, half(n))`",
+        "`change(list, half)`"
+      ],
+      "answer": 2,
+      "why": "Without brackets it is the function itself."
+    }
+  ]
+}

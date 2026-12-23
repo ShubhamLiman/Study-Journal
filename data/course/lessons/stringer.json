@@ -1,0 +1,253 @@
+{
+  "id": "stringer",
+  "where": "computer",
+  "adds": [
+    "fmt.Sprintf"
+  ],
+  "remember": {
+    "from": "interfaces",
+    "question": "When does a type fit an interface?",
+    "answer": "When it has all the methods of that interface. You do not have to write it down anywhere."
+  },
+  "idea": "If you print a book, Go shows `{Go Basics 120}`. That is fine for you, but not for people who read your program's output.\n\nYou can decide how your type looks. Give it a method with exactly this name and type: `String() string`. From then on, `Println` uses it for every book.\n\nHow does `Println` know? There is an interface in the package `fmt`, and it asks for this one method. `Println` looks at each value: do you have a `String` method? If yes, it calls it.\n\nIn the method you need a text with blanks, as with `Printf`. But `Printf` prints the text. `fmt.Sprintf` works in the same way and gives you the text instead. The S stands for \"string\".",
+  "picture": "A name tag. Without one, people describe you by what they see: tall, brown hair, blue shirt. With a name tag, you decide what they read.",
+  "words": [
+    {
+      "word": "Sprintf",
+      "meaning": "fills in the blanks and gives you the text, without printing it"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc (b Book) String() string {\n\treturn fmt.Sprintf(\"%s (%d)\", b.Title, b.Pages)\n}\n\nfunc main() {\n\tb := Book{Title: \"Go Basics\", Pages: 120}\n\tfmt.Println(b)\n\tfmt.Println(\"I read\", b)\n}\n",
+  "output": "Go Basics (120)\nI read Go Basics (120)",
+  "trace": [
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "A normal book.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "String",
+      "explain": "Line 16 wants to print `b`. `Println` sees that a `Book` has a `String` method, and calls it.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "String",
+      "explain": "`Sprintf` fills in the blanks, and the method gives the text back.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ],
+          "look": [
+            "Title",
+            "Pages"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "`Println` prints this text. You never wrote `b.String()` yourself.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "Go Basics (120)"
+      ]
+    },
+    {
+      "line": 10,
+      "in": "String",
+      "explain": "Line 17 prints the book too, so the method is called again.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "String",
+      "explain": "The same text.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ],
+          "look": [
+            "Title",
+            "Pages"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "It also works next to other values.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "I read Go Basics (120)"
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Give the method another name, for example `Text`.",
+      "then": "It prints `{Go Basics 120}` again. The name has to be `String`, or `Println` does not find it."
+    },
+    {
+      "do": "Put two books into a list, and print the list.",
+      "then": "Every book in it uses the method: `[Go Basics (120) Tea (80)]`."
+    },
+    {
+      "do": "Write `fmt.Sprintf(\"Hello\")` alone on a line of `main`.",
+      "then": "You see nothing on the screen. `Sprintf` only makes a text, and here nobody takes it."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Expecting the curly brackets",
+      "about": "You remember that Go prints a struct as `{Go Basics 120}`. But this type has a `String` method, so that is no longer true.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc (b Book) String() string {\n\treturn fmt.Sprintf(\"%s (%d)\", b.Title, b.Pages)\n}\n\nfunc main() {\n\tb := Book{Title: \"Go Basics\", Pages: 120}\n\tfmt.Println(b)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Go Basics (120)"
+      },
+      "fix": "If you want to see the single fields, for example when you look for a mistake, print them one by one.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc (b Book) String() string {\n\treturn fmt.Sprintf(\"%s (%d)\", b.Title, b.Pages)\n}\n\nfunc main() {\n\tb := Book{Title: \"Go Basics\", Pages: 120}\n\tfmt.Println(b.Title, b.Pages)\n}\n",
+      "metOn": "2026-12-07"
+    }
+  ],
+  "task": {
+    "text": "Make a type `Score` for a football match, with the goals of both teams: `Home` and `Away`. It prints as `3-1`.",
+    "expected": "Final score: 3-1",
+    "hints": [
+      "The method starts with `func (s Score) String() string {`.",
+      "The text in it is `fmt.Sprintf(\"%d-%d\", s.Home, s.Away)`. In `main`, give the score to `Println` after the words."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Score struct{ Home, Away int }\n\nfunc (s Score) String() string {\n\treturn fmt.Sprintf(\"%d-%d\", s.Home, s.Away)\n}\n\nfunc main() {\n\ts := Score{Home: 3, Away: 1}\n\tfmt.Println(\"Final score:\", s)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What is the difference between `Printf` and `Sprintf`?",
+      "options": [
+        "`Sprintf` is faster",
+        "`Sprintf` gives you the text and does not print it",
+        "There is none"
+      ],
+      "answer": 1,
+      "why": "You can put the text into a variable or give it back."
+    },
+    {
+      "question": "Who calls your method `String()`?",
+      "options": [
+        "You have to call it yourself",
+        "Nobody",
+        "`Println`, when it prints the value"
+      ],
+      "answer": 2,
+      "why": "It looks for exactly this method."
+    },
+    {
+      "question": "Which method does `Println` look for?",
+      "options": [
+        "`String() string`",
+        "`Print()`",
+        "`Text() string`"
+      ],
+      "answer": 0,
+      "why": "The name and the type have to be exactly like this."
+    }
+  ]
+}

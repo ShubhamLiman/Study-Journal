@@ -39,6 +39,8 @@ const maps = of("maps");
 const structs = of("structs"); // fields, and a list of structs
 const copies = of("copies"); // the boxes of the function that waits
 const pointers = of("pointers");
+const files = of("files"); // several files
+const firstTest = of("first-test"); // goes on from the lesson before
 const counting = of("counting"); // a map, and an output in changing order
 
 const lessonAt = (course, id) => course.lessons.find((l) => l.id === id);
@@ -312,6 +314,21 @@ const cases = [
   setup("step after empty", (d) => { d.setup[1].after = ""; }, `setup 2: "after"`),
   setup("link without text", (d) => { delete d.setup[0].link.text; }, `setup 1, link: "text"`),
   setup("link not https", (d) => { d.setup[0].link.url = "http://go.dev"; }, `"url" must start with https://`),
+  files("file name with a space", (d) => { d.setup[1].file = "my main.go"; }, `setup 2: "file" must be a file name`),
+  files("file name not a text", (d) => { d.setup[1].file = 5; }, `setup 2: "file" must be a file name`),
+  files("file without code", (d) => { delete d.setup[1].code; }, `setup 2: "file" needs "code"`),
+  files("folder missing", (d) => { delete d.folder; }, `needs "folder", the name of its project`),
+  files("mistake files not an object", (d) => { d.mistakes[1].files = []; }, `"files" must be an object from file name to code`),
+  files("mistake file with a bad name", (d) => { d.mistakes[1].files = { "price.txt": d.mistakes[1].files["price.go"] }; }, `"price.txt" is not a file name`),
+  files("mistake file with spaces", (d) => { d.mistakes[1].files["price.go"] = "package main\n\nfunc a() {\n  b()\n}\n"; }, "indented with spaces"),
+  files("mistake files without commands", (d) => { const m = d.mistakes[1]; delete m.commands; }, `"files" needs "commands"`),
+  files("task files and solution", (d) => { d.task.solution = d.task.files["main.go"]; }, `has "files" and also "solution"`),
+  files("task files without folder", (d) => { delete d.task.folder; }, `"files" needs "folder"`),
+  files("task files without commands", (d) => { delete d.task.commands; }, `task: "files" needs "commands"`),
+  files("task files empty", (d) => { d.task.files = {}; }, `"files" must be an object from file name to code`),
+  files("task without files", (d) => { delete d.task.files; }, `needs "files", because the lesson has several files`),
+  firstTest("starts from a later lesson", (d) => { d.startsFrom = "first-test"; }, `"startsFrom" "first-test" is not an earlier lesson`),
+  hello("folder in a normal lesson", (d) => { d.folder = "shop"; }, `"folder" does not belong in`),
   setup("step commands not a list", (d) => { d.setup[1].commands = "go version"; }, `setup 2: "commands" must be a list`),
 
   // ---- projects ----

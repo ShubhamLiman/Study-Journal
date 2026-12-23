@@ -1,0 +1,247 @@
+{
+  "id": "defer",
+  "where": "computer",
+  "adds": [
+    "defer",
+    "op:!"
+  ],
+  "remember": {
+    "from": "own-errors",
+    "question": "What happens to the rest of a function after `return`?",
+    "answer": "It does not run. The function is over at once."
+  },
+  "idea": "Some things you have to do at the end, whatever happens: lock the door, close a file, switch off the light. But a function can end in many places, because every `return` ends it. It is easy to forget one.\n\n`defer` helps. It says: do not do this now, do it when the function ends. You write it at the top, once, and it works for every `return` below it.\n\n`defer fmt.Println(\"Lock the door\")` prints nothing at first. Go keeps the call for later. When the function is over, Go does it.\n\nIf you write several of them, the last one runs first. They are like plates on a pile: you put the last one on top, and you take that one off first.\n\nIn the program there is one more new sign: `!open` means \"not open\". It turns `true` into `false`, and `false` into `true`.",
+  "picture": "You come home and put a note on the inside of the door: \"Take the keys!\" You read it only when you leave. And it does not matter why you leave.",
+  "words": [
+    {
+      "word": "defer",
+      "meaning": "do this when the function ends"
+    },
+    {
+      "word": "!",
+      "meaning": "not"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc visit(open bool) {\n\tdefer fmt.Println(\"Lock the door\")\n\tif !open {\n\t\tfmt.Println(\"Closed today\")\n\t\treturn\n\t}\n\tfmt.Println(\"Buy tea\")\n}\n\nfunc main() {\n\tvisit(true)\n\tvisit(false)\n}\n",
+  "output": "Buy tea\nLock the door\nClosed today\nLock the door",
+  "trace": [
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "The first visit. The shop is open.",
+      "vars": []
+    },
+    {
+      "line": 5,
+      "in": "visit",
+      "explain": "`true` goes into `open`.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "visit",
+      "explain": "Go keeps this call for later. Nothing is printed yet.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "visit",
+      "explain": "Is it not open? No, it is open.",
+      "note": "!true is false",
+      "vars": [
+        {
+          "name": "open",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "visit",
+      "explain": "The normal work.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "true"
+        }
+      ],
+      "print": [
+        "Buy tea"
+      ]
+    },
+    {
+      "line": 6,
+      "in": "visit",
+      "explain": "The function ends. Now Go does what it kept for the end.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "true"
+        }
+      ],
+      "print": [
+        "Lock the door"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "The second visit. This time the shop is closed.",
+      "vars": []
+    },
+    {
+      "line": 5,
+      "in": "visit",
+      "explain": "`false` goes into `open`.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "visit",
+      "explain": "Again Go keeps the call for later.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "visit",
+      "explain": "Not open? Yes.",
+      "note": "!false is true",
+      "vars": [
+        {
+          "name": "open",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "visit",
+      "explain": "Say it.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "false"
+        }
+      ],
+      "print": [
+        "Closed today"
+      ]
+    },
+    {
+      "line": 9,
+      "in": "visit",
+      "explain": "The function ends early.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "visit",
+      "explain": "The door is locked all the same.",
+      "vars": [
+        {
+          "name": "open",
+          "value": "false"
+        }
+      ],
+      "print": [
+        "Lock the door"
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Take out the word `defer`, and leave the rest of the line.",
+      "then": "Now `Lock the door` comes before `Buy tea`. Without `defer`, the line runs at once."
+    },
+    {
+      "do": "Move the line with `defer` to the end of the function, below `Buy tea`.",
+      "then": "With `false`, the door stays open. The function ended before it came to that line, so Go never kept the call."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Expecting them in the order you wrote them",
+      "about": "You wrote `first` before `second`. But the last one that was kept runs first.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdefer fmt.Println(\"first\")\n\tdefer fmt.Println(\"second\")\n\tfmt.Println(\"working\")\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "working\nsecond\nfirst"
+      },
+      "fix": "Read the lines with `defer` from the bottom up. If the order matters, write them the other way round.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdefer fmt.Println(\"second\")\n\tdefer fmt.Println(\"first\")\n\tfmt.Println(\"working\")\n}\n",
+      "metOn": "2026-11-26"
+    }
+  ],
+  "task": {
+    "text": "Write the function `work(steps int)`. It prints `start`, then every step, and always `end`. If there are 0 steps, it ends early with `return`. Call it with 3 and then with 0.",
+    "expected": "start\nstep 1\nstep 2\nstep 3\nend\nstart\nend",
+    "hints": [
+      "Print `start` first. The next line is `defer fmt.Println(\"end\")`. Now you do not have to think about the end any more.",
+      "Ask `if steps == 0 {` and use `return`. Below that comes a loop from 1 to `steps`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc work(steps int) {\n\tfmt.Println(\"start\")\n\tdefer fmt.Println(\"end\")\n\tif steps == 0 {\n\t\treturn\n\t}\n\tfor i := 1; i <= steps; i++ {\n\t\tfmt.Println(\"step\", i)\n\t}\n}\n\nfunc main() {\n\twork(3)\n\twork(0)\n}\n"
+  },
+  "check": [
+    {
+      "question": "When does the call after `defer` run?",
+      "options": [
+        "At once",
+        "When the function ends",
+        "When the program ends"
+      ],
+      "answer": 1,
+      "why": "In `main` that is the same as the end of the program, but not in other functions."
+    },
+    {
+      "question": "You `defer` A, then B, then C. In which order do they run?",
+      "options": [
+        "C, B, A",
+        "A, B, C",
+        "In any order"
+      ],
+      "answer": 0,
+      "why": "The last one that was kept runs first."
+    },
+    {
+      "question": "`ready` is `false`. What is `!ready`?",
+      "options": [
+        "`false`",
+        "An error",
+        "`true`"
+      ],
+      "answer": 2,
+      "why": "`!` means \"not\". Not false is true."
+    }
+  ]
+}

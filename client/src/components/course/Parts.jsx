@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Check, ExternalLink } from 'lucide-react';
 import CodeViewer from '../CodeViewer.jsx';
 import CopyButton from '../CopyButton.jsx';
-import { problemHref } from '../../router.js';
+import { conceptHref, problemHref } from '../../router.js';
 
 const BTN = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 transition';
 export const PRIMARY = `${BTN} border-now bg-now font-bold text-on-now hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40`;
@@ -77,6 +77,37 @@ export function Reveal({ label, className = QUIET, children }) {
     <div className="min-w-0">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={className}>{label}</button>
       <div aria-live="polite">{open && <div className="pop-in mt-3">{children}</div>}</div>
+    </div>
+  );
+}
+
+/** Several files of one program, each under its name. */
+export function Files({ files, copy = false }) {
+  return Object.entries(files ?? {}).map(([name, code]) => (
+    <div key={name} className="min-w-0">
+      <div className="mb-1 font-mono text-sm font-bold text-ink">{name}</div>
+      <CodeBox code={code} label={name} copy={copy} />
+    </div>
+  ));
+}
+
+/** The Go concepts pages to read after a stage, in this order. */
+export function StagePages({ stage }) {
+  const pages = arr(stage?.pages);
+  const later = arr(stage?.later);
+  if (!pages.length) return null;
+  const link = (p) => <a href={conceptHref(p.slug)} className={QUIET}>{p.title}</a>;
+  return (
+    <div className="panel p-5">
+      <h3 className="text-base font-bold text-ink">Go on with Go concepts</h3>
+      <p className="mb-3 mt-1 max-w-[65ch] text-muted">You know enough now to read these pages of this site. Read them in this order.</p>
+      <ol className="flex flex-wrap gap-2">{pages.map((p) => <li key={p.slug}>{link(p)}</li>)}</ol>
+      {later.length > 0 && (
+        <>
+          <p className="mb-2 mt-4 text-muted">Harder, for later:</p>
+          <ul className="flex flex-wrap gap-2">{later.map((p) => <li key={p.slug}>{link(p)}</li>)}</ul>
+        </>
+      )}
     </div>
   );
 }

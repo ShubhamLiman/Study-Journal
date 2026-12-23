@@ -11,6 +11,9 @@
 //	call   a line that calls a function of this program, before it does (back: when it is done)
 //	round  a new round of a "for {" or a "for ... range"
 //	enter  the first line of a function, leave: its last }
+//	later  the line of a "defer" once more, when the call it kept has run
+//
+// A function that is written inside another one is followed too if it has several lines; "in" is the outer one.
 //
 // "back?" and "leave" may be left out of a trace, and so may the "enter" of main.
 package main
@@ -31,6 +34,7 @@ const imports = `; import (
 	traceFmt "fmt"
 	traceReflect "reflect"
 	traceSort "sort"
+	traceStrings "strings"
 )`
 
 // "boxes" are pairs: a name and the address of its variable, or traceAt("prices") and the position the line looks at.
@@ -63,8 +67,23 @@ func traceValue[T any](line int, in string, value T, boxes ...any) T {
 }
 
 func traceText(v traceReflect.Value) string {
-	if v.Kind() == traceReflect.String {
+	switch v.Kind() {
+	case traceReflect.String:
 		return traceFmt.Sprintf("%q", v)
+	case traceReflect.Func:
+		return "a function"
+	case traceReflect.Interface, traceReflect.Pointer:
+		if v.IsNil() {
+			return "nil"
+		}
+		if e, isError := v.Interface().(error); isError {
+			return e.Error()
+		}
+		if v.Kind() == traceReflect.Interface {
+			// Square{Side: 5}, as in the program
+			text := traceStrings.ReplaceAll(traceFmt.Sprintf("%#v", v.Interface()), "main.", "")
+			return traceStrings.NewReplacer(":", ": ", ", ", ", ").Replace(text)
+		}
 	}
 	return traceFmt.Sprint(v)
 }
@@ -355,6 +374,28 @@ func (t *tracer) isOwn(n ast.Node) bool {
 	return false
 }
 
+// literals follows the functions that are written inside a statement, if they have more than one line
+func (t *tracer) literals(s ast.Stmt, names []string) {
+	ast.Inspect(s, func(x ast.Node) bool {
+		switch f := x.(type) {
+		case *ast.BlockStmt:
+			return false // its statements come on their own
+		case *ast.FuncLit:
+			if t.line(f.Pos()) != t.line(f.End()) {
+				inner := names
+				for _, field := range f.Type.Params.List {
+					for _, id := range field.Names {
+						inner = with(inner, id)
+					}
+				}
+				t.block(f.Body.List, inner)
+			}
+			return false
+		}
+		return true
+	})
+}
+
 func (t *tracer) callsOwn(n ast.Node) bool {
 	found := false
 	ast.Inspect(n, func(x ast.Node) bool {
@@ -410,7 +451,12 @@ func (t *tracer) block(list []ast.Stmt, names []string) {
 // statement adds the reports for one statement and returns the variables that exist after it
 func (t *tracer) statement(s ast.Stmt, names []string) []string {
 	line := t.line(s.Pos())
+	t.literals(s, names)
 	switch x := s.(type) {
+	case *ast.DeferStmt:
+		// registered first, so it runs after the call that is kept
+		t.add(s.Pos(), "defer "+t.step("later", line, names, nil)+"; ")
+		t.add(s.End(), "; "+t.step("step", line, names, nil))
 	case *ast.IfStmt:
 		inner := names
 		if x.Init != nil {
@@ -513,11 +559,27 @@ func traced(path string) string {
 		t.imports[p[strings.LastIndex(p, "/")+1:]] = true
 	}
 	t.add(f.Name.End(), imports)
+	makers := map[string]bool{} // functions that give back a function
 	for _, d := range f.Decls {
 		if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil {
 			t.own[fn.Name.Name] = true
+			if r := fn.Type.Results; r != nil {
+				_, makers[fn.Name.Name] = r.List[0].Type.(*ast.FuncType)
+			}
 		}
 	}
+	// next := newCounter(): next is a function of this program too
+	ast.Inspect(f, func(x ast.Node) bool {
+		if a, ok := x.(*ast.AssignStmt); ok && len(a.Lhs) == 1 && len(a.Rhs) == 1 {
+			name, isName := a.Lhs[0].(*ast.Ident)
+			if c, ok := a.Rhs[0].(*ast.CallExpr); ok && isName {
+				if maker, ok := c.Fun.(*ast.Ident); ok && makers[maker.Name] {
+					t.own[name.Name] = true
+				}
+			}
+		}
+		return true
+	})
 	for _, d := range f.Decls {
 		fn, ok := d.(*ast.FuncDecl)
 		if !ok {

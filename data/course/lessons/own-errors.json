@@ -1,0 +1,277 @@
+{
+  "id": "own-errors",
+  "where": "computer",
+  "adds": [
+    "errors.New",
+    "type:error"
+  ],
+  "remember": {
+    "from": "errors",
+    "question": "A function gives you a value and an error. What do you do first?",
+    "answer": "Look at the error: `if err != nil {`. Only if it is `nil` can you trust the value."
+  },
+  "idea": "In the last lesson, somebody else's function told you what went wrong. Now you write such a function yourself.\n\nYou need three things:\n\n- The function says that it can fail. The last type it gives back is `error`: `(int, error)`.\n- If something is wrong, it makes an error with `errors.New(\"not enough money\")` and gives it back at once.\n- If all is well, it gives back `nil` in that place.\n\n`errors.New` comes from the package `errors`, so you have to import it.\n\nYour function does not print the problem. It only reports it. The place that called it decides what to do: print it, try again, or stop.\n\nWrite the text of an error with a small letter and without a full stop. It often stands in the middle of a longer line.",
+  "picture": "You ask at the bank for 500. The clerk does not shout it through the hall, and does not close the bank. You get a slip that says \"not enough money\", and you decide what to do now.",
+  "words": [
+    {
+      "word": "errors.New",
+      "meaning": "makes an error with your own text"
+    }
+  ],
+  "program": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\nfunc withdraw(balance, amount int) (int, error) {\n\tif amount > balance {\n\t\treturn balance, errors.New(\"not enough money\")\n\t}\n\treturn balance - amount, nil\n}\n\nfunc main() {\n\tleft, err := withdraw(100, 30)\n\tfmt.Println(left, err)\n\tleft, err = withdraw(100, 500)\n\tfmt.Println(left, err)\n}\n",
+  "output": "70 <nil>\n100 not enough money",
+  "trace": [
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Take 30 from an account with 100.",
+      "vars": []
+    },
+    {
+      "line": 8,
+      "in": "withdraw",
+      "explain": "100 goes into `balance`, and 30 into `amount`.",
+      "vars": [
+        {
+          "name": "balance",
+          "value": "100"
+        },
+        {
+          "name": "amount",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "withdraw",
+      "explain": "Is it too much? No.",
+      "note": "30 > 100 is false",
+      "vars": [
+        {
+          "name": "balance",
+          "value": "100"
+        },
+        {
+          "name": "amount",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "in": "withdraw",
+      "explain": "All is well: give back what is left, and `nil` for \"no error\".",
+      "note": "100 - 30 = 70",
+      "vars": [
+        {
+          "name": "balance",
+          "value": "100"
+        },
+        {
+          "name": "amount",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Two answers go into two boxes.",
+      "vars": [
+        {
+          "name": "left",
+          "value": "70"
+        },
+        {
+          "name": "err",
+          "value": "nil"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "`<nil>` is how Go prints \"no error\".",
+      "vars": [
+        {
+          "name": "left",
+          "value": "70"
+        },
+        {
+          "name": "err",
+          "value": "nil"
+        }
+      ],
+      "print": [
+        "70 <nil>"
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "Now try to take 500. The boxes exist already, so here it is `=` and not `:=`.",
+      "vars": [
+        {
+          "name": "left",
+          "value": "70"
+        },
+        {
+          "name": "err",
+          "value": "nil"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "withdraw",
+      "explain": "The same function, with new boxes.",
+      "vars": [
+        {
+          "name": "balance",
+          "value": "100"
+        },
+        {
+          "name": "amount",
+          "value": "500"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "withdraw",
+      "explain": "This time it is too much.",
+      "note": "500 > 100 is true",
+      "vars": [
+        {
+          "name": "balance",
+          "value": "100"
+        },
+        {
+          "name": "amount",
+          "value": "500"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "withdraw",
+      "explain": "Give back the old balance, and an error that says why. The function is over.",
+      "vars": [
+        {
+          "name": "balance",
+          "value": "100"
+        },
+        {
+          "name": "amount",
+          "value": "500"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "The money is still there, and `err` holds the reason.",
+      "vars": [
+        {
+          "name": "left",
+          "value": "100"
+        },
+        {
+          "name": "err",
+          "value": "not enough money"
+        }
+      ]
+    },
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "Print both.",
+      "vars": [
+        {
+          "name": "left",
+          "value": "100"
+        },
+        {
+          "name": "err",
+          "value": "not enough money"
+        }
+      ],
+      "print": [
+        "100 not enough money"
+      ]
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Take exactly 100.",
+      "then": "It prints `0 <nil>`. 100 is not more than 100, so that is allowed."
+    },
+    {
+      "do": "Try to take -50.",
+      "then": "It prints `150 <nil>`: you get richer! Your function has to forbid that too.",
+      "code": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\nfunc withdraw(balance, amount int) (int, error) {\n\tif amount <= 0 {\n\t\treturn balance, errors.New(\"bad amount\")\n\t}\n\tif amount > balance {\n\t\treturn balance, errors.New(\"not enough money\")\n\t}\n\treturn balance - amount, nil\n}\n\nfunc main() {\n\tleft, err := withdraw(100, -50)\n\tfmt.Println(left, err)\n}\n",
+      "prints": "100 bad amount"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting the nil",
+      "about": "All is well, so you give back only the number. But the function has promised two values.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc withdraw(balance, amount int) (int, error) {\n\treturn balance - amount\n}\n\nfunc main() {\n\tfmt.Println(withdraw(100, 30))\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:6:9: not enough return values\n\thave (int)\n\twant (int, error)"
+      },
+      "fix": "`want (int, error)` is what the function has promised. Give back `nil` as the second value.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc withdraw(balance, amount int) (int, error) {\n\treturn balance - amount, nil\n}\n\nfunc main() {\n\tfmt.Println(withdraw(100, 30))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Write `divide(a, b int) (int, error)`. Nobody can divide by 0, so report that. Call it with 12 and 4, and then with 12 and 0. Print both answers each time.",
+    "expected": "3 <nil>\n0 cannot divide by zero",
+    "hints": [
+      "First ask `if b == 0`, and give back 0 and an error. Below that, `b` is good, and you can divide.",
+      "`fmt.Println(divide(12, 4))` prints both answers at once."
+    ],
+    "solution": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\nfunc divide(a, b int) (int, error) {\n\tif b == 0 {\n\t\treturn 0, errors.New(\"cannot divide by zero\")\n\t}\n\treturn a / b, nil\n}\n\nfunc main() {\n\tfmt.Println(divide(12, 4))\n\tfmt.Println(divide(12, 0))\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does your function give back as the error when all is well?",
+      "options": [
+        "`nil`",
+        "`\"\"`",
+        "`errors.New(\"ok\")`"
+      ],
+      "answer": 0,
+      "why": "`nil` means that there is no error. Every other value is a problem for the caller."
+    },
+    {
+      "question": "Where does the error stand in `func load() (string, error)`?",
+      "options": [
+        "It does not matter",
+        "First",
+        "Last"
+      ],
+      "answer": 2,
+      "why": "Everybody who writes Go puts it last, so you always know where to look."
+    },
+    {
+      "question": "Your function finds a problem. What does it do?",
+      "options": [
+        "It prints the problem",
+        "It gives the error back",
+        "It ends the program"
+      ],
+      "answer": 1,
+      "why": "The place that called it decides what happens next."
+    }
+  ]
+}

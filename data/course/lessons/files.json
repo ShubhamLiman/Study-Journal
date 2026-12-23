@@ -1,0 +1,160 @@
+{
+  "id": "files",
+  "where": "computer",
+  "adds": [],
+  "folder": "shop",
+  "remember": {
+    "from": "functions",
+    "question": "Does it matter if a function stands above or below `main`?",
+    "answer": "No. Go finds it in both places."
+  },
+  "idea": "Your programs get longer. The Order checker has about 60 lines, and one file for everything is hard to read. So you split it.\n\nThat is easy in Go: put another `.go` file into the same folder. All files in one folder belong together. Such a folder is called a package. That is why each file starts with the same line, `package main`.\n\nThe files see each other. A function in `price.go` can be used in `main.go`, and you do not have to import anything for that.\n\nFrom now on you will also understand why `Println` has a capital letter. A name with a capital first letter can be used by other packages. A name with a small first letter stays inside its own package. `fmt` is another package, so you can use only its names with a capital letter.\n\nThere is no program to watch in this lesson. You build it on your computer, step by step.",
+  "picture": "One big drawer for everything, or a few drawers with labels. The things are the same, and it is still your kitchen. You only find them faster.",
+  "words": [
+    {
+      "word": "package",
+      "meaning": "all `.go` files in one folder"
+    }
+  ],
+  "setup": [
+    {
+      "title": "Make a new project",
+      "text": "If your terminal is still in another project, go one folder up first with `cd ..`. Then make the folder `shop`.",
+      "commands": [
+        {
+          "run": "mkdir shop"
+        },
+        {
+          "run": "cd shop"
+        },
+        {
+          "run": "go mod init example/shop",
+          "see": "go: creating new go.mod: module example/shop"
+        }
+      ]
+    },
+    {
+      "title": "Write main.go",
+      "text": "Open the folder `shop` in your editor and make this file. It uses a function `total` that is not there yet.",
+      "file": "main.go",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(total(20, 3))\n}\n"
+    },
+    {
+      "title": "Run it",
+      "text": "It cannot work yet. See what Go says.",
+      "commands": [
+        {
+          "run": "go run .",
+          "see": "# example/shop\n.\\main.go:6:14: undefined: total"
+        }
+      ],
+      "after": "`undefined: total` means: Go looked in the whole folder and found no `total`."
+    },
+    {
+      "title": "Write price.go",
+      "text": "Make a second file next to `main.go`. It has no `main`, because a program has only one. It imports nothing, because it does not need anything.",
+      "file": "price.go",
+      "code": "package main\n\nfunc total(price, count int) int {\n\treturn price * count\n}\n"
+    },
+    {
+      "title": "Run it again",
+      "text": "The dot means \"this folder\", so Go takes both files.",
+      "commands": [
+        {
+          "run": "go run .",
+          "see": "60"
+        }
+      ],
+      "after": "You did not have to tell `main.go` about the new file."
+    }
+  ],
+  "change": [
+    {
+      "do": "Rename `price.go` to `money.go`, and run it again.",
+      "then": "It still prints 60. Go does not care about the name of the file. It is there for people."
+    },
+    {
+      "do": "Write a second `func main() {}` in `price.go`, and run it.",
+      "then": "Go says `main redeclared in this block`. A program has one beginning."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Running only one file",
+      "about": "Both files are there and both are right. But this command gives Go only `main.go`.",
+      "commands": [
+        {
+          "run": "go run main.go",
+          "see": "# command-line-arguments\n.\\main.go:6:14: undefined: total"
+        }
+      ],
+      "fix": "Run the whole folder: `go run .`"
+    },
+    {
+      "title": "The import is in the other file",
+      "about": "`main.go` imports `fmt`. You use it in `price.go` too, but every file needs its own imports.",
+      "files": {
+        "price.go": "package main\n\nfunc total(price, count int) int {\n\tfmt.Println(\"Adding up\")\n\treturn price * count\n}\n"
+      },
+      "commands": [
+        {
+          "run": "go run .",
+          "see": "# example/shop\n.\\price.go:4:2: undefined: fmt"
+        }
+      ],
+      "fix": "Write `import \"fmt\"` at the top of `price.go` as well."
+    }
+  ],
+  "task": {
+    "text": "Take your Order checker from stage 5. Make a project `orders` for it, and move everything except `main` into a second file, `order.go`. Nothing else may change.",
+    "folder": "orders",
+    "expected": "2 x tea = 40\nLine 2: the count is not a number\nLine 3: must have 3 words\n1 x cake = 150\nLine 5: the count must be 1 or more\nTotal: 190",
+    "note": "This is exactly what it printed before. Moving code must not change what a program does.",
+    "hints": [
+      "Move the type `Order`, its two methods and `parse`. Both files start with `package main`.",
+      "Now look at the imports. `main.go` only needs `fmt`. `order.go` needs `errors`, `fmt`, `strconv` and `strings`."
+    ],
+    "files": {
+      "main.go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tlines := []string{\n\t\t\"tea 2 20\",\n\t\t\"bread one 40\",\n\t\t\"milk 3\",\n\t\t\"cake 1 150\",\n\t\t\"nuts 0 90\",\n\t}\n\n\ttotal := 0\n\tfor i, line := range lines {\n\t\torder, err := parse(line)\n\t\tif err != nil {\n\t\t\tfmt.Printf(\"Line %d: %s\\n\", i+1, err)\n\t\t\tcontinue\n\t\t}\n\t\tfmt.Println(order)\n\t\ttotal += order.Cost()\n\t}\n\tfmt.Println(\"Total:\", total)\n}\n",
+      "order.go": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"strconv\"\n\t\"strings\"\n)\n\ntype Order struct {\n\tItem  string\n\tCount int\n\tPrice int\n}\n\nfunc (o Order) Cost() int {\n\treturn o.Count * o.Price\n}\n\nfunc (o Order) String() string {\n\treturn fmt.Sprintf(\"%d x %s = %d\", o.Count, o.Item, o.Cost())\n}\n\nfunc parse(line string) (Order, error) {\n\tparts := strings.Fields(line)\n\tif len(parts) != 3 {\n\t\treturn Order{}, errors.New(\"must have 3 words\")\n\t}\n\tcount, err := strconv.Atoi(parts[1])\n\tif err != nil {\n\t\treturn Order{}, errors.New(\"the count is not a number\")\n\t}\n\tprice, err := strconv.Atoi(parts[2])\n\tif err != nil {\n\t\treturn Order{}, errors.New(\"the price is not a number\")\n\t}\n\tif count <= 0 {\n\t\treturn Order{}, errors.New(\"the count must be 1 or more\")\n\t}\n\treturn Order{Item: parts[0], Count: count, Price: price}, nil\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go run .",
+        "see": "2 x tea = 40\nLine 2: the count is not a number\nLine 3: must have 3 words\n1 x cake = 150\nLine 5: the count must be 1 or more\nTotal: 190"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "You want to use a function from `price.go` in `main.go`. Both are in one folder. What do you have to do?",
+      "options": [
+        "Import `price`",
+        "Just use it",
+        "Copy it"
+      ],
+      "answer": 1,
+      "why": "All files in one folder are one package, and they see each other."
+    },
+    {
+      "question": "Which command runs a program with several files?",
+      "options": [
+        "`go run main.go`",
+        "`go run price.go`",
+        "`go run .`"
+      ],
+      "answer": 2,
+      "why": "The dot stands for the whole folder."
+    },
+    {
+      "question": "Why does `Println` start with a capital letter?",
+      "options": [
+        "So that other packages can use it",
+        "Because it is important",
+        "It could be small too"
+      ],
+      "answer": 0,
+      "why": "Names with a small letter stay inside their package."
+    }
+  ]
+}

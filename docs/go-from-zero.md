@@ -15,7 +15,7 @@ The same steps every time, so the reader only has to learn the Go.
 3. **Read it.** One small program.
 4. **Guess.** What will it print? Write it down before looking.
 5. **Watch it run.** Step through the program line by line and see the values change.
-6. **Type it yourself.** Then change something and run it again. (Lesson 7 has a list to follow instead of steps 3 to 6.)
+6. **Type it yourself.** Then change something and run it again. (Lessons 7, 33 and 34 have a list to follow instead of steps 3 to 6.)
 7. **A mistake to know.** What it looks like, and how to fix it.
 8. **Your turn.** One small task with the expected output, two hints, and a solution that stays hidden until asked for.
 
@@ -263,7 +263,7 @@ A shelf you can add books to, lend books from, and print. Lending must fail poli
 Notice a problem and handle it, instead of using a wrong value.
 
 - **New:** a function that can fail also returns an `error`; `err != nil` means something went wrong; check it on the very next line; `continue` skips to the next round of a loop
-- **Mistake to know:** Expecting "no error" to print as `nil`. It prints `<nil>`. *(Met by the author, 7 Dec.)*
+- **Mistakes to know:** Expecting "no error" to print as `nil`. It prints `<nil>`. *(Met by the author, 7 Dec.)* And throwing the error away with `_`.
 - **Your turn:** Add up the numbers in `[]string{"10", "abc", "25"}`. Skip what is not a number, and say so.
 
 ### 26. Report a problem yourself
@@ -273,7 +273,6 @@ Write a function that says what went wrong.
 - **New:** `errors.New("...")` makes an error; return the error last; return `nil` when all is well
 - **Mistake to know:** Forgetting the `nil` when all is well.
 - **Your turn:** Write `divide(a, b int) (int, error)` that reports a problem when b is 0. Call it both ways.
-- **Waits:** You meet `errors.New` in your next session (Pointers and errors).
 
 ### 27. Nothing there: nil
 
@@ -281,7 +280,7 @@ Read a crash message, and stop the crash.
 
 - **New:** `nil` means "points to nothing"; going to a nil address crashes the program; the crash names the file and the line
 - **Mistake to know:** Using the answer without checking for `nil`.
-- **Your turn:** Use `find` to add 10 pages to "Tea". Then try "Coffee" and print a message instead of crashing.
+- **Your turn:** Use `find` to add 10 pages to "Tea". For "Coffee", print a message instead of crashing.
 
 ### 28. Different things, one list
 
@@ -319,15 +318,13 @@ Make a function that keeps its own number between calls.
 
 Say now what must happen when the function ends.
 
-- **New:** `defer` waits until the function ends; it also runs after an early `return`; several run in reverse order
+- **New:** `defer` waits until the function ends; `!` means "not"; it also runs after an early `return`; several run in reverse order
 - **Mistake to know:** Expecting several defers in the order you wrote them. The last one runs first. *(Met by the author, 26 Nov.)*
 - **Your turn:** Write a function that prints "start", does some work, and always prints "end", even when it returns early.
 
 ### Project: Order checker
 
 Read order lines such as `tea 2 20`, add up the good ones and explain the bad ones. One bad line must never stop the others. Every problem must name its line.
-
-- **Waits:** Uses `errors.New`.
 
 ## Stage 6: Prove that it works
 
@@ -338,7 +335,7 @@ Read order lines such as `tea 2 20`, add up the good ones and explain the bad on
 Split a program into files that work together.
 
 - **New:** one folder is one package; all files in it see each other; a capital first letter lets other packages use a name
-- **Mistake to know:** Running only one file with `go run main.go`. Use `go run .` for the whole folder.
+- **Mistakes to know:** Running only one file with `go run main.go`. Use `go run .` for the whole folder. And forgetting that every file needs its own imports.
 - **Your turn:** Move the functions of your Order checker into a file of their own. Nothing else may change.
 
 ### 34. Your first test
@@ -346,7 +343,7 @@ Split a program into files that work together.
 Let Go check your function for you.
 
 - **New:** a test compares `got` with `want`; the file ends in `_test.go`, the name starts with `Test`; silence is good: a test only speaks when it fails
-- **Mistake to know:** Swapping `got` and `want` in the message. It then sends you looking in the wrong place. *(Met by the author, 22 Dec.)*
+- **Mistakes to know:** Swapping `got` and `want` in the message. It then sends you looking in the wrong place. *(Met by the author, 22 Dec.)* And a test name with a small letter: it never runs.
 - **Your turn:** Write tests for `parse` from the Order checker: one good line and one bad line. Then break `parse` and watch a test fail.
 
 **Then these Go concepts pages, in this order:** Testing with go test → Integers: more checks, and examples → Iteration: loops, benchmarks and examples → Arrays and slices: Sum, SumAll and SumAllTails → Structs, methods and interfaces → Pointers and errors.

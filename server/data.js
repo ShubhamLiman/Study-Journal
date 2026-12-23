@@ -58,7 +58,14 @@ export function loadCourse() {
     lessons[l.id] = { ...files[l.id], ...l, project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
   });
   const titles = new Map(loadProblems().map((p) => [p.slug, p.title]));
-  const stages = course.stages.map((s) => (Array.isArray(s.problems) ? { ...s, problems: s.problems.map((slug) => ({ slug, title: titles.get(slug) ?? slug })) } : s));
+  const named = (slugs, names) => slugs.map((slug) => ({ slug, title: names.get(slug) ?? slug }));
+  const concepts = new Map(loadConcepts().map((c) => [c.slug, c.title]));
+  const stages = course.stages.map((s) => ({
+    ...s,
+    ...(Array.isArray(s.problems) ? { problems: named(s.problems, titles) } : {}),
+    ...(Array.isArray(s.pages) ? { pages: named(s.pages, concepts) } : {}),
+    ...(Array.isArray(s.later) ? { later: named(s.later, concepts) } : {}),
+  }));
   return { outline: { ...course, stages, lessons: list }, lessons };
 }
 

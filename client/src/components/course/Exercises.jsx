@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 import MiniMarkdown, { InlineText } from '../MiniMarkdown.jsx';
-import { CodeBox, Commands, OutputBox, QUIET, Reveal, SECONDARY, arr } from './Parts.jsx';
+import { CodeBox, Commands, Files, OutputBox, QUIET, Reveal, SECONDARY, arr } from './Parts.jsx';
 
 /** "Do this" cards; what happens stays hidden until asked for. */
 export function Changes({ items, label = 'What happens?' }) {
@@ -66,6 +66,7 @@ export function Task({ task }) {
         {task.note && <p className="text-muted"><InlineText text={task.note} /></p>}
       </div>
       <Hints hints={task.hints}>
+        <Files files={task.files} copy />
         {task.commands && <Commands commands={task.commands} />}
         {task.solution && <CodeBox code={task.solution} label="Solution" copy />}
       </Hints>

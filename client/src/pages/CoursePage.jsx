@@ -6,7 +6,7 @@ import { useDone } from '../courseMarks.js';
 import { ListPage } from '../components/PageParts.jsx';
 import { InlineText } from '../components/MiniMarkdown.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
-import { DoneMark, PRIMARY, StageProblems, arr, lessonName } from '../components/course/Parts.jsx';
+import { DoneMark, PRIMARY, StagePages, StageProblems, arr, lessonName } from '../components/course/Parts.jsx';
 
 function StartCard({ lessons, done }) {
   const ready = lessons.filter((l) => l.ready);
@@ -20,7 +20,7 @@ function StartCard({ lessons, done }) {
           <a href={lessonHref(next.id)} className={`${PRIMARY} text-lg`}>
             {count ? 'Continue' : 'Start'} with {lessonName(next)} <ArrowRight size={18} aria-hidden />
           </a>
-        ) : <p className="text-lg font-bold text-ink">Well done. You have finished every lesson that is ready.</p>}
+        ) : <p className="text-lg font-bold text-ink">Well done. You have finished every lesson{ready.length < lessons.length && ' that is ready'}.</p>}
         {count > 0 && (
           <div className="w-40">
             <div className="text-sm font-bold text-ink">{count} of {ready.length} done</div>
@@ -66,7 +66,9 @@ function Course({ course }) {
   const { done } = useDone();
   const lessons = arr(course?.lessons);
   const stages = arr(course?.stages).map((s) => ({ ...s, lessons: lessons.filter((l) => l.stage === s.number) }));
-  const open = stages.filter((s) => s.lessons.some((l) => l.ready));
+  // a stage without lessons is a list of pages to read; it opens when all lessons are there
+  const written = lessons.every((l) => l.ready);
+  const open = stages.filter((s) => s.lessons.some((l) => l.ready) || (!s.lessons.length && written));
   const later = stages.filter((s) => !open.includes(s));
   if (!open.length) return <p className="panel p-6 text-muted">No lesson is written yet.</p>;
   return (
@@ -77,8 +79,8 @@ function Course({ course }) {
           <section key={s.number} aria-labelledby={`stage-${s.number}`}>
             <h2 id={`stage-${s.number}`} className="text-2xl font-bold text-ink">Stage {s.number}: {s.title}</h2>
             <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /></p>
-            <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} l={l} done={l.ready && done.has(l.id)} />)}</ol>
-            {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} /></div>}
+            {s.lessons.length > 0 && <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} l={l} done={l.ready && done.has(l.id)} />)}</ol>}
+            {s.lessons.every((l) => l.ready) && (s.problems || s.pages) && <div className="mt-3 space-y-3"><StageProblems stage={s} /><StagePages stage={s} /></div>}
           </section>
         ))}
         {later.length > 0 && (

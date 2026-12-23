@@ -1,0 +1,326 @@
+{
+  "id": "interfaces",
+  "where": "computer",
+  "adds": [
+    "interface"
+  ],
+  "remember": {
+    "from": "methods",
+    "question": "What does `room.Area()` do?",
+    "answer": "It calls the method `Area` of the room. The room before the dot goes into the method."
+  },
+  "idea": "A square has a side. A rectangle has a width and a height. They are two different types, so they do not fit into one list. But you can ask both for their area.\n\nAn interface describes what a value can do, and not what it is:\n\n- `type Shape interface {` starts a new interface\n- `Area() int` inside it says: whoever wants to be a `Shape` needs this method\n\n`Square` has this method, so a `Square` is a `Shape`. `Rect` has it too. You do not write that down anywhere. Go sees it by itself.\n\nNow `[]Shape` is a list for both of them. In the loop, `s.Area()` calls the method that belongs to the value. For a square it is the one of `Square`, for a rectangle the one of `Rect`.\n\nYou have used an interface for some time already: `error` is one.\n\nA small struct fits on one line: `type Square struct{ Side int }`.",
+  "picture": "A socket in the wall. It does not care if you plug in a lamp or a radio. It only asks one thing: does the plug fit?",
+  "words": [
+    {
+      "word": "interface",
+      "meaning": "a list of methods that a type needs, to be used in this place"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Shape interface {\n\tArea() int\n}\n\ntype Square struct{ Side int }\ntype Rect struct{ Width, Height int }\n\nfunc (s Square) Area() int {\n\treturn s.Side * s.Side\n}\n\nfunc (r Rect) Area() int {\n\treturn r.Width * r.Height\n}\n\nfunc main() {\n\tshapes := []Shape{\n\t\tSquare{Side: 5},\n\t\tRect{Width: 2, Height: 8},\n\t}\n\tfor _, s := range shapes {\n\t\tfmt.Println(s.Area())\n\t}\n}\n",
+  "output": "25\n16",
+  "trace": [
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "Two different types in one list. Both have the method `Area`, so both are a `Shape`.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "The first round. `s` is a `Shape`, and in it is a square.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "s",
+          "value": "Square{Side: 5}"
+        }
+      ]
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "Ask it for its area. Go looks at what is in `s`, and finds the right method.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "s",
+          "value": "Square{Side: 5}"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "in": "Area",
+      "explain": "It is a square, so this is the `Area` of `Square`.",
+      "vars": [
+        {
+          "name": "s",
+          "fields": [
+            [
+              "Side",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "in": "Area",
+      "explain": "Side times side.",
+      "note": "5 * 5 = 25",
+      "vars": [
+        {
+          "name": "s",
+          "fields": [
+            [
+              "Side",
+              "5"
+            ]
+          ],
+          "look": [
+            "Side"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "Back in the loop with the answer.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ],
+          "look": [
+            0
+          ]
+        },
+        {
+          "name": "s",
+          "value": "Square{Side: 5}"
+        }
+      ],
+      "print": [
+        "25"
+      ]
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "The second round. Now a rectangle is in `s`.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "s",
+          "value": "Rect{Width: 2, Height: 8}"
+        }
+      ]
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "Exactly the same line of code as before.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "s",
+          "value": "Rect{Width: 2, Height: 8}"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "Area",
+      "explain": "But this time Go goes to the `Area` of `Rect`.",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "2"
+            ],
+            [
+              "Height",
+              "8"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "in": "Area",
+      "explain": "Width times height.",
+      "note": "2 * 8 = 16",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "2"
+            ],
+            [
+              "Height",
+              "8"
+            ]
+          ],
+          "look": [
+            "Width",
+            "Height"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "Back with the second answer.",
+      "vars": [
+        {
+          "name": "shapes",
+          "items": [
+            "Square{Side: 5}",
+            "Rect{Width: 2, Height: 8}"
+          ],
+          "look": [
+            1
+          ]
+        },
+        {
+          "name": "s",
+          "value": "Rect{Width: 2, Height: 8}"
+        }
+      ],
+      "print": [
+        "16"
+      ]
+    },
+    {
+      "line": 28,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Add up all areas in the loop, and print the total.",
+      "then": "It is 41. The loop never has to know which shapes are in the list."
+    },
+    {
+      "do": "Make a third type `Room` with a method `Area() int`, and put a room into the list.",
+      "then": "It just works. You did not have to change `Shape` or the loop."
+    },
+    {
+      "do": "Write `s.Side` in the loop.",
+      "then": "Go says `s.Side undefined (type Shape has no field or method Side)`. A `Shape` promises only the method `Area`, and nothing about fields."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The type does not have the method",
+      "about": "`Square` has a side, but no method `Area`. So it is not a `Shape`.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Shape interface {\n\tArea() int\n}\n\ntype Square struct{ Side int }\n\nfunc main() {\n\tvar s Shape = Square{Side: 5}\n\tfmt.Println(s.Area())\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:12:16: cannot use Square{…} (value of struct type Square) as Shape value in variable declaration: Square does not implement Shape (missing method Area)"
+      },
+      "fix": "Read the last words: `missing method Area`. Write that method for `Square`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Shape interface {\n\tArea() int\n}\n\ntype Square struct{ Side int }\n\nfunc (s Square) Area() int {\n\treturn s.Side * s.Side\n}\n\nfunc main() {\n\tvar s Shape = Square{Side: 5}\n\tfmt.Println(s.Area())\n}\n",
+      "metOn": "2026-12-04"
+    }
+  ],
+  "task": {
+    "text": "Make a `Dog` and a `Cat`, each with a name and a method `Speak() string`. Put the dog Rex and the cat Mia into one list, and let each of them speak.",
+    "expected": "Rex says woof\nMia says meow",
+    "hints": [
+      "You need an interface with one method: `type Animal interface {`, and in it `Speak() string`.",
+      "The method of the dog gives back a text: `return d.Name + \" says woof\"`. The list has the type `[]Animal`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Animal interface {\n\tSpeak() string\n}\n\ntype Dog struct{ Name string }\ntype Cat struct{ Name string }\n\nfunc (d Dog) Speak() string {\n\treturn d.Name + \" says woof\"\n}\n\nfunc (c Cat) Speak() string {\n\treturn c.Name + \" says meow\"\n}\n\nfunc main() {\n\tanimals := []Animal{Dog{Name: \"Rex\"}, Cat{Name: \"Mia\"}}\n\tfor _, a := range animals {\n\t\tfmt.Println(a.Speak())\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "What stands in an interface?",
+      "options": [
+        "Fields",
+        "Methods",
+        "Values"
+      ],
+      "answer": 1,
+      "why": "It says what a value can do. How the value looks inside does not matter."
+    },
+    {
+      "question": "How do you tell Go that `Square` is a `Shape`?",
+      "options": [
+        "You write the method. Go sees the rest",
+        "You write `Square is Shape`",
+        "You add a field `Shape`"
+      ],
+      "answer": 0,
+      "why": "A type with all the methods fits by itself."
+    },
+    {
+      "question": "The list `shapes` has a square and a rectangle. Which `Area` does `s.Area()` call?",
+      "options": [
+        "Always the first one",
+        "Both",
+        "The one that belongs to the value in `s`"
+      ],
+      "answer": 2,
+      "why": "Go looks at the real value in every round."
+    }
+  ]
+}

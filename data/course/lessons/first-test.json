@@ -1,0 +1,178 @@
+{
+  "id": "first-test",
+  "where": "computer",
+  "adds": [
+    "testing.T",
+    "t.Errorf"
+  ],
+  "folder": "shop",
+  "startsFrom": "files",
+  "remember": {
+    "from": "files",
+    "question": "How does `main.go` know the functions in `price.go`?",
+    "answer": "Both are in one folder, so they are one package. They see each other."
+  },
+  "idea": "How do you know that a function is right? So far you ran the program and looked at what it printed. After every change you have to look again. Sooner or later you forget it.\n\nLet Go look for you. A test is a small function that calls your function and compares two values:\n\n- `got` is what your function gives\n- `want` is what it should give\n\nIf they are not the same, `t.Errorf` reports it. It fills in the blanks just like `Printf`.\n\nGo finds your tests by their names, so these two rules are important:\n\n- the file ends in `_test.go`\n- the function starts with `Test`, and has the parameter `t *testing.T`\n\nYou start all tests with `go test`. If all is well, it only says `PASS` and `ok`. A test itself speaks up only when something is wrong.",
+  "picture": "A smoke alarm. You do not walk through the house every hour to smell for smoke. It hangs there and says nothing. If it is loud one day, you go and look.",
+  "words": [
+    {
+      "word": "test",
+      "meaning": "a function that checks another function"
+    },
+    {
+      "word": "got",
+      "meaning": "what your function really gives"
+    },
+    {
+      "word": "want",
+      "meaning": "what it should give"
+    }
+  ],
+  "setup": [
+    {
+      "title": "Write the test",
+      "text": "Open the project `shop` from the last lesson. Make this file next to `price.go`.",
+      "file": "price_test.go",
+      "code": "package main\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tgot := total(20, 3)\n\twant := 60\n\tif got != want {\n\t\tt.Errorf(\"got %d want %d\", got, want)\n\t}\n}\n",
+      "after": "You do not call `TestTotal` anywhere. `go test` does that."
+    },
+    {
+      "title": "Run the test",
+      "text": "This time it is `go test`, and not `go run`.",
+      "commands": [
+        {
+          "run": "go test",
+          "see": "PASS\nok  \texample/shop\t0.410s"
+        }
+      ],
+      "after": "`ok` means that `got` and `want` were the same. The last number is the time it took, and yours will be different."
+    },
+    {
+      "title": "Break the function",
+      "text": "Does the test really notice a mistake? Try it. Write a plus in `price.go` instead of the times.",
+      "file": "price.go",
+      "code": "package main\n\nfunc total(price, count int) int {\n\treturn price + count\n}\n"
+    },
+    {
+      "title": "Run the test again",
+      "text": "Now it has something to say.",
+      "commands": [
+        {
+          "run": "go test",
+          "see": "--- FAIL: TestTotal (0.00s)\n    price_test.go:9: got 23 want 60\nFAIL\nexit status 1\nFAIL\texample/shop\t0.403s"
+        }
+      ],
+      "after": "Read the second line first. In `price_test.go`, line 9, the test got 23 and wanted 60. You see at once which function is wrong, and by how much."
+    },
+    {
+      "title": "Repair it",
+      "text": "Put the times back.",
+      "file": "price.go",
+      "code": "package main\n\nfunc total(price, count int) int {\n\treturn price * count\n}\n",
+      "commands": [
+        {
+          "run": "go test",
+          "see": "PASS\nok  \texample/shop\t0.420s"
+        }
+      ],
+      "after": "From now on you can change `total` as often as you like. The test tells you if it is still right."
+    }
+  ],
+  "change": [
+    {
+      "do": "Run `go test -v`.",
+      "then": "The `v` makes it talk more. It names every test, also when all is well."
+    },
+    {
+      "do": "Write a second function `TestTotalOfNothing` that wants 0 for `total(20, 0)`.",
+      "then": "`go test` runs both. One test for the normal case and one for a special case is a good start."
+    },
+    {
+      "do": "Write 61 as `want`, and run it.",
+      "then": "It fails with `got 60 want 61`, although `total` is right. A test can be wrong too. So always ask which of the two is wrong."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "got and want the wrong way round",
+      "about": "The function is broken, and the test notices it. But the two values in `t.Errorf` are swapped, so the message is not true.",
+      "files": {
+        "price.go": "package main\n\nfunc total(price, count int) int {\n\treturn price + count\n}\n",
+        "price_test.go": "package main\n\nimport \"testing\"\n\nfunc TestTotal(t *testing.T) {\n\tgot := total(20, 3)\n\twant := 60\n\tif got != want {\n\t\tt.Errorf(\"got %d want %d\", want, got)\n\t}\n}\n"
+      },
+      "commands": [
+        {
+          "run": "go test",
+          "see": "--- FAIL: TestTotal (0.00s)\n    price_test.go:9: got 60 want 23\nFAIL\nexit status 1\nFAIL\texample/shop\t0.410s"
+        }
+      ],
+      "fix": "The message says that your function gave 60. But it gave 23. You would look in the wrong place. Keep the order of the words: `\"got %d want %d\", got, want`.",
+      "metOn": "2026-12-22"
+    },
+    {
+      "title": "A small letter at the start of the name",
+      "about": "`testTotal` is a normal function for Go. So it is never called. That is dangerous, because you still see `PASS` and `ok`.",
+      "files": {
+        "price_test.go": "package main\n\nimport \"testing\"\n\nfunc testTotal(t *testing.T) {\n\tgot := total(20, 3)\n\twant := 60\n\tif got != want {\n\t\tt.Errorf(\"got %d want %d\", got, want)\n\t}\n}\n"
+      },
+      "commands": [
+        {
+          "run": "go test",
+          "see": "testing: warning: no tests to run\nPASS\nok  \texample/shop\t0.414s"
+        }
+      ],
+      "fix": "Look at the first line: `no tests to run`. Write `TestTotal` with a capital T."
+    }
+  ],
+  "task": {
+    "text": "Write two tests for `parse` in your project `orders`, in the file `order_test.go`.\n\n- The good line `\"tea 2 20\"` gives the right order, and no error.\n- The bad line `\"bread one 40\"` gives an error.\n\nWhen both are fine, break `parse` on purpose: swap `count` and `price` in its last line. A test has to fail.",
+    "folder": "orders",
+    "expected": "PASS\nok  \texample/orders\t0.408s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "You can compare two orders with `!=`, like two numbers. `want` is `Order{Item: \"tea\", Count: 2, Price: 20}`. An order has a `String` method, so its blank is `%s`.",
+      "For the bad line you only need the error: `_, err := parse(\"bread one 40\")`. The test fails if `err == nil`."
+    ],
+    "files": {
+      "order_test.go": "package main\n\nimport \"testing\"\n\nfunc TestParseGoodLine(t *testing.T) {\n\tgot, err := parse(\"tea 2 20\")\n\twant := Order{Item: \"tea\", Count: 2, Price: 20}\n\tif err != nil {\n\t\tt.Errorf(\"got the error %s, want none\", err)\n\t}\n\tif got != want {\n\t\tt.Errorf(\"got %s want %s\", got, want)\n\t}\n}\n\nfunc TestParseBadLine(t *testing.T) {\n\t_, err := parse(\"bread one 40\")\n\tif err == nil {\n\t\tt.Errorf(\"got no error, want one\")\n\t}\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test",
+        "see": "PASS\nok  \texample/orders\t0.408s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "A test says `got 23 want 60`. What did your function give?",
+      "options": [
+        "23",
+        "60",
+        "37"
+      ],
+      "answer": 0,
+      "why": "`got` is what came out, `want` is what should come out."
+    },
+    {
+      "question": "In which file can the test for `price.go` stand?",
+      "options": [
+        "`test_price.go`",
+        "`price.test`",
+        "`price_test.go`"
+      ],
+      "answer": 2,
+      "why": "`go test` looks only in files that end in `_test.go`."
+    },
+    {
+      "question": "`go test` prints only `PASS` and a line with `ok`. What does that mean?",
+      "options": [
+        "It did not run",
+        "All tests that ran are fine",
+        "You have to look for yourself"
+      ],
+      "answer": 1,
+      "why": "A test speaks up only when it fails."
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+{
+  "id": "errors",
+  "where": "computer",
+  "adds": [
+    "strconv.Atoi",
+    "nil",
+    "continue"
+  ],
+  "remember": {
+    "from": "maps",
+    "question": "What does `ok` tell you in `age, ok := ages[\"Tom\"]`?",
+    "answer": "If the key is there. The second answer says if you can trust the first one."
+  },
+  "idea": "Some things can go wrong while a program runs. Somebody types `4x2` where you need a number. A good program notices that and goes on.\n\n`strconv.Atoi(\"42\")` turns the text `\"42\"` into the number 42. But not every text is a number. So it gives back two answers: the number, and an error.\n\n- If all went well, the error is `nil`. That is Go's word for \"nothing there\".\n- If something went wrong, the error says what.\n\nSo you always ask on the very next line: `if err != nil {`. In words: if there is an error. Only after that do you use the number.\n\n`continue` is new too. It ends this round of a loop, and the next round starts. That is just right for \"skip this one\".",
+  "picture": "You order a parcel. With it comes a note. If the note is empty, all is fine. If something is written on it, read it before you use what is in the parcel.",
+  "words": [
+    {
+      "word": "error",
+      "meaning": "a value that says what went wrong"
+    },
+    {
+      "word": "nil",
+      "meaning": "nothing there; for an error it means that all is well"
+    },
+    {
+      "word": "continue",
+      "meaning": "go on with the next round of the loop"
+    }
+  ],
+  "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc main() {\n\tfor _, text := range []string{\"42\", \"4x2\"} {\n\t\tn, err := strconv.Atoi(text)\n\t\tif err != nil {\n\t\t\tfmt.Println(\"Problem:\", err)\n\t\t\tcontinue\n\t\t}\n\t\tfmt.Println(\"Next year:\", n+1)\n\t}\n}\n",
+  "output": "Next year: 43\nProblem: strconv.Atoi: parsing \"4x2\": invalid syntax",
+  "trace": [
+    {
+      "line": 9,
+      "explain": "The first round. `text` is `\"42\"`, and that is a text, not a number.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"42\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "It worked: `n` is a real number, and the error is `nil`.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"42\""
+        },
+        {
+          "name": "n",
+          "value": "42"
+        },
+        {
+          "name": "err",
+          "value": "nil"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Is there an error? No, so go on.",
+      "note": "nil != nil is false",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"42\""
+        },
+        {
+          "name": "n",
+          "value": "42"
+        },
+        {
+          "name": "err",
+          "value": "nil"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Now you can use the number.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"42\""
+        },
+        {
+          "name": "n",
+          "value": "42"
+        },
+        {
+          "name": "err",
+          "value": "nil"
+        }
+      ],
+      "print": [
+        "Next year: 43"
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The second round, with a text that is no number.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"4x2\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "This went wrong. `err` says why, and `n` is only the empty value 0.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"4x2\""
+        },
+        {
+          "name": "n",
+          "value": "0"
+        },
+        {
+          "name": "err",
+          "value": "strconv.Atoi: parsing \"4x2\": invalid syntax"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Is there an error? Yes.",
+      "note": "err != nil is true",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"4x2\""
+        },
+        {
+          "name": "n",
+          "value": "0"
+        },
+        {
+          "name": "err",
+          "value": "strconv.Atoi: parsing \"4x2\": invalid syntax"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Print the error. `Println` shows its text.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"4x2\""
+        },
+        {
+          "name": "n",
+          "value": "0"
+        },
+        {
+          "name": "err",
+          "value": "strconv.Atoi: parsing \"4x2\": invalid syntax"
+        }
+      ],
+      "print": [
+        "Problem: strconv.Atoi: parsing \"4x2\": invalid syntax"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Skip the rest of this round. So nobody uses the wrong 0.",
+      "vars": [
+        {
+          "name": "text",
+          "value": "\"4x2\""
+        },
+        {
+          "name": "n",
+          "value": "0"
+        },
+        {
+          "name": "err",
+          "value": "strconv.Atoi: parsing \"4x2\": invalid syntax"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Add `\"7\"` at the end of the list on line 9.",
+      "then": "After the problem it prints `Next year: 8`. One bad text does not stop the others."
+    },
+    {
+      "do": "Take out the line with `continue`.",
+      "then": "After the problem it also prints `Next year: 1`. The program went on with the 0, and nobody can see that it is wrong."
+    },
+    {
+      "do": "Try `\"4.5\"` instead of `\"4x2\"`.",
+      "then": "That is a problem too: `Atoi` only knows whole numbers."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Expecting the word nil on the screen",
+      "about": "All went well, so the error is `nil`. But if you print it, Go puts it between two signs.",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc main() {\n\tn, err := strconv.Atoi(\"42\")\n\tfmt.Println(n, err)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "42 <nil>"
+      },
+      "fix": "Nothing is broken: `<nil>` is how Go prints \"nothing there\". In a finished program, look at the error with `if`, and do not print it when all is well.",
+      "fixed": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc main() {\n\tn, err := strconv.Atoi(\"42\")\n\tif err != nil {\n\t\tfmt.Println(\"Problem:\", err)\n\t\treturn\n\t}\n\tfmt.Println(n)\n}\n",
+      "metOn": "2026-12-07"
+    },
+    {
+      "title": "Not looking at the error",
+      "about": "You threw the error away with `_`. The price was not a number, so Go gave you 0. The program sells the tea for nothing.",
+      "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc main() {\n\tprice, _ := strconv.Atoi(\"20 rupees\")\n\tfmt.Println(\"Price:\", price)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Price: 0"
+      },
+      "fix": "Take the error, and look at it on the next line.",
+      "fixed": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc main() {\n\tprice, err := strconv.Atoi(\"20 rupees\")\n\tif err != nil {\n\t\tfmt.Println(\"Not a price:\", err)\n\t\treturn\n\t}\n\tfmt.Println(\"Price:\", price)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Add up the numbers in `[]string{\"10\", \"abc\", \"25\"}`. Skip what is not a number, and say so.",
+    "expected": "Skipped: abc\nTotal: 35",
+    "hints": [
+      "Make `total := 0` before the loop. In the loop, turn the text into a number and look at the error at once.",
+      "If there is an error, print the text and use `continue`. Below the `if`, the number is good, and you can add it."
+    ],
+    "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"strconv\"\n)\n\nfunc main() {\n\ttotal := 0\n\tfor _, text := range []string{\"10\", \"abc\", \"25\"} {\n\t\tn, err := strconv.Atoi(text)\n\t\tif err != nil {\n\t\t\tfmt.Println(\"Skipped:\", text)\n\t\t\tcontinue\n\t\t}\n\t\ttotal += n\n\t}\n\tfmt.Println(\"Total:\", total)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `err != nil` ask?",
+      "options": [
+        "Did all go well?",
+        "Did something go wrong?",
+        "Is the number 0?"
+      ],
+      "answer": 1,
+      "why": "`nil` means that there is no error. If `err` is not `nil`, there is one."
+    },
+    {
+      "question": "When do you look at the error?",
+      "options": [
+        "On the next line, before you use the value",
+        "At the end of the program",
+        "Only if the value looks wrong"
+      ],
+      "answer": 0,
+      "why": "After an error you cannot trust the value. It is only the empty value."
+    },
+    {
+      "question": "What does `continue` do?",
+      "options": [
+        "It ends the loop",
+        "It ends the program",
+        "It starts the next round"
+      ],
+      "answer": 2,
+      "why": "The rest of this round is skipped. `break` would end the whole loop."
+    }
+  ]
+}

@@ -62,6 +62,8 @@ function CellsBox({ v, old, fresh, parts, isNew }) {
   if (!pieces.length) return <EmptyBox name={v.name} now={fresh || before.length > 0} />;
   // parts that do not touch share a row
   const rows = [];
+  const tall = !parts.length && pieces.some((x) => x.length > 12); // long values stand below each other
+  const at = (i, row) => (tall ? { gridColumn: 3 - row, gridRow: i + 1 } : { gridColumn: i + 1, gridRow: row });
   for (const p of parts) {
     const free = rows.find((r) => r.every((q) => q.part.from + q.items.length <= p.part.from || p.part.from + p.items.length <= q.part.from));
     if (free) free.push(p);
@@ -70,14 +72,14 @@ function CellsBox({ v, old, fresh, parts, isNew }) {
   return (
     <li className="max-w-full">
       <span className={`-ml-1.5 ${LABEL}`}>{v.name}</span>
-      <div className="-m-1 overflow-x-auto p-1">
-        <div className="inline-grid gap-x-0.5" style={{ gridTemplateColumns: `repeat(${pieces.length}, auto)` }}>
+      <div className={tall ? "" : "-m-1 overflow-x-auto p-1"}>
+        <div className={`inline-grid ${tall ? 'items-center gap-x-2 gap-y-1' : 'gap-x-0.5'}`} style={{ gridTemplateColumns: `repeat(${tall ? 2 : pieces.length}, auto)` }}>
           {pieces.map((x, i) => {
             const changed = fresh || before[i] !== x;
             return (
               <div
                 key={`${i}=${x}`}
-                style={{ gridColumn: i + 1, gridRow: 1 }}
+                style={at(i, 1)}
                 className={`grid h-10 min-w-9 place-items-center whitespace-pre rounded-lg border-2 px-1 font-mono text-[13px] sm:px-1.5 sm:text-base ${cellTone(changed, arr(v.look).includes(i))}`}
               >
                 {x}
@@ -85,7 +87,7 @@ function CellsBox({ v, old, fresh, parts, isNew }) {
             );
           })}
           {pieces.map((_, i) => (
-            <span key={i} style={{ gridColumn: i + 1, gridRow: 2 }} className={`text-center font-mono text-xs leading-5 ${arr(v.look).includes(i) ? 'font-bold text-now-ink' : 'text-muted'}`}>{i}</span>
+            <span key={i} style={at(i, 2)} className={`text-center font-mono text-xs leading-5 ${arr(v.look).includes(i) ? 'font-bold text-now-ink' : 'text-muted'}`}>{i}</span>
           ))}
           {rows.flatMap((r, j) => r.map((p) => <Part key={p.name} p={p} row={3 + 3 * j} now={isNew(p.name)} />))}
         </div>

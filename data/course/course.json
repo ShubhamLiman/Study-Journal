@@ -30,7 +30,13 @@
     {
       "number": 5,
       "title": "Ready for trouble",
-      "goal": "You can handle bad input, and write code that works for many types."
+      "goal": "You can handle bad input, and write code that works for many types.",
+      "problems": [
+        "valid-parentheses",
+        "reverse-linked-list",
+        "merge-two-sorted-lists",
+        "linked-list-cycle"
+      ]
     },
     {
       "number": 6,

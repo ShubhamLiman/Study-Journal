@@ -1,0 +1,348 @@
+{
+  "id": "closures",
+  "where": "computer",
+  "adds": [],
+  "remember": {
+    "from": "function-values",
+    "question": "What is the difference between `double` and `double(5)`?",
+    "answer": "`double` is the function itself. `double(5)` calls it and gives you a number."
+  },
+  "idea": "Normally, a function forgets everything. When it is over, its boxes are gone, and the next call starts from the beginning. But sometimes a function should remember something, such as how often you called it.\n\nFor that you need two functions, one inside the other:\n\n- The outer one, `newCounter`, makes the box `count`.\n- The inner one uses that box, and is given back.\n\nThe inner function may use everything around it. It does not get a copy of `count`. It uses the real box. And because it still needs the box, the box stays, even when `newCounter` is over.\n\n`next := newCounter()` puts the inner function into `next`. It does not count yet. Only `next()` counts.\n\nIf you call `newCounter()` a second time, you get a new function with a `count` of its own.\n\nA function that keeps boxes from around it is called a closure.",
+  "picture": "A click counter in your hand. You buy one, and it shows 0. Buying it does not count anything. Every click adds 1. If you buy a second one, it starts at 0, and the first one keeps its number.",
+  "words": [
+    {
+      "word": "closure",
+      "meaning": "a function that keeps boxes from the place where it was made"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc newCounter() func() int {\n\tcount := 0\n\treturn func() int {\n\t\tcount++\n\t\treturn count\n\t}\n}\n\nfunc main() {\n\tnext := newCounter()\n\tfmt.Println(next())\n\tfmt.Println(next())\n\n\tother := newCounter()\n\tfmt.Println(other())\n}\n",
+  "output": "1\n2\n1",
+  "trace": [
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "Make a counter. `newCounter` starts to run.",
+      "vars": []
+    },
+    {
+      "line": 5,
+      "in": "newCounter",
+      "explain": "We are in the outer function now.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "in": "newCounter",
+      "explain": "It makes a box with 0.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "newCounter",
+      "explain": "It gives the inner function back. The lines inside it have not run yet.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "Now `next` is a function. Nothing is counted so far.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "The brackets call it. Go jumps to the inner function.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "newCounter",
+      "explain": "The box `count` is still there, and goes up.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "name": "count",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "newCounter",
+      "explain": "Give the number back.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "The first number.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        }
+      ],
+      "print": [
+        "1"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Call the same function again.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "newCounter",
+      "explain": "It remembers the 1 from last time.",
+      "note": "1 + 1 = 2",
+      "vars": [
+        {
+          "name": "count",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "newCounter",
+      "explain": "Give the 2 back.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "The second number.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        }
+      ],
+      "print": [
+        "2"
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "Now make a second counter.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "in": "newCounter",
+      "explain": "`newCounter` runs once more.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "in": "newCounter",
+      "explain": "So there is a new box, and it starts at 0.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "newCounter",
+      "explain": "It gives back a second function, which keeps this new box.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "Two counters, each with a `count` of its own.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        },
+        {
+          "name": "other",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "Call the second one.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        },
+        {
+          "name": "other",
+          "value": "a function"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "in": "newCounter",
+      "explain": "This is the new box. The first one still has 2.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "name": "count",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "newCounter",
+      "explain": "Give it back.",
+      "vars": [
+        {
+          "name": "count",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "The second counter starts at 1.",
+      "vars": [
+        {
+          "name": "next",
+          "value": "a function"
+        },
+        {
+          "name": "other",
+          "value": "a function"
+        }
+      ],
+      "print": [
+        "1"
+      ]
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Print `next()` once more at the end.",
+      "then": "It prints 3. The second counter has changed nothing in the first one."
+    },
+    {
+      "do": "Start with `count := 10` on line 6.",
+      "then": "It prints 11, 12 and 11. Every new counter starts at 10."
+    },
+    {
+      "do": "Move `count := 0` into the inner function, above `count++`.",
+      "then": "It prints 1 three times. Now every call makes a new box, and nothing is remembered."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Thinking that making it already counts",
+      "about": "You expect 2, because `newCounter()` was the first call and `next()` the second. But `newCounter()` only makes the counter.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc newCounter() func() int {\n\tcount := 0\n\treturn func() int {\n\t\tcount++\n\t\treturn count\n\t}\n}\n\nfunc main() {\n\tnext := newCounter()\n\tfmt.Println(next())\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "1"
+      },
+      "fix": "Count only the calls of `next()`. If you want 2, you have to call it twice.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc newCounter() func() int {\n\tcount := 0\n\treturn func() int {\n\t\tcount++\n\t\treturn count\n\t}\n}\n\nfunc main() {\n\tnext := newCounter()\n\tnext()\n\tfmt.Println(next())\n}\n",
+      "metOn": "2026-12-02"
+    }
+  ],
+  "task": {
+    "text": "Write `newTotal() func(int) int`. It gives you a function that adds a number each time, and gives back the total so far. Call it with 10, 5 and 20.",
+    "expected": "10\n15\n35",
+    "hints": [
+      "The outer function makes the box `total := 0`. The inner function has a parameter: `return func(n int) int {`.",
+      "In the inner function, add `n` to `total` and give `total` back. In `main` it is `add := newTotal()`, and then `add(10)`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc newTotal() func(int) int {\n\ttotal := 0\n\treturn func(n int) int {\n\t\ttotal += n\n\t\treturn total\n\t}\n}\n\nfunc main() {\n\tadd := newTotal()\n\tfmt.Println(add(10))\n\tfmt.Println(add(5))\n\tfmt.Println(add(20))\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `next := newCounter()` do?",
+      "options": [
+        "It makes a counter, and counts nothing yet",
+        "It counts to 1",
+        "It prints 0"
+      ],
+      "answer": 0,
+      "why": "You get a function. Only `next()` calls it."
+    },
+    {
+      "question": "You have two counters and call the first one three times. What does the first call of the second one give?",
+      "options": [
+        "4",
+        "1",
+        "0"
+      ],
+      "answer": 1,
+      "why": "Each counter has a box of its own."
+    },
+    {
+      "question": "Why is `count` still there when `newCounter` is over?",
+      "options": [
+        "Go never deletes boxes",
+        "It was copied to `main`",
+        "The inner function still needs it"
+      ],
+      "answer": 2,
+      "why": "As long as somebody uses a box, it stays."
+    }
+  ]
+}

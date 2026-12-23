@@ -1,6 +1,7 @@
 // Runs every program of the course (data/course/lessons/*.json) with the Go on this computer and compares
 // the result with what the lesson says. Usage: node scripts/run-course.js [lesson ids], without ids for all lessons
 // With --steps it only prints, as JSON, what each program really does step by step: the start of a new trace.
+// A lesson with several files is done in a folder of its own, step by step, and every command must answer as written.
 // It checks: output, error messages, the steps of the trace (lines, boxes and printed text), formatting (gofmt),
 // go vet, and that nothing is used before a lesson has taught it. Works in a temporary folder.
 import { execFile } from "node:child_process";
@@ -91,7 +92,34 @@ function compareTrace(name, lesson, out) {
 const tidyCrash = (text) => text.replace(/ pc=0x[0-9a-f]+\]$/gm, " pc]").replace(/^\t.*[\\/](main\.go:\d+) \+0x[0-9a-f]+$/gm, "\t$1");
 const mixed = (text) => text.split("\n").sort().join("\n");
 
-// every program: { name, code, kind: "good" | "error" | "endless" | "crash" | "varies", want, again }
+// Does what a lesson with several files says, in a folder: writes the files, runs the commands, compares the answers.
+// Returns the files at the end. The seconds of a test differ every time.
+const tidyTime = (text) => text.replace(/\b\d+\.\d+s\b/g, "0s").trimEnd();
+async function follow(name, start, parts) {
+  const dir = path.join(work, "folders", name);
+  fs.mkdirSync(dir, { recursive: true });
+  const files = { ...start };
+  const put = (more) => {
+    Object.assign(files, more);
+    for (const [f, code] of Object.entries(more)) fs.writeFileSync(path.join(dir, f), code);
+  };
+  put(start ?? {});
+  for (const p of parts) {
+    put(p.files ?? {});
+    for (const { run: typed, see } of p.commands ?? []) {
+      if (!typed.startsWith("go ")) continue; // mkdir and cd
+      if (/^go (run|test)/.test(typed) && !fs.existsSync(path.join(dir, "go.mod"))) fs.writeFileSync(path.join(dir, "go.mod"), `module ${p.module}\n\ngo 1.27\n`);
+      const r = await run("go", typed.split(" ").slice(1), { cwd: dir });
+      const said = tidyTime(r.out + r.err);
+      if (said !== tidyTime(see ?? "")) report(name, `"${typed}" says ${short(said)}, the lesson says ${short(see ?? "")}`);
+    }
+  }
+  return files;
+}
+const oneFile = (s) => (s.file ? { [s.file]: s.code } : {});
+
+// every program: { name, code, kind: "good" | "error" | "endless" | "crash" | "varies" | "part", want, again }
+// A "part" is one of several files: its form and its words are checked here, and it runs in follow().
 const programs = [];
 const onlySteps = process.argv.includes("--steps");
 const only = process.argv.slice(2).filter((a) => a !== "--steps");
@@ -107,7 +135,9 @@ for (const { id } of outline.lessons) {
     add(`mistake${i + 1}`, m.code, m.shows.text, m.shows.kind === "output" ? "good" : m.shows.kind, m.shows.again);
     add(`fixed${i + 1}`, m.fixed);
   });
-  (l.setup ?? []).forEach((s, i) => add(`setup${i + 1}`, s.code));
+  (l.setup ?? []).forEach((s, i) => add(`setup${i + 1}`, s.code, undefined, s.file ? "part" : "good"));
+  const parts = [l.task?.files, ...(l.mistakes ?? []).map((m) => m.files)];
+  parts.forEach((files, i) => Object.entries(files ?? {}).forEach(([f, code]) => add(`files${i}-${f.replace(".", "-")}`, code, undefined, "part")));
   (l.change ?? []).forEach((c, i) => add(`change${i + 1}`, c.code, c.prints));
 }
 
@@ -147,7 +177,7 @@ checks: try {
     problems.forEach((m) => console.error(`error: ${m}`));
     break checks;
   }
-  const running = programs.filter((p) => p.kind !== "error");
+  const running = programs.filter((p) => p.kind !== "error" && p.kind !== "part");
   const broken = programs.filter((p) => p.kind === "error");
 
   const results = async () => {
@@ -214,13 +244,29 @@ checks: try {
     }
   };
 
+  // lessons with several files, in order, because one can start from another
+  const folders = async () => {
+    const ends = {};
+    for (const { id } of outline.lessons) {
+      const l = lessons[id];
+      if (!l?.setup?.some((s) => s.file)) continue;
+      const from = ends[l.startsFrom] ?? {};
+      const module = `example/${l.folder}`;
+      const setup = await follow(`${id}-setup`, from.setup, l.setup.map((s) => ({ files: oneFile(s), commands: s.commands, module })));
+      for (const [i, m] of (l.mistakes ?? []).entries()) await follow(`${id}-mistake${i + 1}`, setup, [{ ...m, module }]);
+      const task = await follow(`${id}-task`, from.task, [{ ...l.task, module: `example/${l.task.folder}` }]);
+      if (l.task.commands.at(-1).see !== l.task.expected) report(`${id}-task`, "the last command does not answer what is expected");
+      ends[id] = { setup, task };
+    }
+  };
+
   // these do not need each other, so they run side by side
   const traces = watch((id, out) => compareTrace(`${id}-trace`, lessons[id], out));
-  await Promise.all([results(), vet(), messages(), formatAndOrder(), traces]);
+  await Promise.all([results(), vet(), messages(), formatAndOrder(), traces, folders()]);
   const watched = await traces;
   problems.forEach((m) => console.log(`error: ${m}`));
   console.log(`${programs.length} programs of ${new Set(programs.map((p) => p.id)).size} lessons, ${watched.length} traces compared step by step, ${problems.length} error(s).`);
 } finally {
-  fs.rmSync(work, { recursive: true, force: true });
+  fs.rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 }
 process.exitCode = problems.length ? 1 : 0;

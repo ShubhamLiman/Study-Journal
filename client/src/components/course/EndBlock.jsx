@@ -2,7 +2,7 @@
 import { ArrowRight } from 'lucide-react';
 import { learnHref, lessonHref } from '../../router.js';
 import { useDone } from '../../courseMarks.js';
-import { DoneMark, PRIMARY, QUIET, StageProblems, arr, lessonName } from './Parts.jsx';
+import { DoneMark, PRIMARY, QUIET, StagePages, StageProblems, arr, lessonName } from './Parts.jsx';
 
 const LINK = 'inline-flex min-h-11 items-center text-now hover:underline';
 
@@ -29,12 +29,13 @@ export default function EndBlock({ lesson, course }) {
       <div aria-live="polite">
         {!ready && isDone && (
           <p className="text-lg text-ink">
-            {allDone ? 'You have finished every lesson that is ready.' : 'This is the last lesson that is ready.'}{after}{' '}
+            {!next ? (allDone ? 'Well done. You have finished the whole course.' : 'This is the last lesson of the course.') : allDone ? 'You have finished every lesson that is ready.' : 'This is the last lesson that is ready.'}{after}{' '}
             <a href={learnHref} className="text-now underline">Back to all lessons</a>
           </p>
         )}
       </div>
       {isDone && <StageProblems stage={stage} />}
+      {isDone && <StagePages stage={stage} />}
       {previous?.ready && <a href={lessonHref(previous.id)} className={LINK}>Back to {lessonName(previous)}</a>}
     </div>
   );

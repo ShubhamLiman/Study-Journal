@@ -14,10 +14,11 @@ const CRASH_PLACE = /^\tC:\/Users\/asha\/hello\/main\.go:(\d+) \+0x[0-9a-f]+$/;
 
 const COMMON = ["id", "where", "adds", "remember"];
 const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
+const FILE = /^[a-z]+(_test)?\.go$/;
 const RUNNING = ["program", "output", "trace", "waiting"];
 const KINDS = {
   normal: { name: "a normal lesson", fields: [...COMMON, ...TEACHING, ...RUNNING] },
-  setup: { name: "a lesson with setup", fields: [...COMMON, ...TEACHING, "setup"] },
+  setup: { name: "a lesson with setup", fields: [...COMMON, ...TEACHING, "setup", "folder", "startsFrom"] },
   project: { name: "a project", fields: [...COMMON, "brief", "given", "expected", "uses", "plan", "hints", "solution", "test", "extra"] },
 };
 const ALL_FIELDS = new Set(Object.values(KINDS).flatMap((k) => k.fields));
@@ -111,7 +112,16 @@ function makeChecks(err) {
     });
   }
 
-  return { say, known, text, object, array, pairs, code, printed, commands };
+  // several files of one program: { "price.go": code }
+  function files(value, at) {
+    if (!isObj(value) || !Object.keys(value).length) return say(at, `"files" must be an object from file name to code`);
+    for (const [name, content] of Object.entries(value)) {
+      if (!FILE.test(name)) say(at, `"files": ${show(name)} is not a file name such as "price.go"`);
+      code(content, at, name);
+    }
+  }
+
+  return { say, known, text, object, array, pairs, code, printed, commands, files };
 }
 
 // A pointer: the box it goes to. A box of another function is not in "vars", so its content is given here.
@@ -281,11 +291,15 @@ function checkTrace(d, typesTaught, c, warn) {
 function checkMistakes(d, c) {
   c.array(d.mistakes, "", `"mistakes"`, 1, 2).forEach((m, i) => {
     const at = `mistake ${i + 1}`;
-    if (!c.object(m, ["title", "about", "fix", "metOn", "code", "shows", "fixed", "commands"], at)) return;
+    if (!c.object(m, ["title", "about", "fix", "metOn", "code", "shows", "fixed", "commands", "files"], at)) return;
     for (const f of ["title", "about", "fix"]) c.text(m[f], at, `"${f}"`);
     if (m.metOn !== undefined) {
       if (!isRealDate(m.metOn)) c.say(at, `"metOn" must be a real date YYYY-MM-DD`);
       else if (m.metOn < FIRST_MET_ON) c.say(at, `"metOn" ${m.metOn} is before ${FIRST_MET_ON}`);
+    }
+    if (m.files !== undefined) {
+      c.files(m.files, at);
+      if (m.commands === undefined) c.say(at, `"files" needs "commands"`);
     }
     const ofCode = ["code", "shows", "fixed"].filter((f) => m[f] !== undefined);
     if (m.commands !== undefined) {
@@ -357,19 +371,25 @@ function checkQuiz(d, c, warn) {
 }
 
 function checkTask(task, c) {
-  if (!c.object(task, ["text", "expected", "note", "hints", "solution", "commands"], "task")) return;
+  if (!c.object(task, ["text", "expected", "note", "hints", "solution", "commands", "files", "folder"], "task")) return;
   c.text(task.text, "task", `"text"`);
   c.printed(task.expected, "task", `"expected"`);
   if (task.note !== undefined) c.text(task.note, "task", `"note"`);
   c.array(task.hints, "task", `"hints"`, 2, 2).forEach((h, i) => c.text(h, "task", `hint ${i + 1}`));
-  c.code(task.solution, "task", `"solution"`);
+  if (task.files === undefined) c.code(task.solution, "task", `"solution"`);
+  else {
+    c.files(task.files, "task");
+    if (task.solution !== undefined) c.say("task", `has "files" and also "solution": use one kind`);
+    if (!isStr(task.folder)) c.say("task", `"files" needs "folder", the name of the project`);
+    if (task.commands === undefined) c.say("task", `"files" needs "commands"`);
+  }
   if (task.commands !== undefined) c.commands(task.commands, "task");
 }
 
 function checkSetup(setup, c) {
   c.array(setup, "", `"setup"`, 1).forEach((s, i) => {
     const at = `setup ${i + 1}`;
-    if (!c.object(s, ["title", "text", "link", "commands", "code", "after"], at)) return;
+    if (!c.object(s, ["title", "text", "link", "commands", "file", "code", "after"], at)) return;
     c.text(s.title, at, `"title"`);
     c.text(s.text, at, `"text"`);
     if (s.after !== undefined) c.text(s.after, at, `"after"`);
@@ -379,6 +399,8 @@ function checkSetup(setup, c) {
     }
     if (s.commands !== undefined) c.commands(s.commands, at);
     if (s.code !== undefined) c.code(s.code, at, `"code"`);
+    if (s.file !== undefined && (typeof s.file !== "string" || !FILE.test(s.file))) c.say(at, `"file" must be a file name such as "price.go"`);
+    if (s.file !== undefined && s.code === undefined) c.say(at, `"file" needs "code"`);
   });
 }
 
@@ -434,6 +456,10 @@ function checkLesson(d, file, ctx, c, warn) {
   if (kind === KINDS.setup) {
     if (d.where !== "computer") c.say("", `a lesson with "setup" must have "where": "computer"`);
     checkSetup(d.setup, c);
+    const several = list(d.setup).some((s) => has(s, "file"));
+    if (several && !isStr(d.folder)) c.say("", `a lesson with several files needs "folder", the name of its project`);
+    if (several && !has(d.task, "files")) c.say("task", `needs "files", because the lesson has several files`);
+    if (d.startsFrom !== undefined && !ctx.earlier.has(d.startsFrom)) c.say("", `"startsFrom" ${show(d.startsFrom)} is not an earlier lesson`);
   } else {
     c.code(d.program, "", `"program"`);
     c.printed(d.output, "", `"output"`);

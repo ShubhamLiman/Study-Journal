@@ -1,0 +1,510 @@
+{
+  "id": "nil",
+  "where": "computer",
+  "adds": [],
+  "remember": {
+    "from": "pointers",
+    "question": "What is in a pointer?",
+    "answer": "An address: the place where a value lives. You can follow it like an arrow."
+  },
+  "idea": "You know `nil` as \"no error\". It means \"nothing there\", and a pointer can be `nil` too: an arrow that points nowhere.\n\nThat is useful. A function looks for a book and gives back its address. But what if there is no such book? Then it gives back `nil`.\n\n`func find(books []Book, title string) *Book` says so with the star: you get the address of a book, or `nil`.\n\nBut never follow a `nil` pointer. There is no book, so there is no title. If you write `b.Title` then, the program crashes.\n\nSo ask first: `if b == nil {`. It is the same habit as with errors: first look if there is something, and then use it.\n\nIf a program does crash, do not panic yourself. Go tells you the file and the line.",
+  "picture": "You ask in a shop where the tea is. \"Shelf 4\" is an address, and you can go there. \"We have none\" is an answer too. But then do not walk off to a shelf.",
+  "words": [
+    {
+      "word": "nil pointer",
+      "meaning": "a pointer without an address"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc find(books []Book, title string) *Book {\n\tfor i, b := range books {\n\t\tif b.Title == title {\n\t\t\treturn &books[i]\n\t\t}\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tbooks := []Book{{\"Go\", 100}, {\"Tea\", 80}}\n\n\tb := find(books, \"Coffee\")\n\tif b == nil {\n\t\tfmt.Println(\"Not found\")\n\t\treturn\n\t}\n\tfmt.Println(b.Title, b.Pages)\n}\n",
+  "output": "Not found",
+  "trace": [
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Two books. This is the short form without the names of the fields.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "Look for a book that is not there.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "find",
+      "explain": "The list and the title go into the function.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "title",
+          "value": "\"Coffee\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "find",
+      "explain": "The first book.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "look": [
+            0
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "title",
+          "value": "\"Coffee\""
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "in": "find",
+      "explain": "Is it this one?",
+      "note": "not the same title",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "look": [
+            0
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "title",
+          "value": "\"Coffee\""
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ],
+          "look": [
+            "Title"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "find",
+      "explain": "The second book.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "look": [
+            1
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "title",
+          "value": "\"Coffee\""
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Tea\""
+            ],
+            [
+              "Pages",
+              "80"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "in": "find",
+      "explain": "This one?",
+      "note": "not the same title",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "look": [
+            1
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "title",
+          "value": "\"Coffee\""
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Tea\""
+            ],
+            [
+              "Pages",
+              "80"
+            ]
+          ],
+          "look": [
+            "Title"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "find",
+      "explain": "The loop is over, and nothing was found. So there is no address to give back: `nil`.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "title",
+          "value": "\"Coffee\""
+        }
+      ]
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "`b` is an arrow that points nowhere.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ]
+    },
+    {
+      "line": 23,
+      "in": "main",
+      "explain": "Ask before you follow the arrow.",
+      "note": "b == nil is true",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ]
+    },
+    {
+      "line": 24,
+      "in": "main",
+      "explain": "Say it in a friendly way.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "print": [
+        "Not found"
+      ]
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "`return` ends `main`, so line 27 never runs. It would crash.",
+      "vars": [
+        {
+          "name": "books",
+          "columns": [
+            "Title",
+            "Pages"
+          ],
+          "rows": [
+            [
+              "\"Go\"",
+              "100"
+            ],
+            [
+              "\"Tea\"",
+              "80"
+            ]
+          ]
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Look for `\"Tea\"` on line 22.",
+      "then": "It prints `Tea 80`. Now `b` is the address of the second book in the list."
+    },
+    {
+      "do": "Take out the whole `if`, and look for `\"Coffee\"`.",
+      "then": "The program crashes: `invalid memory address or nil pointer dereference`. A few lines below that you find `main.go:23`, the line to look at."
+    },
+    {
+      "do": "Look for `\"tea\"` with a small letter.",
+      "then": "It prints `Not found`. For Go, `\"tea\"` and `\"Tea\"` are two different texts."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Using the answer without a check",
+      "about": "There is no \"Coffee\", so `b` is `nil`. You ask for its pages anyway, and the program crashes.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc find(books []Book, title string) *Book {\n\tfor i, b := range books {\n\t\tif b.Title == title {\n\t\t\treturn &books[i]\n\t\t}\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tbooks := []Book{{\"Go\", 100}, {\"Tea\", 80}}\n\tb := find(books, \"Coffee\")\n\tfmt.Println(b.Pages)\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal 0xc0000005 code=0x0 addr=0x10 pc=0x7ff7e69254fe]\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:22 +0xbe\nexit status 2"
+      },
+      "fix": "The words `nil pointer dereference` mean: you followed an arrow that points nowhere. `main.go:22` is the place. Ask for `nil` before that line.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc find(books []Book, title string) *Book {\n\tfor i, b := range books {\n\t\tif b.Title == title {\n\t\t\treturn &books[i]\n\t\t}\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tbooks := []Book{{\"Go\", 100}, {\"Tea\", 80}}\n\tb := find(books, \"Coffee\")\n\tif b == nil {\n\t\tfmt.Println(\"Not found\")\n\t\treturn\n\t}\n\tfmt.Println(b.Pages)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Type the function `find` from above. Go through the titles `\"Tea\"` and `\"Coffee\"`. If the book is there, add 10 pages to it. If not, say so. At the end, print the list.",
+    "expected": "Coffee is not here\n[{Go 100} {Tea 90}]",
+    "hints": [
+      "Use a loop: `for _, title := range []string{\"Tea\", \"Coffee\"} {`. If `find` gives you `nil`, print the message and `continue`.",
+      "`find` gives you the address of the book in the list. So `b.Pages += 10` changes the list itself."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc find(books []Book, title string) *Book {\n\tfor i, b := range books {\n\t\tif b.Title == title {\n\t\t\treturn &books[i]\n\t\t}\n\t}\n\treturn nil\n}\n\nfunc main() {\n\tbooks := []Book{{\"Go\", 100}, {\"Tea\", 80}}\n\tfor _, title := range []string{\"Tea\", \"Coffee\"} {\n\t\tb := find(books, title)\n\t\tif b == nil {\n\t\t\tfmt.Println(title, \"is not here\")\n\t\t\tcontinue\n\t\t}\n\t\tb.Pages += 10\n\t}\n\tfmt.Println(books)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does it mean if the pointer `b` is `nil`?",
+      "options": [
+        "It points to an empty book",
+        "It points to nothing",
+        "It points to the first book"
+      ],
+      "answer": 1,
+      "why": "An empty book would still be a book. With `nil` there is none at all."
+    },
+    {
+      "question": "A function gives back a `*Book`. What do you do with the answer first?",
+      "options": [
+        "Print its title",
+        "Copy it",
+        "Ask if it is `nil`"
+      ],
+      "answer": 2,
+      "why": "If you follow a `nil` pointer, the program crashes."
+    },
+    {
+      "question": "A crash says `main.go:23`. What is 23?",
+      "options": [
+        "The line where it happened",
+        "The number of the error",
+        "How long the program ran"
+      ],
+      "answer": 0,
+      "why": "The file and the line are the most useful part of the whole message."
+    }
+  ]
+}

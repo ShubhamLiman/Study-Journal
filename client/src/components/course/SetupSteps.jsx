@@ -1,5 +1,5 @@
 import MiniMarkdown from '../MiniMarkdown.jsx';
-import { CodeBox, Commands, ExternalButton, arr } from './Parts.jsx';
+import { CodeBox, Commands, Files, ExternalButton, arr } from './Parts.jsx';
 
 /** A lesson at the computer: numbered steps to follow one after the other. */
 export default function SetupSteps({ steps }) {
@@ -12,8 +12,9 @@ export default function SetupSteps({ steps }) {
             <h3 className="pt-1 text-xl font-bold text-ink">{s.title}</h3>
             <MiniMarkdown text={s.text} className="max-w-[65ch] text-lg" />
             {s.link && <ExternalButton href={s.link.url}>{s.link.text}</ExternalButton>}
+            {s.file && <Files files={{ [s.file]: s.code }} copy />}
             {s.commands && <Commands commands={s.commands} />}
-            {s.code && <CodeBox code={s.code} copy />}
+            {s.code && !s.file && <CodeBox code={s.code} copy />}
             <MiniMarkdown text={s.after} className="max-w-[65ch]" />
           </div>
         </li>
