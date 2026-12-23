@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
-import PlaybackControls from './PlaybackControls.jsx';
+import PlaybackControls, { StepText } from './PlaybackControls.jsx';
 import { Channels, Lanes, OpenCalls, OutputPanel } from './Goroutines.jsx';
 import SharedMemory from './SharedMemory.jsx';
 import { maxCalls, maxCounts, tagsForStep } from './goroutineHelpers.js';
 import { InlineText } from './MiniMarkdown.jsx';
 import usePlayback from '../usePlayback.js';
+import { keepInBox } from '../follow.js';
 
 const PREDICT_KEY = 'dsa-site:predict';
 // Fixed height on wide screens so the controls never move between steps.
@@ -65,19 +66,7 @@ export default function ConceptPlayer({ concept }) {
   // If the right column overflows, keep the acting goroutine's lane in view (never scrolls the page).
   useEffect(() => {
     const box = stateRef.current;
-    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
-    const el = box.querySelector('[data-now="true"]');
-    if (!el) return;
-    const pad = 8;
-    const b = box.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    const top = r.top - pad - b.top;
-    const bottom = r.bottom + pad - b.bottom;
-    let delta = Math.max(0, bottom);
-    if (top - delta < 0) delta = top;
-    if (!delta) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ top: box.scrollTop + delta, behavior: reduce ? 'auto' : 'smooth' });
+    if (box) keepInBox(box, [...box.querySelectorAll('[data-now="true"]')].slice(0, 1));
   }, [step, traceIdx]);
 
   if (!trace) return <p className="panel p-6 text-muted">No trace is available for this concept yet.</p>;
@@ -135,7 +124,7 @@ export default function ConceptPlayer({ concept }) {
           {trace.note && <span className="text-ink"><InlineText text={trace.note} /></span>}
         </div>
 
-        <div className={`grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] ${BODY_H}`}>
+        <div className={`grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] ${BODY_H}`}>
           <div className="min-w-0 p-2 lg:h-full lg:min-h-0">
             <div className="h-full lg:[&>div]:h-full lg:[&>div]:max-h-none!">
               <CodeViewer
@@ -144,7 +133,8 @@ export default function ConceptPlayer({ concept }) {
                 activeLine={actorLine}
                 tags={tags}
                 lineRem={lineRemFor(program)}
-                maxHeight="34rem"
+                maxHeight="min(34rem, 38vh)"
+                followKey={step}
                 label="Go program, stepping"
               />
             </div>
@@ -155,7 +145,7 @@ export default function ConceptPlayer({ concept }) {
             className="flex min-w-0 flex-col gap-3 border-t border-dashed border-line p-4 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
           >
             {/* two lines are always reserved, so the lanes below never move (the validator limits the length) */}
-            <p aria-live="polite" className="min-h-[3.3rem] shrink-0 text-lg font-bold leading-snug text-ink">
+            <p aria-live="polite" className="max-lg:hidden min-h-[3.3rem] shrink-0 text-lg font-bold leading-snug text-ink">
               {cur.explain ? <InlineText text={cur.explain} /> : 'No explanation for this step.'}
             </p>
 
@@ -169,7 +159,7 @@ export default function ConceptPlayer({ concept }) {
         </div>
 
         {/* sticky when stacked: no ancestor of the controls may clip (overflow) or sticky breaks */}
-        <PlaybackControls pb={pb} length={steps.length} canPlay={!predict} right={predict ? predictSlot : null} showKeys={false} />
+        <PlaybackControls pb={pb} length={steps.length} canPlay={!predict} right={predict ? predictSlot : null} showKeys={false} dock={<StepText steps={steps} at={Math.min(step, last)} />} />
       </div>
 
       <p className="text-sm text-muted">

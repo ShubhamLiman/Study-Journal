@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Check, Circle, Clock, CornerDownLeft, CornerDownRight, Hourglass, Moon, OctagonX, Play } from 'lucide-react';
+import { scrollBox } from '../follow.js';
 import { capacityWords, isTimer, stateWords, timerWords, varsText, waitingOn } from './goroutineHelpers.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -273,8 +274,7 @@ export function OutputPanel({ output, ending, resetKey }) {
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ top: box.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    scrollBox(box, { top: box.scrollHeight });
   }, [lines.length, ending?.kind, resetKey]);
   const kind = ending?.kind;
   return (

@@ -1,10 +1,23 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 
+const ACTS = ['wheel', 'touchmove', 'pointerdown', 'keydown', 'hashchange'];
+
 // keep the hash router intact: scroll instead of changing the hash
 export function scrollToId(id) {
   const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
+  // A smooth scroll can stop on its way. Then finish it, unless the reader took over.
+  const stop = () => { clearTimeout(timer); clearInterval(watch); ACTS.forEach((e) => window.removeEventListener(e, stop)); };
+  let last = null;
+  const watch = setInterval(() => {
+    if (window.scrollY === last) { stop(); el.scrollIntoView({ behavior: 'instant', block: 'start' }); }
+    last = window.scrollY;
+  }, 200);
+  const timer = setTimeout(stop, 3000);
+  ACTS.forEach((e) => window.addEventListener(e, stop, { passive: true }));
 }
 
 export function fmtDate(iso) {

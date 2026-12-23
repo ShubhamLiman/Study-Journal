@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import CodeViewer from '../CodeViewer.jsx';
-import PlaybackControls from '../PlaybackControls.jsx';
+import PlaybackControls, { StepText } from '../PlaybackControls.jsx';
 import { InlineText } from '../MiniMarkdown.jsx';
 import usePlayback from '../../usePlayback.js';
 import Boxes from './Boxes.jsx';
@@ -104,7 +104,7 @@ export default function LessonPlayer({ program, trace, output, waiting }) {
             {/* a fixed height with room for a scrollbar: a note can make one appear on some steps only */}
             <div
               style={{ height: `${rows.length * lineRem + 2.25}rem` }}
-              className={`[tab-size:4] [&>div]:h-full [&_.gutter]:w-11 [&_.text]:pr-0 ${long ? '[&>div]:text-[14px]' : ''}`}
+              className={`[tab-size:4] max-lg:max-h-[45vh] [&>div]:h-full [&_.gutter]:w-11 [&_.text]:pr-0 ${long ? '[&>div]:text-[14px]' : ''}`}
             >
               <CodeViewer
                 code={code}
@@ -113,15 +113,19 @@ export default function LessonPlayer({ program, trace, output, waiting }) {
                 doneLines={new Set(steps.slice(0, at).map((s) => s.line))}
                 notes={cur.note ? { [cur.line]: [{ text: cur.note, tone: noteTone(cur.note) }] } : null}
                 lineRem={lineRem}
+                followKey={at}
                 label="Go program, stepping"
               />
             </div>
           </div>
 
           <div className="flex min-w-0 flex-col gap-4 border-t border-dashed border-line p-4 lg:border-l lg:border-t-0">
-            <Reserved all={steps.map((s) => explainText(s.explain))}>
-              <div aria-live="polite">{explainText(cur.explain)}</div>
-            </Reserved>
+            {/* on a phone and a tablet it stands above the buttons */}
+            <div className="max-lg:hidden">
+              <Reserved all={steps.map((s) => explainText(s.explain))}>
+                <div aria-live="polite">{explainText(cur.explain)}</div>
+              </Reserved>
+            </div>
 
             {frames && (
               <Reserved all={frames.map((f) => <Frames frames={f} before={null} />)}>
@@ -157,7 +161,12 @@ export default function LessonPlayer({ program, trace, output, waiting }) {
         </div>
 
         {/* sticky when stacked: no ancestor of the controls may clip (overflow) or sticky breaks */}
-        <PlaybackControls pb={pb} length={steps.length} showKeys={false} />
+        <PlaybackControls
+          pb={pb}
+          length={steps.length}
+          showKeys={false}
+          dock={<StepText steps={steps} at={at} screen={steps.some((s) => arr(s.print).length) ? printed : null} />}
+        />
       </div>
 
       <p className="text-sm text-muted">

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { scrollBox } from '../follow.js';
 import { fmt } from '../notes.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -66,7 +67,6 @@ function useFollowPointer(s, length, byIndex, stepKey) {
     if (!box || target < 0) return;
     const el = box.querySelector(`[data-idx="${target}"]`);
     if (!el) return;
-    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let left = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
     const el2 = other >= 0 ? box.querySelector(`[data-idx="${other}"]`) : null;
     if (el2) {
@@ -75,7 +75,7 @@ function useFollowPointer(s, length, byIndex, stepKey) {
       // both fit: centre the pair; otherwise follow the one further to the right
       left = hi - lo <= box.clientWidth ? (lo + hi - box.clientWidth) / 2 : el2.offsetLeft - (box.clientWidth - el2.offsetWidth) / 2;
     }
-    box.scrollTo({ left: Math.max(0, left), behavior: reduce ? 'auto' : 'smooth' });
+    scrollBox(box, { left });
   }, [stepKey, target, other]);
   return boxRef;
 }

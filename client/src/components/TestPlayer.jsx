@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FastForward } from 'lucide-react';
-import PlaybackControls from './PlaybackControls.jsx';
+import PlaybackControls, { StepText } from './PlaybackControls.jsx';
 import { CodePane, ComparePanel, RoundTabs, StageTabs, TestsPanel, Terminal, stageWord } from './TestParts.jsx';
 import { InlineText } from './MiniMarkdown.jsx';
 import { fmtDate } from './PageParts.jsx';
 import usePlayback from '../usePlayback.js';
+import { keepInBox } from '../follow.js';
 import { flatStages, longestLine, maxTests, newLines } from '../testRun.js';
 
 const PREDICT_KEY = 'dsa-site:predict';
@@ -82,19 +83,7 @@ export default function TestPlayer({ concept }) {
   // If the right column overflows, keep the acting part in view (never scrolls the page).
   useEffect(() => {
     const box = stateRef.current;
-    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
-    const el = box.querySelector('[data-now="true"]');
-    if (!el) return;
-    const pad = 8;
-    const b = box.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    const top = r.top - pad - b.top;
-    const bottom = r.bottom + pad - b.bottom;
-    let delta = Math.max(0, bottom);
-    if (top - delta < 0) delta = top;
-    if (!delta) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ top: box.scrollTop + delta, behavior: reduce ? 'auto' : 'smooth' });
+    if (box) keepInBox(box, [...box.querySelectorAll('[data-now="true"]')].slice(0, 1));
   }, [step, idx]);
 
   if (!stage || !testFile) return <p className="panel p-6 text-muted">No test run is available for this concept yet.</p>;
@@ -145,6 +134,12 @@ export default function TestPlayer({ concept }) {
       )}
     </div>
   );
+  const explain = (s) => (
+    <>
+      {s.skipped && <FastForward size={18} className="mr-1.5 inline-block align-[-0.15em] text-muted" aria-label="Skips ahead:" />}
+      {s.explain ? <InlineText text={s.explain} /> : 'No explanation for this step.'}
+    </>
+  );
   const rightSlot = predict ? predictSlot : nextBtn ? <div className="ml-auto flex min-h-11 items-center">{nextBtn}</div> : null;
 
   return (
@@ -164,11 +159,11 @@ export default function TestPlayer({ concept }) {
           {stage.commit && <span className="text-muted sm:ml-auto">your commit <code className="font-mono">{stage.commit}</code>{stage.roundDate && `, ${fmtDate(stage.roundDate).replace(/ \d{4}$/, '')}`}</span>}
         </div>
 
-        <div className={`grid ${columns} ${BODY_H}`}>
+        <div className={`grid grid-cols-[minmax(0,1fr)] ${columns} ${BODY_H}`}>
           {/* both files stay in view; on wide screens they share the height about 12 to 9 and scroll on their own
               (focus: "test" gives the test file more, when the stage is about the test itself).
               The left column is the wider one, so that a line with t.Run fits. */}
-          <div className={`grid min-w-0 gap-1 p-2 lg:h-full lg:min-h-0 ${stage.focus === 'test' ? 'lg:grid-rows-[minmax(0,15fr)_minmax(0,6fr)]' : 'lg:grid-rows-[minmax(0,12fr)_minmax(0,9fr)]'}`}>
+          <div className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 p-2 lg:h-full lg:min-h-0 ${stage.focus === 'test' ? 'lg:grid-rows-[minmax(0,15fr)_minmax(0,6fr)]' : 'lg:grid-rows-[minmax(0,12fr)_minmax(0,9fr)]'}`}>
             {[testFile, codeFile].map((f, i) => f && (
               <CodePane
                 key={f.name ?? i}
@@ -182,6 +177,7 @@ export default function TestPlayer({ concept }) {
                 showsCall={i === 1}
                 panic={cur.panic === true}
                 resetKey={stage.id ?? idx}
+                followKey={step}
               />
             ))}
           </div>
@@ -192,9 +188,8 @@ export default function TestPlayer({ concept }) {
           >
             {/* two lines are always reserved, so what is below never moves (the validator limits the length) */}
             {/* with a wide code column this column is narrow, so the text is a size smaller and still fits in about two lines */}
-            <p aria-live="polite" className={`min-h-[3.3rem] shrink-0 ${smallCode ? 'text-base' : 'text-lg'} font-bold leading-snug text-ink`}>
-              {cur.skipped && <FastForward size={18} className="mr-1.5 inline-block align-[-0.15em] text-muted" aria-label="Skips ahead:" />}
-              {cur.explain ? <InlineText text={cur.explain} /> : 'No explanation for this step.'}
+            <p aria-live="polite" className={`max-lg:hidden min-h-[3.3rem] shrink-0 ${smallCode ? 'text-base' : 'text-lg'} font-bold leading-snug text-ink`}>
+              {explain(cur)}
             </p>
             <TestsPanel tests={cur.tests} reserve={reserve} buildFailed={buildFailed && arr(cur.tests).length === 0 && at === last} />
             <ComparePanel compare={cur.compare} names={stage.names} />
@@ -203,7 +198,7 @@ export default function TestPlayer({ concept }) {
         </div>
 
         {/* sticky when stacked: no ancestor of the controls may clip (overflow) or sticky breaks */}
-        <PlaybackControls pb={pb} length={steps.length} canPlay={!predict} right={rightSlot} showKeys={false} />
+        <PlaybackControls pb={pb} length={steps.length} canPlay={!predict} right={rightSlot} showKeys={false} dock={<StepText steps={steps} at={at} render={explain} />} />
       </div>
 
       <p className="text-sm text-muted">

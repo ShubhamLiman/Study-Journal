@@ -1,10 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useTokens } from '../highlight.js';
-
-function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
+import { restOf, scrollBox } from '../follow.js';
 
 const NOTE_TONE = { var: 'text-now', true: 'text-true', false: 'text-false' };
 const TAG_TONE = {
@@ -18,40 +15,45 @@ const TAG_TONE = {
  * activeLine / doneLines (Set of 1-based numbers) and notes ({ line: [{ text, tone }] })
  * are optional and used by the visualizer. lineRem = height of one line in rem.
  * tags ({ line: [{ text, tone: 'now' | 'wait' | 'plain' }] }) are small chips after the code (concept player).
+ * followKey: the step. When it changes the active line comes back into view, also when it is the same line again.
  * newLines (Set of 1-based numbers) get a + in the gutter: lines that are new in this version of the file (test player).
  */
-export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, tags = null, newLines = null, lineRem = 2, maxHeight = null, label }) {
+export default function CodeViewer({ code, lang, activeLine = null, doneLines = null, notes = null, tags = null, newLines = null, lineRem = 2, maxHeight = null, label, followKey = null }) {
   const lines = useTokens(code, lang);
   const boxRef = useRef(null);
-  const activeRef = useRef(null);
 
-  // With tags (several goroutines): scroll only when needed, and keep every tagged line in view if they fit.
+  // Keep the running line in view, and with tags (several goroutines) every tagged line too if they fit.
   const marked = tags ? Object.keys(tags).join() : null;
-  useEffect(() => {
+  const follow = useRef(null);
+  follow.current = () => {
     const box = boxRef.current;
-    if (!box || marked === null) return;
+    if (!box || (activeLine == null && !marked)) return;
     const rows = box.querySelectorAll('.code-line');
-    const span = (lines, pad) => {
-      const els = lines.map((n) => rows[n - 1]).filter(Boolean);
+    const span = (list, pad) => {
+      const els = list.map((n) => rows[n - 1]).filter(Boolean);
       if (!els.length) return null;
       return [Math.min(...els.map((e) => e.offsetTop)) - pad, Math.max(...els.map((e) => e.offsetTop + e.offsetHeight)) + pad];
     };
-    const tagged = marked.split(',').filter(Boolean).map(Number);
-    let range = span(activeLine == null ? tagged : [...tagged, activeLine], 8);
-    if (range && range[1] - range[0] > box.clientHeight) range = span([activeLine ?? tagged[0]], 56);
+    const tagged = (marked ?? '').split(',').filter(Boolean).map(Number);
+    const main = [activeLine ?? tagged[0]];
+    let range = span([...tagged, ...main], tags ? 8 : 40);
+    if (range && range[1] - range[0] > box.clientHeight) range = span(main, Math.min(40, box.clientHeight / 4));
     if (!range) return;
     const [top, bottom] = range;
-    const y = top < box.scrollTop ? top : bottom > box.scrollTop + box.clientHeight ? bottom - box.clientHeight : null;
-    if (y !== null) box.scrollTo({ top: Math.max(0, y), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [activeLine, marked, code]);
-
+    const at = restOf(box).top;
+    if (top >= at && bottom <= at + box.clientHeight) return; // in view: the code stays where it is
+    // several lines: only as far as needed. One line: to the middle, so that the next steps need no scroll.
+    const goal = tags ? (top < at ? top : bottom - box.clientHeight) : (top + bottom - box.clientHeight) / 2;
+    scrollBox(box, { top: goal });
+  };
+  useEffect(() => { follow.current(); }, [activeLine, marked, code, lang, followKey]);
+  // the box got another size (a turned phone, a smaller window)
   useEffect(() => {
-    const box = boxRef.current;
-    const el = activeRef.current;
-    if (!box || !el || activeLine == null || marked !== null) return;
-    const target = el.offsetTop - box.clientHeight / 2 + el.clientHeight / 2;
-    box.scrollTo({ top: Math.max(0, target), behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  }, [activeLine, lang, code]);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => follow.current());
+    ro.observe(boxRef.current);
+    return () => ro.disconnect();
+  }, []);
 
   return (
     <div
@@ -72,7 +74,6 @@ export default function CodeViewer({ code, lang, activeLine = null, doneLines = 
           return (
             <div
               key={n}
-              ref={active ? activeRef : null}
               style={{ minHeight: `${lineRem}rem`, lineHeight: `${lineRem}rem` }}
               className={`code-line ${active ? 'active' : ''} ${done ? 'done' : ''}`}
               aria-current={active ? 'step' : undefined}

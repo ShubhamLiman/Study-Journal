@@ -1,4 +1,5 @@
 import { ChevronsLeft, ChevronsRight, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
+import { InlineText } from './MiniMarkdown.jsx';
 import { SPEEDS } from '../usePlayback.js';
 
 const TAB_OFF = 'text-muted hover:bg-ghost hover:text-ink';
@@ -12,7 +13,7 @@ function IconBtn({ label, onClick, disabled, children, primary }) {
       disabled={disabled}
       title={label}
       aria-label={label}
-      className={`grid h-11 w-11 place-items-center rounded-xl border-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${
+      className={`grid h-11 w-11 min-w-0 shrink place-items-center rounded-xl border-2 transition disabled:cursor-not-allowed disabled:opacity-35 ${
         primary
           ? 'border-now bg-now text-on-now hover:opacity-90'
           : 'border-stroke bg-board text-ink hover:bg-ghost disabled:hover:bg-board'
@@ -24,15 +25,42 @@ function IconBtn({ label, onClick, disabled, children, primary }) {
 }
 
 /**
+ * Only below the lg width, where the code and the rest are stacked: what this step does, right above the buttons, so
+ * that it is always on the screen. The longest text of the run keeps the room free, so the buttons do not move.
+ * screen: the lines printed so far, for a lesson; the last one is shown.
+ */
+export function StepText({ steps, at, render, screen = null }) {
+  const show = render ?? ((s) => (s.explain ? <InlineText text={s.explain} /> : 'No explanation for this step.'));
+  const longest = steps.reduce((a, s) => (String(s?.explain ?? '').length > String(a?.explain ?? '').length ? s : a), steps[0]);
+  const text = 'col-start-1 row-start-1 m-0 min-w-0 font-bold leading-snug text-ink';
+  return (
+    <div className="mb-3 lg:hidden">
+      <div className="grid grid-cols-[minmax(0,1fr)]">
+        <p className={`${text} invisible`} aria-hidden>{show(longest ?? {})}</p>
+        <p className={text} aria-live="polite">{show(steps[at] ?? {})}</p>
+      </div>
+      {screen && (
+        <p className="mt-2 flex h-8 items-center gap-2 rounded-lg bg-ghost px-2.5">
+          <span className="flex-none text-sm text-muted">Screen</span>
+          <span className="min-w-0 truncate font-mono text-[15px] text-ink">{screen.length ? screen.at(-1) || ' ' : ' '}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
  * The control bar. pb = the object returned by usePlayback. The bar is sticky when stacked:
  * no ancestor may clip (overflow) or sticky breaks.
  */
-export default function PlaybackControls({ pb, length, canPlay = true, right = null, showKeys = true }) {
+export default function PlaybackControls({ pb, length, canPlay = true, right = null, showKeys = true, dock = null }) {
   const { step, last, playing, speed, setSpeed, setPlaying, goTo, back, next, togglePlay } = pb;
   return (
-    <div className="sticky bottom-3 z-10 border-t border-line bg-board px-4 py-3">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
+    // a low window (a phone on its side) has no room for a bar that stays
+    <div className="sticky bottom-0 z-10 border-t border-line bg-board px-3 py-2 sm:bottom-3 sm:px-4 sm:py-3 [@media(max-height:30rem)]:static">
+      {dock}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:flex-none sm:gap-2">
           <IconBtn label="Reset to first step (Home)" onClick={() => { setPlaying(false); goTo(0); }} disabled={step === 0}><SkipBack size={18} aria-hidden /></IconBtn>
           <IconBtn label="Step back (Left arrow)" onClick={() => { setPlaying(false); back(); }} disabled={step === 0}><ChevronsLeft size={20} aria-hidden /></IconBtn>
           <IconBtn
@@ -47,12 +75,23 @@ export default function PlaybackControls({ pb, length, canPlay = true, right = n
           <IconBtn label="Jump to end (End)" onClick={() => { setPlaying(false); goTo(last); }} disabled={step >= last}><SkipForward size={18} aria-hidden /></IconBtn>
         </div>
 
-        <div className="font-mono text-sm tabular-nums text-muted">
+        <div className="font-mono text-sm tabular-nums text-muted max-sm:hidden">
           Step <span className="font-bold text-ink">{step + 1}</span> / {length}
         </div>
 
+        {/* on a phone one button goes through the speeds */}
+        {!right && (
+          <button
+            type="button"
+            onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
+            aria-label={`Speed ${speed}×, change it`}
+            className="min-h-11 min-w-11 flex-none rounded-xl px-1 font-mono text-sm text-muted hover:bg-ghost hover:text-ink sm:hidden"
+          >
+            {speed}×
+          </button>
+        )}
         {right || (
-          <div className="ml-auto flex items-center gap-2" role="group" aria-label="Playback speed">
+          <div className="ml-auto hidden items-center gap-2 sm:flex" role="group" aria-label="Playback speed">
             <span className="text-sm text-muted">Speed</span>
             <div className="flex gap-1">
               {SPEEDS.map((s) => (
@@ -72,7 +111,8 @@ export default function PlaybackControls({ pb, length, canPlay = true, right = n
       </div>
 
       {/* Gap: 4px up to 61 steps, then smaller, so the gaps never add up to more than 240px and the bar fits a phone. */}
-      <div className="mt-3 flex" style={{ gap: `${Math.min(4, 240 / Math.max(1, length - 1))}px` }} role="group" aria-label="Steps">
+      <div className="mt-1 flex items-center gap-3 sm:mt-3">
+      <div className="flex min-w-0 flex-1" style={{ gap: `${Math.min(4, 240 / Math.max(1, length - 1))}px` }} role="group" aria-label="Steps">
         {Array.from({ length }, (_, i) => (
           <button
             key={i}
@@ -90,6 +130,10 @@ export default function PlaybackControls({ pb, length, canPlay = true, right = n
             />
           </button>
         ))}
+      </div>
+        <span className="flex-none font-mono text-sm tabular-nums text-muted sm:hidden">
+          <span className="sr-only">Step </span><span className="font-bold text-ink">{step + 1}</span>/{length}
+        </span>
       </div>
 
       {showKeys && (

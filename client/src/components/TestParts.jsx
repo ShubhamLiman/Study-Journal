@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ArrowDown, ArrowUp, Check, ChevronRight, FlaskConical, Hourglass, Play, Timer, Wrench, X } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import { SectionTitle } from './Goroutines.jsx';
+import { scrollBox } from '../follow.js';
 import { compareLetters, longestLine, splitOutput, testWords } from '../testRun.js';
 
 const arr = (v) => (Array.isArray(v) ? v : []);
@@ -41,7 +42,7 @@ export function RoundTabs({ stages, index, onSelect }) {
     rounds[rounds.length - 1].phases.push(s.phase);
   });
   return (
-    <div role="tablist" aria-label="Round" className="flex min-w-0 flex-wrap gap-1">
+    <div role="tablist" aria-label="Round" className="flex min-w-0 gap-1 max-sm:overflow-x-auto sm:flex-wrap max-sm:[&>button]:flex-none">
       {rounds.map((r) => {
         const on = r.no === stages[index]?.roundNo;
         return (
@@ -84,7 +85,7 @@ export function StageTabs({ stages, index, onSelect }) {
  * One file: a header of fixed height (name, "running here", and for the code file the call), then the code.
  * `call` is only passed to the second pane, which has `showsCall`: on a phone its header keeps a second line free for it.
  */
-export function CodePane({ file, activeLine, tags, notes, newLines, call, showsCall = false, panic = false, small = false, resetKey }) {
+export function CodePane({ file, activeLine, tags, notes, newLines, call, showsCall = false, panic = false, small = false, resetKey, followKey }) {
   const here = activeLine != null;
   const veryLong = longestLine([{ files: [file] }]) > 74; // only this pane gets smaller code
   const hasCall = call && typeof call.text === 'string';
@@ -92,7 +93,7 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
   return (
     <div className="flex min-h-0 min-w-0 flex-col">
       <div className={`flex h-9 shrink-0 items-center justify-between gap-x-3 overflow-hidden px-2 text-sm ${showsCall ? 'max-sm:h-14 max-sm:flex-col max-sm:items-start max-sm:justify-start' : ''}`}>
-        <span className={`flex min-w-0 items-center gap-2 font-mono ${here ? 'font-bold text-ink' : 'text-muted'}`}>
+        <span className={`flex min-w-0 flex-none items-center gap-2 font-mono ${here ? 'font-bold text-ink' : 'text-muted'}`}>
           <span className="truncate">{file?.name || 'file'}</span>
           {here && !panic && (
             <span className="inline-flex flex-none items-center gap-1 font-sans text-now">
@@ -108,13 +109,13 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
           )}
         </span>
         {hasCall && (
-          <span className="flex min-w-0 flex-none items-center gap-1.5 whitespace-nowrap font-mono" title="The call that runs now">
-            <ArrowDown size={15} className="text-muted" aria-label="called with" />
-            <span className="font-bold text-ink">{call.text}</span>
+          <span className="flex min-w-0 max-w-full items-center gap-1.5 whitespace-nowrap font-mono" title={`The call that runs now: ${call.text}${returned === null ? '' : `, which returns ${returned}`}`}>
+            <ArrowDown size={15} className="flex-none text-muted" aria-label="called with" />
+            <span className="min-w-0 truncate font-bold text-ink">{call.text}</span>
             {returned !== null && (
               <>
-                <ArrowUp size={15} className="text-now" aria-label="returns" />
-                <span className="font-bold text-now">{returned}</span>
+                <ArrowUp size={15} className="flex-none text-now" aria-label="returns" />
+                <span className="min-w-0 truncate font-bold text-now">{returned}</span>
               </>
             )}
           </span>
@@ -130,7 +131,8 @@ export function CodePane({ file, activeLine, tags, notes, newLines, call, showsC
           notes={notes}
           newLines={newLines}
           lineRem={1.3}
-          maxHeight="16rem"
+          maxHeight="min(16rem, 26vh)"
+          followKey={followKey}
           label={`${file?.name || 'Go file'}, stepping`}
         />
       </div>
@@ -267,8 +269,7 @@ export function Terminal({ command, output, previous, resetKey }) {
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ top: box.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+    scrollBox(box, { top: box.scrollHeight });
   }, [lines.length, resetKey]);
   return (
     <section aria-label="Terminal" className="flex min-h-[7.25rem] flex-col lg:flex-1">

@@ -3,8 +3,9 @@ import { Pencil } from 'lucide-react';
 import CodeViewer from './CodeViewer.jsx';
 import StructureCard from './Structures.jsx';
 import CustomTraceForm from './CustomTraceForm.jsx';
-import PlaybackControls from './PlaybackControls.jsx';
+import PlaybackControls, { StepText } from './PlaybackControls.jsx';
 import usePlayback from '../usePlayback.js';
+import { keepInBox } from '../follow.js';
 import { getTracer } from '../tracers/index.js';
 import { LANGS } from '../highlight.js';
 import { computeNotes, fmt } from '../notes.js';
@@ -124,18 +125,7 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
   // When they don't all fit at once, the topmost one wins.
   useEffect(() => {
     const box = stateRef.current;
-    if (!box || box.scrollHeight <= box.clientHeight + 1) return;
-    const rects = [...box.querySelectorAll('[data-now="true"]')].map((el) => el.getBoundingClientRect());
-    if (!rects.length) return;
-    const pad = 8;
-    const b = box.getBoundingClientRect();
-    const top = Math.min(...rects.map((r) => r.top)) - pad - b.top;
-    const bottom = Math.max(...rects.map((r) => r.bottom)) + pad - b.bottom;
-    let delta = Math.max(0, bottom);
-    if (top - delta < 0) delta = top;
-    if (!delta) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    box.scrollTo({ top: box.scrollTop + delta, behavior: reduce ? 'auto' : 'smooth' });
+    if (box) keepInBox(box, [...box.querySelectorAll('[data-now="true"]')]);
   }, [step, traceIdx, customResult]);
 
   if (available.length === 0 || (!trace && !tracer)) {
@@ -158,7 +148,7 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
         {/* header: trace tabs left, language tabs right */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-3">
           {traces.length > 1 || tracer ? (
-            <div role="tablist" aria-label="Trace" className="flex flex-wrap gap-1">
+            <div role="tablist" aria-label="Trace" className="flex min-w-0 gap-1 max-sm:w-full max-sm:overflow-x-auto max-sm:[&>button]:flex-none max-sm:[&>button]:whitespace-nowrap sm:flex-wrap">
               {traces.map((t, i) => (
                 <button
                   key={t.id ?? i}
@@ -220,7 +210,7 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
         ) : (
           <>
             {/* debugger body: fixed height on lg so the controls below never move */}
-            <div className={`grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] ${BODY_H}`}>
+            <div className={`grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] ${BODY_H}`}>
               <div className="min-w-0 p-2 lg:h-full lg:min-h-0">
                 <div className="h-full lg:[&>div]:h-full lg:[&>div]:max-h-none!">
                   <CodeViewer
@@ -230,7 +220,8 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
                     doneLines={doneLines}
                     notes={notes}
                     lineRem={lineRemFor(solutions[effLang])}
-                    maxHeight="34rem"
+                    maxHeight="min(34rem, 38vh)"
+                    followKey={step}
                     label={`${effLang} solution, stepping`}
                   />
                 </div>
@@ -241,7 +232,7 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
                 aria-live="polite"
                 className="min-w-0 space-y-5 border-t border-dashed border-line p-5 lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
               >
-                <div>
+                <div className="max-lg:hidden">
                   <div className="text-sm text-muted">Step {step + 1} of {steps.length}</div>
                   <p className="mt-1 text-xl font-bold leading-snug text-ink">{cur.explain || 'No explanation for this step.'}</p>
                 </div>
@@ -287,7 +278,7 @@ export default function Visualizer({ problem, approachId, initialTraceIdx, onRun
             </div>
 
             {/* sticky when stacked: no ancestor of the controls may clip (overflow) or sticky breaks */}
-            <PlaybackControls pb={pb} length={steps.length} />
+            <PlaybackControls pb={pb} length={steps.length} dock={<StepText steps={steps} at={Math.min(step, last)} render={(s) => s.explain || 'No explanation for this step.'} />} />
           </>
         )}
       </div>
