@@ -1,0 +1,334 @@
+{
+  "id": "pointers",
+  "where": "computer",
+  "adds": [
+    "&",
+    "*",
+    "type:pointer"
+  ],
+  "remember": {
+    "from": "copies",
+    "question": "You call `addPages(a, 20)`, and the function changes the book. Why does `a` stay the same?",
+    "answer": "The function got a copy. It changed the copy, not `a`."
+  },
+  "idea": "Sometimes a function should change your value, and not a copy. Then you do not give it the value. You tell it where the value is.\n\nEvery box in the computer has an address. A pointer is a value that holds such an address. You need two signs:\n\n- `&score` is the address of `score`. Read it as \"where is score?\"\n- `*p` is the box at the address `p`. Read it as \"go there\"\n\nSo `p := &score` does not copy the 10. It makes an arrow that points to the box `score`. And `*p = 25` follows the arrow and changes that box.\n\nIn a type, the star has another meaning: `*Book` is the type \"address of a `Book`\". A function with `b *Book` wants an address, so you call it with `addPages(&b, 20)`.\n\nFor a field you do not need to write the star. `b.Pages` works with a pointer too, and Go follows the arrow for you.",
+  "picture": "Your friend is going to paint your door. You do not send a photo of the door. You write down your address, and your friend goes there and paints the real one.",
+  "words": [
+    {
+      "word": "address",
+      "meaning": "the place where a value lives in the computer"
+    },
+    {
+      "word": "pointer",
+      "meaning": "a value that holds an address"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc addPages(b *Book, n int) {\n\tb.Pages += n\n}\n\nfunc main() {\n\tscore := 10\n\tp := &score\n\t*p = 25\n\tfmt.Println(score, *p)\n\n\tb := Book{Title: \"Go\", Pages: 100}\n\taddPages(&b, 20)\n\tfmt.Println(b.Pages)\n}\n",
+  "output": "25 25\n120",
+  "waiting": true,
+  "trace": [
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "A normal box with a number.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "10"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "`&score` asks where `score` lives. `p` keeps the answer: an arrow to that box.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "10"
+        },
+        {
+          "name": "p",
+          "to": {
+            "name": "score"
+          }
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "Follow the arrow, and write 25 there. So the box `score` changes.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "25"
+        },
+        {
+          "name": "p",
+          "to": {
+            "name": "score"
+          }
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "Both show the same box. There was never a second number.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "25"
+        },
+        {
+          "name": "p",
+          "to": {
+            "name": "score"
+          }
+        }
+      ],
+      "print": [
+        "25 25"
+      ]
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Now with a book.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "25"
+        },
+        {
+          "name": "p",
+          "to": {
+            "name": "score"
+          }
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "`&b` gives the function the address of the book, and not a copy.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "25"
+        },
+        {
+          "name": "p",
+          "to": {
+            "name": "score"
+          }
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "addPages",
+      "explain": "The `b` in `addPages` holds no book. It is an arrow to the book in `main`.",
+      "vars": [
+        {
+          "name": "b",
+          "to": {
+            "fields": [
+              [
+                "Title",
+                "\"Go\""
+              ],
+              [
+                "Pages",
+                "100"
+              ]
+            ],
+            "in": "main",
+            "name": "b"
+          }
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "addPages",
+      "explain": "The function follows the arrow. Look at `main`: your book changes, while `main` waits.",
+      "note": "100 + 20 = 120",
+      "vars": [
+        {
+          "name": "b",
+          "to": {
+            "fields": [
+              [
+                "Title",
+                "\"Go\""
+              ],
+              [
+                "Pages",
+                "120"
+              ]
+            ],
+            "in": "main",
+            "name": "b"
+          }
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "The arrow is gone with the function, but the change has stayed.",
+      "vars": [
+        {
+          "name": "score",
+          "value": "25"
+        },
+        {
+          "name": "p",
+          "to": {
+            "name": "score"
+          }
+        },
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ],
+          "look": [
+            "Pages"
+          ]
+        }
+      ],
+      "print": [
+        "120"
+      ]
+    },
+    {
+      "line": 23,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Add these two lines after line 18: `score = 7` and `fmt.Println(*p)`.",
+      "then": "It prints 7. The arrow still points to the same box, so you see every change."
+    },
+    {
+      "do": "Print the pointer itself: `fmt.Println(p)`.",
+      "then": "You see the address, something like `0x1ea28d9d80b0`. On your computer it is another number. You never need to know it."
+    },
+    {
+      "do": "Call `addPages(&b, 20)` two times.",
+      "then": "The last line is 140. Both calls change the same book."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Giving the value where an address is wanted",
+      "about": "`addPages` wants to know where the book is. But here it gets the book.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc addPages(b *Book, n int) {\n\tb.Pages += n\n}\n\nfunc main() {\n\tb := Book{Title: \"Go\", Pages: 100}\n\taddPages(b, 20)\n\tfmt.Println(b.Pages)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:16:11: cannot use b (variable of struct type Book) as *Book value in argument to addPages"
+      },
+      "fix": "Put `&` in front: give it the address.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc addPages(b *Book, n int) {\n\tb.Pages += n\n}\n\nfunc main() {\n\tb := Book{Title: \"Go\", Pages: 100}\n\taddPages(&b, 20)\n\tfmt.Println(b.Pages)\n}\n"
+    },
+    {
+      "title": "Following an arrow that points nowhere",
+      "about": "After `var p *int` there is a pointer, but it has no address yet. Go calls this empty pointer `nil`. If you follow it, the program crashes.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvar p *int\n\t*p = 25\n\tfmt.Println(*p)\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal 0xc0000005 code=0x1 addr=0x0 pc=0x7ff7ae575450]\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:7 +0x10\nexit status 2"
+      },
+      "fix": "Give the pointer an address before you follow it. When you see `nil pointer dereference`, look for a pointer that was never filled.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tscore := 10\n\tvar p *int\n\tp = &score\n\t*p = 25\n\tfmt.Println(*p)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Write the function `reset(points *int)`. It sets a number back to 0. Make a variable `points` with 42, print it, reset it, and print it again.",
+    "expected": "Before: 42\nAfter: 0",
+    "hints": [
+      "`points` is an address in the function. To change the box at that address, write `*points = 0`.",
+      "The function wants an address, so call it with `reset(&points)`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc reset(points *int) {\n\t*points = 0\n}\n\nfunc main() {\n\tpoints := 42\n\tfmt.Println(\"Before:\", points)\n\treset(&points)\n\tfmt.Println(\"After:\", points)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What is `&score`?",
+      "options": [
+        "A copy of `score`",
+        "The address of `score`",
+        "The value of `score` plus 1"
+      ],
+      "answer": 1,
+      "why": "`&` asks where the box is, and not what is in it."
+    },
+    {
+      "question": "You have `x := 3` and `p := &x`. Then you write `*p = 8`. What is `x`?",
+      "options": [
+        "3",
+        "The address of `p`",
+        "8"
+      ],
+      "answer": 2,
+      "why": "`*p` is the box at that address, and that box is `x`."
+    },
+    {
+      "question": "A function starts with `func rename(b *Book) {`. How do you call it for the book `b`?",
+      "options": [
+        "`rename(&b)`",
+        "`rename(b)`",
+        "`rename(*b)`"
+      ],
+      "answer": 0,
+      "why": "It wants an address, and `&` gives you one."
+    }
+  ]
+}

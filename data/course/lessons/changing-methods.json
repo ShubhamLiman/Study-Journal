@@ -1,0 +1,267 @@
+{
+  "id": "changing-methods",
+  "where": "computer",
+  "adds": [
+    "method:ptr"
+  ],
+  "remember": {
+    "from": "pointers",
+    "question": "A function should change your own variable, and not a copy. What do you give it?",
+    "answer": "Its address, with `&`. The parameter is a pointer, such as `b *Book`."
+  },
+  "idea": "A method can work on a copy or on the original. One star decides:\n\n- `func (t Tank) Fill(n int)` gets a copy of the tank. A change is lost when the method is over.\n- `func (t *Tank) Fill(n int)` gets the address of the tank. A change stays.\n\nIt is the same as in the last lessons: the value before the dot is given to the method, either as a copy or as an address.\n\nYou call both in the same way: `tank.Fill(30)`. You do not have to write `&tank`. Go sees the star in the method and takes the address for you.\n\nWhich one should you take? If one method of a type has to change something, use the star for all methods of that type. Then you never have to think about which one works on a copy.",
+  "picture": "You ask somebody to fill your water tank. With the star, they come to your house and fill it. Without the star, they build the same tank at home, fill that one, and throw it away.",
+  "words": [
+    {
+      "word": "pointer receiver",
+      "meaning": "the `(t *Tank)` before the name: the method works on the original"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Tank struct {\n\tLitres int\n}\n\nfunc (t *Tank) Fill(n int) {\n\tt.Litres += n\n}\n\nfunc (t *Tank) Use(n int) {\n\tt.Litres = t.Litres - n\n}\n\nfunc main() {\n\ttank := Tank{Litres: 10}\n\ttank.Fill(30)\n\ttank.Use(5)\n\tfmt.Println(tank.Litres)\n}\n",
+  "output": "35",
+  "waiting": true,
+  "trace": [
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "A tank with 10 litres.",
+      "vars": [
+        {
+          "name": "tank",
+          "fields": [
+            [
+              "Litres",
+              "10"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "Fill the tank. Go sees the star in the method and gives it the address of `tank`.",
+      "vars": [
+        {
+          "name": "tank",
+          "fields": [
+            [
+              "Litres",
+              "10"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "Fill",
+      "explain": "`t` is not a tank of its own. It is an arrow to the tank in `main`.",
+      "vars": [
+        {
+          "name": "t",
+          "to": {
+            "fields": [
+              [
+                "Litres",
+                "10"
+              ]
+            ],
+            "in": "main",
+            "name": "tank"
+          }
+        },
+        {
+          "name": "n",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "Fill",
+      "explain": "The method follows the arrow, and the tank in `main` changes.",
+      "note": "10 + 30 = 40",
+      "vars": [
+        {
+          "name": "t",
+          "to": {
+            "fields": [
+              [
+                "Litres",
+                "40"
+              ]
+            ],
+            "in": "main",
+            "name": "tank"
+          }
+        },
+        {
+          "name": "n",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "`Fill` is over, and the 40 has stayed. Now use some water.",
+      "vars": [
+        {
+          "name": "tank",
+          "fields": [
+            [
+              "Litres",
+              "40"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "in": "Use",
+      "explain": "A new arrow to the same tank.",
+      "vars": [
+        {
+          "name": "t",
+          "to": {
+            "fields": [
+              [
+                "Litres",
+                "40"
+              ]
+            ],
+            "in": "main",
+            "name": "tank"
+          }
+        },
+        {
+          "name": "n",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "in": "Use",
+      "explain": "Again the original changes.",
+      "note": "40 - 5 = 35",
+      "vars": [
+        {
+          "name": "t",
+          "to": {
+            "fields": [
+              [
+                "Litres",
+                "35"
+              ]
+            ],
+            "in": "main",
+            "name": "tank"
+          }
+        },
+        {
+          "name": "n",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "Both changes are still there.",
+      "vars": [
+        {
+          "name": "tank",
+          "fields": [
+            [
+              "Litres",
+              "35"
+            ]
+          ],
+          "look": [
+            "Litres"
+          ]
+        }
+      ],
+      "print": [
+        "35"
+      ]
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Fill the tank two times.",
+      "then": "It prints 65. Both calls work on the same tank."
+    },
+    {
+      "do": "Take away the star in `Use`, and only there.",
+      "then": "It prints 40. The filling stays, but the 5 litres are taken from a copy. A type with both kinds is hard to read, so use the same kind for all."
+    },
+    {
+      "do": "Take more than there is: `tank.Use(50)`.",
+      "then": "It prints -10. Go does not know that a tank cannot have less than nothing. If you want that, the method has to check it with an `if`."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting the star",
+      "about": "You fill in 30 litres, but the tank still has 10. There is no error at all. The method has filled a copy, and the copy is gone.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Tank struct {\n\tLitres int\n}\n\nfunc (t Tank) Fill(n int) {\n\tt.Litres += n\n}\n\nfunc main() {\n\ttank := Tank{Litres: 10}\n\ttank.Fill(30)\n\tfmt.Println(tank.Litres)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "10"
+      },
+      "fix": "Write the star in front of the type: `(t *Tank)`. When a change is lost without any error, look there first.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Tank struct {\n\tLitres int\n}\n\nfunc (t *Tank) Fill(n int) {\n\tt.Litres += n\n}\n\nfunc main() {\n\ttank := Tank{Litres: 10}\n\ttank.Fill(30)\n\tfmt.Println(tank.Litres)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Make a type `Lamp` with `Brightness`. Write the method `Brighter()`: 10 more, but never over 100. Write the method `Off()`: back to 0. Start with a lamp at 95, make it brighter and print the brightness. Then turn it off and print it again.",
+    "expected": "100\n0",
+    "hints": [
+      "Both methods change the lamp, so both need the star: `func (l *Lamp) Brighter() {`.",
+      "First add 10. After that, ask `if l.Brightness > 100` and set it to 100."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Lamp struct {\n\tBrightness int\n}\n\nfunc (l *Lamp) Brighter() {\n\tl.Brightness += 10\n\tif l.Brightness > 100 {\n\t\tl.Brightness = 100\n\t}\n}\n\nfunc (l *Lamp) Off() {\n\tl.Brightness = 0\n}\n\nfunc main() {\n\tlamp := Lamp{Brightness: 95}\n\tlamp.Brighter()\n\tfmt.Println(lamp.Brightness)\n\tlamp.Off()\n\tfmt.Println(lamp.Brightness)\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which method can change the tank before the dot?",
+      "options": [
+        "`func (t *Tank) Empty()`",
+        "`func (t Tank) Empty()`",
+        "Both"
+      ],
+      "answer": 0,
+      "why": "With the star it gets the address. Without it, it only gets a copy."
+    },
+    {
+      "question": "The method has the star. How do you call it?",
+      "options": [
+        "Only with `(&tank).Fill(30)`",
+        "`tank.Fill(30)`",
+        "`*tank.Fill(30)`"
+      ],
+      "answer": 1,
+      "why": "Go takes the address for you."
+    },
+    {
+      "question": "Your method changes a field, but the change is lost, and there is no error. What do you look at first?",
+      "options": [
+        "The `import`",
+        "The name of the field",
+        "The star in `(t *Tank)`"
+      ],
+      "answer": 2,
+      "why": "Without the star, the method works on a copy. For Go that is not a mistake, so it says nothing."
+    }
+  ]
+}

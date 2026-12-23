@@ -1,0 +1,362 @@
+{
+  "id": "methods",
+  "where": "computer",
+  "adds": [
+    "method",
+    "call:method"
+  ],
+  "remember": {
+    "from": "return",
+    "question": "What does `return` do in a function?",
+    "answer": "It gives the answer back to the place of the call, and ends the function."
+  },
+  "idea": "You can write a function `area(r Room) int` and call it with `area(room)`. That works. But Go has a way to say that a function belongs to a type. Then it is called a method.\n\n`func (r Room) Area() int {` has an extra pair of brackets before the name. They say: this belongs to `Room`, and in here the room is called `r`.\n\nYou call it with a dot: `room.Area()`. The room before the dot goes into `r`. You do not put it into the brackets again.\n\nIt reads like a question to the room: what is your area?\n\nA method can have more parameters, as in `room.Fits(18)`. And one method can call another one: `r.Area()`.\n\nIt is not new to you that a dot can stand before a name with brackets: `fmt.Println()`. But `fmt` is a package. Here a value stands before the dot.",
+  "picture": "Every room has a sign at the door. You do not have to go to an office and say which room you mean. You ask the room itself, and it knows its own width and length.",
+  "words": [
+    {
+      "word": "method",
+      "meaning": "a function that belongs to a type"
+    },
+    {
+      "word": "receiver",
+      "meaning": "the value before the dot; it arrives in the first brackets"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Room struct {\n\tWidth  int\n\tLength int\n}\n\nfunc (r Room) Area() int {\n\treturn r.Width * r.Length\n}\n\nfunc (r Room) Fits(carpet int) bool {\n\treturn carpet <= r.Area()\n}\n\nfunc main() {\n\troom := Room{Width: 4, Length: 5}\n\tfmt.Println(room.Area())\n\tfmt.Println(room.Fits(18))\n}\n",
+  "output": "20\ntrue",
+  "waiting": true,
+  "trace": [
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "A room, 4 wide and 5 long.",
+      "vars": [
+        {
+          "name": "room",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Ask the room for its area. `main` waits for the answer.",
+      "vars": [
+        {
+          "name": "room",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "Area",
+      "explain": "The value before the dot goes into `r`. It is a copy of `room`.",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "Area",
+      "explain": "The method uses the fields of `r`, and gives the answer back.",
+      "note": "4 * 5 = 20",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ],
+          "look": [
+            "Width",
+            "Length"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Back in `main` with the answer.",
+      "vars": [
+        {
+          "name": "room",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "20"
+      ]
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "The next question: does a carpet of 18 fit in?",
+      "vars": [
+        {
+          "name": "room",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "in": "Fits",
+      "explain": "Again the room goes into `r`. The 18 in the brackets goes into `carpet`.",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        },
+        {
+          "name": "carpet",
+          "value": "18"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "Fits",
+      "explain": "`Fits` needs the area, so it asks `r` for it. Now `Fits` waits too.",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        },
+        {
+          "name": "carpet",
+          "value": "18"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "Area",
+      "explain": "This `Area` has an `r` of its own.",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "Area",
+      "explain": "The answer goes back to `Fits`.",
+      "note": "4 * 5 = 20",
+      "vars": [
+        {
+          "name": "r",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ],
+          "look": [
+            "Width",
+            "Length"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "`Fits` compared 18 with 20 and answered `true`. Now `main` can print it.",
+      "vars": [
+        {
+          "name": "room",
+          "fields": [
+            [
+              "Width",
+              "4"
+            ],
+            [
+              "Length",
+              "5"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "true"
+      ]
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Ask for a carpet of 25 on line 21.",
+      "then": "It prints `false`. The room only has 20."
+    },
+    {
+      "do": "Make a second room, 3 wide and 3 long, and print its area.",
+      "then": "It prints 9. The method is the same, but another room stands before the dot."
+    },
+    {
+      "do": "Write a method `Double() Room` that gives back a room twice as wide. Print `room.Double().Area()`.",
+      "then": "It prints 40. `Double` gives you a room, so you can ask that room for its area at once.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Room struct {\n\tWidth  int\n\tLength int\n}\n\nfunc (r Room) Area() int {\n\treturn r.Width * r.Length\n}\n\nfunc (r Room) Double() Room {\n\tr.Width = r.Width * 2\n\treturn r\n}\n\nfunc main() {\n\troom := Room{Width: 4, Length: 5}\n\tfmt.Println(room.Double().Area())\n}\n",
+      "prints": "40"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Giving the value again",
+      "about": "You write the room before the dot and also in the brackets. But it has already arrived through the dot.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Room struct {\n\tWidth  int\n\tLength int\n}\n\nfunc (r Room) Area() int {\n\treturn r.Width * r.Length\n}\n\nfunc main() {\n\troom := Room{Width: 4, Length: 5}\n\tfmt.Println(room.Area(room))\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:16:24: too many arguments in call to room.Area\n\thave (Room)\n\twant ()"
+      },
+      "fix": "Leave the brackets empty. `have (Room)` is what you gave, and `want ()` is what the method expects: nothing.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Room struct {\n\tWidth  int\n\tLength int\n}\n\nfunc (r Room) Area() int {\n\treturn r.Width * r.Length\n}\n\nfunc main() {\n\troom := Room{Width: 4, Length: 5}\n\tfmt.Println(room.Area())\n}\n",
+      "metOn": "2026-12-21"
+    },
+    {
+      "title": "Calling a method like a function",
+      "about": "`Area` belongs to `Room`. Without a room before the dot, Go does not find it.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Room struct {\n\tWidth  int\n\tLength int\n}\n\nfunc (r Room) Area() int {\n\treturn r.Width * r.Length\n}\n\nfunc main() {\n\troom := Room{Width: 4, Length: 5}\n\tfmt.Println(Area(room))\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:16:14: undefined: Area"
+      },
+      "fix": "Put the room before the dot.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Room struct {\n\tWidth  int\n\tLength int\n}\n\nfunc (r Room) Area() int {\n\treturn r.Width * r.Length\n}\n\nfunc main() {\n\troom := Room{Width: 4, Length: 5}\n\tfmt.Println(room.Area())\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Make a type `Book` with `Title`, `Pages` and `PagesRead`. Give it two methods: `PagesLeft() int` and `Finished() bool`. Take a book with 120 pages, of which you have read 90, and print both answers. Then set `PagesRead` to 120 and print them again.",
+    "expected": "30 false\n0 true",
+    "hints": [
+      "A method starts like this: `func (b Book) PagesLeft() int {`. The pages left are `b.Pages - b.PagesRead`.",
+      "`Finished` can ask the other method: `return b.PagesLeft() == 0`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle     string\n\tPages     int\n\tPagesRead int\n}\n\nfunc (b Book) PagesLeft() int {\n\treturn b.Pages - b.PagesRead\n}\n\nfunc (b Book) Finished() bool {\n\treturn b.PagesLeft() == 0\n}\n\nfunc main() {\n\tb := Book{Title: \"Go\", Pages: 120, PagesRead: 90}\n\tfmt.Println(b.PagesLeft(), b.Finished())\n\tb.PagesRead = 120\n\tfmt.Println(b.PagesLeft(), b.Finished())\n}\n"
+  },
+  "check": [
+    {
+      "question": "You have `func (d Dog) Bark() { ... }` and a dog `rex`. How do you call the method?",
+      "options": [
+        "`Bark(rex)`",
+        "`rex.Bark()`",
+        "`rex.Bark(rex)`"
+      ],
+      "answer": 1,
+      "why": "The value stands before the dot, and the brackets stay empty."
+    },
+    {
+      "question": "In `func (r Room) Area() int {`, what is `r`?",
+      "options": [
+        "The answer",
+        "The name of the method",
+        "The room that stood before the dot"
+      ],
+      "answer": 2,
+      "why": "You choose the name. Most people take the first letter of the type."
+    },
+    {
+      "question": "In `room.Fits(18)`, where does the 18 go?",
+      "options": [
+        "Into the parameter `carpet`",
+        "Into `r`",
+        "Into the field `Width`"
+      ],
+      "answer": 0,
+      "why": "The value before the dot goes into `r`. What is in the brackets goes into the parameters."
+    }
+  ]
+}

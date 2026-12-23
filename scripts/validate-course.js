@@ -14,7 +14,7 @@ const CRASH_PLACE = /^\tC:\/Users\/asha\/hello\/main\.go:(\d+) \+0x[0-9a-f]+$/;
 
 const COMMON = ["id", "where", "adds", "remember"];
 const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
-const RUNNING = ["program", "output", "trace"];
+const RUNNING = ["program", "output", "trace", "waiting"];
 const KINDS = {
   normal: { name: "a normal lesson", fields: [...COMMON, ...TEACHING, ...RUNNING] },
   setup: { name: "a lesson with setup", fields: [...COMMON, ...TEACHING, "setup"] },
@@ -114,26 +114,50 @@ function makeChecks(err) {
   return { say, known, text, object, array, pairs, code, printed, commands };
 }
 
-// What is in a box: a value, or the pieces of a list, of a text or of a map. "earlier" are the boxes before it.
-function checkInside(v, at, earlier, c) {
-  const kinds = ["value", "items", "letters", "pairs"].filter((k) => v[k] !== undefined);
-  if (kinds.length !== 1) return c.say(at, `needs exactly one of "value", "items", "letters" and "pairs"`);
+// A pointer: the box it goes to. A box of another function is not in "vars", so its content is given here.
+function checkPointer(v, at, earlier, s, c) {
+  const { to } = v;
+  if (!c.object(to, ["name", "in", "value", "fields"], `${at}, to`)) return;
+  if (!isStr(to.name)) return c.say(at, `"to" needs the "name" of a box`);
+  if (to.in === undefined) {
+    if (!earlier.some((b) => isObj(b) && b.name === to.name)) c.say(at, `"to": there is no box ${show(to.name)} before this one`);
+    if (to.value !== undefined || to.fields !== undefined) c.say(at, `"to": the content is only for a box of another function`);
+    return;
+  }
+  if (!isStr(to.in) || to.in === s.in) return c.say(at, `"to": "in" must name another function`);
+  const { name, in: other, ...content } = to;
+  if ((content.value === undefined) === (content.fields === undefined)) return c.say(at, `"to": a box of another function needs "value" or "fields"`);
+  checkInside(content, `${at}, to`, [], s, c);
+}
+
+/** What one box holds. "earlier" are the boxes before it, "s" is the step. */
+function checkInside(v, at, earlier, s, c) {
+  const kinds = ["value", "items", "letters", "pairs", "fields", "rows", "to"].filter((k) => v[k] !== undefined);
+  if (kinds.length !== 1) return c.say(at, `needs exactly one of "value", "items", "letters", "pairs", "fields", "rows" and "to"`);
   const kind = kinds[0];
-  for (const f of ["look", "part"]) if (kind === "value" && v[f] !== undefined) c.say(at, `"${f}" does not belong to a "value"`);
+  for (const f of ["look", "part"]) if ((kind === "value" || kind === "to") && v[f] !== undefined) c.say(at, `"${f}" does not belong to a "${kind}"`);
+  if (v.columns !== undefined && kind !== "rows") c.say(at, `"columns" is only for "rows"`);
+  if (kind === "to") return checkPointer(v, at, earlier, s, c);
   if (kind === "value") return isStr(v.value) || c.say(at, `"value" must be a non-empty string`);
 
   const pieces = c.array(v[kind], at, `"${kind}"`, 0);
-  if (kind === "pairs") {
+  const byName = kind === "pairs" || kind === "fields";
+  if (byName) {
+    const what = kind === "pairs" ? "key" : "field";
     const ok = pieces.every((p) => Array.isArray(p) && p.length === 2 && p.every(isStr));
-    if (!ok) return c.say(at, `"pairs" must hold pairs of a key and a value`);
-    if (new Set(pieces.map((p) => p[0])).size < pieces.length) c.say(at, "a key is there twice");
+    if (!ok) return c.say(at, `"${kind}" must hold pairs of a ${what} and a value`);
+    if (new Set(pieces.map((p) => p[0])).size < pieces.length) c.say(at, `a ${what} is there twice`);
+  } else if (kind === "rows") {
+    const columns = c.array(v.columns, at, `"columns"`, 1);
+    if (!columns.every(isStr)) return c.say(at, `"columns" must hold the names of the fields`);
+    if (!pieces.every((r) => Array.isArray(r) && r.length === columns.length && r.every(isStr))) return c.say(at, `every row needs a value for each of the ${columns.length} columns`);
   } else if (!pieces.every(isStr)) return c.say(at, `"${kind}" must hold non-empty strings`);
 
   if (v.look !== undefined) {
     const look = c.array(v.look, at, `"look"`, 1);
     look.forEach((l, i) => {
-      const there = kind === "pairs" ? pieces.some((p) => p[0] === l) : isInt(l) && l >= 0 && l < pieces.length;
-      if (!there) c.say(at, `"look": ${show(l)} is not ${kind === "pairs" ? "a key" : "a position"} in the box`);
+      const there = byName ? pieces.some((p) => p[0] === l) : isInt(l) && l >= 0 && l < pieces.length;
+      if (!there) c.say(at, `"look": ${show(l)} is not ${kind === "pairs" ? "a key" : kind === "fields" ? "a field" : "a position"} in the box`);
       if (look.indexOf(l) < i) c.say(at, `"look" has ${show(l)} twice`);
     });
   }
@@ -158,9 +182,12 @@ function checkTrace(d, typesTaught, c, warn) {
   if (mainEnd < 0) mainEnd = lines.length - 1;
   if (program !== null && mainStart < 0) c.say("program", `has no "func main"`);
   // only in a program with one function and no { } blocks in it can a box never go away before the end
-  const functions = [...source.matchAll(/^func (\w+)\(/gm)].map((m) => m[1]);
+  const functions = [...source.matchAll(/^func (?:\([^)]*\) )?(\w+)\(/gm)].map((m) => m[1]);
   const manyFunctions = functions.length > 1;
   const flat = mainStart >= 0 && (source.match(/\bfunc\b/g) ?? []).length === 1 && !bare(lines.slice(mainStart + 1, mainEnd).join("\n")).includes("{");
+
+  if (d.waiting !== undefined && d.waiting !== true) c.say("", `"waiting" must be true when present`);
+  if (d.waiting && !manyFunctions) c.say("", `"waiting" is only for a program with more than one function`);
 
   const seen = new Set();
   const printedLines = [];
@@ -221,7 +248,7 @@ function checkTrace(d, typesTaught, c, warn) {
         names = new Set();
         s.vars.forEach((v, j) => {
           const vt = `${at}, box ${j + 1}`;
-          if (!c.object(v, ["name", "value", "items", "letters", "pairs", "look", "part", "type"], vt)) return;
+          if (!c.object(v, ["name", "value", "items", "letters", "pairs", "fields", "columns", "rows", "to", "look", "part", "type"], vt)) return;
           boxes += 1;
           if (!isStr(v.name)) c.say(vt, `"name" must be a non-empty string`);
           else {
@@ -229,7 +256,7 @@ function checkTrace(d, typesTaught, c, warn) {
             names.add(v.name);
             if (program !== null && !new RegExp(`(?<!\\w)${escape(v.name)}(?!\\w)`).test(program)) c.say(vt, `"${v.name}" is not a word of the program`);
           }
-          checkInside(v, vt, s.vars.slice(0, j), c);
+          checkInside(v, vt, s.vars.slice(0, j), s, c);
           if (v.type !== undefined) {
             typed += 1;
             if (!isStr(v.type)) c.say(vt, `"type" must be a non-empty string when present`);

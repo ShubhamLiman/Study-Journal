@@ -1,0 +1,375 @@
+{
+  "id": "copies",
+  "where": "computer",
+  "adds": [],
+  "remember": {
+    "from": "structs",
+    "question": "How do you change the pages of the book `b` to 130?",
+    "answer": "`b.Pages = 130`. The dot goes to the field."
+  },
+  "idea": "When you give a value to somebody else in Go, they get a copy.\n\n- `b := a` makes a second book with the same content. From now on, the two have nothing to do with each other.\n- A function gets a copy too. `addPages(a, 20)` copies the whole book into the box `b` of the function.\n\nSo the function can change its own book as much as it likes. Yours stays as it was. When the function is over, its copy is gone.\n\nOften that is just what you want: nobody can change your values behind your back.\n\nBut if you want to keep the change, the function has to give the changed book back with `return`. And you have to store it: `a = withMorePages(a, 20)`.\n\nDo you remember `append`? It works in the same way: `list = append(list, 5)`.",
+  "picture": "You give a friend a photocopy of your page. Your friend writes on it. Your own page stays clean, until your friend gives you the new version and you put it in your folder.",
+  "words": [
+    {
+      "word": "copy",
+      "meaning": "a second value with the same content; changing one does not change the other"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc addPages(b Book, n int) {\n\tb.Pages += n\n}\n\nfunc withMorePages(b Book, n int) Book {\n\tb.Pages += n\n\treturn b\n}\n\nfunc main() {\n\ta := Book{Title: \"Go\", Pages: 100}\n\taddPages(a, 20)\n\tfmt.Println(a.Pages)\n\n\ta = withMorePages(a, 20)\n\tfmt.Println(a.Pages)\n}\n",
+  "output": "100\n120",
+  "waiting": true,
+  "trace": [
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "One book, in the box `a`.",
+      "vars": [
+        {
+          "name": "a",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "Now `main` calls `addPages`, and waits until it is done.",
+      "vars": [
+        {
+          "name": "a",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "addPages",
+      "explain": "The function gets a copy of the book in a box of its own, `b`. Now there are two books.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "in": "addPages",
+      "explain": "The function changes its copy. Look at `a` in `main`: still 100.",
+      "note": "100 + 20 = 120",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ],
+          "look": [
+            "Pages"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "in": "addPages",
+      "explain": "The function is over, and its boxes are gone. So the 120 is gone too.",
+      "vars": []
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "Nothing has happened to your book.",
+      "vars": [
+        {
+          "name": "a",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ],
+          "look": [
+            "Pages"
+          ]
+        }
+      ],
+      "print": [
+        "100"
+      ]
+    },
+    {
+      "line": 24,
+      "in": "main",
+      "explain": "The second try, with a function that gives the book back.",
+      "vars": [
+        {
+          "name": "a",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "in": "withMorePages",
+      "explain": "Again the function gets a copy.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "100"
+            ]
+          ]
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "withMorePages",
+      "explain": "Again it changes only its copy.",
+      "note": "100 + 20 = 120",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ],
+          "look": [
+            "Pages"
+          ]
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "withMorePages",
+      "explain": "But this time it gives the changed book back.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        },
+        {
+          "name": "n",
+          "value": "20"
+        }
+      ]
+    },
+    {
+      "line": 24,
+      "in": "main",
+      "explain": "Back in `main`. The `=` puts the new book into `a`.",
+      "vars": [
+        {
+          "name": "a",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "Now the change has stayed.",
+      "vars": [
+        {
+          "name": "a",
+          "fields": [
+            [
+              "Title",
+              "\"Go\""
+            ],
+            [
+              "Pages",
+              "120"
+            ]
+          ],
+          "look": [
+            "Pages"
+          ]
+        }
+      ],
+      "print": [
+        "120"
+      ]
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Leave out `a =` on line 24, so that only `withMorePages(a, 20)` is left.",
+      "then": "It prints 100 twice. The function gives you the new book, but nobody takes it. Go does not warn you."
+    },
+    {
+      "do": "Add these lines at the end: `c := a`, then `c.Pages = 5`, then `fmt.Println(a.Pages, c.Pages)`.",
+      "then": "It prints `120 5`. A copy, without any function."
+    },
+    {
+      "do": "Call `withMorePages` two times, each time with `a =` in front.",
+      "then": "The last line is 140. The second call starts with the book that the first one gave back."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Expecting the function to change your value",
+      "about": "You call `addPages`, and you expect 120. But the function has changed its own copy, and that copy is gone.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc addPages(b Book, n int) {\n\tb.Pages += n\n}\n\nfunc main() {\n\ta := Book{Title: \"Go\", Pages: 100}\n\taddPages(a, 20)\n\tfmt.Println(a.Pages)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "100"
+      },
+      "fix": "Give the changed book back, and store it.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc addPages(b Book, n int) Book {\n\tb.Pages += n\n\treturn b\n}\n\nfunc main() {\n\ta := Book{Title: \"Go\", Pages: 100}\n\ta = addPages(a, 20)\n\tfmt.Println(a.Pages)\n}\n",
+      "metOn": "2026-11-27"
+    },
+    {
+      "title": "Changing the copy in a loop",
+      "about": "You know this one from lesson 15. With `range`, `b` is a copy of each book, and the shelf keeps the old ones.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc main() {\n\tshelf := []Book{\n\t\t{Title: \"Go\", Pages: 100},\n\t\t{Title: \"Tea\", Pages: 80},\n\t}\n\tfor _, b := range shelf {\n\t\tb.Pages += 20\n\t}\n\tfmt.Println(shelf)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "[{Go 100} {Tea 80}]"
+      },
+      "fix": "Use the position, and change the book in the list itself.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc main() {\n\tshelf := []Book{\n\t\t{Title: \"Go\", Pages: 100},\n\t\t{Title: \"Tea\", Pages: 80},\n\t}\n\tfor i := range shelf {\n\t\tshelf[i].Pages += 20\n\t}\n\tfmt.Println(shelf)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Make a type `Product` with a name and a price. Write the function `discount(p Product, percent int) Product`. It gives back a cheaper product. A lamp costs 800. Take 25 percent off, and print the old and the new price.",
+    "expected": "Old: 800\nNew: 600",
+    "hints": [
+      "25 percent of the price is `p.Price * percent / 100`. Take that away from `p.Price`, and then `return p`.",
+      "You need both prices at the end, so keep the new product under a new name: `cheaper := discount(lamp, 25)`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Product struct {\n\tName  string\n\tPrice int\n}\n\nfunc discount(p Product, percent int) Product {\n\tp.Price = p.Price - p.Price*percent/100\n\treturn p\n}\n\nfunc main() {\n\tlamp := Product{Name: \"Lamp\", Price: 800}\n\tcheaper := discount(lamp, 25)\n\tfmt.Println(\"Old:\", lamp.Price)\n\tfmt.Println(\"New:\", cheaper.Price)\n}\n"
+  },
+  "check": [
+    {
+      "question": "You write `b := a` and then `b.Pages = 5`. The book `a` had 100 pages. What is `a.Pages` now?",
+      "options": [
+        "5",
+        "100",
+        "105"
+      ],
+      "answer": 1,
+      "why": "`b` is a copy of the whole book. A change in the copy does not reach `a`."
+    },
+    {
+      "question": "A function changes a book and gives it back. How do you keep the change?",
+      "options": [
+        "`a = change(a)`",
+        "`change(a)`",
+        "It is kept by itself"
+      ],
+      "answer": 0,
+      "why": "`return` hands you the new book. You still have to put it into your box."
+    },
+    {
+      "question": "What happens to the boxes of a function when it is over?",
+      "options": [
+        "They move to `main`",
+        "They stay for the next call",
+        "They are gone"
+      ],
+      "answer": 2,
+      "why": "Only what it gives back with `return` is left. The next call starts with new boxes."
+    }
+  ]
+}

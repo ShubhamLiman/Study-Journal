@@ -214,8 +214,8 @@ Count votes from one line of text and name the winner. It must say so when there
 
 Keep the facts about one thing together.
 
-- **New:** a struct is a form with named boxes; a dot reaches one box: `b.Pages`; a box you leave out starts empty
-- **Mistake to know:** Writing the box name with a small letter.
+- **New:** a struct is a form with named fields; a dot reaches one field: `b.Pages`; a field you leave out starts empty
+- **Mistakes to know:** Writing the name of a field with a small letter. And no comma after the last field when every field has its own line.
 - **Your turn:** Make a `Player` with a name and points. Put three players in a list and print the ones with more than 50 points.
 
 ### 21. Copies
@@ -223,7 +223,7 @@ Keep the facts about one thing together.
 Know when you are changing the original and when only a copy.
 
 - **New:** `b := a` copies the whole struct; a function gets a copy too; to keep a change, return it and store it
-- **Mistake to know:** Expecting `addPages(a, 20)` to change `a`. It changed its own copy, and the copy is gone. *(Met by the author, 27 Nov.)*
+- **Mistakes to know:** Expecting `addPages(a, 20)` to change `a`. It changed its own copy, and the copy is gone. *(Met by the author, 27 Nov.)* And changing the copy that `range` gives you.
 - **Your turn:** Write `discount(p Product, percent int) Product`, which returns a cheaper product. Print the old and the new price.
 
 ### 22. Pointers
@@ -231,7 +231,7 @@ Know when you are changing the original and when only a copy.
 Let a function change your value, not a copy of it.
 
 - **New:** a pointer is an address: where a value lives; `&x` gives the address; `*p` goes to that address
-- **Mistake to know:** Giving the value where an address is wanted. The fix is `&b`.
+- **Mistakes to know:** Giving the value where an address is wanted. The fix is `&b`. And following a pointer that was never filled (`nil`), which crashes.
 - **Your turn:** Write `reset(points *int)`, which sets a number back to 0, and use it on your own variable.
 
 ### 23. Methods
@@ -239,7 +239,7 @@ Let a function change your value, not a copy of it.
 Attach a function to the thing it works on.
 
 - **New:** a method is a function that belongs to a type; the value before the dot arrives as `r`; `room.Area()` reads like a question to the room
-- **Mistake to know:** Passing the value again: `room.Area(room)`. It already arrives through the dot. *(Met by the author, 21 Dec.)*
+- **Mistakes to know:** Passing the value again: `room.Area(room)`. It already arrives through the dot. *(Met by the author, 21 Dec.)* And calling it like a function: `Area(room)`.
 - **Your turn:** Give a `Book` with `Pages` and `PagesRead` two methods: `PagesLeft() int` and `Finished() bool`.
 
 ### 24. Methods that change things

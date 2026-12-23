@@ -1,0 +1,51 @@
+{
+  "id": "library",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "changing-methods",
+    "question": "A method should add a book to a shelf. What do you write before its name: `(s Shelf)` or `(s *Shelf)`?",
+    "answer": "`(s *Shelf)`. With a copy, the new book would be lost."
+  },
+  "brief": "You have a shelf with books, and friends borrow them. Write a program that knows which books are there, and who has which book.\n\nA book has a title, a number of pages, and the name of the person who has it. A shelf has a name and a list of books.\n\nYou can add a book, lend a book, and print the shelf. Lending can go wrong: somebody else may have the book already, or it may not be on the shelf at all. Then your program must not crash. It says what is wrong.\n\nThe shelf is called Home. Put these two books on it:",
+  "given": "- `Go Basics`, 120 pages\n- `Tea`, 80 pages\n\nLend `Tea` to Ravi, then `Tea` to Meena, then `Coffee` to Meena. At the end, print the shelf.",
+  "expected": "Tea goes to Ravi\nTea is already lent to Ravi\nCoffee is not on the shelf\nHome shelf, 2 books\n  Go Basics (120 pages)\n  Tea, with Ravi",
+  "uses": [
+    "printf",
+    "if",
+    "lists",
+    "range",
+    "structs",
+    "changing-methods"
+  ],
+  "plan": [
+    "Make the type `Book` with `Title`, `Pages` and `LentTo`. If nobody has the book, `LentTo` is the empty text `\"\"`.",
+    "Make the type `Shelf` with `Name` and `Books`. A list of books has the type `[]Book`.",
+    "Write the method `Add(title string, pages int)`. It adds a book to the list of the shelf. Print the shelf with `fmt.Println` to test it.",
+    "Write the method `Print()`. The first line has the name and the number of books. Then comes one line for each book.",
+    "Write the method `Lend(title, person string) string`. It looks for the book, writes down the person, and gives back a sentence. First do only the case where all goes well.",
+    "Add the two cases where it goes wrong."
+  ],
+  "hints": [
+    "All three methods start with `func (s *Shelf)`. In `Add`, write `s.Books = append(s.Books, Book{Title: title, Pages: pages})`.",
+    "In `Print`, ask for every book if `b.LentTo == \"\"`. The two spaces at the start of the line are part of the text.",
+    "In `Lend`, go through the books with `for i, b := range s.Books`. But `b` is a copy. To write down the person, use `s.Books[i].LentTo = person`.",
+    "Use `return` as soon as you have found the book. First ask if it is lent already. If the loop comes to its end, the book is not on the shelf."
+  ],
+  "solution": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle  string\n\tPages  int\n\tLentTo string\n}\n\ntype Shelf struct {\n\tName  string\n\tBooks []Book\n}\n\nfunc (s *Shelf) Add(title string, pages int) {\n\ts.Books = append(s.Books, Book{Title: title, Pages: pages})\n}\n\nfunc (s *Shelf) Lend(title, person string) string {\n\tfor i, b := range s.Books {\n\t\tif b.Title == title && b.LentTo != \"\" {\n\t\t\treturn title + \" is already lent to \" + b.LentTo\n\t\t}\n\t\tif b.Title == title {\n\t\t\ts.Books[i].LentTo = person\n\t\t\treturn title + \" goes to \" + person\n\t\t}\n\t}\n\treturn title + \" is not on the shelf\"\n}\n\nfunc (s *Shelf) Print() {\n\tfmt.Printf(\"%s shelf, %d books\\n\", s.Name, len(s.Books))\n\tfor _, b := range s.Books {\n\t\tif b.LentTo == \"\" {\n\t\t\tfmt.Printf(\"  %s (%d pages)\\n\", b.Title, b.Pages)\n\t\t} else {\n\t\t\tfmt.Printf(\"  %s, with %s\\n\", b.Title, b.LentTo)\n\t\t}\n\t}\n}\n\nfunc main() {\n\tshelf := Shelf{Name: \"Home\"}\n\tshelf.Add(\"Go Basics\", 120)\n\tshelf.Add(\"Tea\", 80)\n\tfmt.Println(shelf.Lend(\"Tea\", \"Ravi\"))\n\tfmt.Println(shelf.Lend(\"Tea\", \"Meena\"))\n\tfmt.Println(shelf.Lend(\"Coffee\", \"Meena\"))\n\tshelf.Print()\n}\n",
+  "test": [
+    {
+      "do": "Look at the second line of the output.",
+      "then": "It must say `Tea is already lent to Ravi`. If it says `Tea goes to Meena`, your program wrote the name of Ravi into a copy."
+    },
+    {
+      "do": "Print a shelf without any book.",
+      "then": "It prints `Home shelf, 0 books` and nothing more. It does not crash."
+    },
+    {
+      "do": "Lend `Go Basics` to Meena too.",
+      "then": "It prints `Go Basics goes to Meena`, and at the end both books have a name behind them."
+    }
+  ],
+  "extra": "Write the method `GiveBack(title string) string`. It also has to work when nobody has the book. And a shelf with one book should say `1 book`, not `1 books`."
+}

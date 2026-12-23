@@ -1,4 +1,5 @@
-// The boxes of one moment: a value, a list or a text with a cell for each piece, or the pairs of a map.
+// The boxes of one moment: a value, a list or a text with a cell for each piece, the pairs of a map, the fields of
+// a struct, a list of structs as a table, or a pointer as an arrow to another box.
 import { arr } from './Parts.jsx';
 
 const LABEL = 'rounded bg-board px-1.5 font-mono text-sm font-bold leading-6 text-ink';
@@ -93,20 +94,67 @@ function CellsBox({ v, old, fresh, parts, isNew }) {
   );
 }
 
-/** A map: a row for each key and its value. */
+/** A pointer: an arrow to the box it goes to. */
+function PointerBox({ v, old, fresh }) {
+  const now = fresh || old?.to?.name !== v.to.name || old?.to?.in !== v.to.in;
+  return (
+    <Labelled name={v.name}>
+      <div className={`hand min-w-24 px-4 pb-1.5 pt-3.5 text-center ${now ? 'changed border-now bg-now-soft' : 'border-stroke-dim'}`}>
+        <div className={`font-mono text-lg ${now ? 'font-bold text-now-ink' : 'text-ink'}`}><span className="sr-only">points to </span><span aria-hidden>→ </span>{v.to.name}</div>
+        {v.to.in && <div className={`text-xs ${now ? 'text-muted' : 'text-dim'}`}>in {v.to.in}</div>}
+      </div>
+    </Labelled>
+  );
+}
+
+/** A list of structs: a row for each one with its position, a column for each field. */
+function RowsBox({ v, old, fresh }) {
+  if (!v.rows.length) return <EmptyBox name={v.name} now={fresh || arr(old?.rows).length > 0} />;
+  return (
+    <li className="max-w-full">
+      <span className={`-ml-1.5 ${LABEL}`}>{v.name}</span>
+      <div className="-m-1 overflow-x-auto p-1">
+        <table className="border-separate border-spacing-0.5 font-mono text-[13px] sm:text-[15px]">
+          <thead>
+            <tr>
+              <td />
+              {v.columns.map((c) => <th key={c} scope="col" className="px-2 text-left text-xs font-normal text-muted">{c}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {v.rows.map((row, i) => {
+              const looked = arr(v.look).includes(i);
+              return (
+                <tr key={i}>
+                  <th scope="row" className={`pr-1.5 text-xs ${looked ? 'font-bold text-now-ink' : 'font-normal text-muted'}`}>{i}</th>
+                  {row.map((x, j) => (
+                    <td key={`${j}=${x}`} className={`whitespace-pre rounded-lg border-2 px-2 py-1 ${cellTone(fresh || old?.rows?.[i]?.[j] !== x, looked)}`}>{x}</td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </li>
+  );
+}
+
+/** A map: a row for each key and its value. A struct looks the same, with the names of its fields. */
 function PairsBox({ v, old, fresh }) {
-  const before = new Map(arr(old?.pairs));
-  if (!v.pairs.length) return <EmptyBox name={v.name} now={fresh || before.size > 0} />;
+  const pairs = v.pairs ?? v.fields;
+  const before = new Map(arr(old?.pairs ?? old?.fields));
+  if (!pairs.length) return <EmptyBox name={v.name} now={fresh || before.size > 0} />;
   return (
     <li className="max-w-full">
       <span className={`-ml-1.5 ${LABEL}`}>{v.name}</span>
       <ul className="grid grid-cols-[auto_auto] gap-y-1">
-        {v.pairs.map(([key, value]) => (
+        {pairs.map(([key, value]) => (
           <li
             key={`${key}=${value}`}
             className={`col-span-2 grid grid-cols-subgrid items-center rounded-lg border-2 font-mono text-[13px] sm:text-base ${cellTone(fresh || before.get(key) !== value, arr(v.look).includes(key))}`}
           >
-            <span className="break-words px-2.5 py-1 [overflow-wrap:anywhere]">{key}</span>
+            <span className={`break-words px-2.5 py-1 [overflow-wrap:anywhere] ${v.fields ? 'text-sm font-normal text-muted' : ''}`}>{key}</span>
             <span className="border-l-2 border-inherit px-3 py-1 text-center">{value}</span>
           </li>
         ))}
@@ -126,7 +174,9 @@ export default function Boxes({ vars, before }) {
     <ul className="flex flex-wrap items-start gap-x-4 gap-y-3">
       {vars.filter((v) => !isPart(v)).map((v) => {
         const same = before === null ? { old: v, fresh: false } : { old: oldOf(v.name), fresh: isNew(v.name) };
-        if (v.pairs) return <PairsBox key={v.name} v={v} {...same} />;
+        if (v.to) return <PointerBox key={v.name} v={v} {...same} />;
+        if (v.rows) return <RowsBox key={v.name} v={v} {...same} />;
+        if (v.pairs || v.fields) return <PairsBox key={v.name} v={v} {...same} />;
         if (v.items || v.letters) return <CellsBox key={v.name} v={v} {...same} parts={vars.filter((p) => p.part?.of === v.name)} isNew={isNew} />;
         return <ValueBox key={v.name} v={v} {...same} />;
       })}

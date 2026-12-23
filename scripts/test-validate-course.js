@@ -36,6 +36,9 @@ const lists = of("lists"); // a list, and a crash
 const parts = of("part-of-a-list"); // parts of a list
 const letters = of("letters"); // a text letter by letter
 const maps = of("maps");
+const structs = of("structs"); // fields, and a list of structs
+const copies = of("copies"); // the boxes of the function that waits
+const pointers = of("pointers");
 const counting = of("counting"); // a map, and an output in changing order
 
 const lessonAt = (course, id) => course.lessons.find((l) => l.id === id);
@@ -158,7 +161,7 @@ const cases = [
   functions("in missing", (d) => { delete step(d, 3).in; }, `trace step 3: "in" must name the function that runs (greet, main)`),
   functions("in names no function", (d) => { step(d, 3).in = "greeting"; }, `trace step 3: "in" must name the function that runs`),
   count("in with one function", (d) => { step(d, 2).in = "main"; }, `trace step 2: "in" is only for a program with more than one function`),
-  lists("value and items", (d) => { box(d, 1, "prices").value = "[20 35 10]"; }, `trace step 1, box 1: needs exactly one of "value", "items", "letters" and "pairs"`),
+  lists("value and items", (d) => { box(d, 1, "prices").value = "[20 35 10]"; }, `trace step 1, box 1: needs exactly one of "value", "items", "letters", "pairs", "fields", "rows" and "to"`),
   lists("neither value nor items", (d) => { delete box(d, 1, "prices").items; }, "needs exactly one of"),
   lists("items is a text", (d) => { box(d, 1, "prices").items = "20"; }, `"items" must be a list`),
   lists("item is a number", (d) => { box(d, 1, "prices").items[0] = 20; }, `"items" must hold non-empty strings`),
@@ -185,6 +188,25 @@ const cases = [
   maps("key twice", (d) => { const p = box(d, 1, "ages").pairs; p.push(p[0]); }, "a key is there twice"),
   maps("look for a key that is not there", (d) => { box(d, 2, "ages").look = ['"Tom"']; }, "is not a key in the box"),
   maps("look by position in a map", (d) => { box(d, 2, "ages").look = [0]; }, `"look": 0 is not a key in the box`),
+  structs("field without a value", (d) => { box(d, 1, "b").fields[0].pop(); }, `"fields" must hold pairs of a field and a value`),
+  structs("field twice", (d) => { const f = box(d, 1, "b").fields; f.push(f[0]); }, "a field is there twice"),
+  structs("look for a field that is not there", (d) => { box(d, 2, "b").look = ["Page"]; }, `"look": "Page" is not a field in the box`),
+  structs("part of a struct", (d) => { box(d, 2, "b").part = { of: "b", from: 0 }; }, `"part" is only for a list`),
+  structs("columns missing", (d) => { delete box(d, 5, "shelf").columns; }, `"columns" must be a list`),
+  structs("row too short", (d) => { box(d, 5, "shelf").rows[1].pop(); }, "every row needs a value for each of the 3 columns"),
+  structs("columns without rows", (d) => { box(d, 1, "b").columns = ["Title"]; }, `"columns" is only for "rows"`),
+  structs("look beyond the rows", (d) => { box(d, 6, "shelf").look = [2]; }, "is not a position in the box"),
+  structs("waiting with one function", (d) => { d.waiting = true; }, `"waiting" is only for a program with more than one function`),
+  copies("waiting is a text", (d) => { d.waiting = "yes"; }, `"waiting" must be true`),
+  copies("without waiting is fine", (d) => { delete d.waiting; }, null),
+  of("methods")("in names no method", (d) => { step(d, 3).in = "Room"; }, `"in" must name the function that runs (Area, Fits, main)`),
+  pointers("pointer to a box that is not there", (d) => { box(d, 2, "p").to.name = "points"; }, `there is no box "points" before this one`),
+  pointers("pointer without a name", (d) => { delete box(d, 2, "p").to.name; }, `"to" needs the "name"`),
+  pointers("content of a box in the same function", (d) => { box(d, 2, "p").to.value = "10"; }, "only for a box of another function"),
+  pointers("pointer into its own function", (d) => { box(d, 7, "b").to.in = "addPages"; }, `"in" must name another function`),
+  pointers("other function without content", (d) => { delete box(d, 7, "b").to.fields; }, `needs "value" or "fields"`),
+  pointers("other function with broken content", (d) => { box(d, 7, "b").to.fields[0] = "x"; }, `"fields" must hold pairs`),
+  pointers("look on a pointer", (d) => { box(d, 2, "p").look = [0]; }, `"look" does not belong to a "to"`),
   hello("first step outside main", (d) => { step(d, 1).line = 3; }, `the first step must be at or inside "func main"`),
   hello("print lines differ from output", (d) => { step(d, 2).print = ["Hello"]; }, `not exactly "output"`),
   hello("a print is missing", (d) => { delete step(d, 3).print; }, `not exactly "output"`),

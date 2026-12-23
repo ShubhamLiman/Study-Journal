@@ -1,0 +1,312 @@
+{
+  "id": "structs",
+  "where": "computer",
+  "adds": [
+    "struct",
+    "struct:lit",
+    "field",
+    "verb:%+v"
+  ],
+  "remember": {
+    "from": "maps",
+    "question": "How do you look up the age of Asha in the map `ages`?",
+    "answer": "`ages[\"Asha\"]`. You find a value by its key."
+  },
+  "idea": "A book has a title, a number of pages, and you have read it or not. With what you know so far, you need three variables for one book. For ten books you need thirty.\n\nA struct keeps the facts about one thing together. First you describe what every book has:\n\n- `type Book struct {` says that `Book` is a new type\n- each line inside is a field: a name and a type\n\nThat does not make a book yet. It is only an empty form. `Book{Title: \"Go Basics\", Pages: 120}` fills in the form, and now you have a book.\n\nA dot reaches one field: `b.Pages` is the number of pages of the book `b`. You can read it, and you can change it: `b.Read = true`.\n\nA field that you leave out gets the empty value: 0, `\"\"` or `false`.\n\n`Book` is a type like `int`, so you can also make a list of books: `[]Book`.",
+  "picture": "A form at the doctor. The empty form says which facts are needed: name, age, phone. Every patient fills in a form of their own.",
+  "words": [
+    {
+      "word": "struct",
+      "meaning": "one value with several named fields"
+    },
+    {
+      "word": "field",
+      "meaning": "one named place in a struct"
+    },
+    {
+      "word": "type",
+      "meaning": "the kind of a value; with `type` you can make your own"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n\tRead  bool\n}\n\nfunc main() {\n\tb := Book{Title: \"Go Basics\", Pages: 120}\n\tb.Read = true\n\tfmt.Println(b)\n\tfmt.Printf(\"%+v\\n\", b)\n\n\tshelf := []Book{b, {Title: \"Tea\", Pages: 80}}\n\tfmt.Println(len(shelf), shelf[1].Title)\n}\n",
+  "output": "{Go Basics 120 true}\n{Title:Go Basics Pages:120 Read:true}\n2 Tea",
+  "trace": [
+    {
+      "line": 12,
+      "explain": "One box with three fields. You did not fill in `Read`, so it starts at `false`.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ],
+            [
+              "Read",
+              "false"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The dot goes to one field of `b`, and only that field changes.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ],
+            [
+              "Read",
+              "true"
+            ]
+          ],
+          "look": [
+            "Read"
+          ]
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Go prints the values in `{ }`, without the names of the fields.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ],
+            [
+              "Read",
+              "true"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "{Go Basics 120 true}"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "With `%+v` you also see the names. This helps when you look for a mistake.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ],
+            [
+              "Read",
+              "true"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "{Title:Go Basics Pages:120 Read:true}"
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "A list with two books. Inside `[]Book` you do not have to write `Book` again for the second one.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ],
+            [
+              "Read",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "shelf",
+          "columns": [
+            "Title",
+            "Pages",
+            "Read"
+          ],
+          "rows": [
+            [
+              "\"Go Basics\"",
+              "120",
+              "true"
+            ],
+            [
+              "\"Tea\"",
+              "80",
+              "false"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "How many books there are. Then the book at position 1, and of that book the title.",
+      "vars": [
+        {
+          "name": "b",
+          "fields": [
+            [
+              "Title",
+              "\"Go Basics\""
+            ],
+            [
+              "Pages",
+              "120"
+            ],
+            [
+              "Read",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "shelf",
+          "columns": [
+            "Title",
+            "Pages",
+            "Read"
+          ],
+          "look": [
+            1
+          ],
+          "rows": [
+            [
+              "\"Go Basics\"",
+              "120",
+              "true"
+            ],
+            [
+              "\"Tea\"",
+              "80",
+              "false"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "2 Tea"
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "change": [
+    {
+      "do": "Add a field `Author string` to the type, and nothing else.",
+      "then": "The program still runs. In the line with the field names you see `Author:` with nothing after it: the empty text."
+    },
+    {
+      "do": "Leave out the names: `Book{\"Go Basics\", 120}`.",
+      "then": "Go says `too few values in struct literal`. Without names you have to give every field, in the right order. With names it is easier to read, too."
+    },
+    {
+      "do": "Print only the pages of the first book: `fmt.Println(shelf[0].Pages)`",
+      "then": "It prints 120. First the position in the list, and then the field."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A small letter in the name of a field",
+      "about": "The field is called `Pages`. For Go, `pages` is a different name.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc main() {\n\tb := Book{Title: \"Go Basics\", Pages: 120}\n\tfmt.Println(b.pages)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:12:16: b.pages undefined (type Book has no field or method pages, but does have field Pages)"
+      },
+      "fix": "Write the name exactly as it is in the type. Go even tells you which name it knows.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc main() {\n\tb := Book{Title: \"Go Basics\", Pages: 120}\n\tfmt.Println(b.Pages)\n}\n"
+    },
+    {
+      "title": "No comma after the last field",
+      "about": "You can write each field on a line of its own. But then the last line needs a comma too.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc main() {\n\tb := Book{\n\t\tTitle: \"Go Basics\",\n\t\tPages: 120\n\t}\n\tfmt.Println(b)\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:13:13: syntax error: unexpected newline in composite literal; possibly missing comma or }"
+      },
+      "fix": "Put a comma at the end of every line, also the last one.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Book struct {\n\tTitle string\n\tPages int\n}\n\nfunc main() {\n\tb := Book{\n\t\tTitle: \"Go Basics\",\n\t\tPages: 120,\n\t}\n\tfmt.Println(b)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Make a type `Player` with a name and points. Put three players in a list: Asha with 72 points, Ravi with 40 and Meena with 55. Print only the players with more than 50 points.",
+    "expected": "Asha 72\nMeena 55",
+    "hints": [
+      "The type stands above `main`, just like a function. It has two fields: `Name string` and `Points int`.",
+      "Go through the list as in lesson 15: `for _, p := range players {`. In the loop, ask for `p.Points > 50`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Player struct {\n\tName   string\n\tPoints int\n}\n\nfunc main() {\n\tplayers := []Player{\n\t\t{Name: \"Asha\", Points: 72},\n\t\t{Name: \"Ravi\", Points: 40},\n\t\t{Name: \"Meena\", Points: 55},\n\t}\n\tfor _, p := range players {\n\t\tif p.Points > 50 {\n\t\t\tfmt.Println(p.Name, p.Points)\n\t\t}\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `type Book struct { ... }` do?",
+      "options": [
+        "It makes a book",
+        "It says what every book has",
+        "It prints a book"
+      ],
+      "answer": 1,
+      "why": "It is the empty form. `Book{ ... }` fills it in and makes a book."
+    },
+    {
+      "question": "You write `b := Book{Title: \"Tea\"}`. What is `b.Pages`?",
+      "options": [
+        "0",
+        "Nothing, the program crashes",
+        "`\"\"`"
+      ],
+      "answer": 0,
+      "why": "A field that you leave out gets the empty value. For an `int` that is 0."
+    },
+    {
+      "question": "How do you get the title of the first book in the list `shelf`?",
+      "options": [
+        "`shelf.Title[0]`",
+        "`shelf[1].Title`",
+        "`shelf[0].Title`"
+      ],
+      "answer": 2,
+      "why": "First you take the book out of the list, then its field. And Go starts to count at 0."
+    }
+  ]
+}

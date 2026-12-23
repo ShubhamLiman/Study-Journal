@@ -63,8 +63,8 @@ function lessonSections(l) {
   const computer = l.where === 'computer';
   return [
     idea,
-    { id: 'guess', label: 'Guess', title: 'Guess first', body: <Guess program={l.program} output={l.output} /> },
-    { id: 'watch', label: 'Watch', title: 'Watch it run', body: <LessonPlayer program={l.program} trace={l.trace} output={l.output} /> },
+    { id: 'guess', label: 'Guess', title: 'Guess first', body: <Guess program={l.program} output={l.output} waiting={l.waiting} /> },
+    { id: 'watch', label: 'Watch', title: 'Watch it run', body: <LessonPlayer program={l.program} trace={l.trace} output={l.output} waiting={l.waiting} /> },
     {
       id: 'type', label: 'Type', title: 'Type it yourself',
       body: (

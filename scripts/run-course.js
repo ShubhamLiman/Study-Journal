@@ -53,7 +53,8 @@ function stepsOf(out) {
 const mayBeLeftOut = (s) => s.kind === "leave" || s.kind === "back?" || (s.kind === "enter" && s.in === "main");
 
 // a box without its name and type, always written in the same way
-const inside = ({ value, items, letters, pairs, look, part }) => JSON.stringify({ value, items, letters, pairs, look, part: part && [part.of, part.from] });
+const inside = ({ value, items, letters, pairs, fields, columns, rows, to, look, part }) =>
+  JSON.stringify({ value, items, letters, pairs, fields, columns, rows, to: to && [to.name, to.in, to.value, to.fields], look, part: part && [part.of, part.from] });
 
 // Compares the trace with what the program really did.
 function compareTrace(name, lesson, out) {
@@ -86,8 +87,8 @@ function compareTrace(name, lesson, out) {
   if (i < lesson.trace.length) report(name, `the program ends after step ${i}, the trace has ${lesson.trace.length}`);
 }
 
-// What a crash says differs in two things on every computer: the folder and the number at the end of the line.
-const tidyCrash = (text) => text.replace(/^\t.*[\\/](main\.go:\d+) \+0x[0-9a-f]+$/gm, "\t$1");
+// What a crash says differs on every computer in the folder and in the numbers of places in the memory.
+const tidyCrash = (text) => text.replace(/ pc=0x[0-9a-f]+\]$/gm, " pc]").replace(/^\t.*[\\/](main\.go:\d+) \+0x[0-9a-f]+$/gm, "\t$1");
 const mixed = (text) => text.split("\n").sort().join("\n");
 
 // every program: { name, code, kind: "good" | "error" | "endless" | "crash" | "varies", want, again }

@@ -26,8 +26,56 @@ const noteTone = (note) => note.match(/\bis (true|false)$/)?.[1] ?? 'var';
 
 const explainText = (text) => <p className="text-lg font-bold leading-snug text-ink"><InlineText text={text || ''} /></p>;
 
+/**
+ * For each step, all functions that have started and are not done, main first: [{ id, name, vars }]. The last one
+ * runs, the others wait with the boxes they had. A change that comes through a pointer is put into the waiting box.
+ */
+function framesOf(steps, rows) {
+  let frames = [];
+  let id = 0;
+  return steps.map((s) => {
+    const starts = /^func /.test(rows[s.line - 1] ?? '');
+    if (starts || !frames.length) {
+      // the same function once more, right after the first time: the old one is done
+      if (frames.at(-1)?.name === s.in) frames = frames.slice(0, -1);
+      frames = [...frames, { id: id++, name: s.in, vars: [] }];
+    } else {
+      const back = frames.findLastIndex((f) => f.name === s.in);
+      if (back >= 0) frames = frames.slice(0, back + 1);
+    }
+    const vars = arr(s.vars);
+    const through = vars.filter((v) => v.to?.in).map((v) => v.to);
+    frames = frames.map((f, i) => {
+      if (i === frames.length - 1) return { ...f, vars };
+      const changed = (box) => {
+        const to = through.find((t) => t.in === f.name && t.name === box.name);
+        return to ? { name: box.name, ...(to.fields ? { fields: to.fields } : { value: to.value }) } : { ...box, look: undefined };
+      };
+      return { ...f, vars: f.vars.map(changed) };
+    });
+    return frames;
+  });
+}
+
+/** The boxes of every function that has started. before = the same one step earlier (null: mark nothing). */
+function Frames({ frames, before }) {
+  return (
+    <div className="space-y-4">
+      {frames.map((f, i) => (
+        <div key={f.id}>
+          <h3 className="mb-1 text-sm font-bold text-muted">
+            Boxes in <span className="font-mono text-ink">{f.name}</span>
+            {i < frames.length - 1 && <span className="font-normal">, which waits</span>}
+          </h3>
+          <Boxes vars={f.vars} before={before && (before.find((b) => b.id === f.id)?.vars ?? [])} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Step through a lesson's program: the code, one sentence, the boxes and the screen. */
-export default function LessonPlayer({ program, trace, output }) {
+export default function LessonPlayer({ program, trace, output, waiting }) {
   const steps = arr(trace);
   const rootRef = useRef(null);
   const pb = usePlayback({ length: steps.length, rootRef });
@@ -37,10 +85,11 @@ export default function LessonPlayer({ program, trace, output }) {
 
   const code = String(program || '').replace(/\n$/, '');
   const rows = code.split('\n');
-  const lineRem = rows.length > 18 ? 1.5 : rows.length > 14 ? 1.65 : 2;
+  const lineRem = rows.length > 22 ? 1.35 : rows.length > 18 ? 1.5 : rows.length > 14 ? 1.65 : 2;
   // a long line, or a line with its note beside it, needs the wider column
   const width = (l) => l.replace(/\t/g, '    ').length;
   const long = rows.some((l) => width(l) > 62) || steps.some((s) => s.note && width(rows[s.line - 1] ?? '') + s.note.length > 66);
+  const frames = waiting ? framesOf(steps, rows) : null;
   const hasBoxes = steps.some((s) => arr(s.vars).length);
   const printedBefore = steps.slice(0, at).flatMap((s) => arr(s.print)).length;
   const printed = steps.slice(0, at + 1).flatMap((s) => arr(s.print));
@@ -74,7 +123,13 @@ export default function LessonPlayer({ program, trace, output }) {
               <div aria-live="polite">{explainText(cur.explain)}</div>
             </Reserved>
 
-            {hasBoxes && (
+            {frames && (
+              <Reserved all={frames.map((f) => <Frames frames={f} before={null} />)}>
+                <Frames frames={frames[at]} before={at > 0 ? frames[at - 1] : []} />
+              </Reserved>
+            )}
+
+            {hasBoxes && !frames && (
               <div>
                 {/* a program with several functions: each has boxes of its own */}
                 <h3 className="mb-1 text-sm font-bold text-muted">Boxes{cur.in && <> in <span className="font-mono text-ink">{cur.in}</span></>}</h3>

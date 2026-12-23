@@ -4,7 +4,8 @@
 // A report is one line, "@@step " and then JSON: { kind, line, in, ok?, vars }. "ok" is the answer of a check.
 // "vars" are all variables the function has at that moment, in the order they were made, each as it is written
 // in a lesson (see "trace" in README.md): a value, or the items of a list, the letters of a text (if the function
-// looks at them one by one) or the pairs of a map, with "look" and "part". Kinds:
+// looks at them one by one), the pairs of a map, the fields of a struct, the rows of a list of structs, or the box a
+// pointer goes to, with "look" and "part". Kinds:
 //
 //	step   a line that has run; the check of an if or a for; a switch, a case, a default
 //	call   a line that calls a function of this program, before it does (back: when it is done)
@@ -32,13 +33,22 @@ const imports = `; import (
 	traceSort "sort"
 )`
 
-// "boxes" are pairs: a name and its value, or traceAt("prices") and the position the line looks at.
+// "boxes" are pairs: a name and the address of its variable, or traceAt("prices") and the position the line looks at.
 const helpers = `
 type traceAt string
 
 type traceLetters string // the name of a variable that is looked at letter by letter, if it is a text
 
 type traceRound int // the rounds of a "range", from 0
+
+// tracePlaces: the variables whose address is known, so that a pointer can say where it goes. They stay in here,
+// so no address is used a second time.
+var tracePlaces = map[any]tracePlace{}
+
+type tracePlace struct{ name, in string }
+
+// traceConst: a constant has no address, so this makes a copy that has one
+func traceConst[T any](v T) *T { return &v }
 
 func traceStep(kind string, line int, in string, boxes ...any) { traceReport(kind, line, in, nil, boxes) }
 
@@ -64,16 +74,21 @@ func traceReport(kind string, line int, in string, ok *bool, boxes []any) {
 	made := map[string]map[string]any{}
 	lists := map[string]traceReflect.Value{}
 	for i := 0; i < len(boxes); i += 2 {
-		value := traceReflect.ValueOf(boxes[i+1])
+		if _, isLook := boxes[i].(traceAt); !isLook {
+			tracePlaces[boxes[i+1]] = tracePlace{traceFmt.Sprint(boxes[i]), in}
+		}
+	}
+	for i := 0; i < len(boxes); i += 2 {
 		if at, isLook := boxes[i].(traceAt); isLook {
 			traceLook(made[string(at)], boxes[i+1])
 			continue
 		}
+		value := traceReflect.ValueOf(boxes[i+1]).Elem()
 		name, byLetter := traceFmt.Sprint(boxes[i]), false
 		if _, isLetters := boxes[i].(traceLetters); isLetters {
 			byLetter = value.Kind() == traceReflect.String
 		}
-		box := map[string]any{"name": name, "type": traceFmt.Sprintf("%T", boxes[i+1])}
+		box := map[string]any{"name": name, "type": value.Type().String()}
 		vars = append(vars, box)
 		made[name] = box
 		switch {
@@ -83,6 +98,38 @@ func traceReport(kind string, line int, in string, ok *bool, boxes []any) {
 				letters = append(letters, string(r))
 			}
 			box["letters"] = letters
+		case value.Kind() == traceReflect.Pointer && !value.IsNil():
+			place, known := tracePlaces[value.Interface()]
+			if !known {
+				box["value"] = "an address"
+				break
+			}
+			to := map[string]any{"name": place.name}
+			if place.in != in {
+				// a box of another function: its new content belongs to the report
+				to["in"] = place.in
+				if value.Elem().Kind() == traceReflect.Struct {
+					to["fields"] = traceFields(value.Elem())
+				} else {
+					to["value"] = traceText(value.Elem())
+				}
+			}
+			box["to"] = to
+		case value.Kind() == traceReflect.Struct:
+			box["fields"] = traceFields(value)
+		case value.Kind() == traceReflect.Slice && value.Type().Elem().Kind() == traceReflect.Struct:
+			columns, rows := []string{}, [][]string{}
+			for j := 0; j < value.Type().Elem().NumField(); j++ {
+				columns = append(columns, value.Type().Elem().Field(j).Name)
+			}
+			for j := 0; j < value.Len(); j++ {
+				row := []string{}
+				for _, f := range traceFields(value.Index(j)) {
+					row = append(row, f[1])
+				}
+				rows = append(rows, row)
+			}
+			box["columns"], box["rows"] = columns, rows
 		case value.Kind() == traceReflect.Slice:
 			items := []string{}
 			for j := 0; j < value.Len(); j++ {
@@ -115,7 +162,15 @@ func traceReport(kind string, line int, in string, ok *bool, boxes []any) {
 	traceFmt.Println("@@step " + string(text))
 }
 
-// marks the place in a list or text, or the key in a map, if there is one
+func traceFields(v traceReflect.Value) [][2]string {
+	fields := [][2]string{}
+	for i := 0; i < v.NumField(); i++ {
+		fields = append(fields, [2]string{v.Type().Field(i).Name, traceText(v.Field(i))})
+	}
+	return fields
+}
+
+// marks the place in a list or text, the key in a map or the field in a struct, if there is one
 func traceLook(box map[string]any, at any) {
 	var place any
 	round, isRound := at.(traceRound)
@@ -126,6 +181,19 @@ func traceLook(box map[string]any, at any) {
 			if !isRound && p[0] == traceText(traceReflect.ValueOf(at)) {
 				place = p[0]
 			}
+		}
+	case box["fields"] != nil:
+		for _, f := range box["fields"].([][2]string) {
+			if f[0] == at {
+				place = f[0]
+			}
+		}
+	case box["rows"] != nil:
+		if isRound {
+			position = int(round)
+		}
+		if (isRound || isInt) && position >= 0 && position < len(box["rows"].([][]string)) {
+			place = position
 		}
 	case box["items"] != nil:
 		if isRound {
@@ -182,6 +250,7 @@ type tracer struct {
 	imports map[string]bool
 	in      string          // the function we are in
 	letters map[string]bool // its variables that are looked at piece by piece
+	consts  map[string]bool // its constants
 	loops   []look          // the lists we go through with "range" right now
 }
 
@@ -204,7 +273,11 @@ func (t *tracer) boxes(names []string, n ast.Node) string {
 		if t.letters[name] {
 			kind = "traceLetters"
 		}
-		fmt.Fprintf(&b, ", %s(%q), %s", kind, name, name)
+		address := "&" + name
+		if t.consts[name] {
+			address = "traceConst(" + name + ")"
+		}
+		fmt.Fprintf(&b, ", %s(%q), %s", kind, name, address)
 	}
 	for _, l := range append(append([]look{}, t.loops...), t.looks(n)...) {
 		if known[l.name] {
@@ -214,7 +287,8 @@ func (t *tracer) boxes(names []string, n ast.Node) string {
 	return b.String()
 }
 
-// looks finds every list[i] in one line of code, when i can be worked out again without changing anything
+// looks finds every list[i] in one line of code, when i can be worked out again without changing anything,
+// and every thing.Field
 func (t *tracer) looks(n ast.Node) []look {
 	var found []look
 	if n == nil {
@@ -224,6 +298,10 @@ func (t *tracer) looks(n ast.Node) []look {
 		switch e := x.(type) {
 		case *ast.FuncLit, *ast.BlockStmt:
 			return false
+		case *ast.SelectorExpr:
+			if name, ok := e.X.(*ast.Ident); ok {
+				found = append(found, look{name.Name, fmt.Sprintf("%q", e.Sel.Name)})
+			}
 		case *ast.IndexExpr:
 			name, ok := e.X.(*ast.Ident)
 			if ok && !t.callsAny(e.Index) {
@@ -446,10 +524,18 @@ func traced(path string) string {
 			continue
 		}
 		t.in = fn.Name.Name
-		t.letters = map[string]bool{}
+		t.letters, t.consts = map[string]bool{}, map[string]bool{}
 		ast.Inspect(fn.Body, func(x ast.Node) bool {
 			var of ast.Expr
 			switch e := x.(type) {
+			case *ast.GenDecl:
+				for _, spec := range e.Specs {
+					if v, ok := spec.(*ast.ValueSpec); ok && e.Tok == token.CONST {
+						for _, id := range v.Names {
+							t.consts[id.Name] = true
+						}
+					}
+				}
 			case *ast.IndexExpr:
 				of = e.X
 			case *ast.RangeStmt:
