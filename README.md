@@ -63,7 +63,6 @@ scripts/run-course.js      runs every program of the course with Go and compares
 data/problems/<slug>.json  one file per problem
 data/concepts/<slug>.json  one file per Go concept
 data/course/                the course: course.json (the order) and lessons/<id>.json
-docs/                      the plan of the course, and the programs of lessons not written yet
 client/                    React frontend
 client/src/tracers/        one tracer per problem (<slug>.js) plus index.js, the registry
 vite.config.js             Vite config
@@ -190,7 +189,7 @@ Example step:
 
 ## Learn Go (the course from zero)
 
-`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. The plan of all stages is in `docs/go-from-zero.md`. Two kinds of page share the list. A lesson is written for beginners and has a small task. A concept page comes from the learner's own study: it explains something they have been taught, and a line at its top tells other readers so. Old addresses, `#/concepts` and `#/concepts/<slug>`, still work.
+`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. Two kinds of page share the list. A lesson is written for beginners and has a small task. A concept page comes from the learner's own study: it explains something they have been taught, and a line at its top tells other readers so. Old addresses, `#/concepts` and `#/concepts/<slug>`, still work.
 
 - `data/course/course.json`: the stages, and every lesson in order with its title and goal. A lesson is numbered by its place in the list; projects have no number. A stage may list `problems`: DSA problems of this site whose Go solutions use only what is taught by then (compare them with `adds`). The course page and the end of the stage link to them. `pages` and `later` list concept pages (`data/concepts`), in reading order. They follow the lessons of the stage as lessons with a number (`later` ones are marked "Harder"), and `/api/course/<slug>` gives their place in the course with `concept: true`. Every concept must be in one of these lists.
 - `data/course/lessons/<id>.json`: the content of one lesson. A lesson without a file is shown as "not written yet" and has no link, so a stage can be added lesson by lesson.
