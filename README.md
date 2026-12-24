@@ -60,6 +60,7 @@ server/data.js             reads data/; shared by the server and the export
 scripts/export-api.js      writes dist/api/*.json for the online copy
 scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js, test pages in validate-tests.js, lessons in validate-course.js)
 scripts/run-course.js      runs every program of the course with Go and compares the results
+scripts/run-practice.js    does the task of every concept page with Go and compares the results
 data/problems/<slug>.json  one file per problem
 data/concepts/<slug>.json  one file per Go concept
 data/course/                the course: course.json (the order) and lessons/<id>.json
@@ -189,7 +190,7 @@ Example step:
 
 ## Learn Go (the course from zero)
 
-`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. Two kinds of page share the list. A lesson is written for beginners and has a small task. A concept page comes from the learner's own study: it explains something they have been taught, and a line at its top tells other readers so. Old addresses, `#/concepts` and `#/concepts/<slug>`, still work.
+`#/learn` is a course for somebody who has never programmed; `#/learn/<id>` is one lesson. Two kinds of page share the list. A lesson is written for beginners and has a small task. A concept page explains something the learner has been taught, but its text speaks to any reader. What is about the learner's own runs and mistakes stands in `authorNotes`, folded away at the end. Old addresses, `#/concepts` and `#/concepts/<slug>`, still work.
 
 - `data/course/course.json`: the stages, and every lesson in order with its title and goal. A lesson is numbered by its place in the list; projects have no number. A stage may list `problems`: DSA problems of this site whose Go solutions use only what is taught by then (compare them with `adds`). The course page and the end of the stage link to them. `pages` and `later` list concept pages (`data/concepts`), in reading order. They follow the lessons of the stage as lessons with a number (`later` ones are marked "Harder"), and `/api/course/<slug>` gives their place in the course with `concept: true`. Every concept must be in one of these lists.
 - `data/course/lessons/<id>.json`: the content of one lesson. A lesson without a file is shown as "not written yet" and has no link, so a stage can be added lesson by lesson.
@@ -237,9 +238,11 @@ Texts may use `` `code` ``, `**bold**` and `- ` lists. Code is Go source with ta
 
 The API: `/api/course` is `course.json` with `number` and `ready` added to every lesson; `/api/course/<id>` is the lesson file with `title`, `goal`, `stage`, `stageTitle`, `number`, `project`, `previous` and `next` (`{ id, title, number, project, ready, stage }` or null) added.
 
-If you change the rules in `scripts/validate-course.js`, run `node scripts/test-validate-course.js`.
+If you change the rules in `scripts/validate-course.js`, run `node scripts/test-validate-course.js`. For the files in `data/course/practice`, run `node scripts/test-validate-practice.js`.
 
 ## Go concepts
+
+The task, the quiz and the author's notes of a page are in `data/course/practice/<slug>.json`: `{ id, task, check, authorNotes? }`. `task` and `check` are as in a lesson, and `task.given` (optional) is a program to start with: a string, or `{ "file.go": code }`. A task never uses something a later page teaches, and its answer is the same in every run. `node scripts/run-practice.js [slugs]` does all the tasks with the Go on this computer.
 
 Add a concept only after a tutor session has taught it. Nothing about a concept may be guessed: every program must compile and behave exactly as traced, and anything about the learner's own runs or mistakes must come from `SESSION_LOG.md` or `study-notes.html`.
 
