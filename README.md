@@ -249,7 +249,7 @@ Add a concept only after a tutor session has taught it. Nothing about a concept 
 ### Add a concept
 
 1. Copy `data/concepts/channels.json` to `data/concepts/<new-slug>.json` and change every field (schema below).
-2. Keep the program short: 2 or 3 rounds of a loop instead of 10, so that a trace has about 25 to 35 steps. If it is a shorter version of the learner's own program, say so in `note`.
+2. Keep the program short: 2 or 3 rounds of a loop instead of 10, so that a trace has about 25 to 35 steps. If it is a shorter version of a longer program, say so in `note`. What happened to the learner goes into `authorNotes`, not into the page.
 3. Put the program in a scratch folder (never inside `../LEARN_GO`) and run it with `go run`. If its output can vary, run it many times and note what changes. For a deadlock, copy the message Go really prints.
 4. Write one to three traces: the normal run, and a "goes wrong" run if the learner met one. If the order can vary, give two traces with two possible orders, and fill `guaranteed` and `varies`. `data/concepts/` has examples of every case: sleeping (`goroutines`), slots (`buffered-channels`), `close` (`range-and-close`), `select`, timers (`default-selection`), recursion (`equivalent-binary-trees`), a shared variable (`data-races`), locks (`mutex`), a crash (`safe-counter`), open calls and a `WaitGroup` (versions 1 and 2 of `web-crawler`).
 5. Add a `diagram` (schema below): one still picture that shows the idea at a glance, usually how it goes well next to how it goes wrong.

@@ -3946,9 +3946,9 @@
                 "panic({0x7ff6ee7f3450?, 0x26dd6d5340d8?})",
                 "\tC:/Program Files/Go/src/runtime/panic.go:859 +0x125",
                 "example/lgwt/arrays.SumAllTails(...)",
-                "\tC:/shubham/SIX_MONTH_CHALLANGE/LEARN_GO/lgwt/arrays/sum.go:23",
+                "\tC:/Users/asha/lgwt/arrays/sum.go:23",
                 "example/lgwt/arrays.TestSumAllTails.func2(0x26dd6d55ce00)",
-                "\tC:/shubham/SIX_MONTH_CHALLANGE/LEARN_GO/lgwt/arrays/sum_test.go:42 +0x2d1",
+                "\tC:/Users/asha/lgwt/arrays/sum_test.go:42 +0x2d1",
                 "testing.tRunner(0x26dd6d55ce00, 0x7ff6ee7fee38)",
                 "\tC:/Program Files/Go/src/testing/testing.go:2195 +0xc3",
                 "created by testing.(*T).Run in goroutine 24",
@@ -6473,7 +6473,7 @@
             {
               "file": null,
               "line": null,
-              "explain": "Green. The third subtest is yours: with one value, `v[1:]` is empty, not a panic.",
+              "explain": "Green. The third subtest shows one more case: with one value, `v[1:]` is empty, not a panic.",
               "tests": [
                 {
                   "name": "TestSum",
@@ -8703,7 +8703,7 @@
       ]
     }
   ],
-  "programNote": "This is your code from 21 Dec. Stages with a commit are your commits; the others follow the book's order and are built from your code. The third subtest of `SumAllTails`, with one value, is your own.",
+  "programNote": "Stages with a commit are the author's real commits; the others are built from the same code, in the chapter's order.",
   "reading": [
     {
       "text": ".\\sum_test.go:8:14: cannot use arr (variable of type []int) as [5]int value in argument to Sum",
@@ -8714,7 +8714,7 @@
       "meaning": "Which subtest was running, then the panic: index 1 was asked for in a slice of length 0."
     },
     {
-      "text": "example/lgwt/arrays.SumAllTails(...)\n\tC:/shubham/SIX_MONTH_CHALLANGE/LEARN_GO/lgwt/arrays/sum.go:23\nexample/lgwt/arrays.TestSumAllTails.func2(0x26dd6d55ce00)\n\tC:/shubham/SIX_MONTH_CHALLANGE/LEARN_GO/lgwt/arrays/sum_test.go:42 +0x2d1",
+      "text": "example/lgwt/arrays.SumAllTails(...)\n\tC:/Users/asha/lgwt/arrays/sum.go:23\nexample/lgwt/arrays.TestSumAllTails.func2(0x26dd6d55ce00)\n\tC:/Users/asha/lgwt/arrays/sum_test.go:42 +0x2d1",
       "meaning": "The stack trace: the function that panicked and the line, then who called it. Look for your own files; the numbers like 0x26dd... change every run."
     },
     {

@@ -105,7 +105,7 @@
     "`%d` prints a number, like `%q` prints a string in quotes.",
     "An example has no `t`. It prints something, and `// Output:` says what that must be."
   ],
-  "rust": "In Rust, a comment with `///` above a function is its documentation, and `cargo test` runs the code examples inside it too. You have not reached this yet: it is in chapter 14 of the Book.",
+  "rust": "In Rust, a comment with `///` above a function is its documentation, and `cargo test` runs the code examples inside it too.",
   "rounds": [
     {
       "title": "Add two numbers",
@@ -2426,7 +2426,7 @@
       ]
     }
   ],
-  "programNote": "This is your code from 17 Dec. The stages without a commit are put together from your session log.",
+  "programNote": "Stages with a commit are the author's real commits; the others are put together in the same order.",
   "reading": [
     {
       "text": ".\\adder_test.go:6:9: undefined: Add",

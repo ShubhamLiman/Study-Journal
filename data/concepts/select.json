@@ -82,7 +82,7 @@
       "id": "select-waits",
       "label": "select waits",
       "kind": "run",
-      "note": "Your `selectfib` program with 3 numbers instead of 10. On 11 Dec you first called its output random.",
+      "note": "The program with 3 numbers instead of 10. The output may look random, but it is not.",
       "steps": [
         { "actor": "main", "line": 19, "explain": "`main` makes `c`, for the numbers.", "goroutines": [{ "name": "main", "state": "running", "line": 19, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },
         { "actor": "main", "line": 20, "explain": "`main` makes `quit`, for the stop signal.", "goroutines": [{ "name": "main", "state": "running", "line": 20, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }, { "name": "quit", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },

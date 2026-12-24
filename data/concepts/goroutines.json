@@ -81,16 +81,16 @@
   ],
   "varies": [
     "Which of the two is first each time they wake up together.",
-    "Whether the last `world` is printed. It was missing in 56 of 150 runs of this short program, and in 14 of 60 runs of your own (12 Dec)."
+    "Whether the last `world` is printed. It was missing in 56 of 150 runs of this short program, and in 14 of 60 runs of a longer one with 5 rounds."
   ],
-  "rust": "Rust uses threads for this: `std::thread::spawn` starts one, and there too the program ends when `main` returns (Book chapter 16, not reached yet).",
+  "rust": "Rust uses threads for this: `std::thread::spawn` starts one, and there too the program ends when `main` returns.",
   "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc say(s string) {\n\tfor i := 0; i < 2; i++ {\n\t\ttime.Sleep(100 * time.Millisecond)\n\t\tfmt.Println(s)\n\t}\n}\n\nfunc main() {\n\tgo say(\"world\")\n\tsay(\"hello\")\n}",
   "traces": [
     {
       "id": "all-lines",
       "label": "All four lines",
       "kind": "run",
-      "note": "Your `goroutines` program with 2 rounds instead of 5. Here `world` finishes in time.",
+      "note": "The program with 2 rounds instead of 5. Here `world` finishes in time.",
       "steps": [
         { "actor": "main", "line": 16, "explain": "`go` starts `say(\"world\")` as a new goroutine. `main` does not wait for it.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
         { "actor": "main", "line": 17, "explain": "No `go` in front of this one, so `main` runs `say(\"hello\")` itself.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": { "s": "\"hello\"" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
@@ -116,7 +116,7 @@
       "id": "lost-line",
       "label": "The last world is lost",
       "kind": "run",
-      "note": "The same program. This happened to you on 10 Dec: your third run printed 9 lines instead of 10.",
+      "note": "The same program. Here `main` is faster, and the last line is lost.",
       "steps": [
         { "actor": "main", "line": 16, "explain": "`go` starts `say(\"world\")` as a new goroutine. `main` does not wait for it.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
         { "actor": "main", "line": 17, "explain": "No `go` in front of this one, so `main` runs `say(\"hello\")` itself.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": { "s": "\"hello\"" } }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },
@@ -139,7 +139,7 @@
       "id": "two-go",
       "label": "Goes wrong: go twice",
       "kind": "wrong",
-      "note": "On 10 Dec you predicted 10 lines for `go` in front of both calls. It prints nothing.",
+      "note": "`go` is in front of both calls. It prints nothing.",
       "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc say(s string) {\n\tfor i := 0; i < 2; i++ {\n\t\ttime.Sleep(100 * time.Millisecond)\n\t\tfmt.Println(s)\n\t}\n}\n\nfunc main() {\n\tgo say(\"world\")\n\tgo say(\"hello\")\n}",
       "steps": [
         { "actor": "main", "line": 16, "explain": "`go` starts `world`. `main` moves straight on.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }, { "name": "world", "state": "ready", "line": 8, "vars": { "s": "\"world\"" } }], "channels": [], "output": [], "clock": 0 },

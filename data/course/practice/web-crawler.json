@@ -1,0 +1,53 @@
+{
+  "id": "web-crawler",
+  "task": {
+    "text": "Asha throws a party. Each person invites all of their friends, and nobody may be invited twice. Write `invite` so that `invite(\"Asha\")` reaches everyone it can. Every friend must be invited in a **new goroutine**, and `main` must wait for all of them. Count in `count` every person the party reaches, Asha too.",
+    "given": "package main\n\nimport \"fmt\"\n\nvar friends = map[string][]string{\n\t\"Asha\": {\"Ben\", \"Chen\"},\n\t\"Ben\":  {\"Asha\", \"Dina\"},\n\t\"Chen\": {\"Dina\", \"Asha\"},\n\t\"Dina\": {\"Ben\"},\n\t\"Emil\": {\"Asha\"},\n}\n\nvar invited = map[string]bool{}\nvar count int\n\nfunc invite(name string) {\n\t// invite name once, then every friend of name\n}\n\nfunc main() {\n\tinvite(\"Asha\")\n\tfmt.Println(\"people reached:\", count)\n\tfmt.Println(\"Emil invited:\", invited[\"Emil\"])\n}\n",
+    "expected": "people reached: 4\nEmil invited: false",
+    "note": "You may first write it without goroutines, as in version 1, and then add them. Friends invite each other back, so the same name comes up again and again.",
+    "hints": [
+      "You need three things: the map `invited` to stop the circle, a lock because many goroutines use it, and a `sync.WaitGroup` so that `main` waits.",
+      "In `invite`: lock, return (after an unlock) if the name is in `invited`, else mark it, add 1 to `count` and unlock. Then call `wg.Go` once for each friend. In `main`, call `wg.Wait()` after `invite`."
+    ],
+    "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\nvar friends = map[string][]string{\n\t\"Asha\": {\"Ben\", \"Chen\"},\n\t\"Ben\":  {\"Asha\", \"Dina\"},\n\t\"Chen\": {\"Dina\", \"Asha\"},\n\t\"Dina\": {\"Ben\"},\n\t\"Emil\": {\"Asha\"},\n}\n\nvar invited = map[string]bool{}\nvar count int\n\nvar mu sync.Mutex\nvar wg sync.WaitGroup\n\nfunc invite(name string) {\n\tmu.Lock()\n\tif invited[name] {\n\t\tmu.Unlock()\n\t\treturn\n\t}\n\tinvited[name] = true\n\tcount++\n\tmu.Unlock()\n\n\tfor _, friend := range friends[name] {\n\t\twg.Go(func() {\n\t\t\tinvite(friend)\n\t\t})\n\t}\n}\n\nfunc main() {\n\tinvite(\"Asha\")\n\twg.Wait()\n\tfmt.Println(\"people reached:\", count)\n\tfmt.Println(\"Emil invited:\", invited[\"Emil\"])\n}\n"
+  },
+  "check": [
+    {
+      "question": "Why must looking in `visited` and writing in it happen under one lock?",
+      "options": [
+        "Else two goroutines can both see that a page is new and both fetch it",
+        "Else the map cannot be read",
+        "Else `wg.Wait()` does not work"
+      ],
+      "answer": 0,
+      "why": "Between an unlock and the next lock, another goroutine can get in."
+    },
+    {
+      "question": "What does `wg.Wait()` do?",
+      "options": [
+        "It locks the map",
+        "It waits until every goroutine counted by `wg` is finished",
+        "It waits for one second"
+      ],
+      "answer": 1,
+      "why": "`wg` counts who is still busy. `Wait` goes on when the count is 0."
+    },
+    {
+      "question": "Why is the page fetched after `mu.Unlock()`?",
+      "options": [
+        "The fetch would change the map",
+        "A goroutine cannot print while it holds a lock",
+        "Else only one page at a time could be fetched"
+      ],
+      "answer": 2,
+      "why": "Slow work inside the lock makes all the others wait for it."
+    }
+  ],
+  "authorNotes": [
+    "On 14 Dec the author counted: `/` and `/pkg/` were fetched 4 times each, and `/cmd/` 3 times.",
+    "On 14 Dec the author's first try updated `visited` after the error check, so `/cmd/` was fetched twice.",
+    "On 15 Dec the author gave every link its own goroutine.",
+    "With the delays from the author's test (10 ms a page, 50 ms for `/cmd/`), version 1 took about 92 ms on the author's laptop and version 2 about 61 ms.",
+    "The author's own crawler fetched 5 addresses, and 400 runs of it gave 5 different orders."
+  ]
+}

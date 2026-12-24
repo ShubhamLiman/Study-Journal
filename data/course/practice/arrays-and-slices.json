@@ -1,0 +1,62 @@
+{
+  "id": "arrays-and-slices",
+  "task": {
+    "text": "`LastOfEach` gives the last name in every queue. It works for full queues only. Add a second subtest, `empty queue`: for an empty queue and the queue Dina, Eli it wants `nobody` and `Eli`. Run `go test -v` and read the panic. Then change the function until both subtests pass.",
+    "given": {
+      "queue.go": "package main\n\nimport \"fmt\"\n\n// LastOfEach gives the last name in every queue.\nfunc LastOfEach(queues ...[]string) []string {\n\tvar last []string\n\tfor _, queue := range queues {\n\t\tlast = append(last, queue[len(queue)-1])\n\t}\n\treturn last\n}\n\nfunc main() {\n\tfmt.Println(LastOfEach([]string{\"Asha\", \"Ben\"}, []string{\"Chen\"}))\n}\n",
+      "queue_test.go": "package main\n\nimport (\n\t\"slices\"\n\t\"testing\"\n)\n\nfunc TestLastOfEach(t *testing.T) {\n\tt.Run(\"full queues\", func(t *testing.T) {\n\t\tgot := LastOfEach([]string{\"Asha\", \"Ben\"}, []string{\"Chen\"})\n\t\twant := []string{\"Ben\", \"Chen\"}\n\t\tif !slices.Equal(got, want) {\n\t\t\tt.Errorf(\"got %v want %v\", got, want)\n\t\t}\n\t})\n}\n"
+    },
+    "expected": "=== RUN   TestLastOfEach\n=== RUN   TestLastOfEach/full_queues\n=== RUN   TestLastOfEach/empty_queue\n--- PASS: TestLastOfEach (0.00s)\n    --- PASS: TestLastOfEach/full_queues (0.00s)\n    --- PASS: TestLastOfEach/empty_queue (0.00s)\nPASS\nok  \texample/queues\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "An empty slice is written `[]string{}`. In the panic, look for the line in `queue.go`. Which position does it ask for when `len(queue)` is 0?",
+      "Inside the loop, check `len(queue) == 0` first. If it is true, `append` the word \"nobody\". If not, `append` the last name as before."
+    ],
+    "folder": "queues",
+    "files": {
+      "queue.go": "package main\n\nimport \"fmt\"\n\n// LastOfEach gives the last name in every queue.\nfunc LastOfEach(queues ...[]string) []string {\n\tvar last []string\n\tfor _, queue := range queues {\n\t\tif len(queue) == 0 {\n\t\t\tlast = append(last, \"nobody\")\n\t\t} else {\n\t\t\tlast = append(last, queue[len(queue)-1])\n\t\t}\n\t}\n\treturn last\n}\n\nfunc main() {\n\tfmt.Println(LastOfEach([]string{\"Asha\", \"Ben\"}, []string{\"Chen\"}))\n}\n",
+      "queue_test.go": "package main\n\nimport (\n\t\"slices\"\n\t\"testing\"\n)\n\nfunc TestLastOfEach(t *testing.T) {\n\tt.Run(\"full queues\", func(t *testing.T) {\n\t\tgot := LastOfEach([]string{\"Asha\", \"Ben\"}, []string{\"Chen\"})\n\t\twant := []string{\"Ben\", \"Chen\"}\n\t\tif !slices.Equal(got, want) {\n\t\t\tt.Errorf(\"got %v want %v\", got, want)\n\t\t}\n\t})\n\tt.Run(\"empty queue\", func(t *testing.T) {\n\t\tgot := LastOfEach([]string{}, []string{\"Dina\", \"Eli\"})\n\t\twant := []string{\"nobody\", \"Eli\"}\n\t\tif !slices.Equal(got, want) {\n\t\t\tt.Errorf(\"got %v want %v\", got, want)\n\t\t}\n\t})\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestLastOfEach\n=== RUN   TestLastOfEach/full_queues\n=== RUN   TestLastOfEach/empty_queue\n--- PASS: TestLastOfEach (0.00s)\n    --- PASS: TestLastOfEach/full_queues (0.00s)\n    --- PASS: TestLastOfEach/empty_queue (0.00s)\nPASS\nok  \texample/queues\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "`v := []int{7}`. What is `v[1:]`?",
+      "options": [
+        "A slice with 7 in it",
+        "Nothing: the program panics",
+        "An empty slice"
+      ],
+      "answer": 2,
+      "why": "With one value, everything after the first value is empty. Only an empty `v` panics here."
+    },
+    {
+      "question": "`append(sums, 4)` is written on a line of its own. What is wrong?",
+      "options": [
+        "The result is not kept: write `sums = append(sums, 4)`",
+        "`append` only works on arrays",
+        "`append` puts the value at the start"
+      ],
+      "answer": 0,
+      "why": "`append` returns the longer slice. You have to store it. Go does not even compile a line that throws it away."
+    },
+    {
+      "question": "A function takes `[5]int`. You give it a `[]int` with 5 values. What happens?",
+      "options": [
+        "It works, because the length fits",
+        "It does not compile",
+        "It panics when it runs"
+      ],
+      "answer": 1,
+      "why": "An array and a slice are different types."
+    }
+  ],
+  "authorNotes": [
+    "The third subtest of `SumAllTails`, with one value, is the author's own."
+  ]
+}

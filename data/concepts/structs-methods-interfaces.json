@@ -126,7 +126,7 @@
     "`Triangle does not implement Shape (missing method Area)`: the type lacks a method the interface lists.",
     "`%#v` prints type and field names. `go test -run TestArea/Triangle` runs only that row."
   ],
-  "rust": "Rust has the same three ideas: a `struct`, methods in an `impl Rectangle { fn area(&self) -> f64 { ... } }` block (chapter 5.3 of the Book), and traits, which are like interfaces. One difference: a Rust type must say `impl Shape for Rectangle`, while a Go type satisfies an interface just by having the methods.",
+  "rust": "Rust has the same three ideas: a `struct`, methods in an `impl Rectangle { fn area(&self) -> f64 { ... } }` block, and traits, which are like interfaces. One difference: a Rust type must say `impl Shape for Rectangle`, while a Go type satisfies an interface just by having the methods.",
   "rounds": [
     {
       "title": "A rectangle",
@@ -5941,7 +5941,7 @@
       ]
     }
   ],
-  "programNote": "Your code from 21 and 22 Dec. Stages with a commit are your commits; the others are put together from them in the book's order (round 1 is your first commit without the circle). You predicted the missing-method error and, with a small spelling and spacing slip, the `%#v` message.",
+  "programNote": "Stages with a commit are the author's real commits; the others are put together from them in the chapter's order.",
   "reading": [
     {
       "text": ".\\shapes_test.go:6:10: undefined: Rectangle\n.\\shapes_test.go:7:9: undefined: Perimeter",

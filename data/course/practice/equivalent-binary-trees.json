@@ -1,0 +1,49 @@
+{
+  "id": "equivalent-binary-trees",
+  "task": {
+    "text": "This program sends the values of a tree from smallest to largest, but `main` receives only one. Change it so that it prints all values from **largest to smallest**, and then their total. `main` must not know how many values the tree has.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Tree struct {\n\tLeft  *Tree\n\tValue int\n\tRight *Tree\n}\n\nfunc walk(t *Tree, c chan int) {\n\tif t == nil {\n\t\treturn\n\t}\n\twalk(t.Left, c)\n\tc <- t.Value\n\twalk(t.Right, c)\n}\n\nfunc main() {\n\tleft := &Tree{&Tree{nil, 1, nil}, 3, &Tree{nil, 6, nil}}\n\troot := &Tree{left, 8, &Tree{nil, 10, nil}}\n\tc := make(chan int)\n\tgo walk(root, c)\n\tfmt.Println(<-c)\n}\n",
+    "expected": "10\n8\n6\n3\n1\ntotal: 28",
+    "hints": [
+      "Smaller values are on the left. Which side must `walk` visit first now? And who can tell `main` that there are no more values?",
+      "Swap the two calls in `walk`. Do not close inside `walk`, because it calls itself many times. Start a goroutine that runs `walk` and then `close(c)`, and use `range` in `main`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Tree struct {\n\tLeft  *Tree\n\tValue int\n\tRight *Tree\n}\n\nfunc walk(t *Tree, c chan int) {\n\tif t == nil {\n\t\treturn\n\t}\n\twalk(t.Right, c)\n\tc <- t.Value\n\twalk(t.Left, c)\n}\n\nfunc walkAll(t *Tree, c chan int) {\n\twalk(t, c)\n\tclose(c)\n}\n\nfunc main() {\n\tleft := &Tree{&Tree{nil, 1, nil}, 3, &Tree{nil, 6, nil}}\n\troot := &Tree{left, 8, &Tree{nil, 10, nil}}\n\tc := make(chan int)\n\tgo walkAll(root, c)\n\ttotal := 0\n\tfor v := range c {\n\t\tfmt.Println(v)\n\t\ttotal += v\n\t}\n\tfmt.Println(\"total:\", total)\n}\n"
+  },
+  "check": [
+    {
+      "question": "In which order does `walk` on this page send the values of a sorted tree?",
+      "options": [
+        "The top node first",
+        "From smallest to largest",
+        "In a different order each run"
+      ],
+      "answer": 1,
+      "why": "It visits the left side, then the node, then the right side. One goroutine does this, so the order is fixed."
+    },
+    {
+      "question": "`main` calls `walk(root, c)` without `go`, on a channel without slots. What happens?",
+      "options": [
+        "A deadlock at the first send",
+        "All values are stored in the channel",
+        "It works, but slower"
+      ],
+      "answer": 0,
+      "why": "`main` waits for a receiver, and the receive is further down in `main` itself."
+    },
+    {
+      "question": "Why is `close(c)` not written at the end of `walk`?",
+      "options": [
+        "`close` works only in `main`",
+        "A channel closes by itself",
+        "`walk` calls itself, so the channel would be closed too early"
+      ],
+      "answer": 2,
+      "why": "Every call of `walk` would close it. After the first close, the next send or close panics."
+    }
+  ],
+  "authorNotes": [
+    "On 12 Dec the author's first `Same` called `Walk` without `go`.",
+    "The author's trees came from the Tour package and had 10 nodes."
+  ]
+}

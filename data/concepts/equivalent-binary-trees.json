@@ -74,14 +74,14 @@
   "varies": [
     "Who is first at a channel: sometimes `Same` waits for a walk, sometimes a walk waits for `Same`."
   ],
-  "rust": "In Rust a child would be an `Option<Box<Tree>>`, where `None` plays the role of `nil` (Book chapter 15, not reached yet).",
+  "rust": "In Rust a child would be an `Option<Box<Tree>>`, where `None` plays the role of `nil`.",
   "program": "package main\n\nimport \"fmt\"\n\ntype Tree struct {\n\tLeft  *Tree\n\tValue int\n\tRight *Tree\n}\n\nfunc Walk(t *Tree, ch chan int) {\n\tif t == nil {\n\t\treturn\n\t}\n\tWalk(t.Left, ch)\n\tch <- t.Value\n\tWalk(t.Right, ch)\n}\n\nfunc Same(t1, t2 *Tree) bool {\n\ta := make(chan int)\n\tgo Walk(t1, a)\n\tb := make(chan int)\n\tgo Walk(t2, b)\n\tfor range 2 {\n\t\ta1 := <-a\n\t\tb1 := <-b\n\t\tif a1 != b1 {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc main() {\n\tt1 := &Tree{&Tree{nil, 1, nil}, 2, nil}\n\tt2 := &Tree{nil, 1, &Tree{nil, 2, nil}}\n\tfmt.Println(Same(t1, t2))\n}",
   "traces": [
     {
       "id": "walk",
       "label": "Walk one tree",
       "kind": "run",
-      "note": "A tree of 3 nodes made by hand. Yours come from the Tour package and have 10 nodes.",
+      "note": "A tree of 3 nodes made by hand. The trees in the Tour have 10 nodes.",
       "program": "package main\n\nimport \"fmt\"\n\ntype Tree struct {\n\tLeft  *Tree\n\tValue int\n\tRight *Tree\n}\n\nfunc Walk(t *Tree, ch chan int) {\n\tif t == nil {\n\t\treturn\n\t}\n\tWalk(t.Left, ch)\n\tch <- t.Value\n\tWalk(t.Right, ch)\n}\n\nfunc main() {\n\tone := &Tree{nil, 1, nil}\n\tthree := &Tree{nil, 3, nil}\n\troot := &Tree{one, 2, three}\n\n\tch := make(chan int)\n\tgo Walk(root, ch)\n\tfor range 3 {\n\t\tfmt.Println(<-ch)\n\t}\n}",
       "steps": [
         { "actor": "main", "line": 21, "explain": "A small tree by hand. First the node with value 1, without children.", "goroutines": [{ "name": "main", "state": "running", "line": 21, "vars": { "one": "node 1" } }], "channels": [], "output": [] },
@@ -121,7 +121,7 @@
       "id": "same",
       "label": "Same: two trees",
       "kind": "run",
-      "note": "Your `Same`, with 2 values per tree instead of 10. The checks for `nil` are skipped here to keep it short.",
+      "note": "`Same` with 2 values per tree instead of 10. The checks for `nil` are skipped here to keep it short.",
       "steps": [
         { "actor": "main", "line": 36, "explain": "The first tree: 2 at the top, 1 on its left.", "goroutines": [{ "name": "main", "state": "running", "line": 36, "vars": { "t1": "2, left 1" } }], "channels": [], "output": [] },
         { "actor": "main", "line": 37, "explain": "The second tree: 1 at the top, 2 on its right. Another shape, the same values.", "goroutines": [{ "name": "main", "state": "running", "line": 37, "vars": { "t1": "2, left 1", "t2": "1, right 2" } }], "channels": [], "output": [] },
@@ -164,7 +164,7 @@
       "id": "no-go",
       "label": "Goes wrong: Walk without go",
       "kind": "wrong",
-      "note": "On 12 Dec your first `Same` called `Walk` like this, without `go`.",
+      "note": "Here `Same` calls `Walk` without `go`.",
       "program": "package main\n\nimport \"fmt\"\n\ntype Tree struct {\n\tLeft  *Tree\n\tValue int\n\tRight *Tree\n}\n\nfunc Walk(t *Tree, ch chan int) {\n\tif t == nil {\n\t\treturn\n\t}\n\tWalk(t.Left, ch)\n\tch <- t.Value\n\tWalk(t.Right, ch)\n}\n\nfunc Same(t1, t2 *Tree) bool {\n\ta := make(chan int)\n\tWalk(t1, a)\n\tb := make(chan int)\n\tWalk(t2, b)\n\tfor range 2 {\n\t\ta1 := <-a\n\t\tb1 := <-b\n\t\tif a1 != b1 {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc main() {\n\tt1 := &Tree{&Tree{nil, 1, nil}, 2, nil}\n\tt2 := &Tree{nil, 1, &Tree{nil, 2, nil}}\n\tfmt.Println(Same(t1, t2))\n}",
       "steps": [
         { "actor": "main", "line": 36, "explain": "The first tree: 2 at the top, 1 on its left.", "goroutines": [{ "name": "main", "state": "running", "line": 36, "vars": { "t1": "2, left 1" } }], "channels": [], "output": [] },

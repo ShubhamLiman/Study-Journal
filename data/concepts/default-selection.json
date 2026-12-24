@@ -82,16 +82,16 @@
   ],
   "varies": [
     "Exact times. This short version printed the same lines in all 60 runs, but timers and sleeps are never perfectly exact.",
-    "Your own version has its boom at 500 ms, the same moment as the 5th tick. Both cases are ready, so `select` may pick either: 32 of 60 runs had 4 ticks, 28 had 5 (12 Dec)."
+    "A longer version has its boom at 500 ms, the same moment as the 5th tick. Both cases are ready, so `select` may pick either: 32 of 60 runs had 4 ticks, 28 had 5."
   ],
-  "rust": "In Rust, `rx.try_recv()` looks at a channel without waiting, much like a `select` with `default` (Book chapter 16, not reached yet).",
+  "rust": "In Rust, `rx.try_recv()` looks at a channel without waiting, much like a `select` with `default`.",
   "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc main() {\n\ttick := time.Tick(100 * time.Millisecond)\n\tboom := time.After(250 * time.Millisecond)\n\tfor {\n\t\tselect {\n\t\tcase <-tick:\n\t\t\tfmt.Println(\"tick.\")\n\t\tcase <-boom:\n\t\t\tfmt.Println(\"BOOM!\")\n\t\t\treturn\n\t\tdefault:\n\t\t\tfmt.Println(\"    .\")\n\t\t\ttime.Sleep(50 * time.Millisecond)\n\t\t}\n\t}\n}",
   "traces": [
     {
       "id": "tick-boom",
       "label": "Tick and boom",
       "kind": "run",
-      "note": "Your `tickboom` program, shortened: the boom comes at 250 ms instead of 500, and no times are printed.",
+      "note": "A shortened program: the boom comes at 250 ms instead of 500, and no times are printed.",
       "steps": [
         { "actor": "main", "line": 9, "explain": "`time.Tick` gives a channel. A timer sends on it every 100 ms, first at 100 ms.", "goroutines": [{ "name": "main", "state": "running", "line": 9, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }], "output": [], "clock": 0 },
         { "actor": "main", "line": 10, "explain": "`time.After` gives a channel too. Its timer sends only once, at 250 ms.", "goroutines": [{ "name": "main", "state": "running", "line": 10, "vars": {} }], "channels": [{ "name": "tick", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 100 }, { "name": "boom", "type": "<-chan time.Time", "capacity": 0, "values": [], "closed": false, "next": 250 }], "output": [], "clock": 0 },
@@ -123,7 +123,7 @@
       "id": "nothing-ready",
       "label": "Nothing is ready",
       "kind": "run",
-      "note": "Your `defaultselect` program. With only `main` running, every run goes like this.",
+      "note": "With only `main` running, every run goes like this.",
       "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tc := make(chan int)\n\tselect {\n\tcase v := <-c:\n\t\tfmt.Println(\"got\", v)\n\tdefault:\n\t\tfmt.Println(\"nothing ready\")\n\t}\n}",
       "steps": [
         { "actor": "main", "line": 6, "explain": "`main` makes a channel. No other goroutine exists.", "goroutines": [{ "name": "main", "state": "running", "line": 6, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },
@@ -136,7 +136,7 @@
       "id": "no-default",
       "label": "Goes wrong: no default",
       "kind": "wrong",
-      "note": "The same program without `default`. You predicted this deadlock on 11 Dec.",
+      "note": "The same program without `default`. It ends in a deadlock.",
       "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tc := make(chan int)\n\tselect {\n\tcase v := <-c:\n\t\tfmt.Println(\"got\", v)\n\t}\n}",
       "steps": [
         { "actor": "main", "line": 6, "explain": "`main` makes a channel. No other goroutine exists.", "goroutines": [{ "name": "main", "state": "running", "line": 6, "vars": {} }], "channels": [{ "name": "c", "type": "chan int", "capacity": 0, "values": [], "closed": false }], "output": [] },

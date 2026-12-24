@@ -1,0 +1,49 @@
+{
+  "id": "default-selection",
+  "task": {
+    "text": "`check` looks in a mail channel. Change it so that it never waits: it prints the new mail if there is one, and `no mail` if there is none. Do not change `main`.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc check(mail chan string) {\n\tfmt.Println(\"new mail:\", <-mail)\n}\n\nfunc main() {\n\tmail := make(chan string, 1)\n\tcheck(mail)\n\tmail <- \"hello\"\n\tcheck(mail)\n\tcheck(mail)\n}\n",
+    "expected": "no mail\nnew mail: hello\nno mail",
+    "hints": [
+      "The plain receive waits for ever on an empty channel. You need a way to try a receive and give up at once.",
+      "Write a `select` with two cases: one receives from `mail` into a variable, the other is `default`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc check(mail chan string) {\n\tselect {\n\tcase m := <-mail:\n\t\tfmt.Println(\"new mail:\", m)\n\tdefault:\n\t\tfmt.Println(\"no mail\")\n\t}\n}\n\nfunc main() {\n\tmail := make(chan string, 1)\n\tcheck(mail)\n\tmail <- \"hello\"\n\tcheck(mail)\n\tcheck(mail)\n}\n"
+  },
+  "check": [
+    {
+      "question": "When does the `default` case of a `select` run?",
+      "options": [
+        "When no other case is ready at that moment",
+        "After all the other cases have run",
+        "Only when a channel is closed"
+      ],
+      "answer": 0,
+      "why": "`default` is for the moment when nothing else can go ahead. Then `select` does not wait."
+    },
+    {
+      "question": "A loop has a `select` with `default` and no `Sleep`, and nothing is ready yet. What does the loop do?",
+      "options": [
+        "It waits inside the `select`",
+        "It goes round again and again without pausing",
+        "It ends"
+      ],
+      "answer": 1,
+      "why": "`default` never waits, so only something else in the loop could slow it down."
+    },
+    {
+      "question": "What is the difference between `time.Tick(d)` and `time.After(d)`?",
+      "options": [
+        "`Tick` sends once, `After` sends again and again",
+        "They are the same",
+        "`Tick` sends again and again, `After` sends once"
+      ],
+      "answer": 2,
+      "why": "`Tick` gives a value every `d`. `After` gives a single value, after `d`."
+    }
+  ],
+  "authorNotes": [
+    "On 12 Dec, in 60 runs of the author's version with its boom at 500 ms, 32 runs had 4 ticks and 28 had 5.",
+    "On 11 Dec the author predicted the deadlock of the program without `default`."
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "channels",
+  "task": {
+    "text": "This program asks two shops for the price of the same bike. Change it so that `askShop` sends its price on a channel, and `main` prints only the lower price. `main` must not use `time.Sleep` to wait.",
+    "given": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc askShop(price int, ms int) {\n\ttime.Sleep(time.Duration(ms) * time.Millisecond)\n\tfmt.Println(\"price:\", price)\n}\n\nfunc main() {\n\tgo askShop(120, 100)\n\tgo askShop(95, 20)\n\ttime.Sleep(300 * time.Millisecond)\n}\n",
+    "expected": "cheapest: 95",
+    "hints": [
+      "Make a `chan int` in `main` and give it to both calls. Inside `askShop`, send the price and do not print it.",
+      "Receive twice, with `a := <-c` and `b := <-c`. You cannot know which shop answers first, so compare `a` and `b` with `if`."
+    ],
+    "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc askShop(price int, ms int, c chan int) {\n\ttime.Sleep(time.Duration(ms) * time.Millisecond)\n\tc <- price\n}\n\nfunc main() {\n\tc := make(chan int)\n\tgo askShop(120, 100, c)\n\tgo askShop(95, 20, c)\n\ta := <-c\n\tb := <-c\n\tif b < a {\n\t\ta = b\n\t}\n\tfmt.Println(\"cheapest:\", a)\n}\n"
+  },
+  "check": [
+    {
+      "question": "`c` was made with `make(chan int)`. A goroutine runs `c <- 5`, and nobody is receiving yet. What happens?",
+      "options": [
+        "The 5 is stored in the channel and the goroutine goes on",
+        "The goroutine waits until somebody receives",
+        "The 5 is thrown away"
+      ],
+      "answer": 1,
+      "why": "This channel has no room to store a value. The send and the receive have to meet."
+    },
+    {
+      "question": "Which way does the value move in `v := <-c`?",
+      "options": [
+        "Out of the channel, into `v`",
+        "Out of `v`, into the channel"
+      ],
+      "answer": 0,
+      "why": "The arrow points the way the value moves: away from `c`, towards `v`."
+    },
+    {
+      "question": "`main` runs `x := <-c`, but no other goroutine exists. What do you see?",
+      "options": [
+        "`x` is 0 and the program goes on",
+        "The program ends quietly",
+        "A fatal error: all goroutines are asleep"
+      ],
+      "answer": 2,
+      "why": "Nobody can ever send, so `main` can never wake up. Go notices this and stops the program."
+    }
+  ],
+  "authorNotes": [
+    "On 12 Dec, in 2,000 runs of the program on the author's laptop, -5 came first 1,091 times and 17 came first 909 times.",
+    "The author's own runs on 10 Dec showed both orders too.",
+    "On 10 Dec the author expected the crash of the `greet` program with `go greet(c)` commented out."
+  ]
+}

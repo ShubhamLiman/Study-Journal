@@ -1,0 +1,49 @@
+{
+  "id": "buffered-channels",
+  "task": {
+    "text": "People wait in a line, and the line is a channel. This program stops with a deadlock. Change the `make` line so that the line has as few slots as possible, but enough. Then let Dina join: send her after Asha has been served.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tline := make(chan string)\n\tline <- \"Asha\"\n\tline <- \"Ben\"\n\tline <- \"Chen\"\n\tfmt.Println(\"serving\", <-line)\n\tfmt.Println(\"serving\", <-line)\n\tfmt.Println(\"serving\", <-line)\n}\n",
+    "expected": "serving Asha\nserving Ben\nserving Chen\nserving Dina",
+    "note": "Do not use `go`. Only `main` runs here.",
+    "hints": [
+      "Count how many names are inside the channel at the same time, at its fullest.",
+      "Three slots are enough. After the first receive one slot is free again, so send Dina there. You also need one more receive at the end."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tline := make(chan string, 3)\n\tline <- \"Asha\"\n\tline <- \"Ben\"\n\tline <- \"Chen\"\n\tfmt.Println(\"serving\", <-line)\n\tline <- \"Dina\"\n\tfmt.Println(\"serving\", <-line)\n\tfmt.Println(\"serving\", <-line)\n\tfmt.Println(\"serving\", <-line)\n}\n"
+  },
+  "check": [
+    {
+      "question": "A channel has 2 slots and both are full. Only `main` exists, and it sends one more value. What happens?",
+      "options": [
+        "The oldest value is replaced",
+        "The send waits for ever, so Go stops with a deadlock",
+        "The channel grows to 3 slots"
+      ],
+      "answer": 1,
+      "why": "A send into a full channel waits. Nobody else can take a value out."
+    },
+    {
+      "question": "You send 7 and then 8 into a buffered channel. What does the first receive give?",
+      "options": [
+        "7",
+        "8",
+        "Either one"
+      ],
+      "answer": 0,
+      "why": "Values come out in the order they went in."
+    },
+    {
+      "question": "`c := make(chan int, 1)`. `main` runs `c <- 4` and nobody is receiving. What happens?",
+      "options": [
+        "`main` waits for a receiver",
+        "The program panics",
+        "`main` goes on with the next line"
+      ],
+      "answer": 2,
+      "why": "There is a free slot, so the value is put there and the sender does not wait."
+    }
+  ],
+  "authorNotes": [
+    "On 11 Dec the author predicted the deadlock of the overfilled program, at line 9, `[chan send]`."
+  ]
+}

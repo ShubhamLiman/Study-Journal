@@ -1,0 +1,62 @@
+{
+  "id": "go-test",
+  "task": {
+    "text": "`Eggs` says \"1 eggs\" for one egg. Fix it test first. In a new file `eggs_test.go`, write `TestEggs` with two subtests: `many eggs` wants \"6 eggs\" for 6, and `one egg` wants \"1 egg\" for 1. Put the check in a helper `checkText` that starts with `t.Helper()`. Run `go test -v` and watch `one egg` fail. Then change `Eggs` until both pass.",
+    "given": {
+      "eggs.go": "package main\n\nimport \"fmt\"\n\nfunc Eggs(n int) string {\n\treturn fmt.Sprintf(\"%d eggs\", n)\n}\n\nfunc main() {\n\tfmt.Println(Eggs(6))\n\tfmt.Println(Eggs(1))\n}\n"
+    },
+    "expected": "=== RUN   TestEggs\n=== RUN   TestEggs/many_eggs\n=== RUN   TestEggs/one_egg\n--- PASS: TestEggs (0.00s)\n    --- PASS: TestEggs/many_eggs (0.00s)\n    --- PASS: TestEggs/one_egg (0.00s)\nPASS\nok  \texample/eggs\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "The helper takes three things: `t testing.TB`, `got` and `want`, both strings. Each subtest is one call of `t.Run` with a name and a function.",
+      "In a subtest, write `checkText(t, Eggs(1), \"1 egg\")`. To make it pass, `Eggs` needs an `if` for the case `n == 1` before the `return` it already has."
+    ],
+    "folder": "eggs",
+    "files": {
+      "eggs.go": "package main\n\nimport \"fmt\"\n\nfunc Eggs(n int) string {\n\tif n == 1 {\n\t\treturn \"1 egg\"\n\t}\n\treturn fmt.Sprintf(\"%d eggs\", n)\n}\n\nfunc main() {\n\tfmt.Println(Eggs(6))\n\tfmt.Println(Eggs(1))\n}\n",
+      "eggs_test.go": "package main\n\nimport \"testing\"\n\nfunc checkText(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}\n\nfunc TestEggs(t *testing.T) {\n\tt.Run(\"many eggs\", func(t *testing.T) {\n\t\tcheckText(t, Eggs(6), \"6 eggs\")\n\t})\n\tt.Run(\"one egg\", func(t *testing.T) {\n\t\tcheckText(t, Eggs(1), \"1 egg\")\n\t})\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestEggs\n=== RUN   TestEggs/many_eggs\n=== RUN   TestEggs/one_egg\n--- PASS: TestEggs (0.00s)\n    --- PASS: TestEggs/many_eggs (0.00s)\n    --- PASS: TestEggs/one_egg (0.00s)\nPASS\nok  \texample/eggs\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "A test calls a helper, and the helper calls `t.Errorf`. The helper starts with `t.Helper()`. Which line does the message name?",
+      "options": [
+        "The line of `t.Errorf` in the helper",
+        "The first line of the test file",
+        "The line in the test that called the helper"
+      ],
+      "answer": 2,
+      "why": "`t.Helper()` tells Go to skip the helper and name the line that called it."
+    },
+    {
+      "question": "`go test` says `[build failed]`. What happened?",
+      "options": [
+        "A test ran and got a wrong answer",
+        "The code did not compile, so no test ran",
+        "Every test passed, but too slowly"
+      ],
+      "answer": 1,
+      "why": "Without a program that compiles there is nothing to run. A test that ran and failed shows `--- FAIL`."
+    },
+    {
+      "question": "In test-driven development, what do you do first for a new feature?",
+      "options": [
+        "Write a test for it and watch it fail",
+        "Write the code, then test it",
+        "Tidy the old code"
+      ],
+      "answer": 0,
+      "why": "Red comes first. It shows that the test can notice that something is missing."
+    }
+  ],
+  "authorNotes": [
+    "On 16 Dec the very first test failed at once: `Hello` returned \"hello world\" and the test wanted \"Hello, world\".",
+    "The helper, Spanish and French followed on 17 Dec."
+  ]
+}

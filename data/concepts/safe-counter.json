@@ -78,7 +78,7 @@
     "Without the `Sleep`: how many `Inc` calls are done when `Value` gets the lock. 600 runs printed 0 (305 times), 1 (209) or 2 (86).",
     "Without the lock in `Value`: after how many rounds it crashes. It crashed in 100 of 100 test runs."
   ],
-  "rust": "Rust has no way to forget the lock here: the map would live inside the `Mutex`, and locking is the only way to reach it (Book chapter 16, not reached yet).",
+  "rust": "Rust has no way to forget the lock here: the map would live inside the `Mutex`, and locking is the only way to reach it.",
   "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\ntype SafeCounter struct {\n\tmu sync.Mutex\n\tv  map[string]int\n}\n\nfunc (c *SafeCounter) Inc(key string) {\n\tc.mu.Lock()\n\tc.v[key]++\n\tc.mu.Unlock()\n}\n\nfunc (c *SafeCounter) Value(key string) int {\n\tc.mu.Lock()\n\tdefer c.mu.Unlock()\n\treturn c.v[key]\n}\n\nfunc main() {\n\tc := SafeCounter{v: make(map[string]int)}\n\tfor range 2 {\n\t\tgo c.Inc(\"somekey\")\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(c.Value(\"somekey\"))\n}",
   "traces": [
     {

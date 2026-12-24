@@ -1,0 +1,48 @@
+{
+  "id": "range-and-close",
+  "task": {
+    "text": "`main` receives exactly three times, but `countdown` sends more numbers. Change the program so that `main` prints every number, however many are sent, and then `lift off`.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc countdown(from int, c chan int) {\n\tfor i := from; i > 0; i-- {\n\t\tc <- i\n\t}\n}\n\nfunc main() {\n\tc := make(chan int)\n\tgo countdown(5, c)\n\tfmt.Println(<-c)\n\tfmt.Println(<-c)\n\tfmt.Println(<-c)\n\tfmt.Println(\"lift off\")\n}\n",
+    "expected": "5\n4\n3\n2\n1\nlift off",
+    "hints": [
+      "`main` should not count. Which loop receives until the sender says it is finished?",
+      "Use `for n := range c` in `main`. The loop can only end if `countdown` calls `close` after its own loop."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc countdown(from int, c chan int) {\n\tfor i := from; i > 0; i-- {\n\t\tc <- i\n\t}\n\tclose(c)\n}\n\nfunc main() {\n\tc := make(chan int)\n\tgo countdown(5, c)\n\tfor n := range c {\n\t\tfmt.Println(n)\n\t}\n\tfmt.Println(\"lift off\")\n}\n"
+  },
+  "check": [
+    {
+      "question": "When does `for v := range c` end?",
+      "options": [
+        "When the channel is empty",
+        "When the channel is closed and empty",
+        "As soon as `close(c)` is called"
+      ],
+      "answer": 1,
+      "why": "Empty only means nothing at the moment. Values left after `close` are still received first."
+    },
+    {
+      "question": "Who should call `close(c)`?",
+      "options": [
+        "The sender, after its last send",
+        "The receiver, when it has enough",
+        "Nobody, Go does it"
+      ],
+      "answer": 0,
+      "why": "Only the sender knows that no more values are coming. A send on a closed channel panics."
+    },
+    {
+      "question": "A channel is closed and empty. What does `v, ok := <-c` give, for a `chan int`?",
+      "options": [
+        "It waits for a new value",
+        "A panic",
+        "`v` is 0 and `ok` is `false`"
+      ],
+      "answer": 2,
+      "why": "A receive on a closed, empty channel does not wait. `ok` tells you that the value was not sent."
+    }
+  ],
+  "authorNotes": [
+    "On 12 Dec the author put `close` after the loop that receives."
+  ]
+}

@@ -14,7 +14,7 @@
     "lgwt/hello/hello_test.go",
     "lgwt/hello/hello.go"
   ],
-  "explanation": "A **test** is a small function that checks another function for you. It calls your function, keeps the answer in `got`, and compares it with `want`, the answer you expect. If they are the same, the test stays silent. If not, it calls `t.Errorf`, and the test fails.\n\nNothing has to be registered. `go test` finds a test by its name:\n\n- The file name ends in `_test.go`, in the same folder and package as the code.\n- The function name starts with `Test`.\n- It takes one parameter, `t *testing.T`.\n\n**Write the test before the code.** This way of working is called test-driven development, and it goes round in small steps. **Red:** write a test for the next thing the code should do, and watch it fail. **Green:** write just enough code to make it pass. **Refactor:** tidy the code while the test keeps passing.\n\nOne test can hold several cases. `t.Run(\"a name\", func(t *testing.T) { ... })` starts a **subtest**, and each one passes or fails on its own. `go test -v` lists them all.\n\nWhen every subtest repeats the same check, move it into a **helper**. Yours is `assertCorrectMessage(t, got, want)`. It starts with `t.Helper()`, and that line matters: without it, every failure points to the same place inside the helper. With it, the message names the line of the test that failed.\n\nEach round below is one lesson, in the order of your commits. On 16 Dec your very first test did its job at once: `Hello` returned \"hello world\", the test wanted \"Hello, world\", and it failed. On 17 Dec came the helper, Spanish and French.",
+  "explanation": "A **test** is a small function that checks another function for you. It calls your function, keeps the answer in `got`, and compares it with `want`, the answer you expect. If they are the same, the test stays silent. If not, it calls `t.Errorf`, and the test fails.\n\nNothing has to be registered. `go test` finds a test by its name:\n\n- The file name ends in `_test.go`, in the same folder and package as the code.\n- The function name starts with `Test`.\n- It takes one parameter, `t *testing.T`.\n\n**Write the test before the code.** This way of working is called test-driven development, and it goes round in small steps. **Red:** write a test for the next thing the code should do, and watch it fail. **Green:** write just enough code to make it pass. **Refactor:** tidy the code while the test keeps passing.\n\nOne test can hold several cases. `t.Run(\"a name\", func(t *testing.T) { ... })` starts a **subtest**, and each one passes or fails on its own. `go test -v` lists them all.\n\nWhen every subtest repeats the same check, move it into a **helper**. Here it is `assertCorrectMessage(t, got, want)`. It starts with `t.Helper()`, and that line matters: without it, every failure points to the same place inside the helper. With it, the message names the line of the test that failed.\n\nEach round below is one small step, in the order of the author's commits. The very first test did its job at once: `Hello` returned \"hello world\", the test wanted \"Hello, world\", and it failed. Later came the helper, Spanish and French.",
   "diagram": {
     "title": "One small step at a time, and what a test does in each",
     "caption": "`Hello` gives its answer back instead of printing it. That is why a test can check it, and `main` can still print it.",
@@ -171,7 +171,7 @@
     "A helper takes `t testing.TB` instead of `t *testing.T`. That type fits both tests and benchmarks.",
     "When a function gets a new parameter, the compiler lists every call that has to change."
   ],
-  "rust": "Rust keeps these tests in the same file as the code, in a module marked `#[cfg(test)]`, with `#[test]` on each function. `cargo test` runs them. You have not reached this yet: it is chapter 11 of the Book.",
+  "rust": "Rust keeps these tests in the same file as the code, in a module marked `#[cfg(test)]`, with `#[test]` on each function. `cargo test` runs them.",
   "rounds": [
     {
       "title": "Say hello",
@@ -180,7 +180,7 @@
         {
           "id": "r1-red",
           "phase": "red",
-          "note": "Your first test. It finds that `Hello` returns the wrong text.",
+          "note": "The first test. It finds that `Hello` returns the wrong text.",
           "command": "go test",
           "files": [
             {
@@ -434,7 +434,7 @@
         {
           "id": "r1-green",
           "phase": "green",
-          "note": "You correct the text in `Hello`. The test stays as it is.",
+          "note": "The text in `Hello` is corrected. The test stays as it is.",
           "command": "go test",
           "commit": "f1c6dcf",
           "files": [
@@ -8264,7 +8264,7 @@
       ]
     }
   ],
-  "programNote": "This is your code from 16 and 17 Dec. The stages without a commit are put together from your session log. Some subtests have a shorter name here, so that they fit.",
+  "programNote": "Stages with a commit are the author's real commits, the others are put together in the same order, and some subtest names are shortened to fit.",
   "reading": [
     {
       "text": "=== RUN   TestHello",

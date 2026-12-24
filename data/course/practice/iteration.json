@@ -1,0 +1,59 @@
+{
+  "id": "iteration",
+  "task": {
+    "text": "`Fence(posts)` should draw a fence: one `|` for each post, and `--` between two posts. So 3 posts give `|--|--|`, and 0 posts give an empty string. The tests are ready and fail. Write `Fence` with a `for` loop and a `strings.Builder`. Then add `ExampleFence` to the test file. It prints a fence with 4 posts and ends with an output comment. Run `go test -v`.",
+    "given": {
+      "fence.go": "package main\n\nimport \"fmt\"\n\nfunc Fence(posts int) string {\n\treturn \"\"\n}\n\nfunc main() {\n\tfmt.Println(Fence(5))\n}\n",
+      "fence_test.go": "package main\n\nimport \"testing\"\n\nfunc checkFence(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}\n\nfunc TestFence(t *testing.T) {\n\tcheckFence(t, Fence(3), \"|--|--|\")\n\tcheckFence(t, Fence(1), \"|\")\n\tcheckFence(t, Fence(0), \"\")\n}\n"
+    },
+    "expected": "=== RUN   TestFence\n--- PASS: TestFence (0.00s)\n=== RUN   ExampleFence\n--- PASS: ExampleFence (0.00s)\nPASS\nok  \texample/fence\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "The loop runs once for each post. There is one `--` less than there are posts. In which turn should you not write it?",
+      "Inside the loop, write `--` only when `i > 0`, and after that always write `|`. After the loop, return the text with `String()`. The example calls `fmt.Println(Fence(4))`."
+    ],
+    "folder": "fence",
+    "files": {
+      "fence.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\nfunc Fence(posts int) string {\n\tvar fence strings.Builder\n\tfor i := 0; i < posts; i++ {\n\t\tif i > 0 {\n\t\t\tfence.WriteString(\"--\")\n\t\t}\n\t\tfence.WriteString(\"|\")\n\t}\n\treturn fence.String()\n}\n\nfunc main() {\n\tfmt.Println(Fence(5))\n}\n",
+      "fence_test.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc checkFence(t testing.TB, got, want string) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}\n\nfunc TestFence(t *testing.T) {\n\tcheckFence(t, Fence(3), \"|--|--|\")\n\tcheckFence(t, Fence(1), \"|\")\n\tcheckFence(t, Fence(0), \"\")\n}\n\nfunc ExampleFence() {\n\tfmt.Println(Fence(4))\n\t// Output: |--|--|--|\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestFence\n--- PASS: TestFence (0.00s)\n=== RUN   ExampleFence\n--- PASS: ExampleFence (0.00s)\nPASS\nok  \texample/fence\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "How many times does the body of `for i := 0; i < 0; i++ { }` run?",
+      "options": [
+        "Once",
+        "Never",
+        "It never stops"
+      ],
+      "answer": 1,
+      "why": "The condition is checked before the first turn, and 0 < 0 is false."
+    },
+    {
+      "question": "Why can a `strings.Builder` be faster than `+=` in a loop?",
+      "options": [
+        "`+=` makes a new string and copies the old letters on every turn",
+        "The Builder runs the loop fewer times",
+        "`+=` only works with numbers"
+      ],
+      "answer": 0,
+      "why": "A string cannot change. The Builder adds to the end of one buffer."
+    },
+    {
+      "question": "You run plain `go test`. What happens to `BenchmarkRepeat`?",
+      "options": [
+        "It runs once and prints its time",
+        "It fails",
+        "It is compiled but not run"
+      ],
+      "answer": 2,
+      "why": "Benchmarks run only when you ask with `-bench`."
+    }
+  ]
+}

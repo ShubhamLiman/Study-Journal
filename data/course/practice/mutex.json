@@ -1,0 +1,48 @@
+{
+  "id": "mutex",
+  "task": {
+    "text": "One goroutine for each deposit and each withdrawal changes `balance`. There is a data race. Use one `sync.Mutex` so that both kinds of goroutines take turns, and lock it in `main` too when you read the balance.",
+    "given": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc deposit(balance *int) {\n\t*balance += 2\n}\n\nfunc withdraw(balance *int) {\n\t*balance--\n}\n\nfunc main() {\n\tbalance := 0\n\tfor i := 0; i < 1000; i++ {\n\t\tgo deposit(&balance)\n\t\tgo withdraw(&balance)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(\"balance:\", balance)\n}\n",
+    "expected": "balance: 1000",
+    "hints": [
+      "Both functions change the same variable. How many locks should there be?",
+      "Declare `var mu sync.Mutex` in `main` and pass `&mu` to both functions, as `*sync.Mutex`. In each, call `mu.Lock()` before the change and `mu.Unlock()` after it."
+    ],
+    "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\nfunc deposit(balance *int, mu *sync.Mutex) {\n\tmu.Lock()\n\t*balance += 2\n\tmu.Unlock()\n}\n\nfunc withdraw(balance *int, mu *sync.Mutex) {\n\tmu.Lock()\n\t*balance--\n\tmu.Unlock()\n}\n\nfunc main() {\n\tvar mu sync.Mutex\n\tbalance := 0\n\tfor i := 0; i < 1000; i++ {\n\t\tgo deposit(&balance, &mu)\n\t\tgo withdraw(&balance, &mu)\n\t}\n\ttime.Sleep(time.Second)\n\tmu.Lock()\n\tfmt.Println(\"balance:\", balance)\n\tmu.Unlock()\n}\n"
+  },
+  "check": [
+    {
+      "question": "A goroutine calls `mu.Lock()` while another one holds the lock. What happens?",
+      "options": [
+        "It gets an error",
+        "It waits until the lock is free",
+        "It goes in as well"
+      ],
+      "answer": 1,
+      "why": "Only one goroutine at a time can hold the lock. The others wait."
+    },
+    {
+      "question": "Why do we pass `*sync.Mutex` and not `sync.Mutex`?",
+      "options": [
+        "A copy is a second lock, so nobody has to wait",
+        "A pointer makes the lock faster",
+        "Go cannot compile a `sync.Mutex` parameter"
+      ],
+      "answer": 0,
+      "why": "Every copy is its own key to the same room, so nothing is protected. Go compiles it, which makes the mistake easy to miss."
+    },
+    {
+      "question": "Two functions change `count`. Only one of them locks `mu`. Is `count` protected?",
+      "options": [
+        "Yes, one lock is enough",
+        "Yes, the lock notices every change",
+        "No, a lock only stops goroutines that ask for it"
+      ],
+      "answer": 2,
+      "why": "The function that does not call `Lock` walks straight in."
+    }
+  ],
+  "authorNotes": [
+    "On 13 Dec the author tried no mutex, a copied mutex and one shared mutex, with 1000 goroutines. No mutex printed 995, 981, 986, 987 and 978, the copied mutex 982, 995 and 983, and the shared mutex 1000 three times."
+  ]
+}

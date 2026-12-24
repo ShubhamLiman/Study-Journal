@@ -1,0 +1,61 @@
+{
+  "id": "structs-methods-interfaces",
+  "task": {
+    "text": "A `Ride` is anything with a `Cost() int` method. `Bus` has one, `Taxi` does not yet. A taxi costs 50, plus 15 for each km. Write a table-driven test `TestCost` in `ride_test.go`, with the rows `Bus` (5 stops, cost 20) and `Taxi` (4 km, cost 110). Each row has a `name`, a `ride` of type `Ride` and a `want`. Run it, read the error, then give `Taxi` its method.",
+    "given": {
+      "ride.go": "package main\n\nimport \"fmt\"\n\ntype Ride interface {\n\tCost() int\n}\n\ntype Bus struct {\n\tStops int\n}\n\ntype Taxi struct {\n\tKm int\n}\n\nfunc (b Bus) Cost() int {\n\treturn 10 + 2*b.Stops\n}\n\nfunc main() {\n\tbus := Bus{Stops: 5}\n\tfmt.Println(bus.Cost())\n}\n"
+    },
+    "expected": "=== RUN   TestCost\n=== RUN   TestCost/Bus\n=== RUN   TestCost/Taxi\n--- PASS: TestCost (0.00s)\n    --- PASS: TestCost/Bus (0.00s)\n    --- PASS: TestCost/Taxi (0.00s)\nPASS\nok  \texample/rides\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "The table is a slice of a struct with no name: `[]struct { ... }{ ... }`. One loop with `range` takes the rows, and `t.Run(tt.name, ...)` runs each one.",
+      "In the subtest, compare `tt.ride.Cost()` with `tt.want`. The new method starts with `func (t Taxi) Cost() int` and uses `t.Km`."
+    ],
+    "folder": "rides",
+    "files": {
+      "ride.go": "package main\n\nimport \"fmt\"\n\ntype Ride interface {\n\tCost() int\n}\n\ntype Bus struct {\n\tStops int\n}\n\ntype Taxi struct {\n\tKm int\n}\n\nfunc (b Bus) Cost() int {\n\treturn 10 + 2*b.Stops\n}\n\nfunc (t Taxi) Cost() int {\n\treturn 50 + 15*t.Km\n}\n\nfunc main() {\n\tbus := Bus{Stops: 5}\n\tfmt.Println(bus.Cost())\n}\n",
+      "ride_test.go": "package main\n\nimport \"testing\"\n\nfunc TestCost(t *testing.T) {\n\tcostTests := []struct {\n\t\tname string\n\t\tride Ride\n\t\twant int\n\t}{\n\t\t{name: \"Bus\", ride: Bus{Stops: 5}, want: 20},\n\t\t{name: \"Taxi\", ride: Taxi{Km: 4}, want: 110},\n\t}\n\n\tfor _, tt := range costTests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgot := tt.ride.Cost()\n\t\t\tif got != tt.want {\n\t\t\t\tt.Errorf(\"%#v got %d want %d\", tt.ride, got, tt.want)\n\t\t\t}\n\t\t})\n\t}\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestCost\n=== RUN   TestCost/Bus\n=== RUN   TestCost/Taxi\n--- PASS: TestCost (0.00s)\n    --- PASS: TestCost/Bus (0.00s)\n    --- PASS: TestCost/Taxi (0.00s)\nPASS\nok  \texample/rides\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "What must a type do to be a `Ride` with `type Ride interface { Cost() int }`?",
+      "options": [
+        "Have a method `Cost() int`",
+        "Say that it implements `Ride`",
+        "Have a field named `Cost`"
+      ],
+      "answer": 0,
+      "why": "Go only looks at the methods. Nothing has to be declared."
+    },
+    {
+      "question": "A variable `r` of type `Ride` holds a `Taxi`. Which code runs for `r.Cost()`?",
+      "options": [
+        "The `Cost` of `Bus`, because it was written first",
+        "The `Cost` of `Taxi`",
+        "The `Cost` of every ride type"
+      ],
+      "answer": 1,
+      "why": "The value inside the interface decides which method runs."
+    },
+    {
+      "question": "You want to test one more case in a table-driven test. What do you add?",
+      "options": [
+        "A new test function",
+        "A new loop",
+        "A new row in the table"
+      ],
+      "answer": 2,
+      "why": "The loop runs every row, so one row is one more case."
+    }
+  ],
+  "authorNotes": [
+    "The author predicted the missing-method error and, with a small spelling and spacing slip, the `%#v` message."
+  ]
+}

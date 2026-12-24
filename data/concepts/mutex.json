@@ -6,7 +6,7 @@
   "tour": { "page": "Concurrency 9", "url": "https://go.dev/tour/concurrency/9" },
   "taughtOn": "2026-12-13",
   "learnerCodePath": "concurrency/mutex/main.go",
-  "explanation": "A **mutex** is a lock. It keeps goroutines from using the same variable at the same time, so it fixes the data race from the previous page.\n\nThink of a room with one key. Whoever has the key may go in. Everyone else waits at the door until the key comes back.\n\n`mu.Lock()` takes the key, or waits until it is free. `mu.Unlock()` gives it back. The code between them is called the **critical section**, and only one goroutine at a time runs it. So nobody can get in between the read and the write of `*c++`.\n\nThis only works when there is **one** key. If you pass the mutex by value, every goroutine gets its own copy: its own key to the same room. Nobody ever waits, and nothing is protected. Pass a pointer, `*sync.Mutex`.\n\nYou tried all three on 13 Dec, with 1000 goroutines:\n\n- No mutex: 995, 981, 986, 987, 978\n- A copied mutex: 982, 995, 983\n- One shared mutex, `*sync.Mutex`: 1000, 1000, 1000",
+  "explanation": "A **mutex** is a lock. It keeps goroutines from using the same variable at the same time, so it fixes the data race from the previous page.\n\nThink of a room with one key. Whoever has the key may go in. Everyone else waits at the door until the key comes back.\n\n`mu.Lock()` takes the key, or waits until it is free. `mu.Unlock()` gives it back. The code between them is called the **critical section**, and only one goroutine at a time runs it. So nobody can get in between the read and the write of `*c++`.\n\nThis only works when there is **one** key. If you pass the mutex by value, every goroutine gets its own copy: its own key to the same room. Nobody ever waits, and nothing is protected. Pass a pointer, `*sync.Mutex`.\n\nThe author ran all three with 1000 goroutines. These numbers were printed:\n\n- No mutex: 995, 981, 986, 987, 978\n- A copied mutex: 982, 995, 983\n- One shared mutex, `*sync.Mutex`: 1000, 1000, 1000",
   "diagram": {
     "title": "One shared lock, or a copy for everyone",
     "caption": "Blue means: this goroutine holds a lock. Amber means: it is waiting for one. In the second picture nobody waits, and that is the problem.",
@@ -95,14 +95,14 @@
     "With a copied mutex: the result. The same test lost an update 836 times in 3,000,000.",
     "Without `Sleep`: how far the others get. 900 test runs printed 0 (473 times), 1 (426) or 2 (once)."
   ],
-  "rust": "In Rust a `Mutex<T>` holds the data inside the lock, so you cannot reach the data without locking first (Book chapter 16, not reached yet).",
+  "rust": "In Rust a `Mutex<T>` holds the data inside the lock, so you cannot reach the data without locking first.",
   "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\nfunc inc(c *int, mu *sync.Mutex) {\n\tmu.Lock()\n\t*c++\n\tmu.Unlock()\n}\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count, &mu)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(count)\n}",
   "traces": [
     {
       "id": "turns",
       "label": "They take turns",
       "kind": "run",
-      "note": "Your program from 13 Dec, with 2 goroutines instead of 1000.",
+      "note": "The program with one shared lock, with 2 goroutines instead of 1000.",
       "steps": [
         { "actor": "main", "line": 16, "explain": "`mu` is a mutex: a lock. It starts unlocked, so it is ready to use.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }], "channels": [], "memory": [], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
         { "actor": "main", "line": 17, "explain": "`count` is the variable that the lock is going to protect.", "goroutines": [{ "name": "main", "state": "running", "line": 17, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "mutexes": [{ "name": "mu", "heldBy": null }], "output": [], "clock": 0 },
@@ -130,7 +130,7 @@
       "id": "copied",
       "label": "Goes wrong: copied lock",
       "kind": "wrong",
-      "note": "Your second version: `mu sync.Mutex` without the `*`. Rare with 2 goroutines; your 1000 lost updates in all three runs.",
+      "note": "`mu sync.Mutex` without the `*`. Rare with 2 goroutines; with 1000, all three runs lost updates.",
       "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\nfunc inc(c *int, mu sync.Mutex) {\n\tmu.Lock()\n\t*c++\n\tmu.Unlock()\n}\n\nfunc main() {\n\tvar mu sync.Mutex\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count, mu)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(count)\n}",
       "steps": [
         { "actor": "main", "line": 16, "explain": "`mu` is a mutex: a lock. It starts unlocked, so it is ready to use.", "goroutines": [{ "name": "main", "state": "running", "line": 16, "vars": {} }], "channels": [], "memory": [], "mutexes": [{ "name": "mu", "note": "the original", "heldBy": null }], "output": [], "clock": 0 },

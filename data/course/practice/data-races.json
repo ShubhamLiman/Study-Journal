@@ -1,0 +1,49 @@
+{
+  "id": "data-races",
+  "task": {
+    "text": "100 goroutines sell 2 tickets each, and all of them change `total`. This is a data race. Fix it without `time.Sleep`: only `main` may change `total`. The goroutines tell `main` how many tickets they sold through a channel.",
+    "given": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc sell(tickets int, total *int) {\n\t*total += tickets\n}\n\nfunc main() {\n\ttotal := 0\n\tfor i := 0; i < 100; i++ {\n\t\tgo sell(2, &total)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(\"tickets sold:\", total)\n}\n",
+    "expected": "tickets sold: 200",
+    "note": "The program you are given may print 200 by luck. It is still wrong.",
+    "hints": [
+      "If a goroutine does not get the address of `total`, it cannot change it. What can it do with its number instead?",
+      "Give `sell` a `chan int` and let it send `tickets`. In `main`, start the 100 goroutines, then receive 100 times in a second loop and add each value to `total`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc sell(tickets int, c chan int) {\n\tc <- tickets\n}\n\nfunc main() {\n\tc := make(chan int)\n\tfor i := 0; i < 100; i++ {\n\t\tgo sell(2, c)\n\t}\n\ttotal := 0\n\tfor i := 0; i < 100; i++ {\n\t\ttotal += <-c\n\t}\n\tfmt.Println(\"tickets sold:\", total)\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which of these is a data race?",
+      "options": [
+        "Two goroutines only read the same variable at the same time",
+        "Two goroutines use the same variable at the same time, and one of them writes",
+        "Two goroutines each change their own variable"
+      ],
+      "answer": 1,
+      "why": "A race needs a shared variable, use at the same time, and at least one write."
+    },
+    {
+      "question": "A program with a data race printed the right number 100 times. What does that tell you?",
+      "options": [
+        "Nothing for sure: the next run can still be wrong",
+        "The program is correct",
+        "The race only happens on the first run"
+      ],
+      "answer": 0,
+      "why": "The result depends on timing. A right answer can be luck."
+    },
+    {
+      "question": "Why can `count++` lose an update?",
+      "options": [
+        "Go skips it when it is busy",
+        "`int` is too small",
+        "It is three steps, and another goroutine can get in between them"
+      ],
+      "answer": 2,
+      "why": "It reads, adds and writes. Two goroutines can both read the same old number."
+    }
+  ],
+  "authorNotes": [
+    "On 13 Dec the author expected 1000 from the program with 1000 goroutines. Five runs printed 995, 981, 986, 987 and 978."
+  ]
+}

@@ -66,9 +66,9 @@
   ],
   "varies": [
     "Which half arrives first: the line is `-5 17 12` or `17 -5 12`.",
-    "In 2,000 runs on your laptop (12 Dec), -5 came first 1,091 times and 17 came first 909 times. Your own runs on 10 Dec showed both orders too."
+    "In 2,000 test runs, -5 came first 1,091 times and 17 came first 909 times."
   ],
-  "rust": "Rust has the same idea: with `std::sync::mpsc::sync_channel(0)` the sender also waits until the receiver takes the value (Book chapter 16, not reached yet).",
+  "rust": "Rust has the same idea: with `std::sync::mpsc::sync_channel(0)` the sender also waits until the receiver takes the value.",
   "program": "package main\n\nimport \"fmt\"\n\nfunc sum(s []int, c chan int) {\n\tsum := 0\n\tfor _, v := range s {\n\t\tsum += v\n\t}\n\tc <- sum // send sum to c\n}\n\nfunc main() {\n\ts := []int{7, 2, 8, -9, 4, 0}\n\n\tc := make(chan int)\n\tgo sum(s[:len(s)/2], c)\n\tgo sum(s[len(s)/2:], c)\n\tx, y := <-c, <-c // receive from c\n\n\tfmt.Println(x, y, x+y)\n}",
   "traces": [
     {
@@ -149,7 +149,7 @@
       "id": "no-sender",
       "label": "Goes wrong: no sender",
       "kind": "wrong",
-      "note": "Your `greet` program with `go greet(c)` commented out. You predicted this crash on 10 Dec. It happens on every run.",
+      "note": "A `greet` program with `go greet(c)` commented out. It crashes on every run.",
       "program": "package main\n\nimport \"fmt\"\n\nfunc greet(c chan string) {\n\tc <- \"hi from goroutine\"\n}\n\nfunc main() {\n\tc := make(chan string)\n\t// go greet(c)\n\tmsg := <-c\n\tfmt.Println(msg)\n}",
       "steps": [
         { "actor": "main", "line": 10, "explain": "`main` makes the channel `c`.", "goroutines": [{ "name": "main", "state": "running", "line": 10, "vars": {} }], "channels": [{ "name": "c", "type": "chan string", "capacity": 0, "values": [], "closed": false }], "output": [] },

@@ -14,7 +14,7 @@
     "lgwt/pointers/wallet_test.go",
     "lgwt/pointers/wallet.go"
   ],
-  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`. The chapter goes on; this page has the part done so far.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.\n\n**The same check, once.** With `Withdraw` there are two subtests, and both end by comparing a balance. That check moves into a helper, `assertBalance(t, wallet, want)`. `Withdraw` must change the wallet, so it needs `*Wallet`. The helper only reads, so a copy, `wallet Wallet`, is enough.\n\n**An error is a value.** `Withdraw` can fail, so it returns an `error`: `nil` when all is well, or `errors.New(\"...\")` when there is not enough money. It checks **before** it takes anything out, so a refused withdrawal leaves the wallet as it was. The test looks at both: the balance and `err`.",
+  "explanation": "This chapter builds a `Wallet`. Its `balance` starts with a small letter, so other packages cannot set it directly: they go through `Deposit` and `Balance`.\n\n**A value receiver is a copy.** In `func (w Wallet) Deposit`, calling `wallet.Deposit(10)` copies the wallet into `w`. Adding to `w.balance` changes the copy, which is gone when the method returns.\n\n**A pointer receiver gets the address.** In `func (w *Wallet) Deposit`, `w` points at the caller's wallet. `w.balance` is short for `(*w).balance`: Go follows the pointer for you. You still write `wallet.Deposit(10)`, and Go takes the address, `&wallet`, itself.\n\n**A new type from an existing one.** `type Bitcoin int` is stored like an `int`, but it is a different type: Go will not compare a `Bitcoin` with an `int` variable. A bare `10` is an **untyped constant** and takes the type it meets, so `balance != 10` would compile.\n\n**Stringer.** A type with a `String() string` method decides how it is printed with `%s` and `%v`. Inside it, `%d` prints the plain number; `%v` there would call `String()` again, for ever.\n\n**The same check, once.** With `Withdraw` there are two subtests, and both end by comparing a balance. That check moves into a helper, `assertBalance(t, wallet, want)`. `Withdraw` must change the wallet, so it needs `*Wallet`. The helper only reads, so a copy, `wallet Wallet`, is enough.\n\n**An error is a value.** `Withdraw` can fail, so it returns an `error`: `nil` when all is well, or `errors.New(\"...\")` when there is not enough money. It checks **before** it takes anything out, so a refused withdrawal leaves the wallet as it was. The test looks at both: the balance and `err`.",
   "diagram": {
     "title": "A copy, or the real wallet",
     "caption": "The test calls `wallet.Deposit(10)`. What `w` is inside the method decides whether the test's wallet changes.",
@@ -6705,7 +6705,7 @@
       ]
     }
   ],
-  "programNote": "Your code from 22 and 23 Dec: stages with a commit are your commits, the others are put together from your session log, your code and the book's order. Your first failure message had got and want swapped; you fixed it. `%p` addresses are from one run.",
+  "programNote": "Stages with a commit are the author's real commits, the others are put together in the chapter's order, and the `%p` addresses are from one run.",
   "reading": [
     {
       "text": ".\\wallet_test.go:8:12: undefined: Wallet",
@@ -6733,7 +6733,7 @@
     },
     {
       "text": ".\\wallet.go:15:22: fmt.Sprintf format %v with arg b causes recursive\n\t(example/lgwt/pointers.Bitcoin).String method call",
-      "meaning": "You tried `%v` inside `String()`. It would call `String()` again and again, and `go test` checks for that before it runs anything."
+      "meaning": "This comes from `%v` inside `String()`. It would call `String()` again and again, and `go test` checks for that before it runs anything."
     }
   ]
 }

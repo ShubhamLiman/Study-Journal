@@ -12,7 +12,7 @@
       "date": "2026-12-14",
       "summary": "`Crawl` calls itself for every link. One shared map, `visited`, stops it from going in circles. Only `main` runs, so each page waits for the one before it.",
       "learnerCodePath": { "path": "concurrency/webcrawler/main.go", "commit": "15b8c80" },
-      "explanation": "`Crawl` fetches a page, prints it, and then calls **itself** for every link on that page. The argument `depth` says how many more levels it may go.\n\nThe trouble is that the pages link back to each other. `/` links to `/pkg/`, and `/pkg/` links back to `/`. That is a **cycle**. Without a memory the crawl goes round and round until `depth` runs out. You counted it on 14 Dec: `/` and `/pkg/` were fetched 4 times each, and `/cmd/` 3 times.\n\nThink of checking the rooms of a building with a list. You tick off every room, and you skip the ones that have a tick. This only works with **one** list that everybody uses.\n\nSo where does the list live? Every call of `Crawl` has its own `url` and its own `depth`. A map made **inside** `Crawl` would start empty in every call. That is why `visited` is declared outside every function, as a **package-level variable**. All the calls share it.\n\nHere everything still happens in one goroutine, one page after the other. Version 2 changes that.",
+      "explanation": "`Crawl` fetches a page, prints it, and then calls **itself** for every link on that page. The argument `depth` says how many more levels it may go.\n\nThe trouble is that the pages link back to each other. `/` links to `/pkg/`, and `/pkg/` links back to `/`. That is a **cycle**. Without a memory the crawl goes round and round until `depth` runs out. In a test run with depth 4 and all five addresses, `/` and `/pkg/` were fetched 4 times each, and `/cmd/` 3 times.\n\nThink of checking the rooms of a building with a list. You tick off every room, and you skip the ones that have a tick. This only works with **one** list that everybody uses.\n\nSo where does the list live? Every call of `Crawl` has its own `url` and its own `depth`. A map made **inside** `Crawl` would start empty in every call. That is why `visited` is declared outside every function, as a **package-level variable**. All the calls share it.\n\nHere everything still happens in one goroutine, one page after the other. Version 2 changes that.",
       "diagram": {
         "title": "A web with a circle in it",
         "caption": "In the last two pictures every row is one call of `Crawl`, indented below the call that made it. Grey calls return at once. Both start at `/` with depth 4.",
@@ -79,7 +79,7 @@
       "rules": [
         "A function that calls itself needs a way to stop. `Crawl` has two: `depth` runs out, or the page was seen before.",
         "Every call has its own variables. Data that all the calls must share has to live outside them.",
-        "Mark a page **before** any early `return`. Your first try did it after the error check, so `/cmd/` was never written down and was fetched twice.",
+        "Mark a page **before** any early `return`. If you do it after the error check, `/cmd/` is never written down and is fetched twice.",
         "A missing key in a `map[string]bool` gives `false`. So `if visited[url]` is all you need.",
         "A package-level variable is declared with `var`, outside every function. `:=` works only inside functions."
       ],
@@ -91,7 +91,7 @@
           "id": "once",
           "label": "Each page once",
           "kind": "run",
-          "note": "Your version 1, shortened: 4 addresses instead of 5, and a plain map instead of a `Fetcher`.",
+          "note": "Version 1, shortened: 4 addresses instead of 5, and a plain map instead of a `Fetcher`.",
           "steps": [
           { "actor": "main", "line": 34, "explain": "`main` starts the crawl at the first page, with depth 4.", "goroutines": [{ "name": "main", "state": "running", "line": 34, "vars": {} }], "channels": [], "calls": [{ "text": "main()", "line": 34 }, { "text": "Crawl(\"/\", 4)", "line": 14, "state": "starts" }], "memory": [{ "name": "visited", "type": "map[string]bool", "value": "map[]" }], "output": [] },
           { "actor": "main", "line": 18, "explain": "Is \"/\" in `visited`? No, a missing key gives `false`. So this call goes on.", "goroutines": [{ "name": "main", "state": "running", "line": 18, "vars": {} }], "channels": [], "calls": [{ "text": "main()", "line": 34 }, { "text": "Crawl(\"/\", 4)", "line": 18 }], "memory": [{ "name": "visited", "type": "map[string]bool", "value": "map[]", "access": { "by": "main", "op": "read", "key": "/", "value": "false" } }], "output": [] },
@@ -136,7 +136,7 @@
           "id": "late-mark",
           "label": "Goes wrong: marked late",
           "kind": "wrong",
-          "note": "Your first try on 14 Dec: `visited` is updated after the error check. Watch `/cmd/`.",
+          "note": "Here `visited` is updated after the error check. Watch `/cmd/`.",
           "program": "package main\n\nimport \"fmt\"\n\n// each page and the pages it links to\nvar web = map[string][]string{\n\t\"/\":         {\"/pkg/\", \"/cmd/\"},\n\t\"/pkg/\":     {\"/\", \"/cmd/\", \"/pkg/fmt/\"},\n\t\"/pkg/fmt/\": {\"/\", \"/pkg/\"},\n}\n\nvar visited = make(map[string]bool)\n\nfunc Crawl(url string, depth int) {\n\tif depth <= 0 {\n\t\treturn\n\t}\n\tif visited[url] {\n\t\treturn\n\t}\n\turls, ok := web[url]\n\tif !ok {\n\t\tfmt.Println(\"not found:\", url)\n\t\treturn\n\t}\n\tvisited[url] = true\n\tfmt.Println(\"found:\", url)\n\tfor _, u := range urls {\n\t\tCrawl(u, depth-1)\n\t}\n}\n\nfunc main() {\n\tCrawl(\"/\", 4)\n}",
           "steps": [
           { "actor": "main", "line": 34, "explain": "`main` starts the crawl at the first page, with depth 4.", "goroutines": [{ "name": "main", "state": "running", "line": 34, "vars": {} }], "channels": [], "calls": [{ "text": "main()", "line": 34 }, { "text": "Crawl(\"/\", 4)", "line": 14, "state": "starts" }], "memory": [{ "name": "visited", "type": "map[string]bool", "value": "map[]" }], "output": [] },
@@ -187,10 +187,10 @@
       "date": "2026-12-15",
       "summary": "Every link gets its own goroutine. A lock makes sure that only one of them takes a page, and a `WaitGroup` makes `main` wait until all of them are finished.",
       "learnerCodePath": "concurrency/webcrawler/main.go",
-      "explanation": "Version 1 fetches a page, waits for it, and only then goes on to the next one. With a real website most of that time is spent waiting. On 15 Dec you changed that: every link gets its own **goroutine**, so many pages are fetched at the same time.\n\nThink of friends who check the rooms of a building, with one list on the wall. Two things can go wrong, and each one has its own tool.\n\n- **Two friends take the same room.** Both look at the list, both see no tick, and both walk off. So looking and ticking must be **one** move. Only the friend who holds the pen may use the list. That pen is the lock `mu`.\n- **Somebody locks the front door too early.** `main` runs out of work long before the others are finished. A `sync.WaitGroup` counts who is still busy, and `wg.Wait()` waits until that number is 0.\n\n`wg.Go(f)` does three things: it adds 1 to the count, it starts `f` in a new goroutine, and it takes the 1 off again when `f` returns.\n\nThe fetching happens **after** `mu.Unlock()`. With the lock still held, everybody would have to wait for one page again, just like in version 1.",
+      "explanation": "Version 1 fetches a page, waits for it, and only then goes on to the next one. With a real website most of that time is spent waiting. Version 2 changes that: every link gets its own **goroutine**, so many pages are fetched at the same time.\n\nThink of friends who check the rooms of a building, with one list on the wall. Two things can go wrong, and each one has its own tool.\n\n- **Two friends take the same room.** Both look at the list, both see no tick, and both walk off. So looking and ticking must be **one** move. Only the friend who holds the pen may use the list. That pen is the lock `mu`.\n- **Somebody locks the front door too early.** `main` runs out of work long before the others are finished. A `sync.WaitGroup` counts who is still busy, and `wg.Wait()` waits until that number is 0.\n\n`wg.Go(f)` does three things: it adds 1 to the count, it starts `f` in a new goroutine, and it takes the 1 off again when `f` returns.\n\nThe fetching happens **after** `mu.Unlock()`. With the lock still held, everybody would have to wait for one page again, just like in version 1.",
       "diagram": {
         "title": "The same five pages, two ways",
-        "caption": "Every block is one page being fetched: first the page `/`, then the others. `/cmd/` is a slow one. The picture is not to scale. With the delays from your test (10 ms a page, 50 ms for `/cmd/`), version 1 took about 92 ms on this laptop and version 2 about 61 ms.",
+        "caption": "Every block is one page being fetched: first the page `/`, then the others. `/cmd/` is a slow one. The picture is not to scale. In a test with delays of 10 ms a page and 50 ms for `/cmd/`, version 1 took about 92 ms and version 2 about 61 ms.",
         "panels": [
           {
             "title": "Version 1: one at a time",
@@ -227,20 +227,20 @@
       },
       "rules": [
         "Look a page up in `visited` and write it down under **one** lock. After an unlock, anybody can get in before you lock again.",
-        "Write the page down **before** you fetch it. In version 1 you did it after the fetch. Now another goroutine could start on the same page in the meantime.",
+        "Write the page down **before** you fetch it. Version 1 did it after the fetch. Here that is too late: another goroutine could start on the same page in the meantime.",
         "Every way out needs its own `mu.Unlock()`. `Crawl` has two: the early `return` for a page that was seen, and the normal way.",
         "Keep slow work, such as fetching, outside the lock.",
         "A lock does not wait for goroutines to finish. That is the job of the `WaitGroup`.",
         "`wg.Go` exists since Go 1.25. Older code does the same by hand: `wg.Add(1)` first, then `go` with a `defer wg.Done()` inside."
       ],
-      "rust": "In Rust you cannot forget the lock: data that several threads change lives **inside** a `Mutex`, and the compiler checks it (Book chapter 16, not reached yet).",
+      "rust": "In Rust you cannot forget the lock: data that several threads change lives **inside** a `Mutex`, and the compiler checks it.",
       "guaranteed": [
-        "Every address is fetched once: 3 fetches here, 5 in your own crawler.",
+        "Every address is fetched once: 3 fetches here, 5 in a crawler with all five addresses.",
         "`found: /` is always the first line, because the other goroutines are started after it.",
         "The program ends only when every goroutine is finished."
       ],
       "varies": [
-        "The order of all the other lines. In 400 runs of your own crawler there were 5 different orders.",
+        "The order of all the other lines. In 400 runs of a crawler with all five addresses there were 5 different orders.",
         "Who gets to `/cmd/` first: the link on `/` or the link on `/pkg/`. The other one finds it in `visited` and stops."
       ],
       "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n)\n\n// each page and the pages it links to\nvar web = map[string][]string{\n\t\"/\":     {\"/pkg/\", \"/cmd/\"},\n\t\"/pkg/\": {\"/\", \"/cmd/\"},\n}\n\nvar visited = make(map[string]bool)\nvar mu sync.Mutex\nvar wg sync.WaitGroup\n\nfunc Crawl(url string, depth int) {\n\tif depth <= 0 {\n\t\treturn\n\t}\n\tmu.Lock()\n\tif visited[url] {\n\t\tmu.Unlock()\n\t\treturn\n\t}\n\tvisited[url] = true\n\tmu.Unlock()\n\turls, ok := web[url]\n\tif !ok {\n\t\tfmt.Println(\"not found:\", url)\n\t\treturn\n\t}\n\tfmt.Println(\"found:\", url)\n\tfor _, u := range urls {\n\t\twg.Go(func() {\n\t\t\tCrawl(u, depth-1)\n\t\t})\n\t}\n}\n\nfunc main() {\n\tCrawl(\"/\", 4)\n\twg.Wait()\n}",
@@ -249,7 +249,7 @@
           "id": "parallel",
           "label": "At the same time",
           "kind": "run",
-          "note": "Your version 2, shortened to 3 addresses. `main` crawls `/`, and every link gets a goroutine.",
+          "note": "Version 2, shortened to 3 addresses. `main` crawls `/`, and every link gets a goroutine.",
           "steps": [
           { "actor": "main", "line": 43, "explain": "`main` crawls the first page itself. There is no second goroutine yet.", "goroutines": [{ "name": "main", "state": "running", "line": 43, "vars": { "url": "\"/\"" } }], "channels": [], "memory": [{ "name": "visited", "type": "map[string]bool", "value": "map[]" }], "mutexes": [{ "name": "mu", "heldBy": null }], "waitGroups": [{ "name": "wg", "count": 0 }], "output": [] },
           { "actor": "main", "line": 22, "explain": "`main` takes the lock. No other goroutine exists yet, so there is nobody to wait for.", "goroutines": [{ "name": "main", "state": "running", "line": 22, "vars": { "url": "\"/\"" } }], "channels": [], "memory": [{ "name": "visited", "type": "map[string]bool", "value": "map[]" }], "mutexes": [{ "name": "mu", "heldBy": "main" }], "waitGroups": [{ "name": "wg", "count": 0 }], "output": [] },

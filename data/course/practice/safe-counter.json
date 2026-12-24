@@ -1,0 +1,45 @@
+{
+  "id": "safe-counter",
+  "task": {
+    "text": "`Board` keeps the points of two teams in a map. 200 goroutines add points at once, so the program is wrong and may crash. Put a lock into the struct and use it in both methods. Do not change `main`.",
+    "given": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\ntype Board struct {\n\tpoints map[string]int\n}\n\nfunc (b *Board) Add(team string, n int) {\n\tb.points[team] += n\n}\n\nfunc (b *Board) Score(team string) int {\n\treturn b.points[team]\n}\n\nfunc main() {\n\tb := Board{points: map[string]int{}}\n\tfor i := 0; i < 100; i++ {\n\t\tgo b.Add(\"red\", 2)\n\t\tgo b.Add(\"blue\", 1)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(\"red:\", b.Score(\"red\"))\n\tfmt.Println(\"blue:\", b.Score(\"blue\"))\n}\n",
+    "expected": "red: 200\nblue: 100",
+    "hints": [
+      "The lock belongs next to the map it protects. Every method that touches the map has to ask for it, also the one that only reads.",
+      "Add a field `mu sync.Mutex` to `Board`. In both methods, call `b.mu.Lock()` first. In `Add` unlock after the change, and in `Score` use `defer b.mu.Unlock()`."
+    ],
+    "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"sync\"\n\t\"time\"\n)\n\ntype Board struct {\n\tmu     sync.Mutex\n\tpoints map[string]int\n}\n\nfunc (b *Board) Add(team string, n int) {\n\tb.mu.Lock()\n\tb.points[team] += n\n\tb.mu.Unlock()\n}\n\nfunc (b *Board) Score(team string) int {\n\tb.mu.Lock()\n\tdefer b.mu.Unlock()\n\treturn b.points[team]\n}\n\nfunc main() {\n\tb := Board{points: map[string]int{}}\n\tfor i := 0; i < 100; i++ {\n\t\tgo b.Add(\"red\", 2)\n\t\tgo b.Add(\"blue\", 1)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(\"red:\", b.Score(\"red\"))\n\tfmt.Println(\"blue:\", b.Score(\"blue\"))\n}\n"
+  },
+  "check": [
+    {
+      "question": "A method only reads a map that other goroutines write. Does it need the lock?",
+      "options": [
+        "No, reading changes nothing",
+        "Only if the map is large",
+        "Yes, or it can read in the middle of a write"
+      ],
+      "answer": 2,
+      "why": "Reading is only safe when nobody is writing. With a map Go may even stop the program."
+    },
+    {
+      "question": "When does `defer c.mu.Unlock()` run?",
+      "options": [
+        "At once, on that line",
+        "When the method returns",
+        "When the program ends"
+      ],
+      "answer": 1,
+      "why": "`defer` saves the call for the moment the function returns."
+    },
+    {
+      "question": "`Value` takes the lock. Does that make it wait until all `Inc` goroutines are done?",
+      "options": [
+        "No, it only keeps a read and a write apart",
+        "Yes, the lock counts them",
+        "Yes, if it uses `defer`"
+      ],
+      "answer": 0,
+      "why": "The lock says who may use the map now. It knows nothing about goroutines that have not asked yet."
+    }
+  ]
+}

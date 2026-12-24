@@ -1,0 +1,62 @@
+{
+  "id": "pointers-and-errors",
+  "task": {
+    "text": "`Book` should take seats out of a hall, but the hall keeps all its seats. Fix it, and make it refuse to book more seats than there are: then it returns an error and changes nothing. Write `TestBook` in `hall_test.go` with two subtests on a hall of 5 seats. `enough seats` books 2 and wants 3 left and no error. `too many` books 8 and wants 5 left and an error. Run `go test -v`.",
+    "given": {
+      "hall.go": "package main\n\nimport \"fmt\"\n\ntype Hall struct {\n\tseats int\n}\n\nfunc (h Hall) Book(n int) {\n\th.seats -= n\n}\n\nfunc main() {\n\thall := Hall{seats: 50}\n\thall.Book(2)\n\tfmt.Println(hall.seats)\n}\n"
+    },
+    "expected": "=== RUN   TestBook\n=== RUN   TestBook/enough_seats\n=== RUN   TestBook/too_many\n--- PASS: TestBook (0.00s)\n    --- PASS: TestBook/enough_seats (0.00s)\n    --- PASS: TestBook/too_many (0.00s)\nPASS\nok  \texample/hall\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "`Book` works on a copy of the hall. Which kind of receiver changes the original? A method that can fail also needs a result type.",
+      "The method starts with `func (h *Hall) Book(n int) error`. First compare `n` with `h.seats` and return `errors.New(...)` if it is too big. Only then subtract, and return `nil`."
+    ],
+    "folder": "hall",
+    "files": {
+      "hall.go": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\ntype Hall struct {\n\tseats int\n}\n\nfunc (h *Hall) Book(n int) error {\n\tif n > h.seats {\n\t\treturn errors.New(\"not enough seats\")\n\t}\n\th.seats -= n\n\treturn nil\n}\n\nfunc main() {\n\thall := Hall{seats: 50}\n\terr := hall.Book(2)\n\tif err != nil {\n\t\tfmt.Println(err)\n\t}\n\tfmt.Println(hall.seats)\n}\n",
+      "hall_test.go": "package main\n\nimport \"testing\"\n\nfunc checkSeats(t testing.TB, hall Hall, want int) {\n\tt.Helper()\n\tif hall.seats != want {\n\t\tt.Errorf(\"got %d seats want %d\", hall.seats, want)\n\t}\n}\n\nfunc TestBook(t *testing.T) {\n\tt.Run(\"enough seats\", func(t *testing.T) {\n\t\thall := Hall{seats: 5}\n\t\terr := hall.Book(2)\n\t\tcheckSeats(t, hall, 3)\n\t\tif err != nil {\n\t\t\tt.Errorf(\"got the error %s, want none\", err)\n\t\t}\n\t})\n\tt.Run(\"too many\", func(t *testing.T) {\n\t\thall := Hall{seats: 5}\n\t\terr := hall.Book(8)\n\t\tcheckSeats(t, hall, 5)\n\t\tif err == nil {\n\t\t\tt.Errorf(\"got no error, want one\")\n\t\t}\n\t})\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestBook\n=== RUN   TestBook/enough_seats\n=== RUN   TestBook/too_many\n--- PASS: TestBook (0.00s)\n    --- PASS: TestBook/enough_seats (0.00s)\n    --- PASS: TestBook/too_many (0.00s)\nPASS\nok  \texample/hall\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "A method is `func (w Wallet) Deposit(n int)` and it adds `n` to `w.balance`. What does the caller see after calling it?",
+      "options": [
+        "The balance has grown",
+        "The old balance, unchanged",
+        "A compile error at the call"
+      ],
+      "answer": 1,
+      "why": "A value receiver gets a copy. The copy is gone when the method returns."
+    },
+    {
+      "question": "`type Bitcoin int`, `b := Bitcoin(10)` and `n := 10`. What about `b == n`?",
+      "options": [
+        "It does not compile",
+        "It is true",
+        "It is false"
+      ],
+      "answer": 0,
+      "why": "`Bitcoin` and `int` are different types. Write `b == Bitcoin(n)`."
+    },
+    {
+      "question": "Why does `Withdraw` check the amount before it subtracts?",
+      "options": [
+        "So that the code runs faster",
+        "Because an error cannot be returned after a subtraction",
+        "So that a refused withdrawal leaves the balance as it was"
+      ],
+      "answer": 2,
+      "why": "If it changed first, the money would be gone although the caller got an error."
+    }
+  ],
+  "authorNotes": [
+    "The author's first failure message had got and want swapped; the author fixed it.",
+    "The author tried `%v` inside `String()`, and `go test` reported the recursive call."
+  ]
+}

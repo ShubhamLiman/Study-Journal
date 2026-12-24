@@ -63,7 +63,14 @@ export function Task({ task }) {
       <div className="min-w-0 space-y-4">
         <MiniMarkdown text={task.text} className="max-w-[65ch] text-lg" />
         {typeof task.given === 'string' && <CodeBox code={task.given} label="Start with this" copy />}
-        {task.given && typeof task.given === 'object' && <Files files={task.given} copy />}
+        {task.given && typeof task.given === 'object' && (
+          <>
+            <p className="max-w-[65ch] text-ink">
+              Make a new folder <code className="font-mono">{task.folder}</code>, run <code className="font-mono">go mod init example/{task.folder}</code> in it, and save {Object.keys(task.given).length === 1 ? 'this file' : 'these files'} there.
+            </p>
+            <Files files={task.given} copy />
+          </>
+        )}
       </div>
       <div className="space-y-2 lg:row-span-2">
         <OutputBox title="It should print" text={task.expected} />

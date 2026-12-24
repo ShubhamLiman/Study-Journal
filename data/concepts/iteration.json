@@ -5136,7 +5136,7 @@
       ]
     }
   ],
-  "programNote": "This is your code from 21 Dec. Stages with a commit are your commits; the others follow the book's order and are built from your code. The benchmark numbers come from one run on this laptop and change a little every run.",
+  "programNote": "Stages with a commit are the author's real commits, the others follow the chapter's order, and the benchmark numbers come from one run and change a little every run.",
   "reading": [
     {
       "text": ".\\repeat_test.go:6:12: undefined: Repeat",

@@ -1,0 +1,48 @@
+{
+  "id": "select",
+  "task": {
+    "text": "A cook sends dishes on one channel, and at the end sends `true` on a second channel. Write the rest of `main`: serve every dish as it arrives, and when the kitchen closes, print how many dishes you served.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc cook(dishes chan string, done chan bool) {\n\tdishes <- \"soup\"\n\tdishes <- \"rice\"\n\tdishes <- \"cake\"\n\tdone <- true\n}\n\nfunc main() {\n\tdishes := make(chan string)\n\tdone := make(chan bool)\n\tgo cook(dishes, done)\n\tfmt.Println(\"kitchen open\")\n}\n",
+    "expected": "kitchen open\nserving soup\nserving rice\nserving cake\nkitchen closed: 3 dishes",
+    "hints": [
+      "You do not know which channel will have something next. Which statement can wait on both at once?",
+      "Put a `select` inside a `for` loop, with one case for each channel. Count in the dish case. In the `done` case, print the total and `return`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc cook(dishes chan string, done chan bool) {\n\tdishes <- \"soup\"\n\tdishes <- \"rice\"\n\tdishes <- \"cake\"\n\tdone <- true\n}\n\nfunc main() {\n\tdishes := make(chan string)\n\tdone := make(chan bool)\n\tgo cook(dishes, done)\n\tfmt.Println(\"kitchen open\")\n\tcount := 0\n\tfor {\n\t\tselect {\n\t\tcase dish := <-dishes:\n\t\t\tfmt.Println(\"serving\", dish)\n\t\t\tcount++\n\t\tcase <-done:\n\t\t\tfmt.Println(\"kitchen closed:\", count, \"dishes\")\n\t\t\treturn\n\t\t}\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "No case of a `select` is ready, and there is no `default`. What does it do?",
+      "options": [
+        "It waits until one case is ready",
+        "It runs the first case",
+        "It skips all cases and goes on"
+      ],
+      "answer": 0,
+      "why": "`select` waits for the first case that can go ahead."
+    },
+    {
+      "question": "Two cases are ready at the same moment. Which one runs?",
+      "options": [
+        "The one written first",
+        "Both, one after the other",
+        "One of them, picked at random"
+      ],
+      "answer": 2,
+      "why": "`select` runs exactly one case. When several are ready, you cannot know which."
+    },
+    {
+      "question": "A `select` is not inside a loop. How many cases can it run?",
+      "options": [
+        "As many as become ready",
+        "One",
+        "None until all are ready"
+      ],
+      "answer": 1,
+      "why": "A `select` runs once. Use a `for` loop to keep going."
+    }
+  ],
+  "authorNotes": [
+    "On 11 Dec the author first called the output of the `selectfib` program random."
+  ]
+}

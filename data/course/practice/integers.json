@@ -1,0 +1,59 @@
+{
+  "id": "integers",
+  "task": {
+    "text": "This test passes, but `Minutes` is a cheat: it always returns 90. First add a second check to `TestMinutes`: 2 hours and 5 minutes are 125 minutes. Watch it fail, and write the real function. Then add `ExampleMinutes` to the test file. It prints the minutes in 3 hours and 0 minutes, and ends with an output comment. Run `go test -v`.",
+    "given": {
+      "clock.go": "package main\n\nimport \"fmt\"\n\n// Minutes gives the number of minutes in some hours and some minutes.\nfunc Minutes(hours, rest int) int {\n\treturn 90\n}\n\nfunc main() {\n\tfmt.Println(Minutes(1, 30))\n}\n",
+      "clock_test.go": "package main\n\nimport \"testing\"\n\nfunc TestMinutes(t *testing.T) {\n\tgot := Minutes(1, 30)\n\twant := 90\n\tif got != want {\n\t\tt.Errorf(\"got %d want %d\", got, want)\n\t}\n}\n"
+    },
+    "expected": "=== RUN   TestMinutes\n--- PASS: TestMinutes (0.00s)\n=== RUN   ExampleMinutes\n--- PASS: ExampleMinutes (0.00s)\nPASS\nok  \texample/clock\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "For the second check you can use `got` and `want` again, with `=` instead of `:=`. For the example, the test file also has to import `fmt`.",
+      "One hour has 60 minutes, so multiply `hours` by 60 and add `rest`. The example has no `t`: it calls `fmt.Println`, and its last line is a comment that starts with `// Output:`."
+    ],
+    "folder": "clock",
+    "files": {
+      "clock.go": "package main\n\nimport \"fmt\"\n\n// Minutes gives the number of minutes in some hours and some minutes.\nfunc Minutes(hours, rest int) int {\n\treturn hours*60 + rest\n}\n\nfunc main() {\n\tfmt.Println(Minutes(1, 30))\n}\n",
+      "clock_test.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc TestMinutes(t *testing.T) {\n\tgot := Minutes(1, 30)\n\twant := 90\n\tif got != want {\n\t\tt.Errorf(\"got %d want %d\", got, want)\n\t}\n\n\tgot = Minutes(2, 5)\n\twant = 125\n\tif got != want {\n\t\tt.Errorf(\"got %d want %d\", got, want)\n\t}\n}\n\nfunc ExampleMinutes() {\n\tfmt.Println(Minutes(3, 0))\n\t// Output: 180\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestMinutes\n--- PASS: TestMinutes (0.00s)\n=== RUN   ExampleMinutes\n--- PASS: ExampleMinutes (0.00s)\nPASS\nok  \texample/clock\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "A test only checks that `Double(2)` gives 4. Which wrong function passes it too?",
+      "options": [
+        "`return n + 2`",
+        "`return n`",
+        "`return n * 3`"
+      ],
+      "answer": 0,
+      "why": "2 + 2 is also 4. A second check, such as `Double(5)`, would find it."
+    },
+    {
+      "question": "An `Example` function prints 6, and its comment says `// Output: 7`. What does `go test` do?",
+      "options": [
+        "It ignores the comment",
+        "It changes the comment to 6",
+        "It reports that the example failed"
+      ],
+      "answer": 2,
+      "why": "`go test` compares what was printed with the comment."
+    },
+    {
+      "question": "The first check in a test fails with `t.Errorf`. What happens to the second check?",
+      "options": [
+        "It is skipped",
+        "It still runs",
+        "The program stops with a panic"
+      ],
+      "answer": 1,
+      "why": "`t.Errorf` marks the test as failed and goes on."
+    }
+  ]
+}

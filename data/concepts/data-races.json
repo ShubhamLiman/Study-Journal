@@ -5,7 +5,7 @@
   "summary": "Two goroutines change the same variable at the same time, and an update gets lost.",
   "tour": { "page": "Concurrency 9", "url": "https://go.dev/tour/concurrency/9" },
   "taughtOn": "2026-12-13",
-  "explanation": "Several goroutines can use the same variable. If they use it **at the same time**, and at least one of them **writes**, that is a **data race**. The result then depends on timing.\n\nPicture two people updating one number on a whiteboard. Both look at it and see 7. Both add 1 in their head. Both write 8. Two people added 1, but the number went up by only 1.\n\n`count++` works the same way. It looks like one step, but it is three: **read** the value, **add** 1, **write** it back. If a second goroutine reads in between, it works with an old number.\n\nYour program on 13 Dec started 1000 goroutines that each add 1. You predicted 1000. Five runs printed 995, 981, 986, 987 and 978.",
+  "explanation": "Several goroutines can use the same variable. If they use it **at the same time**, and at least one of them **writes**, that is a **data race**. The result then depends on timing.\n\nPicture two people updating one number on a whiteboard. Both look at it and see 7. Both add 1 in their head. Both write 8. Two people added 1, but the number went up by only 1.\n\n`count++` works the same way. It looks like one step, but it is three: **read** the value, **add** 1, **write** it back. If a second goroutine reads in between, it works with an old number.\n\nThe author ran a program with 1000 goroutines that each add 1, five times. You might expect 1000. The five runs printed 995, 981, 986, 987 and 978.",
   "diagram": {
     "title": "Same code, two possible orders",
     "caption": "In the second picture `inc B` reads 0 before `inc A` has written its 1. Both then write 1.",
@@ -87,16 +87,16 @@
   ],
   "varies": [
     "Which goroutine runs first, and whether the two overlap.",
-    "The result. With 2 goroutines the overlap is rare: 4 of 8,400 test runs printed 1. With your 1000 goroutines, all five runs lost updates."
+    "The result. With 2 goroutines the overlap is rare: 4 of 8,400 test runs printed 1. With 1000 goroutines, all five runs lost updates."
   ],
-  "rust": "Rust refuses to compile this: it does not let two threads change a plain counter. Its ownership rules catch data races before the program ever runs (Book chapter 16, not reached yet).",
+  "rust": "Rust refuses to compile this: it does not let two threads change a plain counter. Its ownership rules catch data races before the program ever runs.",
   "program": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc inc(c *int) {\n\t*c++\n}\n\nfunc main() {\n\tcount := 0\n\tfor range 2 {\n\t\tgo inc(&count)\n\t}\n\ttime.Sleep(time.Second)\n\tfmt.Println(count)\n}",
   "traces": [
     {
       "id": "lucky",
       "label": "Lucky: one by one",
       "kind": "run",
-      "note": "Your first version from 13 Dec, with 2 goroutines instead of 1000. Here they do not overlap.",
+      "note": "The program with 2 goroutines instead of 1000. Here they do not overlap.",
       "steps": [
         { "actor": "main", "line": 13, "explain": "`count` starts at 0. Both goroutines are going to use this one variable.", "goroutines": [{ "name": "main", "state": "running", "line": 13, "vars": {} }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
         { "actor": "main", "line": 15, "explain": "`go` starts `inc A`. It gets `&count`: the address of `count`, not a copy.", "goroutines": [{ "name": "main", "state": "running", "line": 15, "vars": {} }, { "name": "inc A", "state": "ready", "line": 8, "vars": { "c": "&count" } }], "channels": [], "memory": [{ "name": "count", "type": "int", "value": "0" }], "output": [], "clock": 0 },
