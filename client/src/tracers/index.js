@@ -27,6 +27,7 @@ import { mergeTwoSortedListsTracer } from "./merge-two-sorted-lists.js";
 import { linkedListCycleTracer } from "./linked-list-cycle.js";
 import { invertBinaryTreeTracer } from "./invert-binary-tree.js";
 import { maximumDepthOfBinaryTreeTracer } from "./maximum-depth-of-binary-tree.js";
+import { sameTreeTracer } from "./same-tree.js";
 
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
@@ -47,6 +48,7 @@ const TRACERS = {
   "linked-list-cycle": linkedListCycleTracer,
   "maximum-depth-of-binary-tree": maximumDepthOfBinaryTreeTracer,
   "invert-binary-tree": invertBinaryTreeTracer,
+  "same-tree": sameTreeTracer,
 };
 
 /** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */

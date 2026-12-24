@@ -1,0 +1,4227 @@
+{
+  "slug": "same-tree",
+  "number": 14,
+  "title": "Same Tree",
+  "difficulty": "Easy",
+  "pattern": "Trees",
+  "tags": [
+    "binary tree",
+    "recursion"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/same-tree/"
+  },
+  "solvedOn": "2026-12-24",
+  "learnerCodePath": "sametree/main.go",
+  "statement": "Given `p` and `q`, the roots of two binary trees, return `true` if they are the **same tree**, and `false` if not.\n\nTwo trees are the same when they have the same shape **and** every pair of matching nodes holds the same value.\n\nA binary tree is made of nodes. Each node holds a value (`Val`) and two pointers, `Left` and `Right`, to the nodes below it. A pointer is `nil` when there is no node on that side, and an empty tree is just a `nil` root. Trees are written level by level, from left to right, and `null` marks a missing child.",
+  "constraints": [
+    "Each tree has 0 to 100 nodes",
+    "-10000 <= Node.val <= 10000"
+  ],
+  "examples": [
+    {
+      "input": "p = [1, 2, 3], q = [1, 2, 3]",
+      "output": "true",
+      "explanation": "Same shape, and the same value at every place."
+    },
+    {
+      "input": "p = [1, 2], q = [1, null, 2]",
+      "output": "false",
+      "explanation": "The values are the same, but 2 hangs on the left in p and on the right in q."
+    },
+    {
+      "input": "p = [1, 2, 1], q = [1, 1, 2]",
+      "output": "false",
+      "explanation": "The shape is the same, but the values below the root are swapped."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[1, 2, 3] and [1, 2, 3]",
+      "expected": "true",
+      "note": "the same shape and values"
+    },
+    {
+      "input": "[1, 2] and [1, null, 2]",
+      "expected": "false",
+      "note": "the same values in another shape"
+    },
+    {
+      "input": "[1, 2, 1] and [1, 1, 2]",
+      "expected": "false",
+      "note": "the same shape with other values"
+    },
+    {
+      "input": "[] and []",
+      "expected": "true",
+      "note": "my own: two empty trees"
+    },
+    {
+      "input": "[1, 2, 3, null, 4] and [1, 2, 3, 4]",
+      "expected": "false",
+      "note": "my own: the shapes differ only on the last level"
+    }
+  ],
+  "hints": [
+    "Start with the smallest trees. When both are empty, what is the answer? And when only one of them is empty?",
+    "Suppose you already knew whether the left sides are the same, and whether the right sides are. What else must match?",
+    "The left sides are two trees again, and so are the right sides, so the function can call itself on each pair. It stops when at least one of the two is nil."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\ntype TreeNode struct {\n\tVal   int\n\tLeft  *TreeNode\n\tRight *TreeNode\n}\n\n// isSameTree reports whether p and q have the same shape and the same values.\nfunc isSameTree(p *TreeNode, q *TreeNode) bool {\n\t// Write your code here.\n\treturn false\n}\n\nfunc main() {\n\tleaf := func(v int) *TreeNode { return &TreeNode{Val: v} }\n\tfirst := &TreeNode{1, leaf(2), leaf(3)}\n\tsecond := &TreeNode{1, leaf(2), leaf(3)}\n\tonLeft := &TreeNode{1, leaf(2), nil}\n\tonRight := &TreeNode{1, nil, leaf(2)}\n\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(isSameTree(first, second), \"  want:\", \"true\")\n\tfmt.Println(isSameTree(onLeft, onRight), \"  want:\", \"false\")\n\tfmt.Println(isSameTree(&TreeNode{1, leaf(2), leaf(1)}, &TreeNode{1, leaf(1), leaf(2)}), \"  want:\", \"false\")\n\tfmt.Println(isSameTree(nil, nil), \"  want:\", \"true\")\n\tfmt.Println(isSameTree(first, nil), \"  want:\", \"false\")\n}\n",
+  "approach": {
+    "summary": "Walk both trees **in step**, always looking at the same place in each. Two trees are the same when their roots hold the same value, their left sides are the same, and their right sides are the same.",
+    "steps": [
+      "Base case: if `p` or `q` is `nil`, there is nothing left to walk. Return `p == q`: that is true only when both are `nil`.",
+      "One line covers both cases. Two `nil` pointers are equal, and a `nil` is never equal to a pointer to a node.",
+      "Otherwise compare the values, `p.Val == q.Val`.",
+      "Then ask the same question about the left sides, and about the right sides.",
+      "`&&` joins the three parts and stops at the first false. Go does not even make the calls that come after it. This is called **short-circuit evaluation**.",
+      "The check for `nil` must come first. `p.Val` on a `nil` pointer would panic.",
+      "The two walks go in step and end where the smaller tree ends. So the time is O(min(n, m)) for trees with n and m nodes. The space is the number of open calls, at most the height of the lower tree plus one."
+    ],
+    "time": "O(min(n, m))",
+    "space": "O(min(h1, h2))",
+    "alternatives": [
+      {
+        "name": "Three separate checks",
+        "time": "O(min(n, m))",
+        "space": "O(min(h1, h2))",
+        "note": "First: both nil, true. Then: only one nil, false. Then: other values, false. Longer to write, but the same walk, and some find it clearer."
+      },
+      {
+        "name": "Level by level, with a queue of pairs",
+        "time": "O(min(n, m))",
+        "space": "O(w)",
+        "note": "Put the pair of roots in a queue. Take out one pair, compare it, and put in the pair of left children and the pair of right children. w is the widest level. No recursion."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "type TreeNode struct {\n\tVal   int\n\tLeft  *TreeNode\n\tRight *TreeNode\n}\n\nfunc isSameTree(p *TreeNode, q *TreeNode) bool {\n\tif p == nil || q == nil {\n\t\treturn p == q\n\t}\n\treturn p.Val == q.Val &&\n\t\tisSameTree(p.Left, q.Left) &&\n\t\tisSameTree(p.Right, q.Right)\n}",
+    "rust": "pub struct TreeNode {\n    pub val: i32,\n    pub left: Option<Box<TreeNode>>,\n    pub right: Option<Box<TreeNode>>,\n}\n\npub fn is_same_tree(p: &Option<Box<TreeNode>>, q: &Option<Box<TreeNode>>) -> bool {\n    let (Some(a), Some(b)) = (p, q) else {\n        return p.is_none() && q.is_none();\n    };\n    a.val == b.val\n        && is_same_tree(&a.left, &b.left)\n        && is_same_tree(&a.right, &b.right)\n}",
+    "python": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\ndef is_same_tree(p, q):\n    if p is None or q is None:\n        return p is q\n    return (\n        p.val == q.val\n        and is_same_tree(p.left, q.left)\n        and is_same_tree(p.right, q.right)\n    )",
+    "java": "class TreeNode {\n    int val;\n    TreeNode left;\n    TreeNode right;\n}\n\nclass Solution {\n    public boolean isSameTree(TreeNode p, TreeNode q) {\n        if (p == null || q == null) {\n            return p == q;\n        }\n        return p.val == q.val\n            && isSameTree(p.left, q.left)\n            && isSameTree(p.right, q.right);\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "example",
+      "label": "[1, 2, 3] and [1, 2, 3]  →  true",
+      "title": "Example 1",
+      "input": {
+        "p": [
+          1,
+          2,
+          3
+        ],
+        "q": [
+          1,
+          2,
+          3
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 1 and 1.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 1. So far so good, && goes on.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 1s the same? This call waits for the answer.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 2 and 2.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 2. So far so good, && goes on.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 2s the same? This call waits for the answer.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Both are nil here.",
+          "vars": {},
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "nil == nil is true: two empty trees are the same.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 14,
+            "java": 14
+          },
+          "explain": "The left sides are the same. Now ask about the right sides.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Both are nil here.",
+          "vars": {},
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "right"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "right"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "nil == nil is true: two empty trees are the same.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "right"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "right"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 14,
+            "java": 14
+          },
+          "explain": "The value, the left and the right all match, so the trees from 2 down are the same.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 14,
+            "java": 14
+          },
+          "explain": "The left sides are the same. Now ask about the right sides.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 3 and 3.",
+          "vars": {
+            "p": 3,
+            "q": 3
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 3. So far so good, && goes on.",
+          "vars": {
+            "p": 3,
+            "q": 3
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 3s the same? This call waits for the answer.",
+          "vars": {
+            "p": 3,
+            "q": 3
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Both are nil here.",
+          "vars": {},
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "nil == nil is true: two empty trees are the same.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 14,
+            "java": 14
+          },
+          "explain": "The left sides are the same. Now ask about the right sides.",
+          "vars": {
+            "p": 3,
+            "q": 3
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Both are nil here.",
+          "vars": {},
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "right"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "right"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "nil == nil is true: two empty trees are the same.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "right"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 2,
+                "side": "right"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 14,
+            "java": 14
+          },
+          "explain": "The value, the left and the right all match, so the trees from 3 down are the same.",
+          "vars": {
+            "p": 3,
+            "q": 3
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ],
+                [
+                  2,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                2
+              ],
+              "highlight": [
+                2
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ],
+                [
+                  2,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 13,
+            "python": 14,
+            "java": 14
+          },
+          "explain": "The value, the left and the right all match, so the trees from 1 down are the same.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ],
+                [
+                  2,
+                  "✓"
+                ],
+                [
+                  0,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [
+                [
+                  1,
+                  "✓"
+                ],
+                [
+                  2,
+                  "✓"
+                ],
+                [
+                  0,
+                  "✓"
+                ]
+              ],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": true
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "label": "[1, 2] and [1, null, 2]  →  false",
+      "title": "Other shape",
+      "input": {
+        "p": [
+          1,
+          2
+        ],
+        "q": [
+          1,
+          null,
+          2
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 1 and 1.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": null
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": null,
+                  "right": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 1. So far so good, && goes on.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": null
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": null,
+                  "right": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 1s the same? This call waits for the answer.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": null
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": null,
+                  "right": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "q is nil here, but p has 2.",
+          "vars": {
+            "p": 2
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": null
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": null,
+                  "right": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 0,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "One is nil and the other is not: the shapes differ, so false.",
+          "vars": {
+            "p": 2
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": null
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": null,
+                  "right": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 0,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "The left sides differ. && stops here: the right sides of the two 1s are not looked at.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": null
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": null,
+                  "right": 1
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": false
+        }
+      ]
+    },
+    {
+      "id": "values",
+      "label": "[1, 2, 1] and [1, 1, 2]  →  false",
+      "title": "Other values",
+      "input": {
+        "p": [
+          1,
+          2,
+          1
+        ],
+        "q": [
+          1,
+          1,
+          2
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 1 and 1.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 1. So far so good, && goes on.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 1s the same? This call waits for the answer.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 2 and 1.",
+          "vars": {
+            "p": 2,
+            "q": 1
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "2 and 1 differ. && stops at the first false: the sides are not looked at.",
+          "vars": {
+            "p": 2,
+            "q": 1
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "The left sides differ. && stops here: the right sides of the two 1s are not looked at.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 1,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 2,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": false
+        }
+      ]
+    },
+    {
+      "id": "empty",
+      "label": "[] and []  →  true",
+      "title": "Both empty",
+      "input": {
+        "p": [],
+        "q": []
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Both are nil here.",
+          "vars": {},
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [],
+              "open": [],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": null,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [],
+              "open": [],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": null,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "nil == nil is true: two empty trees are the same.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [],
+              "open": [],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": null,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [],
+              "open": [],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": null,
+                "side": "left"
+              }
+            }
+          ],
+          "returned": true
+        }
+      ]
+    },
+    {
+      "id": "deep",
+      "label": "[1, 2, 3, null, 4] and [1, 2, 3, 4]  →  false",
+      "title": "Deeper down",
+      "input": {
+        "p": [
+          1,
+          2,
+          3,
+          null,
+          4
+        ],
+        "q": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 1 and 1.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 1. So far so good, && goes on.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 1s the same? This call waits for the answer.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Is one of them nil? No: 2 and 2.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 12,
+            "java": 12
+          },
+          "explain": "Both hold 2. So far so good, && goes on.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "check": {
+            "expr": "p.Val == q.Val",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "Are the left sides of the two 2s the same? This call waits for the answer.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "p is nil here, but q has 4.",
+          "vars": {
+            "q": 4
+          },
+          "check": {
+            "expr": "p == nil || q == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1,
+                3
+              ],
+              "highlight": [
+                3
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 10,
+            "java": 10
+          },
+          "explain": "One is nil and the other is not: the shapes differ, so false.",
+          "vars": {
+            "q": 4
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [],
+              "results": [],
+              "legend": "✓: same from here down",
+              "nil": {
+                "parent": 1,
+                "side": "left"
+              }
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1,
+                3
+              ],
+              "highlight": [
+                3
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "The left sides differ. && stops here: the right sides of the two 2s are not looked at.",
+          "vars": {
+            "p": 2,
+            "q": 2
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0,
+                1
+              ],
+              "highlight": [
+                1
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 13,
+            "java": 13
+          },
+          "explain": "The left sides differ. && stops here: the right sides of the two 1s are not looked at.",
+          "vars": {
+            "p": 1,
+            "q": 1
+          },
+          "structures": [
+            {
+              "kind": "tree",
+              "name": "p",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": null,
+                  "right": 3
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            },
+            {
+              "kind": "tree",
+              "name": "q",
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "left": 1,
+                  "right": 2
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "left": 3,
+                  "right": null
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "left": null,
+                  "right": null
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "left": null,
+                  "right": null
+                }
+              ],
+              "open": [
+                0
+              ],
+              "highlight": [
+                0
+              ],
+              "results": [],
+              "legend": "✓: same from here down"
+            }
+          ],
+          "returned": false
+        }
+      ]
+    }
+  ]
+}
