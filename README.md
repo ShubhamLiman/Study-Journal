@@ -248,6 +248,7 @@ The course at `#/dsa` uses the same lessons, pages and checks as Learn Go. What 
   - `slow` (optional): `{ text, code, output }`, the first program anybody would write.
   - `cost`: `{ text, sizes, rows }`. `sizes` are three list lengths such as `"1,000"`. A row is `{ name, counts, time?, memory? }` with the steps for the three sizes, and `time` and `memory` such as `"O(n)"` once lesson 2 has taught that.
   - `when` (optional): the words in a problem that point to this idea.
+  - `solve` (optional): `{ slug, text }`, the problem of this site to solve after the lesson, and one sentence that leads to it. The problem page then says in which lesson it is taught.
 - `node scripts/run-course.js --dsa` runs every program and compares every trace. A program may use what the first `needs` stages of Learn Go teach, and what the earlier DSA lessons add.
 - A lesson never gives a problem away: it uses another, smaller example. Only problems that are on this site are named.
 - The API: `/api/dsa` and `/api/dsa/<id>`, as `/api/course`. The done marks have the key `study-journal:dsa-done`.

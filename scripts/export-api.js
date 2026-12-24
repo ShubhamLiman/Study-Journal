@@ -4,7 +4,7 @@
 // dashboards behind the Progress and Notes pages: online those pages only say where to see them.
 import fs from "node:fs";
 import path from "node:path";
-import { loadConcepts, loadCourse, loadProblems, root, summarizeConcept, summarizeProblem } from "../server/data.js";
+import { lessonsForProblem, loadConcepts, loadCourse, loadProblems, root, summarizeConcept, summarizeProblem } from "../server/data.js";
 import { TRACKING } from "../server/tracking.js";
 
 const out = path.join(root, "dist", "api");
@@ -27,7 +27,7 @@ if (!problems.length || !concepts.length || !course.outline || !dsa.outline) {
 fs.rmSync(out, { recursive: true, force: true });
 write("problems", problems.map(summarizeProblem));
 write("concepts", concepts.map(summarizeConcept));
-for (const p of problems) write(`problems/${p.slug}`, p);
+for (const p of problems) write(`problems/${p.slug}`, { ...p, taughtIn: lessonsForProblem(p.slug) });
 for (const c of concepts) write(`concepts/${c.slug}`, c);
 write("course", course.outline);
 for (const [id, lesson] of Object.entries(course.lessons)) write(`course/${id}`, lesson);

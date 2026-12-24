@@ -13,6 +13,7 @@ import Mistakes from '../components/course/Mistakes.jsx';
 import SetupSteps from '../components/course/SetupSteps.jsx';
 import ConceptPage from './ConceptPage.jsx';
 import EndBlock from '../components/course/EndBlock.jsx';
+import Solve from '../components/course/Solve.jsx';
 import Cost from '../components/course/Cost.jsx';
 
 const PLAYGROUND = 'https://go.dev/play/';
@@ -60,11 +61,13 @@ function lessonSections(l) {
     ),
   }] : [];
   const cost = l.cost ? [{ id: 'cost', label: 'Cost', title: 'What it costs', body: <Cost cost={l.cost} when={l.when} /> }] : [];
+  const solve = l.solve ? [{ id: 'solve', label: 'Solve', title: 'Now solve this', body: <Solve solve={l.solve} /> }] : [];
   const n = arr(l.mistakes).length;
   const rest = [
     { id: 'mistakes', label: 'Mistakes', title: mistakesTitle(n), body: <Mistakes mistakes={l.mistakes} /> },
     { id: 'turn', label: 'Your turn', title: 'Your turn', body: <Task task={l.task} /> },
     { id: 'check', label: 'Check', title: 'Check yourself', body: <Quiz check={l.check} /> },
+    ...solve,
   ];
   if (l.setup) {
     return [

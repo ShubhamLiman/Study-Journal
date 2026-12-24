@@ -68,6 +68,19 @@ function ComplexityCard({ icon: Icon, label, value }) {
   );
 }
 
+// the lessons of Learn DSA that end with this problem
+function TaughtIn({ lessons }) {
+  if (!lessons?.length) return null;
+  return (
+    <p className="mt-4 text-muted">
+      The idea is taught in{' '}
+      {lessons.map((l, i) => (
+        <span key={l.id}>{i > 0 && ' and '}<a href={dsaLessonHref(l.id)} className="inline-flex min-h-11 items-center text-now underline">lesson {l.number}: {l.title}</a></span>
+      ))}
+    </p>
+  );
+}
+
 // a reader's help beside the time and space of an approach
 function BigOLink() {
   return <a href={dsaLessonHref('big-o')} className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-now">What does O(n) mean?</a>;
@@ -293,6 +306,7 @@ function Page({ p }) {
               </span>
             )}
           </div>
+          <TaughtIn lessons={p.taughtIn} />
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex flex-wrap gap-3">
               {hasTry && (
@@ -486,7 +500,7 @@ function Page({ p }) {
           </div>
         </Section>
 
-        <ProblemEnd slug={p.slug} />
+        <ProblemEnd slug={p.slug} lessons={p.taughtIn} />
       </main>
     </div>
   );

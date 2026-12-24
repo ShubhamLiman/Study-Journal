@@ -1,0 +1,1280 @@
+{
+  "id": "where-was-it",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "count-and-compare",
+    "question": "A map has no key `7`. What does the second answer of `v, ok := m[7]` tell you?",
+    "answer": "`ok` is `false`. So you know that the key is not there, and that the 0 in `v` is only the empty value."
+  },
+  "idea": "A row of gloves lies on a table. Each glove has a number. A left glove has an even number, and its right glove has the next one: 8 and 9 are a pair, and so are 4 and 5. We want to know **where** the first pair lies.\n\nTwo things are new.\n\n**Ask what would fit.** Do not compare the glove in your hand with all the others. Work out which number it needs. For 8 that is 9. Then there is only one question left: have I seen a 9?\n\n**Remember the position.** `true` is not enough now, because the answer is a place. So the number of the glove is the key, and its position is the value: `place[glove] = i`.\n\nThen one question answers both things: `j, ok := place[partner(glove)]`. `ok` says if the other glove was there, and `j` says where.\n\nAnd as before: first ask, then write down.",
+  "picture": "You play a memory game with cards. If you turn over a sun, you do not look at all the cards again. You ask yourself: where was the other sun?",
+  "words": [
+    {
+      "word": "partner",
+      "meaning": "here the one value that would fit to this one"
+    },
+    {
+      "word": "position",
+      "meaning": "the place in a list, counted from 0"
+    }
+  ],
+  "slow": {
+    "text": "Take a glove and compare it with every glove behind it. Then take the next one.\n\nThe 4 finds nothing in 4 looks. The 9 finds its partner in the second look. That makes 6 steps for 5 gloves.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc partner(glove int) int {\n\tif glove%2 == 0 {\n\t\treturn glove + 1\n\t}\n\treturn glove - 1\n}\n\nfunc findPair(gloves []int) {\n\tsteps := 0\n\tfor i := 0; i < len(gloves); i++ {\n\t\tfor j := i + 1; j < len(gloves); j++ {\n\t\t\tsteps++\n\t\t\tif gloves[j] == partner(gloves[i]) {\n\t\t\t\tfmt.Println(\"Pair at\", i, \"and\", j)\n\t\t\t\tfmt.Println(\"Steps:\", steps)\n\t\t\t\treturn\n\t\t\t}\n\t\t}\n\t}\n}\n\nfunc main() {\n\tgloves := []int{4, 9, 2, 8, 6}\n\tfindPair(gloves)\n}\n",
+    "output": "Pair at 1 and 3\nSteps: 6"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc partner(glove int) int {\n\tif glove%2 == 0 {\n\t\treturn glove + 1\n\t}\n\treturn glove - 1\n}\n\nfunc main() {\n\tgloves := []int{4, 9, 2, 8, 6}\n\tplace := make(map[int]int)\n\tfor i, glove := range gloves {\n\t\tj, ok := place[partner(glove)]\n\t\tif ok {\n\t\t\tfmt.Println(\"Pair at\", j, \"and\", i)\n\t\t\tbreak\n\t\t}\n\t\tplace[glove] = i\n\t}\n}\n",
+  "output": "Pair at 1 and 3",
+  "cost": {
+    "text": "The worst case is a row without any pair. The slow way compares every glove with every other one. The better way asks the map one question for each glove.\n\nTo work out the partner is a tiny sum. It takes the same time for every glove, so it does not change the family.\n\nThe map holds one position for each glove that is still alone.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Compare every two",
+        "counts": [
+          "45",
+          "499,500",
+          "499,999,500,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Ask for the partner",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Look for **\"find two that together ...\"** or **\"find the one that fits\"**.\n\nAsk yourself: if I have one of the two in my hand, do I know exactly what the other one must be? If yes, ask a map for it.\n\nIf the answer is a position, keep the position in the map.",
+  "typing": "Type the program and run it. Before you run it, write down what is in the map after the first, the second and the third glove.",
+  "change": [
+    {
+      "do": "Change the 6 at the end to a 5.",
+      "then": "It still prints `Pair at 1 and 3`. The 5 fits to the 4 at the front, but the loop has stopped before it gets there."
+    },
+    {
+      "do": "Now change the 9 to a 7 as well. The row is `4, 7, 2, 8, 5`.",
+      "then": "It prints `Pair at 0 and 4`. The first glove waited in the map until the last one came."
+    },
+    {
+      "do": "Take the `break` out, and use the row `4, 9, 5, 8`.",
+      "then": "It prints two lines: `Pair at 0 and 2` and `Pair at 1 and 3`. Now it finds every pair, still with one loop."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Taking 0 for an answer",
+      "about": "This program finds a pair at once, at 0 and 0. A glove cannot be a pair with itself. The map is still empty, so the 5 is not in it, and Go gives the empty value: 0. That looks just like position 0.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc partner(glove int) int {\n\tif glove%2 == 0 {\n\t\treturn glove + 1\n\t}\n\treturn glove - 1\n}\n\nfunc main() {\n\tgloves := []int{4, 9, 2, 8, 6}\n\tplace := make(map[int]int)\n\tfor i, glove := range gloves {\n\t\tj := place[partner(glove)]\n\t\tif j >= 0 {\n\t\t\tfmt.Println(\"Pair at\", j, \"and\", i)\n\t\t\tbreak\n\t\t}\n\t\tplace[glove] = i\n\t}\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Pair at 0 and 0"
+      },
+      "fix": "Ask for the second answer. Only `ok` knows the difference between \"at position 0\" and \"not there\".",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc partner(glove int) int {\n\tif glove%2 == 0 {\n\t\treturn glove + 1\n\t}\n\treturn glove - 1\n}\n\nfunc main() {\n\tgloves := []int{4, 9, 2, 8, 6}\n\tplace := make(map[int]int)\n\tfor i, glove := range gloves {\n\t\tj, ok := place[partner(glove)]\n\t\tif ok {\n\t\t\tfmt.Println(\"Pair at\", j, \"and\", i)\n\t\t\tbreak\n\t\t}\n\t\tplace[glove] = i\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "On the table lie cards with words. Two of them are opposites, such as `up` and `down`. Print their positions. The map `opposite` tells you for each word what fits to it. Use one loop.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\topposite := map[string]string{\n\t\t\"hot\": \"cold\", \"cold\": \"hot\",\n\t\t\"up\": \"down\", \"down\": \"up\",\n\t\t\"wet\": \"dry\", \"dry\": \"wet\",\n\t}\n\tcards := []string{\"up\", \"hot\", \"wet\", \"cold\", \"dry\"}\n\n\t// your loop\n\n\tfmt.Println(opposite[\"up\"])\n\tfmt.Println(cards)\n}\n",
+    "expected": "Pair at 1 and 3",
+    "note": "The two lines at the end of the program are only there so that it runs. Delete them.",
+    "hints": [
+      "You need a second map for the positions: `place := make(map[string]int)`. The partner of a card is `opposite[card]`.",
+      "In the loop: `j, ok := place[opposite[card]]`. If `ok`, print and `break`. If not, write down `place[card] = i`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\topposite := map[string]string{\n\t\t\"hot\": \"cold\", \"cold\": \"hot\",\n\t\t\"up\": \"down\", \"down\": \"up\",\n\t\t\"wet\": \"dry\", \"dry\": \"wet\",\n\t}\n\tcards := []string{\"up\", \"hot\", \"wet\", \"cold\", \"dry\"}\n\n\tplace := make(map[string]int)\n\tfor i, card := range cards {\n\t\tj, ok := place[opposite[card]]\n\t\tif ok {\n\t\t\tfmt.Println(\"Pair at\", j, \"and\", i)\n\t\t\tbreak\n\t\t}\n\t\tplace[card] = i\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "You want to know where a value was. What do you put into the map?",
+      "options": [
+        "The position as key, the value as value",
+        "The value as key, the position as value",
+        "The value as key, `true` as value"
+      ],
+      "answer": 1,
+      "why": "You ask with the value, so the value is the key. What you want to get back is the position."
+    },
+    {
+      "question": "A list has `n` gloves. How many questions does the better program ask the map in the worst case?",
+      "options": [
+        "`n`",
+        "`n * n`",
+        "1"
+      ],
+      "answer": 0,
+      "why": "One question for each glove."
+    },
+    {
+      "question": "`j, ok := place[9]` gives `j` = 0 and `ok` = `true`. What do you know?",
+      "options": [
+        "The 9 is not in the map",
+        "The map is empty",
+        "The 9 was at position 0"
+      ],
+      "answer": 2,
+      "why": "`ok` is `true`, so the 0 is a real position."
+    }
+  ],
+  "solve": {
+    "slug": "two-sum",
+    "text": "Two numbers that belong together, and the answer is their positions. First work out what the other number must be."
+  },
+  "trace": [
+    {
+      "line": 12,
+      "explain": "Go starts at `main`.",
+      "in": "main",
+      "vars": []
+    },
+    {
+      "line": 13,
+      "explain": "Five gloves in a row.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "name": "gloves"
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "The map keeps the place of each glove we have seen.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The first glove is a 4, at position 0.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            0
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": []
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "glove",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "What would fit to 4? The function `partner` knows.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            0
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": []
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "glove",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "4 goes into `glove`.",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "An even number is a left glove.",
+      "note": "0 == 0 is true",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Its right glove has the next number.",
+      "note": "4 + 1 = 5",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "Have we seen a 5? No. `j` is 0, but `ok` says that this means nothing.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            0
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": []
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "glove",
+          "value": "4"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "No partner yet.",
+      "note": "ok is false",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            0
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": []
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "glove",
+          "value": "4"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "explain": "Write down: the 4 is at position 0.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            0
+          ],
+          "name": "gloves"
+        },
+        {
+          "look": [
+            "4"
+          ],
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "glove",
+          "value": "4"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The second glove is a 9.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            1
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "glove",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "What would fit to 9? The function `partner` knows.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            1
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "glove",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "9 goes into `glove`.",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "An odd number is a right glove.",
+      "note": "1 == 0 is false",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Its left glove has the number before.",
+      "note": "9 - 1 = 8",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "Have we seen an 8? No.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            1
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "glove",
+          "value": "9"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "No partner yet.",
+      "note": "ok is false",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            1
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "glove",
+          "value": "9"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "explain": "Write down: the 9 is at position 1. That will be useful.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            1
+          ],
+          "name": "gloves"
+        },
+        {
+          "look": [
+            "9"
+          ],
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "glove",
+          "value": "9"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The third glove is a 2.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            2
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "glove",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "What would fit to 2? The function `partner` knows.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            2
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "glove",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "2 goes into `glove`.",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "An even number is a left glove.",
+      "note": "0 == 0 is true",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Its right glove has the next number.",
+      "note": "2 + 1 = 3",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "Have we seen a 3? No.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            2
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "glove",
+          "value": "2"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "No partner yet.",
+      "note": "ok is false",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            2
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "glove",
+          "value": "2"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "explain": "The 2 is at position 2.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            2
+          ],
+          "name": "gloves"
+        },
+        {
+          "look": [
+            "2"
+          ],
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "glove",
+          "value": "2"
+        },
+        {
+          "name": "j",
+          "value": "0"
+        },
+        {
+          "name": "ok",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The fourth glove is an 8.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            3
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "glove",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "What would fit to 8? The function `partner` knows.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            3
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "glove",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "8 goes into `glove`.",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "An even number is a left glove.",
+      "note": "0 == 0 is true",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Its right glove has the next number.",
+      "note": "8 + 1 = 9",
+      "in": "partner",
+      "vars": [
+        {
+          "name": "glove",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "Have we seen a 9? Yes, at position 1.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            3
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "glove",
+          "value": "8"
+        },
+        {
+          "name": "j",
+          "value": "1"
+        },
+        {
+          "name": "ok",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "`ok` is `true`, so `j` is a real position.",
+      "note": "ok is true",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            3
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "glove",
+          "value": "8"
+        },
+        {
+          "name": "j",
+          "value": "1"
+        },
+        {
+          "name": "ok",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "One is from the map, the other is where we are now.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            3
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "glove",
+          "value": "8"
+        },
+        {
+          "name": "j",
+          "value": "1"
+        },
+        {
+          "name": "ok",
+          "value": "true"
+        }
+      ],
+      "print": [
+        "Pair at 1 and 3"
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "`break` ends the loop. Nobody looks at the 6.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "4",
+            "9",
+            "2",
+            "8",
+            "6"
+          ],
+          "look": [
+            3
+          ],
+          "name": "gloves"
+        },
+        {
+          "name": "place",
+          "pairs": [
+            [
+              "2",
+              "2"
+            ],
+            [
+              "4",
+              "0"
+            ],
+            [
+              "9",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "glove",
+          "value": "8"
+        },
+        {
+          "name": "j",
+          "value": "1"
+        },
+        {
+          "name": "ok",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "line": 23,
+      "explain": "The program is over.",
+      "in": "main",
+      "vars": []
+    }
+  ]
+}

@@ -16,7 +16,7 @@ const COMMON = ["id", "where", "adds", "remember"];
 const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
 const FILE = /^[a-z]+(_test)?\.go$/;
 const RUNNING = ["program", "output", "trace", "waiting"];
-const COUNTING = ["slow", "cost", "when"]; // only in Learn DSA
+const COUNTING = ["slow", "cost", "when", "solve"]; // only in Learn DSA
 const KINDS = {
   normal: { name: "a normal lesson", fields: [...COMMON, ...TEACHING, ...RUNNING] },
   setup: { name: "a lesson with setup", fields: [...COMMON, ...TEACHING, "setup", "folder", "startsFrom"] },
@@ -493,6 +493,10 @@ function checkLesson(d, file, ctx, c, warn) {
   }
   if (ctx.dsa && d.slow !== undefined) checkSlow(d.slow, c);
   if (ctx.dsa && kind === KINDS.normal) checkCost(d.cost, c);
+  if (ctx.dsa && d.solve !== undefined && c.object(d.solve, ["slug", "text"], "solve")) {
+    c.text(d.solve.text, "solve", `"text"`);
+    if (!ctx.problemSlugs.has(d.solve.slug)) c.say("solve", `there is no problem ${show(d.solve.slug)}`);
+  }
   if (ctx.dsa && d.when !== undefined) c.text(d.when, "", `"when"`);
   checkChange(d, c);
   checkMistakes(d, c);
@@ -627,7 +631,7 @@ export function checkCourse(course, lessons, options) {
         const adds = list(d?.adds);
         const teachesTypes = typesTaught || adds.some((a) => typeof a === "string" && a.startsWith("type:"));
         const isProject = entry ? entry.project === true : has(d, "brief");
-        const ctx = { index: entry ? i : -1, isProject, earlier, added: entry ? added : new Map(), typesTaught: teachesTypes, dsa };
+        const ctx = { index: entry ? i : -1, isProject, earlier, added: entry ? added : new Map(), typesTaught: teachesTypes, dsa, problemSlugs };
         checkLesson(d, id, ctx, c, (message) => warnings.push({ where, message }));
         if (!entry) return;
         typesTaught = teachesTypes;

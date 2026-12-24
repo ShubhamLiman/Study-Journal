@@ -1,0 +1,872 @@
+{
+  "id": "into-groups",
+  "where": "any",
+  "adds": [
+    "type:array"
+  ],
+  "remember": {
+    "from": "seen-before",
+    "question": "What does a map with 1,000 keys have to do to find one of them?",
+    "answer": "It works out from the key where to look. It does not go through all 1,000, so it is O(1)."
+  },
+  "idea": "You want to put words into groups: all the words with two letters together, all with three, and so on.\n\nThere is one question to answer: **what do all the things in one group have in common, and nothing outside of it?** Here it is the length. That is the **key**.\n\nThe map goes from a key to a whole list: `map[int][]string`. For each word there is one line to write:\n\n`groups[key] = append(groups[key], w)`\n\nRead it from the right: take the list of this key, put the word at its end, and store it again. If there is no such group yet, you get an empty list, and `append` makes the first entry. You never have to ask if the group is there.\n\n**What can be a key?** Numbers and texts, you know that. A list, such as `[]int`, cannot. But an **array** can. An array is like a list whose length is fixed for ever. The length is a part of the type: `[2]int` always holds two numbers. `var pair [2]int` makes one, and both numbers start at 0.\n\nSo if one number is not enough to tell your groups apart, put several of them into an array and use that as the key.",
+  "picture": "A post office has a wall with boxes. Nobody compares the letters with each other. You read the number on a letter and put it into the box with that number.",
+  "words": [
+    {
+      "word": "group",
+      "meaning": "everything with the same key"
+    },
+    {
+      "word": "array",
+      "meaning": "a row of values with a fixed length, such as `[2]int`"
+    }
+  ],
+  "slow": {
+    "text": "Without a map you go through the words once to find out which lengths there are. For each word you search the lengths you have found so far.\n\nThen, for every length, you go through all the words again and pick the ones that fit. With 5 words and 3 groups that makes 24 steps.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\twords := []string{\"tea\", \"go\", \"milk\", \"cup\", \"by\"}\n\tsteps := 0\n\n\tlengths := []int{}\n\tfor _, w := range words {\n\t\tknown := false\n\t\tfor _, l := range lengths {\n\t\t\tsteps++\n\t\t\tif l == len(w) {\n\t\t\t\tknown = true\n\t\t\t}\n\t\t}\n\t\tif known == false {\n\t\t\tlengths = append(lengths, len(w))\n\t\t}\n\t}\n\n\tfor _, l := range lengths {\n\t\tgroup := []string{}\n\t\tfor _, w := range words {\n\t\t\tsteps++\n\t\t\tif len(w) == l {\n\t\t\t\tgroup = append(group, w)\n\t\t\t}\n\t\t}\n\t\tfmt.Println(l, group)\n\t}\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "output": "3 [tea cup]\n2 [go by]\n4 [milk]\nSteps: 24"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\twords := []string{\"tea\", \"go\", \"milk\", \"cup\", \"by\"}\n\tgroups := make(map[int][]string)\n\tfor _, w := range words {\n\t\tkey := len(w)\n\t\tgroups[key] = append(groups[key], w)\n\t}\n\tfmt.Println(groups)\n\tfmt.Println(\"Three letters:\", groups[3])\n}\n",
+  "output": "map[2:[go by] 3:[tea cup] 4:[milk]]\nThree letters: [tea cup]",
+  "cost": {
+    "text": "The slow way gets worse with every group. The worst case is that every word has a key of its own. Then there are `n` groups, and for each of them it goes through `n` words.\n\nWith the map, each word is put away once. It does not matter how many groups there are.\n\nBoth need O(n) memory, because at the end all the words stand in the groups.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Go through the words for each group",
+        "counts": [
+          "145",
+          "1,499,500",
+          "1,499,999,500,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(n)"
+      },
+      {
+        "name": "A map from key to list",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Look for **\"group\"**, **\"put together what belongs together\"** or **\"sort by kind\"**.\n\nThen look for the key. Finish this sentence: \"Two of them belong together if they have the same ...\". What comes at the end is your key.",
+  "typing": "Type the program and run it. Then say aloud what the line with `append` does for the word `cup`.",
+  "change": [
+    {
+      "do": "Add `\"coffee\"` to the words.",
+      "then": "There is a new pair, `6:[coffee]`. You did not have to say that a group for six letters exists."
+    },
+    {
+      "do": "Print `groups[9]`.",
+      "then": "It prints `[]`. No word has nine letters, so you get an empty list, and nothing crashes."
+    },
+    {
+      "do": "Use two numbers as the key: how many letters a word has, and how many of them are vowels. Take the words `tea`, `go`, `eat` and `sky`.",
+      "then": "`tea` and `eat` have 3 letters and 2 vowels, so they share the key `[3 2]`. `sky` has 3 letters too, but no vowel.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\twords := []string{\"tea\", \"go\", \"eat\", \"sky\"}\n\tgroups := make(map[[2]int][]string)\n\tfor _, w := range words {\n\t\tvar key [2]int\n\t\tfor _, r := range w {\n\t\t\tkey[0]++\n\t\t\tif r == 'a' || r == 'e' || r == 'i' || r == 'o' || r == 'u' {\n\t\t\t\tkey[1]++\n\t\t\t}\n\t\t}\n\t\tgroups[key] = append(groups[key], w)\n\t}\n\tfmt.Println(groups)\n}\n",
+      "prints": "map[[2 1]:[go] [3 0]:[sky] [3 2]:[tea eat]]"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Expecting the groups in order",
+      "about": "The first word is `tea`, so you may expect its group first. But when you go through a map with `range`, the groups come in any order, and another one each time you run the program.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\twords := []string{\"tea\", \"go\", \"milk\", \"cup\", \"by\"}\n\tgroups := make(map[int][]string)\n\tfor _, w := range words {\n\t\tkey := len(w)\n\t\tgroups[key] = append(groups[key], w)\n\t}\n\tfor _, group := range groups {\n\t\tfmt.Println(group)\n\t}\n}\n",
+      "shows": {
+        "kind": "varies",
+        "text": "[tea cup]\n[go by]\n[milk]",
+        "again": "[milk]\n[tea cup]\n[go by]"
+      },
+      "fix": "If the order matters, go through the keys in the order you want, and look up each group. If it does not matter, leave the loop as it is.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\twords := []string{\"tea\", \"go\", \"milk\", \"cup\", \"by\"}\n\tgroups := make(map[int][]string)\n\tfor _, w := range words {\n\t\tkey := len(w)\n\t\tgroups[key] = append(groups[key], w)\n\t}\n\tfor key := 2; key <= 4; key++ {\n\t\tfmt.Println(groups[key])\n\t}\n}\n"
+    },
+    {
+      "title": "A list as the key",
+      "about": "The key is two numbers here, but they are in a list. A list can change its length and its values later, and then the map could not find it again. So Go does not allow it.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tgroups := make(map[[]int][]string)\n\tkey := []int{3, 2}\n\tgroups[key] = append(groups[key], \"tea\")\n\tfmt.Println(groups[key])\n}\n",
+      "shows": {
+        "kind": "error",
+        "text": ".\\main.go:6:21: invalid map key type []int"
+      },
+      "fix": "Write the length into the type. `[2]int` is an array, and an array can be a key.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tgroups := make(map[[2]int][]string)\n\tkey := [2]int{3, 2}\n\tgroups[key] = append(groups[key], \"tea\")\n\tfmt.Println(groups[key])\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Put the names into groups by their first letter, and print the map.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tnames := []string{\"Asha\", \"Ravi\", \"Anil\", \"Meera\", \"Rohan\"}\n\n\t// your code\n\n\tfmt.Println(names)\n}\n",
+    "expected": "map[A:[Asha Anil] M:[Meera] R:[Ravi Rohan]]",
+    "note": "The last line of the program prints the names. Change it, so that it prints your map.",
+    "hints": [
+      "The key is a text now, so the map is a `map[string][]string`.",
+      "The first letter of a name is `name[:1]`. You know this kind of cut from lists. It works for a text, too."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tnames := []string{\"Asha\", \"Ravi\", \"Anil\", \"Meera\", \"Rohan\"}\n\n\tgroups := make(map[string][]string)\n\tfor _, name := range names {\n\t\tkey := name[:1]\n\t\tgroups[key] = append(groups[key], name)\n\t}\n\n\tfmt.Println(groups)\n}\n"
+  },
+  "check": [
+    {
+      "question": "There is no group 7 yet. What does `groups[7] = append(groups[7], \"morning\")` do?",
+      "options": [
+        "It makes the group with one word in it",
+        "It crashes",
+        "Nothing"
+      ],
+      "answer": 0,
+      "why": "`groups[7]` is an empty list, and `append` puts the first word into it."
+    },
+    {
+      "question": "Which of these can be the key of a map?",
+      "options": [
+        "`[]string`",
+        "`[3]int`",
+        "`[]int`"
+      ],
+      "answer": 1,
+      "why": "`[3]int` is an array with a fixed length. The other two are lists."
+    },
+    {
+      "question": "You want to group dates so that all days of one month are together, also in different years. What is a good key?",
+      "options": [
+        "The day",
+        "The month",
+        "The whole date"
+      ],
+      "answer": 1,
+      "why": "Two dates belong together if they have the same month."
+    }
+  ],
+  "solve": {
+    "slug": "group-anagrams",
+    "text": "This one is harder. Everything hangs on the key: what do the words of one group have in common? Look at lesson 5 again if you are stuck."
+  },
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "Five words.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "name": "words"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "No group yet. The map goes from a number to a list of words.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The first word.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": []
+        },
+        {
+          "name": "w",
+          "value": "\"tea\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Its key is its length.",
+      "note": "len is 3",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": []
+        },
+        {
+          "name": "w",
+          "value": "\"tea\""
+        },
+        {
+          "name": "key",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "There is no group 3 yet, so `append` starts with an empty list.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "words"
+        },
+        {
+          "look": [
+            "3"
+          ],
+          "name": "groups",
+          "pairs": [
+            [
+              "3",
+              "[tea]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"tea\""
+        },
+        {
+          "name": "key",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The second word.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "3",
+              "[tea]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"go\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Two letters.",
+      "note": "len is 2",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "3",
+              "[tea]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"go\""
+        },
+        {
+          "name": "key",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "A new group again.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "words"
+        },
+        {
+          "look": [
+            "2"
+          ],
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"go\""
+        },
+        {
+          "name": "key",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The third word.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"milk\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Four letters.",
+      "note": "len is 4",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"milk\""
+        },
+        {
+          "name": "key",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The third group.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "words"
+        },
+        {
+          "look": [
+            "4"
+          ],
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"milk\""
+        },
+        {
+          "name": "key",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The fourth word.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"cup\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Three letters. We have seen this key before.",
+      "note": "len is 3",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"cup\""
+        },
+        {
+          "name": "key",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Group 3 is there already. The word goes to the end of its list.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "words"
+        },
+        {
+          "look": [
+            "3"
+          ],
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea cup]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"cup\""
+        },
+        {
+          "name": "key",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The last word.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            4
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea cup]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"by\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Two letters.",
+      "note": "len is 2",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            4
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go]"
+            ],
+            [
+              "3",
+              "[tea cup]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"by\""
+        },
+        {
+          "name": "key",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "It joins `go`.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "look": [
+            4
+          ],
+          "name": "words"
+        },
+        {
+          "look": [
+            "2"
+          ],
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go by]"
+            ],
+            [
+              "3",
+              "[tea cup]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        },
+        {
+          "name": "w",
+          "value": "\"by\""
+        },
+        {
+          "name": "key",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Every word was looked at once. `Println` sorts the keys for us.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "name": "words"
+        },
+        {
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go by]"
+            ],
+            [
+              "3",
+              "[tea cup]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "map[2:[go by] 3:[tea cup] 4:[milk]]"
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "To get one group, look up its key.",
+      "vars": [
+        {
+          "items": [
+            "\"tea\"",
+            "\"go\"",
+            "\"milk\"",
+            "\"cup\"",
+            "\"by\""
+          ],
+          "name": "words"
+        },
+        {
+          "look": [
+            "3"
+          ],
+          "name": "groups",
+          "pairs": [
+            [
+              "2",
+              "[go by]"
+            ],
+            [
+              "3",
+              "[tea cup]"
+            ],
+            [
+              "4",
+              "[milk]"
+            ]
+          ]
+        }
+      ],
+      "print": [
+        "Three letters: [tea cup]"
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ]
+}

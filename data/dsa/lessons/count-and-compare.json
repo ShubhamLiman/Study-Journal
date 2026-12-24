@@ -1,0 +1,1905 @@
+{
+  "id": "count-and-compare",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "seen-before",
+    "question": "What does `counts[\"kiwi\"]` give for a `map[string]int` that has no kiwi?",
+    "answer": "0, the empty value of an `int`. So you can count without asking first if the key is there."
+  },
+  "idea": "Two bags of fruit stand in front of you. Do they hold the same? The order does not matter. Only one thing does: **how many there are of each fruit**.\n\nSo do not compare the bags. Compare their counts. The counts of a bag are like a fingerprint: two bags with the same fruit have the same one, however you shake them.\n\nOne map is enough for both bags:\n\n- Go through the first bag and count **up**: `counts[fruit]++`.\n- Go through the second bag and count **down**: `counts[fruit]--`.\n\nThink of the first bag as filling a shelf, and of the second as taking from it. If a count falls below 0, the second bag wants a fruit that is not on the shelf any more. Then the bags are different, and you can stop.\n\nAnd if there is fruit left on the shelf at the end? That can only happen when the bags have different sizes. So we compare the lengths first.",
+  "picture": "You lend out cups for a party and make a mark for each one. For every cup that comes back you wipe out one mark. If the board is clean at the end, everything is back.",
+  "words": [
+    {
+      "word": "fingerprint",
+      "meaning": "something short that is the same for everything that belongs together"
+    },
+    {
+      "word": "count down",
+      "meaning": "take 1 away from a counter, with `--`"
+    }
+  ],
+  "slow": {
+    "text": "This program takes each fruit of the red bag and counts how often it is in both bags. For the second apple it counts the apples a second time.\n\nThere are 3 fruits, and for each of them it looks at 3 + 3 fruits. That makes 18 steps.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tred := []string{\"apple\", \"mango\", \"apple\"}\n\tblue := []string{\"mango\", \"apple\", \"apple\"}\n\tsame := true\n\tsteps := 0\n\tfor _, fruit := range red {\n\t\tinRed := 0\n\t\tfor _, f := range red {\n\t\t\tsteps++\n\t\t\tif f == fruit {\n\t\t\t\tinRed++\n\t\t\t}\n\t\t}\n\t\tinBlue := 0\n\t\tfor _, f := range blue {\n\t\t\tsteps++\n\t\t\tif f == fruit {\n\t\t\t\tinBlue++\n\t\t\t}\n\t\t}\n\t\tif inRed != inBlue {\n\t\t\tsame = false\n\t\t}\n\t}\n\tfmt.Println(\"Same fruit:\", same)\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "output": "Same fruit: true\nSteps: 18"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc sameFruit(a, b []string) bool {\n\tif len(a) != len(b) {\n\t\treturn false\n\t}\n\tcounts := make(map[string]int)\n\tfor _, fruit := range a {\n\t\tcounts[fruit]++\n\t}\n\tfor _, fruit := range b {\n\t\tcounts[fruit]--\n\t\tif counts[fruit] < 0 {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc main() {\n\tred := []string{\"apple\", \"mango\", \"apple\"}\n\tblue := []string{\"mango\", \"apple\", \"apple\"}\n\tgreen := []string{\"apple\", \"mango\", \"mango\"}\n\tfmt.Println(\"Red and blue:\", sameFruit(red, blue))\n\tfmt.Println(\"Red and green:\", sameFruit(red, green))\n}\n",
+  "output": "Red and blue: true\nRed and green: false",
+  "cost": {
+    "text": "Here `n` is the number of fruits in one bag. The better program looks at each fruit of both bags once. That is `2 * n` steps, and we say O(n), because the 2 does not change how the steps grow.\n\nThe map has one pair for each **kind** of fruit. If every fruit is different, that is `n` pairs. If there are only a few kinds, the map stays small.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Count again for every fruit",
+        "counts": [
+          "200",
+          "2,000,000",
+          "2,000,000,000,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Count up, count down",
+        "counts": [
+          "20",
+          "2,000",
+          "2,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Look for **\"the same ... in another order\"**, **\"how many of each\"**, **\"are there enough\"** or **\"can you make this from that\"**.\n\nAs soon as the order does not matter, think of counts.",
+  "typing": "Type the program and run it. Before you run it, go through the red and the green bag with your finger, and say where the count falls below 0.",
+  "change": [
+    {
+      "do": "Compare `blue` and `green`.",
+      "then": "It is `false`. Blue has one mango, and green wants two."
+    },
+    {
+      "do": "Compare `red` with an empty bag, `[]string{}`.",
+      "then": "It is `false`, and the program does not even make a map. The lengths are different."
+    },
+    {
+      "do": "Count the letters of two texts in place of the fruit in two bags. Take `aab` and `aba`.",
+      "then": "It prints `map[a:0 b:0]`. All the counts are back at 0, so the letters are the same.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tcounts := make(map[string]int)\n\tfor _, r := range \"aab\" {\n\t\tcounts[string(r)]++\n\t}\n\tfor _, r := range \"aba\" {\n\t\tcounts[string(r)]--\n\t}\n\tfmt.Println(counts)\n}\n",
+      "prints": "map[a:0 b:0]"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Checking only one direction",
+      "about": "The big bag has two apples and the small one has only one. Still, the program says `true`. It checks that everything in the small bag is also in the big one, and that is right. Nobody asks what is left over.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc sameFruit(a, b []string) bool {\n\tcounts := make(map[string]int)\n\tfor _, fruit := range a {\n\t\tcounts[fruit]++\n\t}\n\tfor _, fruit := range b {\n\t\tcounts[fruit]--\n\t\tif counts[fruit] < 0 {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc main() {\n\tbig := []string{\"apple\", \"mango\", \"apple\"}\n\tsmall := []string{\"apple\", \"mango\"}\n\tfmt.Println(sameFruit(big, small))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "true"
+      },
+      "fix": "Compare the lengths first. If both bags have the same number of fruits and no count falls below 0, nothing can be left over.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc sameFruit(a, b []string) bool {\n\tif len(a) != len(b) {\n\t\treturn false\n\t}\n\tcounts := make(map[string]int)\n\tfor _, fruit := range a {\n\t\tcounts[fruit]++\n\t}\n\tfor _, fruit := range b {\n\t\tcounts[fruit]--\n\t\tif counts[fruit] < 0 {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\nfunc main() {\n\tbig := []string{\"apple\", \"mango\", \"apple\"}\n\tsmall := []string{\"apple\", \"mango\"}\n\tfmt.Println(sameFruit(big, small))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "You want to bake a cake. `recipe` is what you need, and `kitchen` is what you have. Print the list of what you still have to buy.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\trecipe := []string{\"egg\", \"egg\", \"egg\", \"milk\", \"flour\"}\n\tkitchen := []string{\"milk\", \"egg\", \"salt\"}\n\n\t// your code\n\n\tfmt.Println(recipe, kitchen)\n}\n",
+    "expected": "Buy: [egg egg flour]",
+    "note": "The salt stays in the kitchen, because nobody asked for it. The last line only prints the two lists. Change it, so that it prints what you have to buy.",
+    "hints": [
+      "Count the kitchen first, with `++`. Then go through the recipe.",
+      "For each thing in the recipe: if its count is over 0, take one away. If not, append it to `buy`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\trecipe := []string{\"egg\", \"egg\", \"egg\", \"milk\", \"flour\"}\n\tkitchen := []string{\"milk\", \"egg\", \"salt\"}\n\tbuy := []string{}\n\n\thave := make(map[string]int)\n\tfor _, item := range kitchen {\n\t\thave[item]++\n\t}\n\tfor _, item := range recipe {\n\t\tif have[item] > 0 {\n\t\t\thave[item]--\n\t\t} else {\n\t\t\tbuy = append(buy, item)\n\t\t}\n\t}\n\n\tfmt.Println(\"Buy:\", buy)\n}\n"
+  },
+  "check": [
+    {
+      "question": "After counting up with one bag and down with the other, the count of `mango` is -1. What does that mean?",
+      "options": [
+        "The second bag has one mango more",
+        "The first bag has one mango more",
+        "There are no mangos"
+      ],
+      "answer": 0,
+      "why": "The second bag counts down. It took one mango more than the first one put in."
+    },
+    {
+      "question": "A program goes through two bags of `n` fruits, one after the other. Which family is that?",
+      "options": [
+        "O(n²)",
+        "O(n)",
+        "O(1)"
+      ],
+      "answer": 1,
+      "why": "`n + n` is `2 * n`, and that grows as fast as `n`."
+    },
+    {
+      "question": "Why does the program compare the lengths first?",
+      "options": [
+        "Without it, Go would crash",
+        "To save memory",
+        "Otherwise nobody notices fruit that is left over"
+      ],
+      "answer": 2,
+      "why": "The loop over the second bag only finds what is missing in the first one."
+    }
+  ],
+  "solve": {
+    "slug": "valid-anagram",
+    "text": "Two words in place of two bags, and letters in place of fruit."
+  },
+  "trace": [
+    {
+      "line": 22,
+      "explain": "Go starts at `main`.",
+      "in": "main",
+      "vars": []
+    },
+    {
+      "line": 23,
+      "explain": "The red bag.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        }
+      ]
+    },
+    {
+      "line": 24,
+      "explain": "The blue bag has the same fruit, in another order.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "blue"
+        }
+      ]
+    },
+    {
+      "line": 25,
+      "explain": "The green bag has one apple and two mangos.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "blue"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "green"
+        }
+      ]
+    },
+    {
+      "line": 26,
+      "explain": "First we compare red and blue.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "blue"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "green"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "The red bag is called `a` here, and the blue one `b`.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "Three fruits in both bags. So we have to look closer.",
+      "note": "3 != 3 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "An empty shelf.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The first fruit of the first bag.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": []
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Count up. The first apple is on the shelf.",
+      "note": "0 + 1 = 1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The second fruit.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Count up. One mango.",
+      "note": "0 + 1 = 1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The third fruit.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Count up. Now there are two apples.",
+      "note": "1 + 1 = 2",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Now the second bag. It starts with a mango.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Count down. The mango is taken.",
+      "note": "1 - 1 = 0",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "0 is fine. It was there.",
+      "note": "0 < 0 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The next one is an apple.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Take one apple.",
+      "note": "2 - 1 = 1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "One is left.",
+      "note": "1 < 0 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The last fruit, another apple.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Take the last apple.",
+      "note": "1 - 1 = 0",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "0"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "0 is fine.",
+      "note": "0 < 0 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "0"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "No count fell below 0, and the bags have the same size. So they hold the same.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "0"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "line": 26,
+      "explain": "Back in `main`. The order of the fruit did not matter.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "blue"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "green"
+        }
+      ],
+      "print": [
+        "Red and blue: true"
+      ]
+    },
+    {
+      "line": 27,
+      "explain": "Now red and green.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "blue"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "green"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "A new call. This time the green bag is `b`.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "Three fruits in both. The length alone does not tell us.",
+      "note": "3 != 3 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "A new and empty shelf.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The first fruit of the first bag.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": []
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Count up. The first apple is on the shelf.",
+      "note": "0 + 1 = 1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The second fruit.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Count up. One mango.",
+      "note": "0 + 1 = 1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The third fruit.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Count up. Now there are two apples.",
+      "note": "1 + 1 = 2",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The green bag starts with an apple.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "2"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Take one apple.",
+      "note": "2 - 1 = 1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "One is left.",
+      "note": "1 < 0 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"apple\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"apple\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Then a mango.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Take the mango.",
+      "note": "1 - 1 = 0",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "It was there.",
+      "note": "0 < 0 is false",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "And another mango.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "0"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Take one more. But there is none.",
+      "note": "0 - 1 = -1",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "-1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Below 0! Green wants a mango that red does not have.",
+      "note": "-1 < 0 is true",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "look": [
+            "\"mango\""
+          ],
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "-1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "So the bags are different, and the function stops.",
+      "in": "sameFruit",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "a"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "b"
+        },
+        {
+          "name": "counts",
+          "pairs": [
+            [
+              "\"apple\"",
+              "1"
+            ],
+            [
+              "\"mango\"",
+              "-1"
+            ]
+          ]
+        },
+        {
+          "name": "fruit",
+          "value": "\"mango\""
+        }
+      ]
+    },
+    {
+      "line": 27,
+      "explain": "Back in `main`.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"apple\""
+          ],
+          "name": "red"
+        },
+        {
+          "items": [
+            "\"mango\"",
+            "\"apple\"",
+            "\"apple\""
+          ],
+          "name": "blue"
+        },
+        {
+          "items": [
+            "\"apple\"",
+            "\"mango\"",
+            "\"mango\""
+          ],
+          "name": "green"
+        }
+      ],
+      "print": [
+        "Red and green: false"
+      ]
+    },
+    {
+      "line": 28,
+      "explain": "The program is over.",
+      "in": "main",
+      "vars": []
+    }
+  ]
+}

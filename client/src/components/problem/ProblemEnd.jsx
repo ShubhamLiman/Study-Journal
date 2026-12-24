@@ -4,10 +4,10 @@ import { ArrowRight } from 'lucide-react';
 import { fetchProblems } from '../../api.js';
 import { useAsync } from '../../useAsync.js';
 import { useProblemsDone } from '../../problemMarks.js';
-import { problemHref, problemsHref } from '../../router.js';
+import { dsaLessonHref, problemHref, problemsHref } from '../../router.js';
 import { DoneMark, PRIMARY, QUIET, arr } from '../course/Parts.jsx';
 
-export default function ProblemEnd({ slug }) {
+export default function ProblemEnd({ slug, lessons }) {
   const { done, setDone } = useProblemsDone();
   // without the list (loading, or it failed) marking and the way back still work
   const { data } = useAsync(fetchProblems, []);
@@ -45,6 +45,8 @@ export default function ProblemEnd({ slug }) {
         {isDone && <button ref={undo} type="button" onClick={() => mark(false)} className={QUIET}>Mark as not done</button>}
         {!next && <a href={problemsHref} className="inline-flex min-h-11 items-center text-now underline">Back to all problems</a>}
       </div>
+      {/* for a reader who came from the course */}
+      {arr(lessons).map((l) => <a key={l.id} href={dsaLessonHref(l.id)} className="mr-6 inline-flex min-h-11 items-center text-now hover:underline">Back to lesson {l.number}: {l.title}</a>)}
     </div>
   );
 }

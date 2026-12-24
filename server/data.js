@@ -68,17 +68,27 @@ export function loadCourse(kind = "go") {
     if (file) files[l.id] = file;
     return { ...l, number: l.project ? null : ++number, ready: Boolean(file), ...(file ? { minutes: lessonMinutes(file) } : {}) };
   });
+  const problems = new Map(loadProblems().map((p) => [p.slug, p]));
+  // the problem at the end of a lesson (Learn DSA): { slug, text } in the file, with title and difficulty here
+  const solveOf = (l) => {
+    const p = problems.get(files[l.id]?.solve?.slug);
+    return p ? { solve: { slug: p.slug, title: p.title, difficulty: p.difficulty, text: files[l.id].solve.text } } : {};
+  };
   const brief = (l) => (l ? { id: l.id, title: l.title, number: l.number, project: Boolean(l.project), ready: l.ready, stage: l.stage } : null);
   const lessons = {};
   list.forEach((l, i) => {
     if (!l.ready) return;
     const stageTitle = course.stages.find((s) => s.number === l.stage)?.title;
-    lessons[l.id] = { course: kind, ...files[l.id], ...l, project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
+    lessons[l.id] = { course: kind, ...files[l.id], ...l, ...solveOf(l), project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
   });
-  const titles = new Map(loadProblems().map((p) => [p.slug, p.title]));
   // the pages are lessons in the list now
-  const stages = course.stages.map(({ pages, later, ...s }) => (Array.isArray(s.problems) ? { ...s, problems: s.problems.map((slug) => ({ slug, title: titles.get(slug) ?? slug })) } : s));
-  return { outline: { course: kind, ...course, stages, lessons: list }, lessons };
+  const stages = course.stages.map(({ pages, later, ...s }) => (Array.isArray(s.problems) ? { ...s, problems: s.problems.map((slug) => ({ slug, title: problems.get(slug)?.title ?? slug })) } : s));
+  return { outline: { course: kind, ...course, stages, lessons: list.map((l) => ({ ...l, ...solveOf(l) })) }, lessons };
+}
+
+// The lessons of Learn DSA that end with this problem: [{ id, number, title }].
+export function lessonsForProblem(slug) {
+  return (loadCourse("dsa").outline?.lessons ?? []).filter((l) => l.solve?.slug === slug).map(({ id, number, title }) => ({ id, number, title }));
 }
 
 // One line per problem for the list. With several approaches, time/space are the last (best) one's.

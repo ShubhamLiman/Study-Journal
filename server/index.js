@@ -3,7 +3,7 @@ import express from "express";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { loadConcepts, loadCourse, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
+import { lessonsForProblem, loadConcepts, loadCourse, loadProblems, root, summarizeConcept, summarizeProblem } from "./data.js";
 import { TRACKING, loadTracking } from "./tracking.js";
 
 const learnDir = path.resolve(root, "..", "LEARN_DSA");
@@ -73,6 +73,7 @@ app.get("/api/problems/:slug", (req, res) => {
     ...problem,
     ...(Array.isArray(problem.approaches) ? { approaches: problem.approaches.map(old) } : {}),
     learnerCode: readLearnerCode(learnDir, problem.learnerCodePath),
+    taughtIn: lessonsForProblem(problem.slug),
   });
 });
 

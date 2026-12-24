@@ -63,6 +63,30 @@
       "project": true,
       "title": "Step race",
       "goal": "One question, two functions. Count who needs fewer steps."
+    },
+    {
+      "id": "seen-before",
+      "stage": 2,
+      "title": "Seen before?",
+      "goal": "Ask a map in place of searching the list again."
+    },
+    {
+      "id": "count-and-compare",
+      "stage": 2,
+      "title": "Count and compare",
+      "goal": "Two things are the same if their counts are the same."
+    },
+    {
+      "id": "where-was-it",
+      "stage": 2,
+      "title": "Remember where it was",
+      "goal": "Keep the position as well, not only that you have seen it."
+    },
+    {
+      "id": "into-groups",
+      "stage": 2,
+      "title": "Sort into groups",
+      "goal": "Give everything a key, and equal keys land in one group."
     }
   ]
 }

@@ -1,0 +1,689 @@
+{
+  "id": "seen-before",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "pay-with-memory",
+    "question": "Your program works out the same thing again and again. What can you do?",
+    "answer": "Write it down the first time, and look it up later. It costs some memory and saves steps."
+  },
+  "idea": "Visitors come to a museum, one after the other. Who is the first one to come a second time?\n\nFor each visitor you have one question: **have I seen this name before?** You can search the list of earlier visitors every time. Or you keep a map of the names you have seen, and ask the map.\n\nThe map is `map[string]bool`. The name is the key, and the value is `true`:\n\n- `seen[v] = true` writes a name down.\n- `seen[v]` asks for it. If the name is not in the map, you get the empty value, and for a `bool` that is `false`. So the answer is right for new names too.\n\nA map that is used like this is often called a **set**. It only knows what is in it and what is not.\n\nWhy is that faster? A map does not go through its keys one by one. It works out from the key itself where to look. So a question to a map takes about the same time for 10 keys and for 10,000. We count it as **one step**: O(1).",
+  "picture": "You hand in your coat and get the number 57. When you come back, nobody walks along all the coats. They go straight to hook 57.",
+  "words": [
+    {
+      "word": "set",
+      "meaning": "a collection that only knows what is in it and what is not"
+    },
+    {
+      "word": "look up",
+      "meaning": "ask a map for a key"
+    }
+  ],
+  "slow": {
+    "text": "For each visitor, this program searches all the visitors who came before. That is a loop inside a loop.\n\nThe list has five names, and it stops at the fourth. Even so it needs 5 looks. In a long list where nobody comes twice, it compares everybody with everybody.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\tsteps := 0\n\tagain := \"\"\n\tfor i := 0; i < len(visitors) && again == \"\"; i++ {\n\t\tfor j := 0; j < i; j++ {\n\t\t\tsteps++\n\t\t\tif visitors[j] == visitors[i] {\n\t\t\t\tagain = visitors[i]\n\t\t\t\tbreak\n\t\t\t}\n\t\t}\n\t}\n\tfmt.Println(\"First to come again:\", again)\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "output": "First to come again: Ravi\nSteps: 5"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc firstAgain(visitors []string) string {\n\tseen := make(map[string]bool)\n\tfor _, v := range visitors {\n\t\tif seen[v] {\n\t\t\treturn v\n\t\t}\n\t\tseen[v] = true\n\t}\n\treturn \"nobody\"\n}\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\tfmt.Println(\"First to come again:\", firstAgain(visitors))\n}\n",
+  "output": "First to come again: Ravi",
+  "cost": {
+    "text": "We count for the worst case: nobody comes twice, and the program has to look at the whole list.\n\nThe slow way compares every visitor with all the earlier ones. That is a bit less than half of `n * n`, so it is O(n²). With the map there is one question for each visitor, and that is O(n).\n\nYou pay with memory. If nobody comes twice, all the names are in the map at the end.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Search the earlier ones",
+        "counts": [
+          "45",
+          "499,500",
+          "499,999,500,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Ask a map",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Look for words such as **\"twice\"**, **\"again\"**, **\"already\"**, **\"unique\"** or **\"different\"**.\n\nYour own code can tell you, too. If the inner loop only asks \"is this value in the part I have already seen?\", a map can answer that.",
+  "typing": "Type the program and run it. While you type, say in your own words what the map knows after each visitor.",
+  "change": [
+    {
+      "do": "Take the last two names out of the list.",
+      "then": "It prints `nobody`. Every name was asked for once and written down once."
+    },
+    {
+      "do": "Put `\"Asha\"` right after the first `\"Asha\"`.",
+      "then": "It prints `Asha`. The loop stops at the second name, and nobody looks at the others."
+    },
+    {
+      "do": "How many different visitors came? Write everybody down without the `if`, and print `len(seen)`.",
+      "then": "It prints 3. Writing a name down twice does not make a second pair.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\tseen := make(map[string]bool)\n\tfor _, v := range visitors {\n\t\tseen[v] = true\n\t}\n\tfmt.Println(\"Different visitors:\", len(seen))\n}\n",
+      "prints": "Different visitors: 3"
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Writing it down before you ask",
+      "about": "This program says that Asha is the first to come again. But she is only the first visitor. Her name goes into the map, and one line later the program asks for it. Of course it is there.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc firstAgain(visitors []string) string {\n\tseen := make(map[string]bool)\n\tfor _, v := range visitors {\n\t\tseen[v] = true\n\t\tif seen[v] {\n\t\t\treturn v\n\t\t}\n\t}\n\treturn \"nobody\"\n}\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\tfmt.Println(\"First to come again:\", firstAgain(visitors))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "First to come again: Asha"
+      },
+      "fix": "First ask, then write. When you ask, the map must hold only the visitors who came before this one.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc firstAgain(visitors []string) string {\n\tseen := make(map[string]bool)\n\tfor _, v := range visitors {\n\t\tif seen[v] {\n\t\t\treturn v\n\t\t}\n\t\tseen[v] = true\n\t}\n\treturn \"nobody\"\n}\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\tfmt.Println(\"First to come again:\", firstAgain(visitors))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Make a guest book: a list in which every visitor stands only once, in the order in which they came. Go through the visitors one time only.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\n\t// your code\n\n\tfmt.Println(visitors)\n}\n",
+    "expected": "[Asha Ravi Meera]",
+    "hints": [
+      "You need the map `seen` again. This time you want to do something when the name is **not** in it.",
+      "The question is `if seen[v] == false {`. Inside it, append the name to `book` and write it down in `seen`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tvisitors := []string{\"Asha\", \"Ravi\", \"Meera\", \"Ravi\", \"Asha\"}\n\tbook := []string{}\n\n\tseen := make(map[string]bool)\n\tfor _, v := range visitors {\n\t\tif seen[v] == false {\n\t\t\tbook = append(book, v)\n\t\t\tseen[v] = true\n\t\t}\n\t}\n\n\tfmt.Println(book)\n}\n",
+    "note": "The last line prints all the visitors. Change it, so that it prints your guest book."
+  },
+  "check": [
+    {
+      "question": "`\"Zoya\"` is not in the map `seen`. What is `seen[\"Zoya\"]`?",
+      "options": [
+        "The program crashes",
+        "`true`",
+        "`false`"
+      ],
+      "answer": 2,
+      "why": "A key that is not there gives the empty value, and for a `bool` that is `false`."
+    },
+    {
+      "question": "A map holds 10,000 names. About how much longer does it take to look up one name than in a map with 10 names?",
+      "options": [
+        "About the same time",
+        "1,000 times as long",
+        "10,000 times as long"
+      ],
+      "answer": 0,
+      "why": "The map works out from the key where to look. It does not go through the names."
+    },
+    {
+      "question": "In the loop, why do we ask the map before we write the name down?",
+      "options": [
+        "It is faster",
+        "After writing, the answer would always be `true`",
+        "Go does not allow the other order"
+      ],
+      "answer": 1,
+      "why": "The name would find itself."
+    }
+  ],
+  "solve": {
+    "slug": "contains-duplicate",
+    "text": "A list of numbers this time, and the answer is only `true` or `false`. Everything you need is in this lesson."
+  },
+  "trace": [
+    {
+      "line": 16,
+      "explain": "Go starts at `main`.",
+      "in": "main",
+      "vars": []
+    },
+    {
+      "line": 17,
+      "explain": "Five visitors. Ravi and Asha come twice.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "visitors"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Go needs the answer of `firstAgain` before it can print.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "visitors"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "The list goes into `visitors`.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "visitors"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "An empty map. We have not seen anybody.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": []
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The first visitor.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": []
+        },
+        {
+          "name": "v",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Have we seen Asha? The map is empty, so the answer is `false`.",
+      "note": "seen[v] is false",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": []
+        },
+        {
+          "name": "v",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Now write her down.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "visitors"
+        },
+        {
+          "look": [
+            "\"Asha\""
+          ],
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The second visitor.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "One question to the map. Ravi is not there.",
+      "note": "seen[v] is false",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Write this name down.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "visitors"
+        },
+        {
+          "look": [
+            "\"Ravi\""
+          ],
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The third visitor.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Meera\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Meera is new, too. The map did not go through the other names.",
+      "note": "seen[v] is false",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Meera\""
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Three names in the map.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "visitors"
+        },
+        {
+          "look": [
+            "\"Meera\""
+          ],
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Meera\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Meera\""
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Ravi again. But the program does not know that yet.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Meera\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Have we seen Ravi? Yes!",
+      "note": "seen[v] is true",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "visitors"
+        },
+        {
+          "look": [
+            "\"Ravi\""
+          ],
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Meera\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "That is the answer. Nobody looks at the last visitor.",
+      "in": "firstAgain",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "visitors"
+        },
+        {
+          "name": "seen",
+          "pairs": [
+            [
+              "\"Asha\"",
+              "true"
+            ],
+            [
+              "\"Meera\"",
+              "true"
+            ],
+            [
+              "\"Ravi\"",
+              "true"
+            ]
+          ]
+        },
+        {
+          "name": "v",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Back in `main`. Four questions to the map were enough.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "visitors"
+        }
+      ],
+      "print": [
+        "First to come again: Ravi"
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "The program is over.",
+      "in": "main",
+      "vars": []
+    }
+  ]
+}

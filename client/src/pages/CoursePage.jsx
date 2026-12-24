@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { useAsync } from '../useAsync.js';
 import { dsaHref, problemsHref } from '../router.js';
 import { courseOf } from '../courses.js';
+import { useProblemsDone } from '../problemMarks.js';
 import { ListPage, scrollToId } from '../components/PageParts.jsx';
 import { InlineText } from '../components/MiniMarkdown.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
@@ -53,7 +54,8 @@ function Needs({ stage }) {
   return stage.needs > 3 ? <span className="block">Needs Learn Go up to stage {stage.needs}.</span> : null;
 }
 
-function Row({ info, l, done }) {
+// solved: the problem at the end of the lesson is marked as done
+function Row({ info, l, done, solved }) {
   const inner = (
     <>
       {l.project
@@ -62,6 +64,7 @@ function Row({ info, l, done }) {
       <span className="min-w-0 flex-1 basis-48">
         <span className={`block text-lg font-bold ${l.ready ? 'text-ink group-hover:text-now' : 'text-muted'}`}>{l.title}</span>
         <span className="block text-muted"><InlineText text={l.goal} /></span>
+        {l.solve && <span className={`block text-sm ${solved ? 'font-bold text-true' : 'text-muted'}`}>Problem: {l.solve.title}{solved && ', done'}</span>}
       </span>
       {l.minutes && <span className="flex-none text-sm text-muted">about {l.minutes} min</span>}
       {l.harder && <span className="flex-none text-sm text-muted">Harder</span>}
@@ -81,6 +84,7 @@ function Row({ info, l, done }) {
 
 function Course({ info, course }) {
   const { done } = info.useDone();
+  const { done: solved } = useProblemsDone();
   const lessons = arr(course?.lessons);
   const stages = arr(course?.stages).map((s) => ({ ...s, lessons: lessons.filter((l) => l.stage === s.number) }));
   const open = stages.filter((s) => s.lessons.some((l) => l.ready));
@@ -106,7 +110,7 @@ function Course({ info, course }) {
               <span className="text-sm text-muted">{stageTime(s.lessons)}</span>
             </div>
             <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /><Needs stage={s} /></p>
-            <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} info={info} l={l} done={l.ready && done.has(l.id)} />)}</ol>
+            <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} info={info} l={l} done={l.ready && done.has(l.id)} solved={solved.has(l.solve?.slug)} />)}</ol>
             {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} text={info.problemsText} /></div>}
           </section>
         ))}
