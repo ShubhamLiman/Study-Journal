@@ -1,0 +1,984 @@
+{
+  "id": "best-so-far",
+  "where": "any",
+  "adds": [
+    "max"
+  ],
+  "remember": {
+    "from": "from-both-ends",
+    "question": "What is a marker?",
+    "answer": "A box that holds a position in a list. You can move it, and it needs almost no memory."
+  },
+  "idea": "You go for a walk in the hills and write down the height every ten minutes. What was the longest climb, from some point to a **later** point?\n\nYou could compare every point with all the later ones. But think about it from the end of the climb. You stand at a point. Where should the climb have started? At the **lowest point so far**. No other start is better.\n\nSo you need two things while you walk:\n\n- `lowest`: the position of the lowest point so far. This marker stays where it is until you find a lower point.\n- `best`: the longest climb so far.\n\nThe loop goes on through the list, and in every round it does the same. Is this point the lowest? Then move the marker. How high is the climb from the marker to here? Keep it if it is the best one.\n\nFor \"keep the bigger one\", Go has `max`: `max(3, 6)` is 6. So `best = max(best, climb)` keeps `best` as it is, unless the climb is longer.\n\nAt the end you have looked at every point once, and `best` is the answer.",
+  "picture": "You collect shells on a beach and may keep only one. You do not lay out all the shells to compare them. You carry the nicest one so far, and change it when you find a nicer one.",
+  "words": [
+    {
+      "word": "so far",
+      "meaning": "in the part of the list that you have already seen"
+    },
+    {
+      "word": "max",
+      "meaning": "gives back the bigger one of two values"
+    }
+  ],
+  "slow": {
+    "text": "For each point, this program works out the climb to every later point. With 6 points that makes 15 climbs.\n\nIt finds the right answer. But for a long walk it compares every two points with each other.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\theights := []int{5, 3, 6, 2, 8, 4}\n\tbest := 0\n\tsteps := 0\n\tfor i := 0; i < len(heights); i++ {\n\t\tfor j := i + 1; j < len(heights); j++ {\n\t\t\tsteps++\n\t\t\tbest = max(best, heights[j]-heights[i])\n\t\t}\n\t}\n\tfmt.Println(\"Best climb:\", best)\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "output": "Best climb: 6\nSteps: 15"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\theights := []int{5, 3, 6, 2, 8, 4}\n\tlowest := 0\n\tbest := 0\n\tfor i, h := range heights {\n\t\tif h < heights[lowest] {\n\t\t\tlowest = i\n\t\t}\n\t\tbest = max(best, h-heights[lowest])\n\t}\n\tfmt.Println(\"Best climb:\", best)\n}\n",
+  "output": "Best climb: 6",
+  "cost": {
+    "text": "The better program goes through the list once: O(n).\n\nIn stage 2 you paid with memory to save steps. Here you do not. You do not keep all the earlier points, only the one that can still matter. That is one marker and one number, so the extra memory is O(1).",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Compare every two points",
+        "counts": [
+          "45",
+          "499,500",
+          "499,999,500,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Keep the best so far",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      }
+    ]
+  },
+  "when": "Look for **\"the largest difference\"**, **\"the longest\"** or **\"the best\"**, above all when one of the two values must come **before** the other.\n\nAsk yourself: if my answer ends here, what do I need to know about the part before? If it is only one or two values, carry them with you.",
+  "typing": "Type the program and run it. Before you run it, go through the heights and say for each one: where is the lowest point so far, and how high is the climb?",
+  "change": [
+    {
+      "do": "Put a point with height 1 at the start of the walk.",
+      "then": "It prints 7, from 1 up to 8. The marker stays on the first point until the end."
+    },
+    {
+      "do": "Put a point with height 1 at the end of the walk.",
+      "then": "It still prints 6. The marker moves to the last point, but no climb starts there. `best` remembers the climb from before."
+    },
+    {
+      "do": "Walk only downhill: `8, 6, 4, 2`.",
+      "then": "It prints 0. In every round the marker moves to the point where you stand, and `h - heights[lowest]` is 0."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The highest minus the lowest",
+      "about": "This program looks for the lowest and the highest point of the whole walk, and takes one from the other. It says 7, from 2 to 9. But the 9 comes first and the 2 comes later. That is a way down, not a climb.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\theights := []int{9, 3, 6, 2, 7}\n\tlow := heights[0]\n\thigh := heights[0]\n\tfor _, h := range heights {\n\t\tif h < low {\n\t\t\tlow = h\n\t\t}\n\t\tif h > high {\n\t\t\thigh = h\n\t\t}\n\t}\n\tfmt.Println(\"Best climb:\", high-low)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Best climb: 7"
+      },
+      "fix": "Compare each point only with the lowest one **before** it. That is what `lowest` does in the loop. The right answer is 5, from 2 up to 7.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\theights := []int{9, 3, 6, 2, 7}\n\tlowest := 0\n\tbest := 0\n\tfor i, h := range heights {\n\t\tif h < heights[lowest] {\n\t\t\tlowest = i\n\t\t}\n\t\tbest = max(best, h-heights[lowest])\n\t}\n\tfmt.Println(\"Best climb:\", best)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Here are the temperatures of six days. What was the biggest drop, from one day to a later day? Go through the list once.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\ttemps := []int{21, 25, 19, 27, 22, 18}\n\n\t// your code\n\n\tfmt.Println(temps)\n}\n",
+    "expected": "Biggest drop: 9",
+    "note": "It fell from 27 to 18. The last line of the program prints the list. Change it, so that it prints your answer.",
+    "hints": [
+      "Turn the idea round. If a drop ends today, it should have started on the **warmest** day so far.",
+      "Keep a marker `warmest`. The drop up to today is `temps[warmest] - t`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\ttemps := []int{21, 25, 19, 27, 22, 18}\n\n\twarmest := 0\n\tbest := 0\n\tfor i, t := range temps {\n\t\tif t > temps[warmest] {\n\t\t\twarmest = i\n\t\t}\n\t\tbest = max(best, temps[warmest]-t)\n\t}\n\n\tfmt.Println(\"Biggest drop:\", best)\n}\n"
+  },
+  "check": [
+    {
+      "question": "`best` is 4. What is `best` after `best = max(best, 2)`?",
+      "options": [
+        "2",
+        "4",
+        "6"
+      ],
+      "answer": 1,
+      "why": "`max` gives back the bigger one, and that is the old value."
+    },
+    {
+      "question": "Why does the program not need a map or a second list?",
+      "options": [
+        "The list is sorted",
+        "Lists are faster than maps",
+        "Of all the earlier points, only the lowest one matters"
+      ],
+      "answer": 2,
+      "why": "The other ones can never give a longer climb."
+    },
+    {
+      "question": "The heights are `4, 9, 1, 3`. What is the longest climb?",
+      "options": [
+        "5",
+        "8",
+        "2"
+      ],
+      "answer": 0,
+      "why": "From 4 up to 9. The 1 is lower, but after it you only get to 3."
+    }
+  ],
+  "solve": {
+    "slug": "best-time-to-buy-and-sell-stock",
+    "text": "Prices in place of heights. Look closely at what has to come first, and at what the answer is if there is nothing to win."
+  },
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "The heights of the walk, one every ten minutes.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "name": "heights"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The marker for the lowest point starts at the first one.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "No climb so far.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The first point. It has height 5.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            0
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "h",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "It is not lower than itself.",
+      "note": "5 < 5 is false",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            0
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "h",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The climb from here to here is 0.",
+      "note": "5 - 5 = 0",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            0
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "0"
+        },
+        {
+          "name": "h",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The second point, height 3.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            1
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "h",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Lower than the lowest one so far.",
+      "note": "3 < 5 is true",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            1,
+            0
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "0"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "h",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Move the marker. A climb should start here.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            1
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "h",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "No climb yet.",
+      "note": "3 - 3 = 0",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            1
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "1"
+        },
+        {
+          "name": "h",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The third point, height 6.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            2
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "h",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "It is not the lowest.",
+      "note": "6 < 3 is false",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            2,
+            1
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "0"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "h",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "From 3 up to 6. That is the best climb so far.",
+      "note": "6 - 3 = 3",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            2,
+            1
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "2"
+        },
+        {
+          "name": "h",
+          "value": "6"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The fourth point, height 2.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "h",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "A new lowest point.",
+      "note": "2 < 3 is true",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            3,
+            1
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "1"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "h",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The marker moves again.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "h",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "`best` keeps the 3 from before. Nothing is lost.",
+      "note": "2 - 2 = 0",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "3"
+        },
+        {
+          "name": "h",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The fifth point, height 8.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            4
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "4"
+        },
+        {
+          "name": "h",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Not the lowest.",
+      "note": "8 < 2 is false",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            4,
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "3"
+        },
+        {
+          "name": "i",
+          "value": "4"
+        },
+        {
+          "name": "h",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "From 2 up to 8. A new best climb!",
+      "note": "8 - 2 = 6",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            4,
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "6"
+        },
+        {
+          "name": "i",
+          "value": "4"
+        },
+        {
+          "name": "h",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The last point, height 4.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            5
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "6"
+        },
+        {
+          "name": "i",
+          "value": "5"
+        },
+        {
+          "name": "h",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Not the lowest.",
+      "note": "4 < 2 is false",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            5,
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "6"
+        },
+        {
+          "name": "i",
+          "value": "5"
+        },
+        {
+          "name": "h",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "This climb is only 2 long, so `best` stays 6.",
+      "note": "4 - 2 = 2",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "look": [
+            5,
+            3
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "6"
+        },
+        {
+          "name": "i",
+          "value": "5"
+        },
+        {
+          "name": "h",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Six points, and each one was looked at once.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "6",
+            "2",
+            "8",
+            "4"
+          ],
+          "name": "heights"
+        },
+        {
+          "name": "lowest",
+          "value": "3"
+        },
+        {
+          "name": "best",
+          "value": "6"
+        }
+      ],
+      "print": [
+        "Best climb: 6"
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "markers": [
+    "lowest",
+    "i"
+  ]
+}

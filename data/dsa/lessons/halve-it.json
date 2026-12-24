@@ -1,0 +1,848 @@
+{
+  "id": "halve-it",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "big-o",
+    "question": "A program takes the same number of steps for 10 values and for a million. Which family is it?",
+    "answer": "O(1). Today you meet a family that is almost as good."
+  },
+  "idea": "I think of a number from 1 to 100. You guess, and I only say \"higher\" or \"lower\". What is your first guess?\n\nIf you say 1, you are nearly always wrong, and only one number is gone. Say **50**. If I answer \"lower\", then 50 numbers are gone at once. Then you take the middle of what is left, and so on.\n\nTwo markers hold what is still possible: `low` and `high`. In each round:\n\n- Take the middle: `mid := low + (high-low)/2`. It is `low` plus half of the way to `high`.\n- Is it the right one? Then you are done.\n- Is it too small? Then everything up to `mid` is gone, `mid` too: `low = mid + 1`.\n- Is it too big? Then `high = mid - 1`.\n\nThe same works for every **sorted** list. Then `low` and `high` are positions. If the value in the middle is too small, all the values before it are too small as well. That is only true because the list is sorted.\n\nHow many rounds is that? As often as you can halve the numbers until only one is left. For 100 that is at most 7. There is a name for \"how often can I halve n\": the **logarithm**, or `log n`. So this is **O(log n)**.",
+  "picture": "You look for a word in a thick dictionary. You open it in the middle. The word comes later, so you forget the whole first half, and open the second half in the middle.",
+  "words": [
+    {
+      "word": "sorted",
+      "meaning": "in order, from the smallest to the biggest"
+    },
+    {
+      "word": "halve",
+      "meaning": "cut into two halves, and keep one"
+    },
+    {
+      "word": "O(log n)",
+      "meaning": "twice as many values, only one more step"
+    }
+  ],
+  "slow": {
+    "text": "Start at 1 and go up. Every wrong guess rules out only one number.\n\nFor the secret number 40 it takes 40 guesses. For 100 it takes 100.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsecret := 40\n\tguesses := 0\n\tfor number := 1; number <= 100; number++ {\n\t\tguesses++\n\t\tif number == secret {\n\t\t\tbreak\n\t\t}\n\t}\n\tfmt.Println(\"Found after\", guesses, \"guesses\")\n}\n",
+    "output": "Found after 40 guesses"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsecret := 40\n\tlow := 1\n\thigh := 100\n\tfor low <= high {\n\t\tmid := low + (high-low)/2\n\t\tfmt.Println(\"Guess\", mid)\n\t\tif mid == secret {\n\t\t\tbreak\n\t\t}\n\t\tif mid < secret {\n\t\t\tlow = mid + 1\n\t\t} else {\n\t\t\thigh = mid - 1\n\t\t}\n\t}\n}\n",
+  "output": "Guess 50\nGuess 25\nGuess 37\nGuess 43\nGuess 40",
+  "cost": {
+    "text": "Look at the second row. From a thousand values to a million, the list gets a thousand times longer, and the program needs only 10 more steps. That is why O(log n) is almost as good as O(1).\n\nThe price is that the list has to be sorted. If it is not, you first have to sort it, and that takes more steps than going through it once. So for one single search in a list that is not sorted, just go through it.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "One after the other",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Halve it",
+        "counts": [
+          "4",
+          "10",
+          "20"
+        ],
+        "time": "O(log n)",
+        "memory": "O(1)"
+      }
+    ]
+  },
+  "when": "Look for the word **\"sorted\"**, or for a problem that asks for **O(log n)**.\n\nMore in general: if one look can tell you in which half the answer is, you can halve.",
+  "typing": "Type the program and run it. Then think of a number yourself, and play the game with somebody.",
+  "change": [
+    {
+      "do": "Look for 50.",
+      "then": "It takes one guess. That is the lucky case."
+    },
+    {
+      "do": "Look for 42.",
+      "then": "It takes seven guesses: 50, 25, 37, 43, 40, 41, 42. No number from 1 to 100 needs more."
+    },
+    {
+      "do": "Let `high` start at 1000000, and look for 1.",
+      "then": "It takes 19 guesses, and the first one is 500000. With a million numbers you never need more than 20."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Stopping one value too early",
+      "about": "With `low < high`, the loop stops when only one number is left. But nobody has looked at that number yet. For the secret 42 the last one left is 42 itself, and the program says -1, not found.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc guess(secret int) int {\n\tlow := 1\n\thigh := 100\n\tguesses := 0\n\tfor low < high {\n\t\tmid := low + (high-low)/2\n\t\tguesses++\n\t\tif mid == secret {\n\t\t\treturn guesses\n\t\t}\n\t\tif mid < secret {\n\t\t\tlow = mid + 1\n\t\t} else {\n\t\t\thigh = mid - 1\n\t\t}\n\t}\n\treturn -1\n}\n\nfunc main() {\n\tfmt.Println(\"Guesses:\", guess(42))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Guesses: -1"
+      },
+      "fix": "Write `low <= high`. As long as one number is left, it has to be looked at. Only when `low` has passed `high`, nothing is left.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc guess(secret int) int {\n\tlow := 1\n\thigh := 100\n\tguesses := 0\n\tfor low <= high {\n\t\tmid := low + (high-low)/2\n\t\tguesses++\n\t\tif mid == secret {\n\t\t\treturn guesses\n\t\t}\n\t\tif mid < secret {\n\t\t\tlow = mid + 1\n\t\t} else {\n\t\t\thigh = mid - 1\n\t\t}\n\t}\n\treturn -1\n}\n\nfunc main() {\n\tfmt.Println(\"Guesses:\", guess(42))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "How many guesses does the hardest number from 1 to 100 need? The function `guess` counts them for one number. Try all the numbers, and keep the largest count.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc guess(secret int) int {\n\tlow := 1\n\thigh := 100\n\tguesses := 0\n\tfor low <= high {\n\t\tmid := low + (high-low)/2\n\t\tguesses++\n\t\tif mid == secret {\n\t\t\treturn guesses\n\t\t}\n\t\tif mid < secret {\n\t\t\tlow = mid + 1\n\t\t} else {\n\t\t\thigh = mid - 1\n\t\t}\n\t}\n\treturn -1\n}\n\nfunc main() {\n\tfmt.Println(\"Guesses for 40:\", guess(40))\n}\n",
+    "expected": "At most 7 guesses",
+    "hints": [
+      "You need a loop over the secret numbers from 1 to 100. The function `guess` stays as it is.",
+      "It is the idea of the last lesson, the best so far: `most = max(most, guess(secret))`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc guess(secret int) int {\n\tlow := 1\n\thigh := 100\n\tguesses := 0\n\tfor low <= high {\n\t\tmid := low + (high-low)/2\n\t\tguesses++\n\t\tif mid == secret {\n\t\t\treturn guesses\n\t\t}\n\t\tif mid < secret {\n\t\t\tlow = mid + 1\n\t\t} else {\n\t\t\thigh = mid - 1\n\t\t}\n\t}\n\treturn -1\n}\n\nfunc main() {\n\tmost := 0\n\tfor secret := 1; secret <= 100; secret++ {\n\t\tmost = max(most, guess(secret))\n\t}\n\tfmt.Println(\"At most\", most, \"guesses\")\n}\n"
+  },
+  "check": [
+    {
+      "question": "A list has 1,000 sorted values, and halving needs at most 10 looks. How many looks are needed for 2,000 values?",
+      "options": [
+        "20",
+        "11",
+        "2,000"
+      ],
+      "answer": 1,
+      "why": "One look more brings you back to 1,000 values."
+    },
+    {
+      "question": "The value in the middle is too small. What do you do?",
+      "options": [
+        "`low = mid + 1`",
+        "`high = mid - 1`",
+        "`low = 0`"
+      ],
+      "answer": 0,
+      "why": "The middle and everything before it is too small. So the part that is left starts right after it."
+    },
+    {
+      "question": "Can you halve the list `7, 2, 9, 4`?",
+      "options": [
+        "Yes, it works for every list",
+        "Only if you look for the 9",
+        "No, it is not sorted"
+      ],
+      "answer": 2,
+      "why": "The middle tells you nothing about the values before and after it."
+    }
+  ],
+  "solve": {
+    "slug": "binary-search",
+    "text": "A sorted list in place of the numbers from 1 to 100. The two markers are positions now, and the number may not be in the list at all."
+  },
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "The number that the program has to find.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Nothing below 1 is possible.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "And nothing above 100.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "100"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "All 100 numbers are possible.",
+      "note": "1 <= 100 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "100"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Take the middle of what is left.",
+      "note": "1 + 49 = 50",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "100"
+        },
+        {
+          "name": "mid",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Ask for it.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "100"
+        },
+        {
+          "name": "mid",
+          "value": "50"
+        }
+      ],
+      "print": [
+        "Guess 50"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Is it the right one?",
+      "note": "50 == 40 is false",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "100"
+        },
+        {
+          "name": "mid",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Is it too small?",
+      "note": "50 < 40 is false",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "100"
+        },
+        {
+          "name": "mid",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Too big. 50 and everything above it is gone.",
+      "note": "50 - 1 = 49",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "49 numbers are left.",
+      "note": "1 <= 49 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Take the middle of what is left.",
+      "note": "1 + 24 = 25",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "25"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Ask for it.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "25"
+        }
+      ],
+      "print": [
+        "Guess 25"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Not the right one.",
+      "note": "25 == 40 is false",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "25"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "It is too small.",
+      "note": "25 < 40 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "1"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "25"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "25 and everything below it is gone.",
+      "note": "25 + 1 = 26",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "26"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "25"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "24 numbers are left.",
+      "note": "26 <= 49 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "26"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Take the middle of what is left.",
+      "note": "26 + 11 = 37",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "26"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "37"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Ask for it.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "26"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "37"
+        }
+      ],
+      "print": [
+        "Guess 37"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Not the right one.",
+      "note": "37 == 40 is false",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "26"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "37"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Too small again.",
+      "note": "37 < 40 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "26"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "37"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "The next possible number is 38.",
+      "note": "37 + 1 = 38",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "37"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "12 numbers are left.",
+      "note": "38 <= 49 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Take the middle of what is left.",
+      "note": "38 + 5 = 43",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "43"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Ask for it.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "43"
+        }
+      ],
+      "print": [
+        "Guess 43"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Close, but no.",
+      "note": "43 == 40 is false",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "43"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "It is not too small, so it is too big.",
+      "note": "43 < 40 is false",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "49"
+        },
+        {
+          "name": "mid",
+          "value": "43"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Only 38 to 42 are left.",
+      "note": "43 - 1 = 42",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "42"
+        },
+        {
+          "name": "mid",
+          "value": "43"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "5 numbers are left.",
+      "note": "38 <= 42 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "42"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Take the middle of what is left.",
+      "note": "38 + 2 = 40",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "42"
+        },
+        {
+          "name": "mid",
+          "value": "40"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Ask for it.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "42"
+        },
+        {
+          "name": "mid",
+          "value": "40"
+        }
+      ],
+      "print": [
+        "Guess 40"
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Found! Five guesses in place of forty.",
+      "note": "40 == 40 is true",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "42"
+        },
+        {
+          "name": "mid",
+          "value": "40"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "`break` ends the loop.",
+      "vars": [
+        {
+          "name": "secret",
+          "value": "40"
+        },
+        {
+          "name": "low",
+          "value": "38"
+        },
+        {
+          "name": "high",
+          "value": "42"
+        },
+        {
+          "name": "mid",
+          "value": "40"
+        }
+      ]
+    },
+    {
+      "line": 21,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ]
+}

@@ -1,0 +1,476 @@
+{
+  "id": "from-both-ends",
+  "where": "any",
+  "adds": [
+    "a,b=b,a"
+  ],
+  "remember": {
+    "from": "pay-with-memory",
+    "question": "A program makes a second list that is as long as the first. How much extra memory is that?",
+    "answer": "O(n). It grows as the first list grows."
+  },
+  "idea": "Five people stand in a queue, and you want to turn the queue round. The last one becomes the first.\n\nYou can do it without a second list. Let the first and the last one change places. Then the second and the last but one. Then you are in the middle, and you are done.\n\nFor that you need **two markers**. A marker is only a box with a position in it:\n\n- `left` starts at 0, the first position.\n- `right` starts at `len(queue) - 1`, the last position.\n\nIn every round they do their work, and then both take one step towards the middle: `left++` and `right--`. The loop goes on as long as they have not met: `for left < right`.\n\nTo let two values change places, Go has a short form:\n\n`queue[left], queue[right] = queue[right], queue[left]`\n\nGo reads both values on the right side first, and then writes them to the left side. So nothing gets lost.",
+  "picture": "Two people fold a long blanket. One holds the left end, one holds the right end, and they walk towards each other until they meet.",
+  "words": [
+    {
+      "word": "marker",
+      "meaning": "a box that holds a position in a list"
+    },
+    {
+      "word": "swap",
+      "meaning": "let two values change places"
+    },
+    {
+      "word": "in place",
+      "meaning": "inside the same list, without a second one"
+    }
+  ],
+  "slow": {
+    "text": "The first idea is a second list. Go through the queue from the back, and append everybody.\n\nThis program is not really slow. It takes 5 steps for 5 people. But it needs a whole new list, and at the end you have two queues in memory.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tqueue := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\", \"Zoya\"}\n\tturned := []string{}\n\tsteps := 0\n\tfor i := len(queue) - 1; i >= 0; i-- {\n\t\tturned = append(turned, queue[i])\n\t\tsteps++\n\t}\n\tfmt.Println(turned)\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "output": "[Zoya Kabir Meera Ravi Asha]\nSteps: 5"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tqueue := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\", \"Zoya\"}\n\tleft := 0\n\tright := len(queue) - 1\n\tfor left < right {\n\t\tqueue[left], queue[right] = queue[right], queue[left]\n\t\tleft++\n\t\tright--\n\t}\n\tfmt.Println(queue)\n}\n",
+  "output": "[Zoya Kabir Meera Ravi Asha]",
+  "cost": {
+    "text": "Each round takes care of two people. So there are only half as many rounds as people. Half of `n` still grows like `n`, and both ways are O(n).\n\nThe difference is the memory. The two markers are two boxes, for 10 people and for a million. That is O(1).\n\nThere is a price, too. The old order is gone. If you still need it, make the second list.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "A second list",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      },
+      {
+        "name": "Two markers",
+        "counts": [
+          "5",
+          "500",
+          "500,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      }
+    ]
+  },
+  "when": "Look for **\"the same from both sides\"**, **\"the first and the last\"**, or **\"without a second list\"**.\n\nIt also helps to draw the list and to put a finger on each end. If you can do a bit of the work there and then move your fingers inwards, this is your idea.",
+  "typing": "Type the program and run it. Before you run it, say which two names change places in each round.",
+  "change": [
+    {
+      "do": "Take Zoya out, so that four people are left.",
+      "then": "It prints `[Kabir Meera Ravi Asha]`. There are two rounds. After the second one, `left` is 2 and `right` is 1. They have passed each other, and the loop stops."
+    },
+    {
+      "do": "Write `left <= right` in place of `left < right`, and use all five names.",
+      "then": "The result is the same. There is one more round, in which Meera changes places with herself. It does no harm, but it does no good either."
+    },
+    {
+      "do": "Leave out the line `right--`.",
+      "then": "It prints `[Ravi Meera Kabir Zoya Asha]`. Everybody changes places with the last position, and that is not what you wanted."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A round in which nobody moves",
+      "about": "This program compares the digits from both ends. As long as they are the same, all goes well. Then come 1 and 4. They are different, so the `if` is skipped, and with it the two lines that move the markers. The next round compares 1 and 4 again, and the next one too.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdigits := []int{3, 1, 4, 3}\n\tleft := 0\n\tright := len(digits) - 1\n\tfor left < right {\n\t\tfmt.Println(\"Compare\", digits[left], digits[right])\n\t\tif digits[left] == digits[right] {\n\t\t\tleft++\n\t\t\tright--\n\t\t}\n\t}\n\tfmt.Println(\"Done\")\n}\n",
+      "shows": {
+        "kind": "endless",
+        "text": "Compare 3 3\nCompare 1 4\nCompare 1 4\nCompare 1 4\n..."
+      },
+      "fix": "Every round must bring the markers closer, or leave the loop. Here they should always move, so the two lines belong below the `if`. If your program never ends, stop it with Ctrl+C.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdigits := []int{3, 1, 4, 3}\n\tleft := 0\n\tright := len(digits) - 1\n\tsame := 0\n\tfor left < right {\n\t\tfmt.Println(\"Compare\", digits[left], digits[right])\n\t\tif digits[left] == digits[right] {\n\t\t\tsame++\n\t\t}\n\t\tleft++\n\t\tright--\n\t}\n\tfmt.Println(\"Pairs that are the same:\", same)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "The players stand in a row, from the weakest to the strongest. Make fair teams: the weakest plays with the strongest, the second with the last but one, and so on. If somebody is left in the middle, print that this player is alone.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tplayers := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\", \"Zoya\"}\n\n\t// your code\n\n\tfmt.Println(players)\n}\n",
+    "expected": "Asha and Zoya\nRavi and Kabir\nMeera is alone",
+    "note": "The last line only prints the row. Delete it when your own code prints the teams.",
+    "hints": [
+      "The two markers and the loop are the same as in the lesson. In place of the swap, print the two names.",
+      "When is somebody left over? When both markers stand on the same player after the loop: `if left == right {`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tplayers := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\", \"Zoya\"}\n\n\tleft := 0\n\tright := len(players) - 1\n\tfor left < right {\n\t\tfmt.Println(players[left], \"and\", players[right])\n\t\tleft++\n\t\tright--\n\t}\n\tif left == right {\n\t\tfmt.Println(players[left], \"is alone\")\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "A list has 8 values. Where does the marker `right` start?",
+      "options": [
+        "8",
+        "7",
+        "0"
+      ],
+      "answer": 1,
+      "why": "Positions start at 0, so the last one is `len(list) - 1`."
+    },
+    {
+      "question": "When does the loop `for left < right` stop for a list with 5 values?",
+      "options": [
+        "When both markers stand on the middle one",
+        "When `right` is at 0",
+        "After 5 rounds"
+      ],
+      "answer": 0,
+      "why": "After two rounds `left` and `right` are both 2. Then `2 < 2` is false."
+    },
+    {
+      "question": "How much extra memory do the two markers need?",
+      "options": [
+        "O(n)",
+        "As much as the list",
+        "O(1)"
+      ],
+      "answer": 2,
+      "why": "Two boxes, however long the list is."
+    }
+  ],
+  "solve": {
+    "slug": "valid-palindrome",
+    "text": "Here the two markers do not swap, they compare. And not every character counts, so read the statement slowly."
+  },
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "Five people in a queue.",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Zoya\""
+          ],
+          "name": "queue"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "One marker on the first person.",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Zoya\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The other marker on the last person.",
+      "note": "5 - 1 = 4",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Zoya\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "0"
+        },
+        {
+          "name": "right",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "They have not met, so there is work to do.",
+      "note": "0 < 4 is true",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Zoya\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "0"
+        },
+        {
+          "name": "right",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Asha and Zoya change places.",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Asha\""
+          ],
+          "look": [
+            0,
+            4
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "0"
+        },
+        {
+          "name": "right",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The left marker takes one step.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "The right marker takes one step back.",
+      "note": "4 - 1 = 3",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The markers are closer now, but they have not met.",
+      "note": "1 < 3 is true",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "Ravi and Kabir change places.",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Kabir\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "look": [
+            1,
+            3
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Left moves on.",
+      "note": "1 + 1 = 2",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Kabir\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "2"
+        },
+        {
+          "name": "right",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Right moves back. Both stand on Meera now.",
+      "note": "3 - 1 = 2",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Kabir\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "2"
+        },
+        {
+          "name": "right",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The markers have met. Meera can stay where she is.",
+      "note": "2 < 2 is false",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Kabir\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "2"
+        },
+        {
+          "name": "right",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Two rounds were enough for five people.",
+      "vars": [
+        {
+          "items": [
+            "\"Zoya\"",
+            "\"Kabir\"",
+            "\"Meera\"",
+            "\"Ravi\"",
+            "\"Asha\""
+          ],
+          "name": "queue"
+        },
+        {
+          "name": "left",
+          "value": "2"
+        },
+        {
+          "name": "right",
+          "value": "2"
+        }
+      ],
+      "print": [
+        "[Zoya Kabir Meera Ravi Asha]"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ],
+  "markers": [
+    "left",
+    "right"
+  ]
+}

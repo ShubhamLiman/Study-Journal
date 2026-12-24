@@ -75,7 +75,7 @@ function Frames({ frames, before }) {
 }
 
 /** Step through a lesson's program: the code, one sentence, the boxes and the screen. */
-export default function LessonPlayer({ program, trace, output, waiting }) {
+export default function LessonPlayer({ program, trace, output, waiting, markers }) {
   const steps = arr(trace);
   const rootRef = useRef(null);
   const pb = usePlayback({ length: steps.length, rootRef });
@@ -137,8 +137,8 @@ export default function LessonPlayer({ program, trace, output, waiting }) {
               <div>
                 {/* a program with several functions: each has boxes of its own */}
                 <h3 className="mb-1 text-sm font-bold text-muted">Boxes{cur.in && <> in <span className="font-mono text-ink">{cur.in}</span></>}</h3>
-                <Reserved all={steps.map((s) => <Boxes vars={arr(s.vars)} before={null} />)}>
-                  <Boxes vars={arr(cur.vars)} before={at > 0 ? arr(steps[at - 1].vars) : []} />
+                <Reserved all={steps.map((s) => <Boxes vars={arr(s.vars)} before={null} markers={markers} />)}>
+                  <Boxes vars={arr(cur.vars)} before={at > 0 ? arr(steps[at - 1].vars) : []} markers={markers} />
                 </Reserved>
               </div>
             )}

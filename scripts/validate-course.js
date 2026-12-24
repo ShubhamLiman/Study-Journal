@@ -15,7 +15,7 @@ const CRASH_PLACE = /^\tC:\/Users\/asha\/hello\/main\.go:(\d+) \+0x[0-9a-f]+$/;
 const COMMON = ["id", "where", "adds", "remember"];
 const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
 const FILE = /^[a-z]+(_test)?\.go$/;
-const RUNNING = ["program", "output", "trace", "waiting"];
+const RUNNING = ["program", "output", "trace", "waiting", "markers"];
 const COUNTING = ["slow", "cost", "when", "solve"]; // only in Learn DSA
 const KINDS = {
   normal: { name: "a normal lesson", fields: [...COMMON, ...TEACHING, ...RUNNING] },
@@ -197,6 +197,11 @@ function checkTrace(d, typesTaught, c, warn) {
   const manyFunctions = functions.length > 1;
   const flat = mainStart >= 0 && (source.match(/\bfunc\b/g) ?? []).length === 1 && !bare(lines.slice(mainStart + 1, mainEnd).join("\n")).includes("{");
 
+  if (d.markers !== undefined) {
+    c.array(d.markers, "", `"markers"`, 1, 3).forEach((m) => {
+      if (!list(d.trace).some((s) => list(s?.vars).some((v) => v?.name === m && /^-?\d+$/.test(v?.value)))) c.say("", `"markers": no step has a box ${show(m)} with a position in it`);
+    });
+  }
   if (d.waiting !== undefined && d.waiting !== true) c.say("", `"waiting" must be true when present`);
   if (d.waiting && !manyFunctions) c.say("", `"waiting" is only for a program with more than one function`);
 

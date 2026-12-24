@@ -56,7 +56,7 @@ function Part({ p, row, now }) {
 }
 
 /** A list, or a text letter by letter: one cell for each piece, its position below it. */
-function CellsBox({ v, old, fresh, parts, isNew }) {
+function CellsBox({ v, old, fresh, parts, isNew, markers }) {
   const pieces = v.items ?? v.letters;
   const before = old?.items ?? old?.letters ?? [];
   if (!pieces.length) return <EmptyBox name={v.name} now={fresh || before.length > 0} />;
@@ -89,7 +89,13 @@ function CellsBox({ v, old, fresh, parts, isNew }) {
           {pieces.map((_, i) => (
             <span key={i} style={at(i, 2)} className={`text-center font-mono text-xs leading-5 ${arr(v.look).includes(i) ? 'font-bold text-now-ink' : 'text-muted'}`}>{i}</span>
           ))}
-          {rows.flatMap((r, j) => r.map((p) => <Part key={p.name} p={p} row={3 + 3 * j} now={isNew(p.name)} />))}
+          {/* the names of the boxes that hold a position in this list */}
+          {!tall && markers.length > 0 && pieces.map((_, i) => (
+            <span key={i} style={at(i, 3)} className="min-h-6 px-0.5 text-center font-mono text-sm font-bold leading-6 text-now-ink">
+              {markers.filter((m) => m.value === String(i)).map((m) => m.name).join(', ')}
+            </span>
+          ))}
+          {rows.flatMap((r, j) => r.map((p) => <Part key={p.name} p={p} row={(markers.length ? 4 : 3) + 3 * j} now={isNew(p.name)} />))}
         </div>
       </div>
     </li>
@@ -165,8 +171,8 @@ function PairsBox({ v, old, fresh }) {
   );
 }
 
-/** before = the boxes of the step before (null: mark nothing); what is new or has changed is marked. */
-export default function Boxes({ vars, before }) {
+/** before = the boxes of the step before (null: mark nothing); what is new or has changed is marked. markers: names. */
+export default function Boxes({ vars, before, markers }) {
   if (!vars.length) return <p className="pt-3 text-sm text-muted">No boxes right now.</p>;
   const oldOf = (name) => before?.find((b) => b.name === name);
   const isNew = (name) => before !== null && !oldOf(name);
@@ -179,7 +185,7 @@ export default function Boxes({ vars, before }) {
         if (v.to) return <PointerBox key={v.name} v={v} {...same} />;
         if (v.rows) return <RowsBox key={v.name} v={v} {...same} />;
         if (v.pairs || v.fields) return <PairsBox key={v.name} v={v} {...same} />;
-        if (v.items || v.letters) return <CellsBox key={v.name} v={v} {...same} parts={vars.filter((p) => p.part?.of === v.name)} isNew={isNew} />;
+        if (v.items || v.letters) return <CellsBox key={v.name} v={v} {...same} markers={vars.filter((m) => arr(markers).includes(m.name))} parts={vars.filter((p) => p.part?.of === v.name)} isNew={isNew} />;
         return <ValueBox key={v.name} v={v} {...same} />;
       })}
     </ul>

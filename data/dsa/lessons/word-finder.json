@@ -1,0 +1,47 @@
+{
+  "id": "word-finder",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "halve-it",
+    "question": "What must be true for a list before you can search it by halving?",
+    "answer": "It must be sorted."
+  },
+  "brief": "You have a small dictionary: a sorted list of words. Write a program that finds words in it in two ways. The first way goes through the list from the front. The second way halves it. Both count their steps, and one step is one look at a word.\n\nThen find something nicer: words that mirror each other. If you read `live` from the back, you get `evil`. Find all such pairs, and go through the list only once.",
+  "given": "- The words: `bat`, `cup`, `dog`, `evil`, `live`, `map`, `net`, `pam`, `saw`, `tab`, `ten`, `was`.\n- Look for `ten`, and for `zoo`, which is not there.\n- You can compare texts with `<`. For small letters, `\"cup\" < \"dog\"` is true, because `cup` comes first in the dictionary.\n- If a word is not there, the position is -1.",
+  "expected": "ten one by one: at 10 steps: 11\nten by halving: at 10 steps: 3\nzoo one by one: at -1 steps: 12\nzoo by halving: at -1 steps: 4\nevil live\nmap pam\nbat tab\nnet ten\nsaw was",
+  "uses": [
+    "count-steps",
+    "seen-before",
+    "halve-it"
+  ],
+  "plan": [
+    "Write `walk(words []string, word string) (int, int)`. It gives back the position and the steps, and it stops when it has found the word.",
+    "Write `halve` with the same two answers. The markers are positions now, so `high` starts at `len(words) - 1`.",
+    "Test both with `ten` and with `zoo`. The positions must be the same, only the steps are different.",
+    "Write `mirror(word string) string`, which gives back the word from the back to the front.",
+    "Now the pairs. Go through the words with a set. For each word, ask if you have seen its mirror image."
+  ],
+  "hints": [
+    "In `halve`, compare `words[mid] == word` first, and then `words[mid] < word`. The rest is as in lesson 10.",
+    "For `mirror`, start with an empty text and go through the word: `turned = string(r) + turned`. Every letter goes to the front.",
+    "The pairs are the idea of lesson 4. First ask `seen[mirror(w)]`, then write `seen[w] = true`. So each pair is printed only once.",
+    "A function gives you two answers with `at, steps := walk(words, word)`. Inside a second call in the same place, use `=` and not `:=`."
+  ],
+  "solution": "package main\n\nimport \"fmt\"\n\nfunc walk(words []string, word string) (int, int) {\n\tsteps := 0\n\tfor i, w := range words {\n\t\tsteps++\n\t\tif w == word {\n\t\t\treturn i, steps\n\t\t}\n\t}\n\treturn -1, steps\n}\n\nfunc halve(words []string, word string) (int, int) {\n\tsteps := 0\n\tlow := 0\n\thigh := len(words) - 1\n\tfor low <= high {\n\t\tmid := low + (high-low)/2\n\t\tsteps++\n\t\tif words[mid] == word {\n\t\t\treturn mid, steps\n\t\t}\n\t\tif words[mid] < word {\n\t\t\tlow = mid + 1\n\t\t} else {\n\t\t\thigh = mid - 1\n\t\t}\n\t}\n\treturn -1, steps\n}\n\nfunc mirror(word string) string {\n\tturned := \"\"\n\tfor _, r := range word {\n\t\tturned = string(r) + turned\n\t}\n\treturn turned\n}\n\nfunc main() {\n\twords := []string{\"bat\", \"cup\", \"dog\", \"evil\", \"live\", \"map\",\n\t\t\"net\", \"pam\", \"saw\", \"tab\", \"ten\", \"was\"}\n\n\tfor _, word := range []string{\"ten\", \"zoo\"} {\n\t\tat, steps := walk(words, word)\n\t\tfmt.Println(word, \"one by one: at\", at, \"steps:\", steps)\n\t\tat, steps = halve(words, word)\n\t\tfmt.Println(word, \"by halving: at\", at, \"steps:\", steps)\n\t}\n\n\tseen := make(map[string]bool)\n\tfor _, w := range words {\n\t\tif seen[mirror(w)] {\n\t\t\tfmt.Println(mirror(w), w)\n\t\t}\n\t\tseen[w] = true\n\t}\n}\n",
+  "test": [
+    {
+      "do": "Look for `bat`, the first word.",
+      "then": "One by one it takes 1 step, by halving it takes 3. Halving is not better every time. It is better in the worst case."
+    },
+    {
+      "do": "Look for a word that comes before all the others, such as `ant`.",
+      "then": "Both say -1. If your halving never ends or crashes, look at `low = mid + 1` and `high = mid - 1`. Without the 1, a marker can stand still."
+    },
+    {
+      "do": "Add the word `level` at its right place, between `evil` and `live`. It is its own mirror image. Is it in the list of pairs?",
+      "then": "No. You ask for the mirror image before you write the word down, so a word does not find itself."
+    }
+  ],
+  "extra": "To find the pairs you could also search for the mirror image of each word by halving. Then you need no set. How many steps would that be for a million words, and how much memory?"
+}

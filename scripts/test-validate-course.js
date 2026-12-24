@@ -485,6 +485,8 @@ for (const [name, change, expected] of [
   ["an unknown problem", (c, l) => { l["where-was-it"].solve.slug = "no-such-problem"; }, "there is no problem"],
   ["a problem without a text", (c, l) => { delete l["where-was-it"].solve.text; }, `"text"`],
   ["solve may be left out", (c, l) => { delete l["where-was-it"].solve; }, null],
+  ["an unknown marker", (c, l) => { l["from-both-ends"].markers = ["middle"]; }, `"markers": no step has a box`],
+  ["markers may be left out", (c, l) => { delete l["from-both-ends"].markers; }, null],
   ["cost in a project", (c, l) => { l["step-race"].cost = l[PAY].cost; }, `unknown field "cost"`],
   ["needs is missing", (c) => { delete c.stages[0].needs; }, `"needs"`],
   ["pages do not belong here", (c) => { c.stages[0].pages = []; }, `unknown field "pages"`],
