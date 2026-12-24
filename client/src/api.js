@@ -24,6 +24,8 @@ export const fetchConcepts = () => getJson('/api/concepts.json');
 export const fetchConcept = (slug) => getJson(`/api/concepts/${encodeURIComponent(slug)}.json`);
 export const fetchCourse = () => getJson('/api/course.json');
 export const fetchLesson = (id) => getJson(`/api/course/${encodeURIComponent(id)}.json`);
+export const fetchDsaCourse = () => getJson('/api/dsa.json');
+export const fetchDsaLesson = (id) => getJson(`/api/dsa/${encodeURIComponent(id)}.json`);
 // The tutor's two dashboards: { localOnly, source, modified, data }. Online, localOnly is true and there is no data.
 export const fetchProgress = () => getJson('/api/progress.json');
 export const fetchNotes = () => getJson('/api/notes.json');

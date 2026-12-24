@@ -1,0 +1,907 @@
+{
+  "id": "count-steps",
+  "where": "any",
+  "adds": [],
+  "idea": "You have a list of names, and you want to know if Asha is in it. Two programs can both give the right answer, and one of them can still do far more work than the other.\n\nHow do you measure the work? You could use a clock. But a clock says something else on every computer, and for a short list both programs are done before you can see a difference.\n\nSo we count steps. In this lesson, **one step is one look at one value**. Such a number is the same on every computer.\n\nTo count, make a box `steps` that starts at 0, and write `steps++` inside the loop. That is all.\n\nA loop that goes through a whole list of 10 values takes 10 steps. For 1,000 values it takes 1,000. Programmers write `n` for the number of values, and then they can say it once for every list: **a loop over n values takes n steps**.",
+  "picture": "You look for a friend in a long queue. You do not need a watch to know how much work it was. Count the faces you looked at.",
+  "words": [
+    {
+      "word": "step",
+      "meaning": "one small piece of work, here one look at one value"
+    },
+    {
+      "word": "n",
+      "meaning": "the number of values, however many there are"
+    },
+    {
+      "word": "counter",
+      "meaning": "a box that goes up by 1 each time something happens"
+    }
+  ],
+  "slow": {
+    "text": "This is the program most people write first. It looks at every name, and if one of them is right, it remembers that.\n\nAsha is the first name in the list. The program has the answer after one step. But it does not stop, and looks at the other three names too.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tnames := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\"}\n\tfound := false\n\tsteps := 0\n\tfor _, n := range names {\n\t\tsteps++\n\t\tif n == \"Asha\" {\n\t\t\tfound = true\n\t\t}\n\t}\n\tfmt.Println(\"Found:\", found)\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "output": "Found: true\nSteps: 4"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc stepsToFind(names []string, name string) int {\n\tsteps := 0\n\tfor _, n := range names {\n\t\tsteps++\n\t\tif n == name {\n\t\t\tbreak\n\t\t}\n\t}\n\treturn steps\n}\n\nfunc main() {\n\tnames := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\"}\n\tfmt.Println(\"Asha:\", stepsToFind(names, \"Asha\"))\n\tfmt.Println(\"Kabir:\", stepsToFind(names, \"Kabir\"))\n}\n",
+  "output": "Asha: 1\nKabir: 4",
+  "cost": {
+    "text": "The better program stops when it has found the name. How much that saves depends on where the name is.\n\nIf the name is at the front, one step is enough, even in a list of a million names. If it is the last one, or not there at all, the better program has to look at every name too. Then both take the same number of steps.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Never stops",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ]
+      },
+      {
+        "name": "Stops, the name is first",
+        "counts": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      {
+        "name": "Stops, the name is last",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ]
+      }
+    ]
+  },
+  "when": "Stop early when one good value is enough. Look for questions such as \"is there one that ...?\", \"does it contain ...?\" or \"which is the first ...?\".\n\nFor \"how many ...?\" or \"what is the sum?\" you cannot stop early. Every value matters.",
+  "typing": "Type the program and run it. Before you run it, say how many steps each name will take.",
+  "change": [
+    {
+      "do": "Look for `\"Meera\"`.",
+      "then": "It takes 3 steps, because she is the third in the list."
+    },
+    {
+      "do": "Look for `\"Zoya\"`. She is not in the list.",
+      "then": "It takes 4 steps. To be sure that a name is not there, the program has to look at all of them."
+    },
+    {
+      "do": "Put two more names at the end of the list, and look for Asha again.",
+      "then": "Still 1 step. The names behind her do not matter, because the loop stops before it gets there."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Counting in the wrong place",
+      "about": "Kabir is the fourth name, so there are 4 looks. This program says 3. The counter stands below the `if`, and the last look ends with `break` before it is counted.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc stepsToFind(names []string, name string) int {\n\tsteps := 0\n\tfor _, n := range names {\n\t\tif n == name {\n\t\t\tbreak\n\t\t}\n\t\tsteps++\n\t}\n\treturn steps\n}\n\nfunc main() {\n\tnames := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\"}\n\tfmt.Println(\"Kabir:\", stepsToFind(names, \"Kabir\"))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Kabir: 3"
+      },
+      "fix": "Make `steps++` the first line inside the loop. Then every round is counted, also the one that ends early.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc stepsToFind(names []string, name string) int {\n\tsteps := 0\n\tfor _, n := range names {\n\t\tsteps++\n\t\tif n == name {\n\t\t\tbreak\n\t\t}\n\t}\n\treturn steps\n}\n\nfunc main() {\n\tnames := []string{\"Asha\", \"Ravi\", \"Meera\", \"Kabir\"}\n\tfmt.Println(\"Kabir:\", stepsToFind(names, \"Kabir\"))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "The function `total` adds up all the numbers from 1 to `n`. Let it count its steps too, and give back both: the sum and the steps. Then call it for 10, 100 and 1000, and print what you get.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc total(n int) int {\n\tsum := 0\n\tfor i := 1; i <= n; i++ {\n\t\tsum += i\n\t}\n\treturn sum\n}\n\nfunc main() {\n\tfmt.Println(total(10))\n}\n",
+    "expected": "n: 10 sum: 55 steps: 10\nn: 100 sum: 5050 steps: 100\nn: 1000 sum: 500500 steps: 1000",
+    "note": "Look at the last number of each line. When `n` is ten times bigger, there are ten times as many steps.",
+    "hints": [
+      "The function has two answers now, so the first line ends with `(int, int)` and the last line is `return sum, steps`.",
+      "Go through the sizes with a loop: `for _, n := range []int{10, 100, 1000} {`. Inside it, `sum, steps := total(n)` puts the two answers into two boxes."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc total(n int) (int, int) {\n\tsum := 0\n\tsteps := 0\n\tfor i := 1; i <= n; i++ {\n\t\tsteps++\n\t\tsum += i\n\t}\n\treturn sum, steps\n}\n\nfunc main() {\n\tfor _, n := range []int{10, 100, 1000} {\n\t\tsum, steps := total(n)\n\t\tfmt.Println(\"n:\", n, \"sum:\", sum, \"steps:\", steps)\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "Why do we count steps, and not seconds?",
+      "options": [
+        "Go has no clock",
+        "The steps are the same on every computer",
+        "Seconds are always too small"
+      ],
+      "answer": 1,
+      "why": "The same program is faster on a faster computer. The number of steps does not change."
+    },
+    {
+      "question": "A list has 500 names. The name you want is not there. How many names does the program look at, if it stops when it finds one?",
+      "options": [
+        "500",
+        "1",
+        "250"
+      ],
+      "answer": 0,
+      "why": "It never finds the name, so it never stops early."
+    },
+    {
+      "question": "Which question lets you stop early?",
+      "options": [
+        "What is the sum of all prices?",
+        "How many prices are over 100?",
+        "Is there a price over 100?"
+      ],
+      "answer": 2,
+      "why": "One price over 100 is enough for \"yes\". For a sum or a count, every price matters."
+    }
+  ],
+  "trace": [
+    {
+      "line": 16,
+      "explain": "Go starts at `main`.",
+      "in": "main",
+      "vars": []
+    },
+    {
+      "line": 17,
+      "explain": "Four names. `n` is 4 here.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Go needs the answer of the call before it can print. We look for Asha.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "The list goes into `names`, and `\"Asha\"` goes into `name`.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "No step so far.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The first name in the list.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Count this look.",
+      "note": "0 + 1 = 1",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Found, at the first look.",
+      "note": "n == name is true",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "`break` leaves the loop. Nobody looks at the other three names.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The answer is 1.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Asha\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Back in `main`. One look was enough.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        }
+      ],
+      "print": [
+        "Asha: 1"
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "The same search for Kabir. He is the last one.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "explain": "A new call, with new boxes.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "explain": "The counter starts at 0 again.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The first name in the list.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Count this look.",
+      "note": "0 + 1 = 1",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Not the right one. The loop goes on.",
+      "note": "n == name is false",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "n",
+          "value": "\"Asha\""
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The second name.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "n",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Count this look.",
+      "note": "1 + 1 = 2",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "n",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Not the right one. The loop goes on.",
+      "note": "n == name is false",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "n",
+          "value": "\"Ravi\""
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The third name.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "n",
+          "value": "\"Meera\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Count this look.",
+      "note": "2 + 1 = 3",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "n",
+          "value": "\"Meera\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Not the right one. The loop goes on.",
+      "note": "n == name is false",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "n",
+          "value": "\"Meera\""
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The last name.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "n",
+          "value": "\"Kabir\""
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "Count this look.",
+      "note": "3 + 1 = 4",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        },
+        {
+          "name": "n",
+          "value": "\"Kabir\""
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "Found, at the very end of the list.",
+      "note": "n == name is true",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        },
+        {
+          "name": "n",
+          "value": "\"Kabir\""
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "`break` leaves the loop. But there was nothing left to look at.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "look": [
+            3
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        },
+        {
+          "name": "n",
+          "value": "\"Kabir\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "The answer is 4.",
+      "in": "stepsToFind",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        },
+        {
+          "name": "name",
+          "value": "\"Kabir\""
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        }
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "Back in `main`. The list is the same, and it took four times as many steps.",
+      "in": "main",
+      "vars": [
+        {
+          "items": [
+            "\"Asha\"",
+            "\"Ravi\"",
+            "\"Meera\"",
+            "\"Kabir\""
+          ],
+          "name": "names"
+        }
+      ],
+      "print": [
+        "Kabir: 4"
+      ]
+    },
+    {
+      "line": 20,
+      "explain": "The program is over.",
+      "in": "main",
+      "vars": []
+    }
+  ]
+}

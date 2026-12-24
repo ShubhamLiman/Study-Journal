@@ -1,5 +1,6 @@
 // Runs every program of the course (data/course/lessons/*.json) with the Go on this computer and compares
 // the result with what the lesson says. Usage: node scripts/run-course.js [lesson ids], without ids for all lessons
+// With --dsa it does the same for the course "Learn DSA" (data/dsa).
 // With --steps it only prints, as JSON, what each program really does step by step: the start of a new trace.
 // A lesson with several files is done in a folder of its own, step by step, and every command must answer as written.
 // It checks: output, error messages, the steps of the trace (lines, boxes and printed text), formatting (gofmt),
@@ -10,7 +11,8 @@ import os from "node:os";
 import path from "node:path";
 import { loadCourse, root } from "../server/data.js";
 
-const { outline, lessons } = loadCourse();
+const isDsa = process.argv.includes("--dsa");
+const { outline, lessons } = loadCourse(isDsa ? "dsa" : "go");
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "course-"));
 const problems = [];
 const report = (name, message) => problems.push(`${name}: ${message}`);
@@ -122,13 +124,15 @@ const oneFile = (s) => (s.file ? { [s.file]: s.code } : {});
 // A "part" is one of several files: its form and its words are checked here, and it runs in follow().
 const programs = [];
 const onlySteps = process.argv.includes("--steps");
-const only = process.argv.slice(2).filter((a) => a !== "--steps");
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 for (const id of only) if (!lessons[id]) report(id, "there is no such lesson");
 for (const { id } of outline.lessons) {
   const l = lessons[id];
   if (!l || (only.length && !only.includes(id))) continue;
   const add = (part, code, want, kind = "good", again) => code && programs.push({ name: `${id}-${part}`, id, code, want, kind, again });
   add("program", l.program, l.output);
+  add("slow", l.slow?.code, l.slow?.output);
+  if (typeof l.task?.given === "string") add("given", l.task.given);
   add("solution", l.task?.solution ?? l.solution, l.task?.expected ?? l.expected);
   (l.mistakes ?? []).forEach((m, i) => {
     if (!m.code) return;
@@ -235,8 +239,12 @@ checks: try {
     if (unformatted) report("gofmt", `not formatted: ${unformatted}`);
     const used = await tool("course-features", readable.map((p) => `${p.name}/main.go`));
     const taught = new Set();
-    for (const { id } of outline.lessons) {
-      for (const a of lessons[id]?.adds ?? []) taught.add(a);
+    const learn = (lesson) => (lesson?.adds ?? []).forEach((a) => taught.add(a));
+    const go = isDsa ? loadCourse("go") : null; // a stage of Learn DSA builds on the first stages of Learn Go ("needs")
+    for (const { id, stage } of outline.lessons) {
+      const needs = outline.stages.find((s) => s.number === stage).needs;
+      go?.outline.lessons.filter((l) => l.stage <= needs).forEach((l) => learn(go.lessons[l.id]));
+      learn(lessons[id]);
       for (const p of readable.filter((x) => x.id === id)) {
         const early = used[`${p.name}/main.go`].filter((f) => !taught.has(f));
         if (early.length) report(p.name, `uses something that is not taught yet: ${early.join(", ")}`);

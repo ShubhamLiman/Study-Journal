@@ -1,0 +1,948 @@
+{
+  "id": "pay-with-memory",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "big-o",
+    "question": "For 10 values a program takes 55 steps, and for 1,000 values it takes 500,500. Is that O(n) or O(n²)?",
+    "answer": "O(n²). The list is 100 times as long, and there are about 10,000 times as many steps."
+  },
+  "idea": "Many programs are slow because they work out the same thing again and again. The cure is simple: **write it down the first time, and look it up later**.\n\nThat costs something. What you write down needs a place in the memory of the computer. So a program has two prices: the steps, and the memory.\n\nMemory gets the same short names as steps:\n\n- A few boxes, such as `total` and `steps`: **O(1)** memory. It does not matter how long the list is.\n- A second list with one value for each value of the first: **O(n)** memory.\n- A map with one pair for each value: O(n) too.\n\nWe count only the **extra** memory. The list that somebody gives you is there anyway.\n\nMost of the time this is a good deal. Memory is cheap, and waiting is not.",
+  "picture": "Somebody asks you every few minutes how much money is in the box. You can count all the coins again each time. Or you keep a small notebook and write down the sum after every sale. The notebook costs paper, and it saves you hours.",
+  "words": [
+    {
+      "word": "memory",
+      "meaning": "where a running program keeps its values"
+    },
+    {
+      "word": "extra memory",
+      "meaning": "what your program needs on top of the input"
+    },
+    {
+      "word": "running total",
+      "meaning": "the sum of everything so far"
+    }
+  ],
+  "slow": {
+    "text": "A shop writes down its sales for each day. We want the total up to every day: up to day 1, up to day 2, and so on.\n\nThe first idea is a function that adds up the days from the start. For day 4 it adds the first three days again, although it has just done that.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc upTo(sales []int, day int) (int, int) {\n\ttotal := 0\n\tsteps := 0\n\tfor i := 0; i < day; i++ {\n\t\ttotal += sales[i]\n\t\tsteps++\n\t}\n\treturn total, steps\n}\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2}\n\tall := 0\n\tfor day := 1; day <= len(sales); day++ {\n\t\ttotal, steps := upTo(sales, day)\n\t\tfmt.Println(\"Up to day\", day, \"is\", total)\n\t\tall += steps\n\t}\n\tfmt.Println(\"Steps:\", all)\n}\n",
+    "output": "Up to day 1 is 5\nUp to day 2 is 8\nUp to day 3 is 16\nUp to day 4 is 18\nSteps: 10"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2}\n\ttotals := []int{}\n\ttotal := 0\n\tsteps := 0\n\tfor _, s := range sales {\n\t\ttotal += s\n\t\ttotals = append(totals, total)\n\t\tsteps++\n\t}\n\tfmt.Println(totals)\n\tfmt.Println(\"Up to day 3:\", totals[2])\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+  "output": "[5 8 16 18]\nUp to day 3: 16\nSteps: 4",
+  "cost": {
+    "text": "For 4 days the slow way took 1 + 2 + 3 + 4 = 10 steps, and the better one took 4. For 1,000 days it is half a million against a thousand.\n\nHalf a million is about half of 1,000 * 1,000. Is that still O(n²)? Yes. Half of something grows just as fast as all of it.\n\nThe price is the second list. It is as long as the first one.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Add again every time",
+        "counts": [
+          "55",
+          "500,500",
+          "500,000,500,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Keep the totals",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Ask yourself: **does my program work out the same thing twice?** Then keep the answer.\n\nLook for words such as \"up to each day\" or \"so far\", and for many questions about the same list.\n\nFor one single question it is not worth it. Adding up once is one loop, and it needs no second list.",
+  "typing": "Type the program and run it. The totals are in a list, so the total up to day 3 is at position 2.",
+  "change": [
+    {
+      "do": "Print the total up to day 4.",
+      "then": "It is `totals[3]`, and it prints 18. The number of steps stays 4. Looking something up needs no loop."
+    },
+    {
+      "do": "Add a fifth day with sales of 10.",
+      "then": "The list is `[5 8 16 18 28]`, and there are 5 steps. The slow way would need 15 now."
+    },
+    {
+      "do": "How much was sold on day 3 and day 4 together? Take the total up to day 4, and take away the total up to day 2.",
+      "then": "`totals[3] - totals[1]` is 10, and that is 8 + 2. The second list answers questions like this one without a loop, too."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Forgetting a list inside a function",
+      "about": "Every sale counts double today, and we want the sum. The function gives back one number, so it looks as if it needs no extra memory. But inside it makes a list that is as long as `sales`. That is O(n) memory.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc doubleTotal(sales []int) int {\n\tdoubled := []int{}\n\tfor _, s := range sales {\n\t\tdoubled = append(doubled, s*2)\n\t}\n\ttotal := 0\n\tfor _, d := range doubled {\n\t\ttotal += d\n\t}\n\treturn total\n}\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2}\n\tfmt.Println(doubleTotal(sales))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "36"
+      },
+      "fix": "Count the lists and maps that a function makes for itself, not only what it gives back. Here nobody looks at the second list again. Without it the answer is the same, and the extra memory is O(1).",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc doubleTotal(sales []int) int {\n\ttotal := 0\n\tfor _, s := range sales {\n\t\ttotal += s * 2\n\t}\n\treturn total\n}\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2}\n\tfmt.Println(doubleTotal(sales))\n}\n"
+    },
+    {
+      "title": "One day too far",
+      "about": "We want the total up to day 3. Positions start at 0, so `totals[3]` belongs to day 4. The program does not crash. It gives a wrong answer, and that is worse.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2}\n\ttotals := []int{}\n\ttotal := 0\n\tfor _, s := range sales {\n\t\ttotal += s\n\t\ttotals = append(totals, total)\n\t}\n\tday := 3\n\tfmt.Println(\"Up to day\", day, \"is\", totals[day])\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Up to day 3 is 18"
+      },
+      "fix": "Day 1 is at position 0, so a day is always at `day-1`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2}\n\ttotals := []int{}\n\ttotal := 0\n\tfor _, s := range sales {\n\t\ttotal += s\n\t\ttotals = append(totals, total)\n\t}\n\tday := 3\n\tfmt.Println(\"Up to day\", day, \"is\", totals[day-1])\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Here is a program that answers five questions about the same seven days. It adds up from the start for every question, and that takes 24 steps.\n\nMake a list with the totals first. Then answer each question with one look. Count one step for each day when you make the list, and one step for each question.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2, 6, 4, 7}\n\tquestions := []int{3, 7, 5, 7, 2}\n\tsteps := 0\n\tfor _, day := range questions {\n\t\ttotal := 0\n\t\tfor i := 0; i < day; i++ {\n\t\t\ttotal += sales[i]\n\t\t\tsteps++\n\t\t}\n\t\tfmt.Println(\"Up to day\", day, \"is\", total)\n\t}\n\tfmt.Println(\"Steps:\", steps)\n}\n",
+    "expected": "Up to day 3 is 16\nUp to day 7 is 35\nUp to day 5 is 24\nUp to day 7 is 35\nUp to day 2 is 8\nSteps: 12",
+    "note": "12 in place of 24. With a thousand questions about these days, it would be about 1,000 steps in place of about 5,000.",
+    "hints": [
+      "The first loop goes over `sales` and fills `totals`, as in the lesson. The second loop goes over `questions`. They stand one after the other, not one inside the other.",
+      "The answer for a day is `totals[day-1]`. Write `steps++` in both loops: 7 steps for the days and 5 for the questions."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tsales := []int{5, 3, 8, 2, 6, 4, 7}\n\tquestions := []int{3, 7, 5, 7, 2}\n\tsteps := 0\n\n\ttotals := []int{}\n\ttotal := 0\n\tfor _, s := range sales {\n\t\ttotal += s\n\t\ttotals = append(totals, total)\n\t\tsteps++\n\t}\n\n\tfor _, day := range questions {\n\t\tfmt.Println(\"Up to day\", day, \"is\", totals[day-1])\n\t\tsteps++\n\t}\n\tfmt.Println(\"Steps:\", steps)\n}\n"
+  },
+  "check": [
+    {
+      "question": "A function goes over a list of `n` values and uses three boxes: `sum`, `best` and `steps`. How much extra memory is that?",
+      "options": [
+        "O(1)",
+        "O(n)",
+        "O(3n)"
+      ],
+      "answer": 0,
+      "why": "Three boxes are three boxes, for 10 values and for a million."
+    },
+    {
+      "question": "Which one needs O(n) extra memory?",
+      "options": [
+        "Adding up a list",
+        "Looking at the last value",
+        "Making a second list with every value doubled"
+      ],
+      "answer": 2,
+      "why": "The second list has one value for each value of the first."
+    },
+    {
+      "question": "You need the total of a list only once. Is a list of running totals worth it?",
+      "options": [
+        "Yes, it is always faster",
+        "No, one loop with one box is enough",
+        "Yes, it saves memory"
+      ],
+      "answer": 1,
+      "why": "To make the list of totals you go through all the values anyway. It pays off when you ask often."
+    }
+  ],
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "The sales of four days.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "The second list is empty. It costs memory, and it will save steps.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [],
+          "name": "totals"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "The sum of all days so far.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "The counter for the steps.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "0"
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The first day.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "0"
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        },
+        {
+          "name": "s",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Add the sales of this day to the sum.",
+      "note": "0 + 5 = 5",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "5"
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        },
+        {
+          "name": "s",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Write the sum down. It is the total up to day 1.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "5"
+        },
+        {
+          "name": "steps",
+          "value": "0"
+        },
+        {
+          "name": "s",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "One step for this day.",
+      "note": "0 + 1 = 1",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "5"
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "s",
+          "value": "5"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The second day.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            1
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "5"
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "s",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Add only the new day. The days before are in `total` already.",
+      "note": "5 + 3 = 8",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            1
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "8"
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "s",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Write it down: the total up to day 2.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            1
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "8"
+        },
+        {
+          "name": "steps",
+          "value": "1"
+        },
+        {
+          "name": "s",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "One step for this day.",
+      "note": "1 + 1 = 2",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            1
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "8"
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "s",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The third day.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            2
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "8"
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "s",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Again only the new day.",
+      "note": "8 + 8 = 16",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            2
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "16"
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "s",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "The total up to day 3.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            2
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "16"
+        },
+        {
+          "name": "steps",
+          "value": "2"
+        },
+        {
+          "name": "s",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "One step for this day.",
+      "note": "2 + 1 = 3",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            2
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "16"
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "s",
+          "value": "8"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "explain": "The last day.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            3
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "16"
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "s",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "The last day. Nothing is added twice.",
+      "note": "16 + 2 = 18",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            3
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "18"
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "s",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "The total up to day 4. The second list is full.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            3
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16",
+            "18"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "18"
+        },
+        {
+          "name": "steps",
+          "value": "3"
+        },
+        {
+          "name": "s",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "One step for this day.",
+      "note": "3 + 1 = 4",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "look": [
+            3
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16",
+            "18"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "18"
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        },
+        {
+          "name": "s",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Every total is there, from day 1 to day 4.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16",
+            "18"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "18"
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        }
+      ],
+      "print": [
+        "[5 8 16 18]"
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "Day 3 is at position 2. One look, and no loop.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16",
+            "18"
+          ],
+          "look": [
+            2
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "18"
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        }
+      ],
+      "print": [
+        "Up to day 3: 16"
+      ]
+    },
+    {
+      "line": 17,
+      "explain": "One step for each day. The slow way needed 10.",
+      "vars": [
+        {
+          "items": [
+            "5",
+            "3",
+            "8",
+            "2"
+          ],
+          "name": "sales"
+        },
+        {
+          "items": [
+            "5",
+            "8",
+            "16",
+            "18"
+          ],
+          "name": "totals"
+        },
+        {
+          "name": "total",
+          "value": "18"
+        },
+        {
+          "name": "steps",
+          "value": "4"
+        }
+      ],
+      "print": [
+        "Steps: 4"
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ]
+}

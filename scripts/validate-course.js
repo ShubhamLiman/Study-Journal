@@ -16,6 +16,7 @@ const COMMON = ["id", "where", "adds", "remember"];
 const TEACHING = ["idea", "picture", "words", "typing", "change", "mistakes", "task", "check"];
 const FILE = /^[a-z]+(_test)?\.go$/;
 const RUNNING = ["program", "output", "trace", "waiting"];
+const COUNTING = ["slow", "cost", "when"]; // only in Learn DSA
 const KINDS = {
   normal: { name: "a normal lesson", fields: [...COMMON, ...TEACHING, ...RUNNING] },
   setup: { name: "a lesson with setup", fields: [...COMMON, ...TEACHING, "setup", "folder", "startsFrom"] },
@@ -388,6 +389,29 @@ function checkTask(task, c) {
   if (task.commands !== undefined) c.commands(task.commands, "task");
 }
 
+// "slow": the first program anybody would write
+function checkSlow(slow, c) {
+  if (!c.object(slow, ["text", "code", "output"], "slow")) return;
+  c.text(slow.text, "slow", `"text"`);
+  c.code(slow.code, "slow", `"code"`);
+  c.printed(slow.output, "slow", `"output"`);
+}
+
+// "cost": a table of the steps for three sizes, and the family (such as O(n)) once it is taught
+function checkCost(cost, c) {
+  if (!c.object(cost, ["text", "sizes", "rows"], "cost")) return;
+  c.text(cost.text, "cost", `"text"`);
+  const number = (v, at) => { if (typeof v !== "string" || !/^\d{1,3}(,\d{3})*$/.test(v)) c.say(at, `${show(v)} must be a number written like "1,000"`); };
+  c.array(cost.sizes, "cost", `"sizes"`, 3, 3).forEach((v) => number(v, "cost, sizes"));
+  c.array(cost.rows, "cost", `"rows"`, 1, 5).forEach((r, i) => {
+    const at = `cost, row ${i + 1}`;
+    if (!c.object(r, ["name", "counts", "time", "memory"], at)) return;
+    c.text(r.name, at, `"name"`);
+    c.array(r.counts, at, `"counts"`, 3, 3).forEach((v) => number(v, at));
+    for (const f of ["time", "memory"]) if (r[f] !== undefined && (typeof r[f] !== "string" || !/^O\(.+\)$/.test(r[f]))) c.say(at, `"${f}" must look like "O(n)"`);
+  });
+}
+
 function checkSetup(setup, c) {
   c.array(setup, "", `"setup"`, 1).forEach((s, i) => {
     const at = `setup ${i + 1}`;
@@ -411,7 +435,7 @@ function checkLesson(d, file, ctx, c, warn) {
   if (!isObj(d)) return c.say("", "the lesson must be an object");
   const kind = KINDS[ctx.isProject ? "project" : d.setup !== undefined ? "setup" : "normal"];
   for (const key of Object.keys(d)) {
-    if (kind.fields.includes(key)) continue;
+    if (kind.fields.includes(key) || (ctx.dsa && kind === KINDS.normal && COUNTING.includes(key))) continue;
     c.say("", ALL_FIELDS.has(key) ? `"${key}" does not belong in ${kind.name}` : `unknown field "${key}"`);
   }
   if (d.id !== file) c.say("", `"id" is ${show(d.id)}, but the file is ${file}.json`);
@@ -467,6 +491,9 @@ function checkLesson(d, file, ctx, c, warn) {
     c.printed(d.output, "", `"output"`);
     checkTrace(d, ctx.typesTaught, c, warn);
   }
+  if (ctx.dsa && d.slow !== undefined) checkSlow(d.slow, c);
+  if (ctx.dsa && kind === KINDS.normal) checkCost(d.cost, c);
+  if (ctx.dsa && d.when !== undefined) c.text(d.when, "", `"when"`);
   checkChange(d, c);
   checkMistakes(d, c);
   checkTask(d.task, c);
@@ -474,7 +501,7 @@ function checkLesson(d, file, ctx, c, warn) {
 }
 
 // course.json itself. Returns the lesson entries that have a usable id, in course order.
-function checkList(course, lessons, slugs, problemSlugs, c) {
+function checkList(course, lessons, slugs, problemSlugs, dsa, c) {
   if (!isObj(course)) return c.say("", "the course must be an object"), [];
   c.known(course, ["title", "stages", "lessons"], "");
   c.text(course.title, "", `"title"`);
@@ -484,7 +511,8 @@ function checkList(course, lessons, slugs, problemSlugs, c) {
   const listed = new Map(); // concept slug -> where it is listed
   stages.forEach((s, i) => {
     const at = `stage ${i + 1}`;
-    if (!c.object(s, ["number", "title", "goal", "pages", "later", "problems"], at)) return;
+    if (!c.object(s, dsa ? ["number", "title", "goal", "needs", "problems"] : ["number", "title", "goal", "pages", "later", "problems"], at)) return;
+    if (dsa && (!isInt(s.needs) || s.needs < 1)) c.say(at, `"needs" must be the number of a stage of Learn Go`);
     if (s.number !== i + 1) c.say(at, `"number" is ${show(s.number)}, it must be ${i + 1}`);
     numbers.add(s.number);
     c.text(s.title, at, `"title"`);
@@ -575,10 +603,11 @@ export function checkCourse(course, lessons, options) {
   const setOf = (given) => new Set(given instanceof Set || Array.isArray(given) ? given : []);
   const slugs = setOf(options?.conceptSlugs);
   const problemSlugs = setOf(options?.problemSlugs);
+  const dsa = options?.dsa === true; // Learn DSA: it starts after stage 3 of Learn Go, so types are known
 
   let entries = [];
   guard(COURSE_FILE, () => {
-    entries = checkList(course, files, slugs, problemSlugs, checksFor(COURSE_FILE));
+    entries = checkList(course, files, slugs, problemSlugs, dsa, checksFor(COURSE_FILE));
   });
 
   // the written lessons in course order, then the files that are not listed
@@ -586,7 +615,7 @@ export function checkCourse(course, lessons, options) {
   const order = [...entries.map((l) => l.id), ...Object.keys(files).filter((id) => !listed.has(id)).sort()];
   const earlier = new Map();
   const added = new Map();
-  let typesTaught = false;
+  let typesTaught = dsa;
   order.forEach((id, i) => {
     const entry = i < entries.length ? entries[i] : null;
     if (Object.hasOwn(files, id)) {
@@ -598,7 +627,7 @@ export function checkCourse(course, lessons, options) {
         const adds = list(d?.adds);
         const teachesTypes = typesTaught || adds.some((a) => typeof a === "string" && a.startsWith("type:"));
         const isProject = entry ? entry.project === true : has(d, "brief");
-        const ctx = { index: entry ? i : -1, isProject, earlier, added: entry ? added : new Map(), typesTaught: teachesTypes };
+        const ctx = { index: entry ? i : -1, isProject, earlier, added: entry ? added : new Map(), typesTaught: teachesTypes, dsa };
         checkLesson(d, id, ctx, c, (message) => warnings.push({ where, message }));
         if (!entry) return;
         typesTaught = teachesTypes;

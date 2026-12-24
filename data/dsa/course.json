@@ -1,0 +1,68 @@
+{
+  "title": "Learn DSA from zero",
+  "stages": [
+    {
+      "number": 1,
+      "title": "How fast is it?",
+      "goal": "You can say how much slower a program gets when the list gets longer.",
+      "needs": 3
+    },
+    {
+      "number": 2,
+      "title": "Remember what you have seen",
+      "goal": "You can replace a second loop by a map.",
+      "needs": 3
+    },
+    {
+      "number": 3,
+      "title": "Two places at once",
+      "goal": "You can walk through a list with two markers, and halve a sorted one.",
+      "needs": 3
+    },
+    {
+      "number": 4,
+      "title": "The last one first",
+      "goal": "You know when a stack is the right tool.",
+      "needs": 4
+    },
+    {
+      "number": 5,
+      "title": "One points to the next",
+      "goal": "You can walk along a linked list and change it without losing a piece.",
+      "needs": 5
+    },
+    {
+      "number": 6,
+      "title": "A function that calls itself",
+      "goal": "You can solve a problem on a tree by solving it on the two smaller trees.",
+      "needs": 5
+    }
+  ],
+  "lessons": [
+    {
+      "id": "count-steps",
+      "stage": 1,
+      "title": "Count the steps",
+      "goal": "Two programs give the same answer. One of them needs far more steps."
+    },
+    {
+      "id": "big-o",
+      "stage": 1,
+      "title": "O(n) and its family",
+      "goal": "A short name for how the steps grow when the list grows."
+    },
+    {
+      "id": "pay-with-memory",
+      "stage": 1,
+      "title": "Pay with memory",
+      "goal": "Remember something, and save steps."
+    },
+    {
+      "id": "step-race",
+      "stage": 1,
+      "project": true,
+      "title": "Step race",
+      "goal": "One question, two functions. Count who needs fewer steps."
+    }
+  ]
+}

@@ -43,12 +43,16 @@ const readJson = (file) => {
   }
 };
 
-// The course from zero: course.json with a number for every lesson (projects have none) and "ready" for
+// The two courses: "go" (Learn Go) in data/course and "dsa" (Learn DSA) in data/dsa. Only the first has concept pages.
+const COURSE_DIRS = { go: courseDir, dsa: path.join(root, "data", "dsa") };
+
+// A course: course.json with a number for every lesson (projects have none) and "ready" for
 // every lesson that has a file in lessons/. After the lessons of a stage come its concept pages ("pages", then the harder
 // ones, "later"), numbered on. The problems of a stage get their titles. Lessons come back separately, by id; for a
 // concept page that is only its place in the course ("concept": true), its content is in data/concepts.
-export function loadCourse() {
-  const course = readJson(path.join(courseDir, "course.json"));
+export function loadCourse(kind = "go") {
+  const dir = COURSE_DIRS[kind];
+  const course = readJson(path.join(dir, "course.json"));
   if (!course || !Array.isArray(course.lessons)) return { outline: null, lessons: {} };
   const files = {};
   let number = 0;
@@ -60,7 +64,7 @@ export function loadCourse() {
   ]);
   const list = entries.map((l) => {
     if (l.concept) return { ...l, number: ++number, ready: true };
-    const file = /^[a-z0-9-]+$/.test(l.id) ? readJson(path.join(courseDir, "lessons", `${l.id}.json`)) : null;
+    const file = /^[a-z0-9-]+$/.test(l.id) ? readJson(path.join(dir, "lessons", `${l.id}.json`)) : null;
     if (file) files[l.id] = file;
     return { ...l, number: l.project ? null : ++number, ready: Boolean(file), ...(file ? { minutes: lessonMinutes(file) } : {}) };
   });
@@ -69,12 +73,12 @@ export function loadCourse() {
   list.forEach((l, i) => {
     if (!l.ready) return;
     const stageTitle = course.stages.find((s) => s.number === l.stage)?.title;
-    lessons[l.id] = { ...files[l.id], ...l, project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
+    lessons[l.id] = { course: kind, ...files[l.id], ...l, project: Boolean(l.project), stageTitle, previous: brief(list[i - 1]), next: brief(list[i + 1]) };
   });
   const titles = new Map(loadProblems().map((p) => [p.slug, p.title]));
   // the pages are lessons in the list now
   const stages = course.stages.map(({ pages, later, ...s }) => (Array.isArray(s.problems) ? { ...s, problems: s.problems.map((slug) => ({ slug, title: titles.get(slug) ?? slug })) } : s));
-  return { outline: { ...course, stages, lessons: list }, lessons };
+  return { outline: { course: kind, ...course, stages, lessons: list }, lessons };
 }
 
 // One line per problem for the list. With several approaches, time/space are the last (best) one's.

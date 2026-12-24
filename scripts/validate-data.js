@@ -394,7 +394,7 @@ console.log("\nConcepts");
 const seenNumbers = new Map();
 const concepts = checkFolder(conceptsDir, (c, file, errors, warnings) => checkConcept(c, file, errors, warnings, seenNumbers));
 // The course is checked as a whole (lessons refer to each other), then reported file by file.
-function checkCourseFolder() {
+function checkCourseFolder(courseDir, options = {}) {
   const lessonsDir = path.join(courseDir, "lessons");
   const names = fs.existsSync(lessonsDir) ? fs.readdirSync(lessonsDir).filter((f) => f.endsWith(".json")).sort() : [];
   const broken = new Map(); // file -> why it cannot be read
@@ -410,7 +410,7 @@ function checkCourseFolder() {
   const lessons = Object.fromEntries(names.map((f) => [f.slice(0, -5), read(f, path.join(lessonsDir, f))]));
   const slugsIn = (folder) => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []);
   // without course.json the lessons have no order, so there is nothing to check them against
-  const found = broken.has("course.json") ? { errors: [], warnings: [] } : checkCourse(course, lessons, { conceptSlugs: slugsIn(conceptsDir), problemSlugs: slugsIn(dir) });
+  const found = broken.has("course.json") ? { errors: [], warnings: [] } : checkCourse(course, lessons, { conceptSlugs: options.dsa ? [] : slugsIn(conceptsDir), problemSlugs: slugsIn(dir), ...options });
   const files = ["course.json", ...names];
   let totalErrors = 0;
   for (const file of files) {
@@ -420,6 +420,7 @@ function checkCourseFolder() {
     report(file, errors, warnings);
     totalErrors += errors.length;
   }
+  if (options.dsa) return { count: files.length, totalErrors };
   // the task, quiz and author's notes of each concept page
   const practiceDir = path.join(courseDir, "practice");
   const slugs = new Set(slugsIn(conceptsDir));
@@ -439,7 +440,9 @@ function checkCourseFolder() {
 }
 
 console.log("\nCourse");
-const course = checkCourseFolder();
-const totalErrors = problems.totalErrors + concepts.totalErrors + course.totalErrors;
-console.log(`\n${problems.count + concepts.count + course.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts, ${course.count} course files), ${totalErrors} error(s).`);
+const course = checkCourseFolder(courseDir);
+console.log("\nLearn DSA");
+const dsa = checkCourseFolder(path.join(root, "data", "dsa"), { dsa: true });
+const totalErrors = problems.totalErrors + concepts.totalErrors + course.totalErrors + dsa.totalErrors;
+console.log(`\n${problems.count + concepts.count + course.count + dsa.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts, ${course.count + dsa.count} course files), ${totalErrors} error(s).`);
 process.exit(totalErrors ? 1 : 0);

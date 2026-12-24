@@ -2,7 +2,8 @@
 
 A small website for studying. The bare address is a home page for newcomers (`pages/HomePage.jsx`) that leads to its parts:
 
-- **DSA problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved.
+- **Learn DSA** (`#/dsa`, one lesson at `#/dsa/<id>`): a course on data structures and algorithms, for somebody who knows stages 1 to 3 of Learn Go.
+- **All problems** (`#/problems`, one problem at `#/problems/<slug>`): problems already solved. It belongs to the DSA part of the menu.
 - **Learn Go** (`#/learn`, one lesson at `#/learn/<id>`): a course for somebody who has never programmed, with short lessons and a project after most stages. Its last two stages are the Go concepts, as numbered lessons: ideas the learner has been taught, each with a run to watch. A concept from A Tour of Go has a player that shows every goroutine and channel step by step; one from Learn Go with Tests has a player that steps through `go test`.
 - **Progress** (`#/progress`): the tutor's progress dashboard, `../learning-progress.html`, as a page of the site.
 - **Notes** (`#/notes`): the tutor's notes and flashcards, `../study-notes.html`, as a page of the site.
@@ -237,6 +238,19 @@ Texts may use `` `code` ``, `**bold**` and `- ` lists. Code is Go source with ta
 - **A project** (`"project": true` in `course.json`) has only `id`, `where`, `adds: []`, `remember`, `brief`, `given?`, `expected`, `uses` (lesson ids), `plan` (3 to 6 steps), `hints` (2 to 5), `solution`, `test` (1 to 3 of `{ do, then }`) and `extra?`.
 
 The API: `/api/course` is `course.json` with `number` and `ready` added to every lesson; `/api/course/<id>` is the lesson file with `title`, `goal`, `stage`, `stageTitle`, `number`, `project`, `previous` and `next` (`{ id, title, number, project, ready, stage }` or null) added.
+
+## Learn DSA
+
+The course at `#/dsa` uses the same lessons, pages and checks as Learn Go. What differs between the two courses on the pages (addresses, texts, done marks) is in `client/src/courses.js`.
+
+- `data/dsa/course.json`: the stages and the lessons, as in Learn Go. A stage has `needs`: the last stage of Learn Go that it builds on. There are no concept pages (`pages`, `later`). A stage without a written lesson is listed under "Coming next".
+- `data/dsa/lessons/<id>.json`: a lesson or a project with the fields of Learn Go, and for a lesson also:
+  - `slow` (optional): `{ text, code, output }`, the first program anybody would write.
+  - `cost`: `{ text, sizes, rows }`. `sizes` are three list lengths such as `"1,000"`. A row is `{ name, counts, time?, memory? }` with the steps for the three sizes, and `time` and `memory` such as `"O(n)"` once lesson 2 has taught that.
+  - `when` (optional): the words in a problem that point to this idea.
+- `node scripts/run-course.js --dsa` runs every program and compares every trace. A program may use what the first `needs` stages of Learn Go teach, and what the earlier DSA lessons add.
+- A lesson never gives a problem away: it uses another, smaller example. Only problems that are on this site are named.
+- The API: `/api/dsa` and `/api/dsa/<id>`, as `/api/course`. The done marks have the key `study-journal:dsa-done`.
 
 If you change the rules in `scripts/validate-course.js`, run `node scripts/test-validate-course.js`. For the files in `data/course/practice`, run `node scripts/test-validate-practice.js`.
 

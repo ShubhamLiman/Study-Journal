@@ -1,27 +1,28 @@
 import { ArrowRight } from 'lucide-react';
-import { fetchCourse } from '../api.js';
 import { useAsync } from '../useAsync.js';
-import { lessonHref } from '../router.js';
-import { useDone } from '../courseMarks.js';
+import { dsaHref, problemsHref } from '../router.js';
+import { courseOf } from '../courses.js';
 import { ListPage, scrollToId } from '../components/PageParts.jsx';
 import { InlineText } from '../components/MiniMarkdown.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { DoneMark, PRIMARY, QUIET, StageProblems, arr, lessonName } from '../components/course/Parts.jsx';
 
-function StartCard({ lessons, done }) {
+// info: the entry of courses.js
+function StartCard({ info, lessons, done }) {
   const ready = lessons.filter((l) => l.ready);
   const count = ready.filter((l) => done.has(l.id)).length;
   const next = ready.find((l) => !done.has(l.id));
-  const firstConcept = lessons.find((l) => l.concept);
-  const install = lessons.find((l) => l.id === 'your-computer');
   return (
     <div className="board mb-14 space-y-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        {next ? (
-          <a href={lessonHref(next.id)} className={`${PRIMARY} text-lg`}>
-            {count ? 'Continue' : 'Start'} with {lessonName(next)} <ArrowRight size={18} aria-hidden />
-          </a>
-        ) : <p className="text-lg font-bold text-ink">Well done. You have finished every lesson{ready.length < lessons.length && ' that is ready'}.</p>}
+        <div className="flex flex-wrap items-center gap-3">
+          {next ? (
+            <a href={info.lessonHref(next.id)} className={`${PRIMARY} text-lg`}>
+              {count ? 'Continue' : 'Start'} with {lessonName(next)} <ArrowRight size={18} aria-hidden />
+            </a>
+          ) : <p className="text-lg font-bold text-ink">Well done. You have finished every lesson{ready.length < lessons.length && ' that is ready'}.</p>}
+          {info.href === dsaHref && <a href={problemsHref} className={QUIET}>See all problems</a>}
+        </div>
         {count > 0 && (
           <div className="w-40">
             <div className="text-sm font-bold text-ink">{count} of {ready.length} done</div>
@@ -32,9 +33,7 @@ function StartCard({ lessons, done }) {
         )}
       </div>
       <div className="text-muted">
-        <p>You need a browser.{install && ` You install Go in lesson ${install.number}.`}</p>
-        <p>In each lesson you read a small program, guess what it prints, watch it run, type it yourself and solve one small task.</p>
-        {firstConcept && <p>From lesson {firstConcept.number} on, you step through bigger programs: first with tests, then with goroutines.</p>}
+        {info.intro(lessons).map((p, i) => <p key={i}>{p}</p>)}
       </div>
     </div>
   );
@@ -49,7 +48,12 @@ function stageTime(lessons) {
   return `about ${Math.floor(half / 2)} h${half % 2 ? ' 30 min' : ''}`;
 }
 
-function Row({ l, done }) {
+// Stage 3 of Learn Go is what every DSA stage needs, so only a later one is said.
+function Needs({ stage }) {
+  return stage.needs > 3 ? <span className="block">Needs Learn Go up to stage {stage.needs}.</span> : null;
+}
+
+function Row({ info, l, done }) {
   const inner = (
     <>
       {l.project
@@ -69,14 +73,14 @@ function Row({ l, done }) {
   return (
     <li>
       {l.ready
-        ? <a href={lessonHref(l.id)} className={`group panel ${box} hover:border-now`}>{inner}</a>
+        ? <a href={info.lessonHref(l.id)} className={`group panel ${box} hover:border-now`}>{inner}</a>
         : <div className={`rounded-xl border border-dashed border-line ${box}`}>{inner}</div>}
     </li>
   );
 }
 
-function Course({ course }) {
-  const { done } = useDone();
+function Course({ info, course }) {
+  const { done } = info.useDone();
   const lessons = arr(course?.lessons);
   const stages = arr(course?.stages).map((s) => ({ ...s, lessons: lessons.filter((l) => l.stage === s.number) }));
   const open = stages.filter((s) => s.lessons.some((l) => l.ready));
@@ -84,14 +88,16 @@ function Course({ course }) {
   if (!open.length) return <p className="panel p-6 text-muted">No lesson is written yet.</p>;
   return (
     <>
-      <StartCard lessons={lessons} done={done} />
-      <nav aria-label="Stages" className="-mt-6 mb-12 flex flex-wrap gap-2">
-        {open.map((s) => (
-          <button key={s.number} type="button" onClick={() => scrollToId(`stage-${s.number}`)} className={QUIET}>
-            <span className="font-mono text-sm tabular-nums">{s.number}</span> {s.title}
-          </button>
-        ))}
-      </nav>
+      <StartCard info={info} lessons={lessons} done={done} />
+      {open.length > 1 && (
+        <nav aria-label="Stages" className="-mt-6 mb-12 flex flex-wrap gap-2">
+          {open.map((s) => (
+            <button key={s.number} type="button" onClick={() => scrollToId(`stage-${s.number}`)} className={QUIET}>
+              <span className="font-mono text-sm tabular-nums">{s.number}</span> {s.title}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="space-y-14">
         {open.map((s) => (
           <section key={s.number} aria-labelledby={`stage-${s.number}`}>
@@ -99,9 +105,9 @@ function Course({ course }) {
               <h2 id={`stage-${s.number}`} className="scroll-mt-6 text-2xl font-bold text-ink">Stage {s.number}: {s.title}</h2>
               <span className="text-sm text-muted">{stageTime(s.lessons)}</span>
             </div>
-            <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /></p>
-            <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} l={l} done={l.ready && done.has(l.id)} />)}</ol>
-            {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} /></div>}
+            <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /><Needs stage={s} /></p>
+            <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} info={info} l={l} done={l.ready && done.has(l.id)} />)}</ol>
+            {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} text={info.problemsText} /></div>}
           </section>
         ))}
         {later.length > 0 && (
@@ -111,7 +117,7 @@ function Course({ course }) {
               {later.map((s) => (
                 <li key={s.number} className="px-5 py-3">
                   <span className="font-bold text-ink">Stage {s.number}: {s.title}</span>
-                  <span className="block text-muted"><InlineText text={s.goal} /></span>
+                  <span className="block text-muted"><InlineText text={s.goal} /><Needs stage={s} /></span>
                 </li>
               ))}
             </ul>
@@ -122,14 +128,15 @@ function Course({ course }) {
   );
 }
 
-/** The course from zero: where to start, and every lesson in order. */
-export default function CoursePage() {
-  const { status, data, error, retry } = useAsync(fetchCourse, []);
+/** A course ("go" or "dsa"): where to start, and every lesson in order. */
+export default function CoursePage({ course }) {
+  const info = courseOf({ course });
+  const { status, data, error, retry } = useAsync(info.fetchList, []);
   return (
-    <ListPage title="Learn Go" subtitle="For people who have never programmed. Start at lesson 1 and go down the list.">
+    <ListPage title={info.title} subtitle={info.subtitle}>
       {status === 'loading' && <Loading label="Loading lessons…" />}
       {status === 'error' && <ErrorState message={error?.message} onRetry={retry} />}
-      {status === 'ok' && <Course course={data} />}
+      {status === 'ok' && <Course info={info} course={data} />}
     </ListPage>
   );
 }

@@ -91,14 +91,14 @@ export function Files({ files, copy = false }) {
   ));
 }
 
-/** Problems of the site that use only what the course has taught up to this stage. */
-export function StageProblems({ stage }) {
+/** Problems of the site that use only what the course has taught up to this stage. text: what the course says about them. */
+export function StageProblems({ stage, text }) {
   const problems = arr(stage?.problems);
   if (!problems.length) return null;
   return (
     <div className="panel p-5">
       <h3 className="text-base font-bold text-ink">Ready for real problems</h3>
-      <p className="mb-3 mt-1 max-w-[65ch] text-muted">You now know all the Go in these solutions (if a problem has two, in the first one). Try to solve one yourself before you open the approach and the solution.</p>
+      <p className="mb-3 mt-1 max-w-[65ch] text-muted">{text}</p>
       <ul className="flex flex-wrap gap-2">
         {problems.map((p) => <li key={p.slug}><a href={problemHref(p.slug)} className={QUIET}>{p.title}</a></li>)}
       </ul>

@@ -14,7 +14,7 @@ const TYPE = 90;
 
 /** A beginner lesson or a project (a file in data/course/lessons). */
 export function lessonMinutes(l) {
-  const read = words(l.goal, l.idea, l.picture, l.brief, l.given, l.typing, list(l.words).map((w) => [w.word, w.meaning]),
+  const read = words(l.goal, l.idea, l.picture, l.brief, l.given, l.typing, l.slow?.text, l.cost?.text, l.when, list(l.words).map((w) => [w.word, w.meaning]),
     list(l.mistakes).map((m) => Object.values(m)), list(l.plan), list(l.setup).map((s) => Object.values(s))) / READ;
   if (l.brief) return round(read + 6 * (chars(l.solution) / TYPE) + 2 * list(l.test).length);
   const guess = l.program ? 2 : 0;

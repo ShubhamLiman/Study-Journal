@@ -18,8 +18,9 @@ function write(name, value) {
 const problems = loadProblems();
 const concepts = loadConcepts();
 const course = loadCourse();
-if (!problems.length || !concepts.length || !course.outline) {
-  console.error("export-api: no problems, no concepts or no course found in data/");
+const dsa = loadCourse("dsa");
+if (!problems.length || !concepts.length || !course.outline || !dsa.outline) {
+  console.error("export-api: no problems, no concepts or a course missing in data/");
   process.exit(1);
 }
 
@@ -30,5 +31,7 @@ for (const p of problems) write(`problems/${p.slug}`, p);
 for (const c of concepts) write(`concepts/${c.slug}`, c);
 write("course", course.outline);
 for (const [id, lesson] of Object.entries(course.lessons)) write(`course/${id}`, lesson);
+write("dsa", dsa.outline);
+for (const [id, lesson] of Object.entries(dsa.lessons)) write(`dsa/${id}`, lesson);
 for (const [kind, { file }] of Object.entries(TRACKING)) write(kind, { localOnly: true, source: file });
-console.log(`dist/api: ${problems.length} problems, ${concepts.length} concepts and ${Object.keys(course.lessons).length} lessons written`);
+console.log(`dist/api: ${problems.length} problems, ${concepts.length} concepts and ${Object.keys(course.lessons).length} + ${Object.keys(dsa.lessons).length} lessons written`);

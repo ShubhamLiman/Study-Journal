@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Braces, CalendarCheck, Clock, Layers, Search, Sparkles, Trophy, X, Database } from 'lucide-react';
 import { fetchProblems } from '../api.js';
 import { useAsync } from '../useAsync.js';
-import { problemHref } from '../router.js';
+import { dsaHref, problemHref } from '../router.js';
 import DifficultyBadge, { DIFF_DOT } from '../components/DifficultyBadge.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
 import { ListPage } from '../components/PageParts.jsx';
@@ -150,7 +150,10 @@ export default function ProblemList() {
   const filtering = q || diff || pattern || onlyTodo;
 
   return (
-    <ListPage title="DSA problems" subtitle="Try each problem yourself, then watch a solution run step by step.">
+    <ListPage title="All problems" subtitle="Try each problem yourself, then watch a solution run step by step.">
+      <p className="-mt-6 mb-8 text-lg text-ink">
+        New to DSA? <a href={dsaHref} className="inline-flex min-h-11 items-center text-now underline">Start with the lessons.</a>
+      </p>
       {status === 'loading' && <Loading label="Loading problems…" />}
       {status === 'error' && <ErrorState message={error?.message} onRetry={retry} />}
 

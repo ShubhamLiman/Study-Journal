@@ -1,11 +1,10 @@
 // The first page a newcomer sees: what the site is for, and one button for each of its two parts.
 import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { fetchCourse, fetchProblems } from '../api.js';
+import { fetchCourse, fetchDsaCourse, fetchProblems } from '../api.js';
 import { useAsync } from '../useAsync.js';
-import { learnHref, lessonHref, problemHref, problemsHref } from '../router.js';
-import { useDone } from '../courseMarks.js';
-import { useProblemsDone } from '../problemMarks.js';
+import { dsaHref, dsaLessonHref, learnHref, lessonHref, problemsHref } from '../router.js';
+import { useDone, useDsaDone } from '../courseMarks.js';
 import { PRIMARY, QUIET, arr, lessonName } from '../components/course/Parts.jsx';
 
 const LINK = 'inline-flex min-h-11 items-center text-now hover:underline';
@@ -83,25 +82,32 @@ function GoCard() {
 }
 
 function DsaCard() {
-  const load = useAsync(fetchProblems, []);
-  const { done } = useProblemsDone();
-  const problems = [...arr(load.data)].sort((a, b) => (a.number ?? Infinity) - (b.number ?? Infinity));
-  const finished = problems.filter((p) => done.has(p.slug)).length;
-  const next = problems.find((p) => !done.has(p.slug));
-  const all = problems.length > 0 && !next;
+  const course = useAsync(fetchDsaCourse, []);
+  const problems = useAsync(fetchProblems, []);
+  const { done } = useDsaDone();
+  const ready = arr(course.data?.lessons).filter((l) => l.ready);
+  const projects = ready.filter((l) => l.project).length;
+  const finished = ready.filter((l) => done.has(l.id)).length;
+  const next = ready.find((l) => !done.has(l.id));
+  const all = ready.length > 0 && !next;
 
-  let action = { href: problemsHref, label: 'Start DSA' };
+  // the two loads are shown as one
+  const loads = [course, problems];
+  const status = ['error', 'loading'].find((s) => loads.some((x) => x.status === s)) ?? 'ok';
+  const retry = () => loads.forEach((x) => { if (x.status === 'error') x.retry(); });
+
+  let action = { href: dsaHref, label: 'Start DSA' }; // the list, also while loading or after an error
   if (all) action = { href: problemsHref, label: 'See all problems' };
-  else if (finished && next) action = { href: problemHref(next.slug), label: `Continue with ${next.title}` };
+  else if (next) action = { href: dsaLessonHref(next.id), label: finished ? `Continue with ${lessonName(next)}` : 'Start DSA' };
 
   return (
-    <Card id="home-dsa" title="DSA problems">
-      <p className="text-ink">DSA means data structures and algorithms: ways to store things and to solve problems with them.</p>
+    <Card id="home-dsa" title="Learn DSA">
+      <p className="text-ink">DSA means data structures and algorithms: ways to store things, and ways to solve problems with them.</p>
       <p className="text-muted">
-        You should know some Go first. Begin with the <a href={learnHref} className="text-now underline">Go lessons</a>. Each problem has hints, starter code and a run to watch.
+        You should know some Go first. Begin with the <a href={learnHref} className="text-now underline">Go lessons</a>.
       </p>
-      <Status load={load} what="problems" total={problems.length} done={finished}>
-        {all ? 'You have marked every problem as done.' : `${count(problems.length, 'problem')}.`}
+      <Status load={{ status, retry }} what="lessons and problems" total={ready.length} done={finished}>
+        {count(ready.length - projects, 'lesson')}{projects ? ` and ${count(projects, 'project')}` : ''} so far, and {count(arr(problems.data).length, 'problem')}.
       </Status>
       <Actions {...action} listHref={problemsHref} listLabel="See all problems" />
     </Card>

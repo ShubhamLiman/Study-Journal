@@ -9,7 +9,7 @@ import CopyButton from '../components/CopyButton.jsx';
 import Visualizer from '../components/Visualizer.jsx';
 import ApproachSwitch from '../components/ApproachSwitch.jsx';
 import ApproachCompare from '../components/ApproachCompare.jsx';
-import { problemsHref } from '../router.js';
+import { dsaLessonHref, problemsHref } from '../router.js';
 import { getTracer } from '../tracers/index.js';
 import { approachesOf, extractFunc, numberWord } from '../approaches.js';
 import TryIt from '../components/problem/TryIt.jsx';
@@ -66,6 +66,11 @@ function ComplexityCard({ icon: Icon, label, value }) {
       </div>
     </div>
   );
+}
+
+// a reader's help beside the time and space of an approach
+function BigOLink() {
+  return <a href={dsaLessonHref('big-o')} className="inline-flex min-h-11 items-center text-sm text-muted underline hover:text-now">What does O(n) mean?</a>;
 }
 
 function NotFound() {
@@ -381,7 +386,10 @@ function Page({ p }) {
             {!visible('approach') ? (
               <Covered buttonLabel="Show the approach" onShow={() => reveal('approach')} onShowAll={revealAll} />
             ) : multi ? (
-              <ApproachCompare approaches={approaches} comparison={p.comparison} onRun={pickAndRun} />
+              <>
+                <ApproachCompare approaches={approaches} comparison={p.comparison} onRun={pickAndRun} />
+                <div className="mt-3"><BigOLink /></div>
+              </>
             ) : (
               <>
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -401,6 +409,7 @@ function Page({ p }) {
                   <div className="space-y-3">
                     <ComplexityCard icon={Clock} label="Time" value={ap.time || p.time} />
                     <ComplexityCard icon={Database} label="Space" value={ap.space || p.space} />
+                    <BigOLink />
                   </div>
                 </div>
 

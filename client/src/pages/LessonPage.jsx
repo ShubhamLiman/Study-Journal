@@ -1,9 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { ArrowLeft, FileQuestion } from 'lucide-react';
-import { fetchCourse, fetchLesson } from '../api.js';
-import { learnHref, lessonHref } from '../router.js';
 import { useAsync } from '../useAsync.js';
-import { useDone } from '../courseMarks.js';
+import { courseOf } from '../courses.js';
 import MiniMarkdown, { InlineText } from '../components/MiniMarkdown.jsx';
 import { BackLink, Section, SectionNav } from '../components/PageParts.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
@@ -15,6 +13,7 @@ import Mistakes from '../components/course/Mistakes.jsx';
 import SetupSteps from '../components/course/SetupSteps.jsx';
 import ConceptPage from './ConceptPage.jsx';
 import EndBlock from '../components/course/EndBlock.jsx';
+import Cost from '../components/course/Cost.jsx';
 
 const PLAYGROUND = 'https://go.dev/play/';
 
@@ -47,6 +46,20 @@ function lessonSections(l) {
       </div>
     ),
   };
+  // only DSA lessons have these two
+  const slow = l.slow ? [{
+    id: 'slow', label: 'Slow way', title: 'The slow way',
+    body: (
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-2">
+        <div className="min-w-0 space-y-6">
+          <MiniMarkdown text={l.slow.text} className="max-w-[65ch] text-lg" />
+          <OutputBox title="It prints" text={l.slow.output} />
+        </div>
+        <CodeBox code={l.slow.code} copy />
+      </div>
+    ),
+  }] : [];
+  const cost = l.cost ? [{ id: 'cost', label: 'Cost', title: 'What it costs', body: <Cost cost={l.cost} when={l.when} /> }] : [];
   const n = arr(l.mistakes).length;
   const rest = [
     { id: 'mistakes', label: 'Mistakes', title: mistakesTitle(n), body: <Mistakes mistakes={l.mistakes} /> },
@@ -56,7 +69,9 @@ function lessonSections(l) {
   if (l.setup) {
     return [
       idea,
+      ...slow,
       { id: 'setup', ...(l.folder ? { label: 'Steps', title: 'Do it step by step' } : { label: 'Set up', title: 'Set it up' }), body: <SetupSteps steps={l.setup} /> },
+      ...cost,
       { id: 'change', label: 'Change', title: 'Now change it', body: <Changes items={l.change} /> },
       ...rest,
     ];
@@ -64,8 +79,10 @@ function lessonSections(l) {
   const computer = l.where === 'computer';
   return [
     idea,
+    ...slow,
     { id: 'guess', label: 'Guess', title: 'Guess first', body: <Guess program={l.program} output={l.output} /> },
     { id: 'watch', label: 'Watch', title: 'Watch it run', body: <LessonPlayer program={l.program} trace={l.trace} output={l.output} waiting={l.waiting} /> },
+    ...cost,
     {
       id: 'type', label: 'Type', title: 'Type it yourself',
       body: (
@@ -92,7 +109,7 @@ function lessonSections(l) {
   ];
 }
 
-function projectSections(l, titles) {
+function projectSections(l, titles, lessonHref) {
   return [
     {
       id: 'build', label: 'Build', title: 'What to build',
@@ -150,7 +167,7 @@ function projectSections(l, titles) {
   ];
 }
 
-function Remember({ remember, from }) {
+function Remember({ remember, from, lessonHref }) {
   return (
     <div className="panel mt-6 max-w-3xl p-5">
       <h2 className="text-base font-bold text-ink">Do you remember?</h2>
@@ -165,26 +182,26 @@ function Remember({ remember, from }) {
   );
 }
 
-function Lesson({ lesson: l }) {
+function Lesson({ info, lesson: l }) {
   useEffect(() => { document.title = `${l.title} · Study Journal`; }, [l.title]);
-  const course = useAsync(fetchCourse, []).data; // only for titles of other lessons; the page works without it
-  const { done } = useDone();
+  const course = useAsync(info.fetchList, []).data; // only for titles of other lessons; the page works without it
+  const { done } = info.useDone();
   const byId = useMemo(() => Object.fromEntries(arr(course?.lessons).map((x) => [x.id, x])), [course]);
   const titles = useMemo(() => Object.fromEntries(Object.values(byId).map((x) => [x.id, x.title])), [byId]);
   // memo on the lesson only, so the section bar does not re-observe on every render
-  const bar = useMemo(() => (l.project ? projectSections(l, {}) : lessonSections(l)).map(({ id, label }) => ({ id, label })), [l]);
-  const sections = l.project ? projectSections(l, titles) : lessonSections(l);
+  const bar = useMemo(() => (l.project ? projectSections(l, {}, info.lessonHref) : lessonSections(l)).map(({ id, label }) => ({ id, label })), [l, info]);
+  const sections = l.project ? projectSections(l, titles, info.lessonHref) : lessonSections(l);
 
   return (
     <div className="pb-28">
       <div className="wrap pt-8">
-        <BackLink href={learnHref}>All lessons</BackLink>
+        <BackLink href={info.href}>All lessons</BackLink>
         <header className="mt-6">
           <div className="text-sm text-muted">Stage {l.stage}: {l.stageTitle}, {l.project ? 'project' : `lesson ${l.number}`}{l.minutes ? `, about ${l.minutes} min` : ''}</div>
           <h1 className="mt-1 text-4xl font-bold text-ink sm:text-5xl">{l.title}</h1>
           <p className="mt-3 max-w-3xl text-xl text-muted"><InlineText text={l.goal} /></p>
           {done.has(l.id) && <DoneMark className="mt-3" />}
-          {l.remember && <Remember remember={l.remember} from={byId[l.remember.from]} />}
+          {l.remember && <Remember remember={l.remember} from={byId[l.remember.from]} lessonHref={info.lessonHref} />}
         </header>
       </div>
 
@@ -198,33 +215,34 @@ function Lesson({ lesson: l }) {
   );
 }
 
-function NotFound() {
+function NotFound({ href }) {
   useEffect(() => { document.title = 'Not found · Study Journal'; }, []);
   return (
     <div className="mx-auto max-w-md px-6 py-28 text-center">
       <FileQuestion className="mx-auto mb-5 text-dim" size={36} aria-hidden />
       <h1 className="text-2xl font-bold text-ink">Lesson not found</h1>
       <p className="mt-2 text-muted">There is no lesson with that address, or it is not written yet.</p>
-      <a href={learnHref} className={`${PRIMARY} mt-6`}>
+      <a href={href} className={`${PRIMARY} mt-6`}>
         <ArrowLeft size={15} aria-hidden /> Back to the course
       </a>
     </div>
   );
 }
 
-export default function LessonPage({ slug }) {
-  const { status, data, error, retry } = useAsync(() => fetchLesson(slug), [slug]);
+export default function LessonPage({ course, slug }) {
+  const info = courseOf({ course });
+  const { status, data, error, retry } = useAsync(() => info.fetchLesson(slug), [slug]);
   useEffect(() => { document.title = 'Study Journal'; window.scrollTo({ top: 0, behavior: 'instant' }); }, [slug]);
 
   if (status === 'loading') return <Loading label="Loading lesson…" />;
   if (status === 'error') {
-    if (error?.status === 404) return <NotFound />;
+    if (error?.status === 404) return <NotFound href={info.href} />;
     return (
       <div className="wrap pt-8">
-        <BackLink href={learnHref}>All lessons</BackLink>
+        <BackLink href={info.href}>All lessons</BackLink>
         <ErrorState message={error?.message} onRetry={retry} />
       </div>
     );
   }
-  return data.concept ? <ConceptPage place={data} /> : <Lesson lesson={data} />;
+  return data.concept ? <ConceptPage place={data} /> : <Lesson info={info} lesson={data} />;
 }

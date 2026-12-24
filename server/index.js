@@ -89,17 +89,20 @@ app.get("/api/concepts/:slug", (req, res) => {
   res.json({ ...concept, learnerCode: readGoFiles(concept.learnerCodePath) });
 });
 
-app.get("/api/course", (req, res) => {
-  const { outline } = loadCourse();
-  if (!outline) return res.status(404).json({ error: "No course found" });
-  res.json(outline);
-});
+// the two courses: Learn Go and Learn DSA
+for (const [name, kind] of [["course", "go"], ["dsa", "dsa"]]) {
+  app.get(`/api/${name}`, (req, res) => {
+    const { outline } = loadCourse(kind);
+    if (!outline) return res.status(404).json({ error: "No course found" });
+    res.json(outline);
+  });
 
-app.get("/api/course/:id", (req, res) => {
-  const { lessons } = loadCourse();
-  if (!Object.hasOwn(lessons, req.params.id)) return res.status(404).json({ error: "Lesson not found" });
-  res.json(lessons[req.params.id]);
-});
+  app.get(`/api/${name}/:id`, (req, res) => {
+    const { lessons } = loadCourse(kind);
+    if (!Object.hasOwn(lessons, req.params.id)) return res.status(404).json({ error: "Lesson not found" });
+    res.json(lessons[req.params.id]);
+  });
+}
 
 // The tutor's two dashboards, read live from the folder above (server/tracking.js).
 for (const kind of Object.keys(TRACKING)) {

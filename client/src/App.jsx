@@ -8,11 +8,12 @@ import CoursePage from './pages/CoursePage.jsx';
 import LessonPage from './pages/LessonPage.jsx';
 import TopBar from './components/TopBar.jsx';
 
-function Page({ name, section, slug, tab, topic }) {
+function Page({ name, course, slug, tab, topic }) {
   if (name === 'home') return <HomePage />;
   if (name === 'progress') return <ProgressPage tab={tab} />;
   if (name === 'notes') return <NotesPage tab={tab} topicId={topic} />;
-  if (section === 'learn') return name === 'list' ? <CoursePage /> : <LessonPage key={slug} slug={slug} />;
+  // the keys keep a page from switching course while it stays mounted
+  if (course) return name === 'list' ? <CoursePage key={course} course={course} /> : <LessonPage key={`${course}/${slug}`} course={course} slug={slug} />;
   return name === 'list' ? <ProblemList /> : <ProblemPage key={slug} slug={slug} />;
 }
 
@@ -20,7 +21,8 @@ export default function App() {
   const route = useRoute();
   return (
     <>
-      <TopBar section={route.section} isList={route.name !== 'page'} />
+      {/* the list of problems is inside the DSA part, whose link leads to the DSA course */}
+      <TopBar section={route.section} isList={route.name !== 'page' && !(route.section === 'problems' && !route.course)} />
       <Page {...route} />
     </>
   );

@@ -1,11 +1,11 @@
 import { Braces, Gauge, GraduationCap, NotebookPen } from 'lucide-react';
 import ThemeToggle from './ThemeToggle.jsx';
-import { homeHref, learnHref, notesHref, problemsHref, progressHref } from '../router.js';
+import { dsaHref, homeHref, learnHref, notesHref, progressHref } from '../router.js';
 import { isLocalSite } from '../localSite.js';
 
 // short: the label on a phone, where all links share one row
 const LINKS = [
-  { section: 'problems', label: 'DSA problems', short: 'DSA', href: problemsHref, Icon: Braces },
+  { section: 'problems', label: 'Learn DSA', short: 'DSA', href: dsaHref, Icon: Braces },
   { section: 'learn', label: 'Learn Go', short: 'Go', href: learnHref, Icon: GraduationCap },
   // the hosted copy has no dashboards
   ...(isLocalSite ? [
@@ -37,7 +37,7 @@ export default function TopBar({ section, isList }) {
               <a
                 key={id}
                 href={href}
-                // "page" on the list or single page itself, "true" on a problem or lesson inside that part
+                // "page" on the part's own page, "true" on a problem, a lesson or the list of problems inside it
                 aria-current={on ? (isList ? 'page' : 'true') : undefined}
                 className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-1 text-sm md:flex-none md:px-2 lg:px-3 lg:text-base ${
                   on ? 'bg-now-soft font-bold text-now-ink' : 'text-muted hover:bg-ghost hover:text-ink'

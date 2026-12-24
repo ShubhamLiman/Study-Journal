@@ -1,0 +1,48 @@
+{
+  "id": "step-race",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "pay-with-memory",
+    "question": "What do you pay when you write something down to look it up later?",
+    "answer": "Memory. A second list as long as the first is O(n) extra memory."
+  },
+  "brief": "A weather station writes down one temperature a day. For every day we want to know the record: the highest temperature **up to that day**.\n\nWrite two functions that both give the right list. The first one looks for the highest value again for every day, from day 1 on. The second one goes through the list once.\n\nLet both count their steps. Then let them race, with 10, 100, 1,000 and 10,000 days.",
+  "given": "- The small list to test with is `31, 29, 33, 30, 35`.\n- For the race, make the temperatures with a loop: the value for day `i` is `20 + i%15`.\n- One step is one look at one temperature.",
+  "expected": "[31 31 33 33 35] steps: 15\n[31 31 33 33 35] steps: 5\n10 days: 55 and 10\n100 days: 5050 and 100\n1000 days: 500500 and 1000\n10000 days: 50005000 and 10000",
+  "uses": [
+    "count-steps",
+    "big-o",
+    "pay-with-memory"
+  ],
+  "plan": [
+    "Write `slowRecords(temps []int) ([]int, int)`. A loop goes over the days. For each day, a second loop looks at all the days up to this one and keeps the highest value.",
+    "Count the steps in the inner loop. Test it with the small list: 15 steps.",
+    "Write `fastRecords(temps []int) ([]int, int)` with one loop. What do you have to remember from the day before?",
+    "Test it with the small list. The two lists must be the same.",
+    "Write `makeTemps(n int) []int`, which gives back a list for `n` days.",
+    "Now the race: a loop over the four sizes. Print only the steps, not the lists."
+  ],
+  "hints": [
+    "In the slow function, the inner loop is `for j := 0; j <= i; j++ {`. Start `best` with `temps[0]`, not with 0. In a cold winter every temperature can be below 0.",
+    "In the fast function, `best` stands above the loop, so that it keeps its value from day to day. Compare it with the temperature of the day, and then append `best`.",
+    "A function with two answers ends with `return records, steps`. If you need only the steps, write `_, slow := slowRecords(temps)`.",
+    "The line for the race: `fmt.Println(n, \"days:\", slow, \"and\", fast)`"
+  ],
+  "solution": "package main\n\nimport \"fmt\"\n\nfunc slowRecords(temps []int) ([]int, int) {\n\trecords := []int{}\n\tsteps := 0\n\tfor i := 0; i < len(temps); i++ {\n\t\tbest := temps[0]\n\t\tfor j := 0; j <= i; j++ {\n\t\t\tsteps++\n\t\t\tif temps[j] > best {\n\t\t\t\tbest = temps[j]\n\t\t\t}\n\t\t}\n\t\trecords = append(records, best)\n\t}\n\treturn records, steps\n}\n\nfunc fastRecords(temps []int) ([]int, int) {\n\trecords := []int{}\n\tsteps := 0\n\tif len(temps) == 0 {\n\t\treturn records, steps\n\t}\n\tbest := temps[0]\n\tfor _, t := range temps {\n\t\tsteps++\n\t\tif t > best {\n\t\t\tbest = t\n\t\t}\n\t\trecords = append(records, best)\n\t}\n\treturn records, steps\n}\n\nfunc makeTemps(n int) []int {\n\ttemps := []int{}\n\tfor i := 0; i < n; i++ {\n\t\ttemps = append(temps, 20+i%15)\n\t}\n\treturn temps\n}\n\nfunc main() {\n\tsmall := []int{31, 29, 33, 30, 35}\n\trecords, steps := slowRecords(small)\n\tfmt.Println(records, \"steps:\", steps)\n\trecords, steps = fastRecords(small)\n\tfmt.Println(records, \"steps:\", steps)\n\n\tfor _, n := range []int{10, 100, 1000, 10000} {\n\t\ttemps := makeTemps(n)\n\t\t_, slow := slowRecords(temps)\n\t\t_, fast := fastRecords(temps)\n\t\tfmt.Println(n, \"days:\", slow, \"and\", fast)\n\t}\n}\n",
+  "test": [
+    {
+      "do": "Write one sentence about the table: what happens to each function when there are ten times as many days?",
+      "then": "The slow one needs about a hundred times as many steps, so it is O(n²). The fast one needs ten times as many, so it is O(n)."
+    },
+    {
+      "do": "Try a cold week: `-5, -8, -3`.",
+      "then": "Both give `[-5 -5 -3]`. If you see a 0, your `best` starts with 0 and not with the first temperature."
+    },
+    {
+      "do": "Try an empty list, `[]int{}`.",
+      "then": "Both give `[]` and 0 steps. If your fast function crashes, it takes `temps[0]` before it knows that there is one."
+    }
+  ],
+  "extra": "Both functions keep one record for each day, so both need O(n) memory. How much would the fast one need if it only had to print each record? Think of the boxes that are left."
+}

@@ -464,5 +464,38 @@ for (const junk of JUNK) {
   }
 }
 
+// ---- Learn DSA: the same rules, and a few of its own ----
+const dsa = {
+  course: json("dsa", "course.json"),
+  lessons: Object.fromEntries(names("dsa", "lessons").map((id) => [id, json("dsa", "lessons", `${id}.json`)])),
+};
+const PAY = "pay-with-memory";
+for (const [name, change, expected] of [
+  ["is correct", () => {}, null],
+  ["slow may be left out", (c, l) => { delete l[PAY].slow; }, null],
+  ["when may be left out", (c, l) => { delete l[PAY].when; }, null],
+  ["cost is missing", (c, l) => { delete l[PAY].cost; }, "cost"],
+  ["a cost with two sizes", (c, l) => { l[PAY].cost.sizes.pop(); }, `"sizes"`],
+  ["a cost row with a number", (c, l) => { l[PAY].cost.rows[0].counts[0] = 55; }, "must be a number written like"],
+  ["a cost without commas", (c, l) => { l[PAY].cost.rows[0].counts[1] = "500500"; }, "must be a number written like"],
+  ["a family without O", (c, l) => { l[PAY].cost.rows[0].time = "n"; }, `must look like "O(n)"`],
+  ["an unknown field in a row", (c, l) => { l[PAY].cost.rows[0].space = "O(1)"; }, `unknown field "space"`],
+  ["slow without output", (c, l) => { delete l[PAY].slow.output; }, `"output"`],
+  ["when is empty", (c, l) => { l[PAY].when = ""; }, `"when"`],
+  ["cost in a project", (c, l) => { l["step-race"].cost = l[PAY].cost; }, `unknown field "cost"`],
+  ["needs is missing", (c) => { delete c.stages[0].needs; }, `"needs"`],
+  ["pages do not belong here", (c) => { c.stages[0].pages = []; }, `unknown field "pages"`],
+]) {
+  const copy = structuredClone(dsa);
+  change(copy.course, copy.lessons);
+  const { errors } = checkCourse(copy.course, copy.lessons, { problemSlugs, dsa: true });
+  const ok = expected === null ? errors.length === 0 : errors.some((e) => e.message.includes(expected));
+  report(ok, `dsa: ${name}`, `: ${JSON.stringify(errors.slice(0, 3))}`);
+}
+{
+  const { errors } = checkCourse(original.course, { ...original.lessons, "say-hello": { ...original.lessons["say-hello"], cost: dsa.lessons[PAY].cost } }, { conceptSlugs, problemSlugs });
+  report(errors.some((e) => e.message.includes(`unknown field "cost"`)), "dsa: Learn Go has no cost", "");
+}
+
 console.log(`\n${total - failed} of ${total} checks passed (the rough data was tried ${roughRuns} times inside them).`);
 process.exit(failed ? 1 : 0);
