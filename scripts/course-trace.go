@@ -13,6 +13,9 @@
 //	enter  the first line of a function, leave: its last }
 //	later  the line of a "defer" once more, when the call it kept has run
 //
+// If a struct has pointers to its own kind, a report also has "nodes": all structs of that kind that a variable ever
+// led to. In a program with a function that calls itself it has "depth": how many calls are open, with main as 1.
+//
 // A function that is written inside another one is followed too if it has several lines; "in" is the outer one.
 //
 // "back?" and "leave" may be left out of a trace, and so may the "enter" of main.
@@ -53,6 +56,63 @@ type tracePlace struct{ name, in string }
 
 // traceConst: a constant has no address, so this makes a copy that has one
 func traceConst[T any](v T) *T { return &v }
+
+// traceNodes: the pointers to structs that point to their own kind, in the order they came up, and their numbers
+var traceNodes []traceReflect.Value
+var traceNumbers = map[any]int{}
+
+var traceDepth int
+
+// traceLinks: the fields that point to the same kind of struct
+func traceLinks(t traceReflect.Type) []int {
+	links := []int{}
+	if t.Kind() == traceReflect.Pointer && t.Elem().Kind() == traceReflect.Struct {
+		for i := 0; i < t.Elem().NumField(); i++ {
+			if t.Elem().Field(i).Type == t {
+				links = append(links, i)
+			}
+		}
+	}
+	return links
+}
+
+func traceFind(p traceReflect.Value) {
+	if p.IsNil() {
+		return
+	}
+	p = traceReflect.ValueOf(p.Interface()) // the address itself, not the variable that holds it now
+	if _, known := traceNumbers[p.Interface()]; !known {
+		traceNumbers[p.Interface()] = len(traceNodes)
+		traceNodes = append(traceNodes, p)
+		for _, link := range traceLinks(p.Type()) {
+			traceFind(p.Elem().Field(link))
+		}
+	}
+}
+
+// traceDrawn: { chain or tree: [value, number of the next node or nil, ...] for each node }
+func traceDrawn() map[string]any {
+	drawn := [][]any{}
+	kind := "chain"
+	for i := 0; i < len(traceNodes); i++ {
+		node := traceNodes[i].Elem()
+		links := traceLinks(traceNodes[i].Type())
+		if len(links) == 2 {
+			kind = "tree"
+		}
+		row := []any{traceText(node.Field(0))}
+		for _, link := range links {
+			traceFind(node.Field(link)) // it may be new
+			if node.Field(link).IsNil() {
+				row = append(row, nil)
+			} else {
+				row = append(row, traceNumbers[node.Field(link).Interface()])
+			}
+		}
+		drawn = append(drawn, row)
+	}
+	return map[string]any{kind: drawn}
+}
 
 func traceStep(kind string, line int, in string, boxes ...any) { traceReport(kind, line, in, nil, boxes) }
 
@@ -117,6 +177,9 @@ func traceReport(kind string, line int, in string, ok *bool, boxes []any) {
 				letters = append(letters, string(r))
 			}
 			box["letters"] = letters
+		case len(traceLinks(value.Type())) > 0 && !value.IsNil():
+			traceFind(value)
+			box["node"] = traceNumbers[value.Interface()]
 		case value.Kind() == traceReflect.Pointer && !value.IsNil():
 			place, known := tracePlaces[value.Interface()]
 			if !known {
@@ -176,6 +239,12 @@ func traceReport(kind string, line int, in string, ok *bool, boxes []any) {
 	report := map[string]any{"kind": kind, "line": line, "in": in, "vars": vars}
 	if ok != nil {
 		report["ok"] = *ok
+	}
+	if len(traceNodes) > 0 {
+		report["nodes"] = traceDrawn()
+	}
+	if traceDepth > 0 {
+		report["depth"] = traceDepth
 	}
 	text, _ := traceJSON.Marshal(report)
 	traceFmt.Println("@@step " + string(text))
@@ -580,6 +649,18 @@ func traced(path string) string {
 		}
 		return true
 	})
+	recursive := false // is there a function that calls itself?
+	for _, d := range f.Decls {
+		if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil {
+			ast.Inspect(fn.Body, func(x ast.Node) bool {
+				if c, ok := x.(*ast.CallExpr); ok {
+					id, isName := c.Fun.(*ast.Ident)
+					recursive = recursive || (isName && id.Name == fn.Name.Name)
+				}
+				return true
+			})
+		}
+	}
 	for _, d := range f.Decls {
 		fn, ok := d.(*ast.FuncDecl)
 		if !ok {
@@ -619,6 +700,9 @@ func traced(path string) string {
 					names = with(names, id)
 				}
 			}
+		}
+		if recursive {
+			t.add(fn.Body.Lbrace+1, "traceDepth++; defer func() { traceDepth-- }(); ")
 		}
 		t.add(fn.Body.Lbrace+1, t.step("enter", t.line(fn.Pos()), names, nil)+"; ")
 		t.block(fn.Body.List, names)

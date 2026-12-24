@@ -1,0 +1,554 @@
+{
+  "id": "turn-the-arrows",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "chain-of-nodes",
+    "question": "What do you need, to find all the nodes of a chain?",
+    "answer": "Only the head. Every node leads to the next one, until `nil`."
+  },
+  "idea": "In a chain, nobody has to move. If you want another order, you change the **arrows**: where each `Next` points.\n\nHere the second node should come to the front. So `1 → 2 → 3` becomes `2 → 1 → 3`. Three arrows have to change, and the order of the steps matters:\n\n1. **Remember** the second node: `second := head.Next`.\n2. Let the first one point past it, to the third: `head.Next = second.Next`.\n3. Let the second one point to the first: `second.Next = head`.\n4. **Move** the head: `head = second`.\n\nThe important rule is this: before you change an arrow, make sure that something else still leads to the node it points to. If the last arrow to a node is gone, you can never find that node again, nor anything behind it.\n\nFor a longer chain you do the same in a loop. Then you walk with markers for the node **before**, the node **now** and the node that comes **next**. Every round has the same order: remember what comes next, change the arrow, move the markers.",
+  "picture": "Climbers on a rope. Before you open one hook, the next one must be closed. Otherwise somebody hangs on nothing.",
+  "words": [
+    {
+      "word": "to change an arrow",
+      "meaning": "to write another address into `Next`"
+    },
+    {
+      "word": "lost node",
+      "meaning": "a node that nothing points to any more"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\n\tsecond := head.Next\n\thead.Next = second.Next\n\tsecond.Next = head\n\thead = second\n\n\tfor n := head; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n",
+  "output": "2\n1\n3",
+  "cost": {
+    "text": "Taking a value to the front of a slice means moving all the values before it. In a chain, a few arrows change, and it does not matter how long the chain is.\n\nThis only counts the change itself. If you first have to walk to the place, that costs O(n) again.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Slice: last value to the front",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Chain: change the arrows",
+        "counts": [
+          "4",
+          "4",
+          "4"
+        ],
+        "time": "O(1)",
+        "memory": "O(1)"
+      }
+    ]
+  },
+  "when": "Whenever a chain should get another order, and you may not build a new one.\n\nDraw the arrows before and after. Mark the ones that are different. Then find an order in which no node gets lost.",
+  "typing": "Type the program and run it. Before you run it, draw the three nodes and change the arrows line by line, with a rubber.",
+  "change": [
+    {
+      "do": "Start with four nodes, with a 4 at the end.",
+      "then": "It prints 2, 1, 3, 4. The program is the same. It never looks at what is behind the third node."
+    },
+    {
+      "do": "Start with only two nodes, 1 and 2.",
+      "then": "It prints 2, 1. Then `second.Next` is `nil`, and the first node gets that `nil`. So it becomes the end."
+    },
+    {
+      "do": "Leave out the line `head = second`.",
+      "then": "It prints 1, 3. The 2 points to the 1, but the walk starts at the old head, so it never sees the 2."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Changing the arrow too early",
+      "about": "Here two lines have changed places. The second node already points back to the first when the program asks for `second.Next`. So the first node now points to **itself**, and the 3 is lost. The walk never ends.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\n\tsecond := head.Next\n\tsecond.Next = head\n\thead.Next = second.Next\n\thead = second\n\n\tfor n := head; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n",
+      "shows": {
+        "kind": "endless",
+        "text": "2\n1\n1\n1\n..."
+      },
+      "fix": "First use the old arrow, then overwrite it. `second.Next` has to be read before it gets a new address.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\n\tsecond := head.Next\n\thead.Next = second.Next\n\tsecond.Next = head\n\thead = second\n\n\tfor n := head; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Four people stand in a queue. Ravi, the second one, leaves for a moment. When Ravi comes back, the place is gone, and Ravi has to stand at the very end. Change the arrows, and print the queue.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName string\n\tNext *Person\n}\n\nfunc main() {\n\thead := &Person{\"Asha\", &Person{\"Ravi\", &Person{\"Meera\", &Person{\"Kabir\", nil}}}}\n\n\t// your code\n\n\tfor p := head; p != nil; p = p.Next {\n\t\tfmt.Println(p.Name)\n\t}\n}\n",
+    "expected": "Asha\nMeera\nKabir\nRavi",
+    "hints": [
+      "Remember Ravi first: `ravi := head.Next`. Then let Asha point past Ravi.",
+      "To find the end, walk with a marker as long as `last.Next != nil`. Ravi comes after that node. What must Ravi point to now?"
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName string\n\tNext *Person\n}\n\nfunc main() {\n\thead := &Person{\"Asha\", &Person{\"Ravi\", &Person{\"Meera\", &Person{\"Kabir\", nil}}}}\n\n\travi := head.Next\n\thead.Next = ravi.Next\n\n\tlast := head\n\tfor last.Next != nil {\n\t\tlast = last.Next\n\t}\n\tlast.Next = ravi\n\travi.Next = nil\n\n\tfor p := head; p != nil; p = p.Next {\n\t\tfmt.Println(p.Name)\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which step comes first when you change an arrow?",
+      "options": [
+        "Move the head",
+        "Remember the node it points to",
+        "Print the chain"
+      ],
+      "answer": 1,
+      "why": "After the change, the old address is gone."
+    },
+    {
+      "question": "A node points to itself. What does a walk along the chain do?",
+      "options": [
+        "It never ends",
+        "It stops at that node",
+        "It panics"
+      ],
+      "answer": 0,
+      "why": "`n = n.Next` gives the same node again and again, and that is never `nil`."
+    },
+    {
+      "question": "How many arrows change when the second node of a million nodes comes to the front?",
+      "options": [
+        "All of them",
+        "Half of them",
+        "Only a few"
+      ],
+      "answer": 2,
+      "why": "The nodes behind it do not notice anything."
+    }
+  ],
+  "solve": {
+    "slug": "reverse-linked-list",
+    "text": "Now every arrow has to turn round. Use a loop with the three markers from this lesson. The page also shows a second way, and lesson 17 gets you ready for that one."
+  },
+  "trace": [
+    {
+      "line": 10,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 11,
+      "explain": "Three nodes: 1, 2 and 3.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "explain": "First remember the second node.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "second",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "explain": "The first node points past it, to the 3. The 2 is not lost, `second` still holds it.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "second",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "The 2 points back to the 1.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "second",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "The chain starts at the 2 now.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "explain": "Walk along the new chain.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "explain": "First the 2.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "2"
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "Follow the arrow.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "explain": "Then the 1.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "1"
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "And on.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "explain": "Then the 3.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "3"
+      ]
+    },
+    {
+      "line": 18,
+      "explain": "The 3 is still the end.",
+      "note": "n is there: false",
+      "vars": [
+        {
+          "name": "head",
+          "node": 1
+        },
+        {
+          "name": "second",
+          "node": 1
+        },
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 21,
+      "explain": "No node has moved. Only the arrows are different.",
+      "vars": [],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            2
+          ],
+          [
+            "2",
+            0
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

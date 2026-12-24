@@ -1,0 +1,48 @@
+{
+  "id": "playlist",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "slow-and-fast",
+    "question": "What do you check before a marker takes two steps?",
+    "answer": "That it is not `nil`, and that its `Next` is not `nil` either."
+  },
+  "brief": "Write a small playlist. The songs are nodes in a chain, and there are five functions:\n\n- `add` puts a song at the end.\n- `without` takes a song out.\n- `turned` turns the whole list round.\n- `middle` finds the song in the middle.\n- `show` prints a title and all the songs in one line.\n\nWrite a comment above each function that says what it costs, such as `// O(n): walks to the end`.",
+  "given": "- `type Song struct` with a `Title` and a `Next`.\n- The songs, in this order: Monsoon, Highway, Sunrise, Drums.\n- Take out Highway. After that, turn the list round.\n- If two songs are in the middle, take the second one.",
+  "expected": "Songs: Monsoon Highway Sunrise Drums\nMiddle: Sunrise\nWithout Highway: Monsoon Sunrise Drums\nTurned round: Drums Sunrise Monsoon",
+  "uses": [
+    "chain-of-nodes",
+    "turn-the-arrows",
+    "helper-in-front",
+    "slow-and-fast"
+  ],
+  "plan": [
+    "Write the type, and `show(label string, head *Song)`. Test it with one song.",
+    "Write `add(head *Song, title string) *Song`. It gives back the head, because for an empty list the new song is the head.",
+    "Write `middle` with a slow and a fast marker.",
+    "Write `without`. Put a helper in front, then the first song is not a special case.",
+    "Write `turned`. You have solved this one as a problem, so try it without looking."
+  ],
+  "hints": [
+    "With a helper in front, `add` is short too: walk with `tail` as long as `tail.Next != nil`, and add the song there. Give back `helper.Next`.",
+    "In `without`, stand on the node **before** the one you want to take out: `if n.Next.Title == title { n.Next = n.Next.Next }`. After that you are done, so use `break`.",
+    "`show` collects a text: `line := label`, and in the loop `line += \" \" + s.Title`.",
+    "After `head = without(head, \"Highway\")`, do not forget to put the answer back into `head`."
+  ],
+  "solution": "package main\n\nimport \"fmt\"\n\ntype Song struct {\n\tTitle string\n\tNext  *Song\n}\n\n// O(n): walks to the end\nfunc add(head *Song, title string) *Song {\n\thelper := &Song{\"\", head}\n\ttail := helper\n\tfor tail.Next != nil {\n\t\ttail = tail.Next\n\t}\n\ttail.Next = &Song{title, nil}\n\treturn helper.Next\n}\n\n// O(n): walks until it finds the song\nfunc without(head *Song, title string) *Song {\n\thelper := &Song{\"\", head}\n\tfor n := helper; n.Next != nil; n = n.Next {\n\t\tif n.Next.Title == title {\n\t\t\tn.Next = n.Next.Next\n\t\t\tbreak\n\t\t}\n\t}\n\treturn helper.Next\n}\n\n// O(n): turns every arrow once\nfunc turned(head *Song) *Song {\n\tvar before *Song\n\tnow := head\n\tfor now != nil {\n\t\tnext := now.Next\n\t\tnow.Next = before\n\t\tbefore = now\n\t\tnow = next\n\t}\n\treturn before\n}\n\n// O(n): one walk with two markers\nfunc middle(head *Song) *Song {\n\tslow := head\n\tfast := head\n\tfor fast != nil && fast.Next != nil {\n\t\tslow = slow.Next\n\t\tfast = fast.Next.Next\n\t}\n\treturn slow\n}\n\n// O(n): prints every song\nfunc show(label string, head *Song) {\n\tline := label\n\tfor s := head; s != nil; s = s.Next {\n\t\tline += \" \" + s.Title\n\t}\n\tfmt.Println(line)\n}\n\nfunc main() {\n\tvar head *Song\n\tfor _, title := range []string{\"Monsoon\", \"Highway\", \"Sunrise\", \"Drums\"} {\n\t\thead = add(head, title)\n\t}\n\tshow(\"Songs:\", head)\n\tfmt.Println(\"Middle:\", middle(head).Title)\n\n\thead = without(head, \"Highway\")\n\tshow(\"Without Highway:\", head)\n\n\thead = turned(head)\n\tshow(\"Turned round:\", head)\n}\n",
+  "test": [
+    {
+      "do": "Take out `Monsoon`, the first song.",
+      "then": "It works without an extra `if`, because the helper stands in front."
+    },
+    {
+      "do": "Take out a song that is not there.",
+      "then": "The list stays as it is. If your program crashes, look at the check of the loop in `without`."
+    },
+    {
+      "do": "Turn an empty list round, and one with a single song.",
+      "then": "The first gives back `nil`, the second gives back the same song. Both are easy to forget."
+    }
+  ],
+  "extra": "`add` walks along the whole list for every new song. So building a list of `n` songs takes O(n²) steps. How could you remember the end, so that every song costs O(1)? Try a struct `Playlist` with a `Head` and a `Tail`."
+}

@@ -73,7 +73,7 @@ function CellsBox({ v, old, fresh, parts, isNew, markers }) {
     <li className="max-w-full">
       <span className={`-ml-1.5 ${LABEL}`}>{v.name}</span>
       <div className={tall ? "" : "-m-1 overflow-x-auto p-1"}>
-        <div className={`inline-grid ${tall ? 'items-center gap-x-2 gap-y-1' : 'gap-x-0.5'}`} style={{ gridTemplateColumns: `repeat(${tall ? 2 : pieces.length}, auto)` }}>
+        <div className={`inline-grid ${tall ? 'items-center gap-x-2 gap-y-1' : 'gap-x-0.5'}`} style={{ gridTemplateColumns: `repeat(${tall ? 2 : pieces.length}, ${tall ? 'auto' : 'max-content'})` }}>
           {pieces.map((x, i) => {
             const changed = fresh || before[i] !== x;
             return (

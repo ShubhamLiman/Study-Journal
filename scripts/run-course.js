@@ -56,21 +56,21 @@ function stepsOf(out) {
 const mayBeLeftOut = (s) => s.kind === "leave" || s.kind === "back?" || (s.kind === "enter" && s.in === "main");
 
 // a box without its name and type, always written in the same way
-const inside = ({ value, items, letters, pairs, fields, columns, rows, to, look, part }) =>
-  JSON.stringify({ value, items, letters, pairs, fields, columns, rows, to: to && [to.name, to.in, to.value, to.fields], look, part: part && [part.of, part.from] });
+const inside = ({ value, node, items, letters, pairs, fields, columns, rows, to, look, part }) =>
+  JSON.stringify({ value, node, items, letters, pairs, fields, columns, rows, to: to && [to.name, to.in, to.value, to.fields], look, part: part && [part.of, part.from] });
 
 // Compares the trace with what the program really did.
 function compareTrace(name, lesson, out) {
   const manyFunctions = (lesson.program.match(/^func /gm) ?? []).length > 1;
   let i = 0;
   let printed = "";
-  for (const { kind, line, in: fn, ok, vars: boxes, print } of stepsOf(out)) {
+  for (const { kind, line, in: fn, ok, vars: boxes, print, nodes, depth } of stepsOf(out)) {
     printed += print;
     const step = lesson.trace[i];
     const where = `${name}, step ${i + 1}`;
-    if (step?.line !== line || (manyFunctions && step.in !== fn)) {
+    if (step?.line !== line || (manyFunctions && step.in !== fn) || step.depth !== depth) {
       if (mayBeLeftOut({ kind, in: fn }) && !printed) continue;
-      return report(where, `Go is at line ${line} in ${fn} now, the trace is at ${step ? `line ${step.line}${step.in ? ` in ${step.in}` : ""}` : "its end"}`);
+      return report(where, `Go is at line ${line} in ${fn}${depth ? `, depth ${depth}` : ""} now, the trace is at ${step ? `line ${step.line}${step.in ? ` in ${step.in}` : ""}${step.depth ? `, depth ${step.depth}` : ""}` : "its end"}`);
     }
     i += 1;
     const want = (step.print ?? []).map((l) => `${l}\n`).join("");
@@ -79,6 +79,7 @@ function compareTrace(name, lesson, out) {
     if (step.note) checkNote(where, step.note);
     const said = step.note?.match(/\b(true|false)$/)?.[1];
     if (ok !== undefined && said && said !== String(ok)) report(where, `the check is ${ok}, the note says ${said}`);
+    if (JSON.stringify(nodes) !== JSON.stringify(step.nodes)) report(where, `the nodes are ${JSON.stringify(nodes)}, the trace says ${JSON.stringify(step.nodes)}`);
     if (!step.vars) continue;
     const names = boxes.map((b) => b.name).join(", ");
     if (step.vars.map((v) => v.name).join(", ") !== names) { report(where, `the boxes should be: ${names || "none"}`); continue; }

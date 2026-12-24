@@ -1,0 +1,521 @@
+{
+  "id": "recursion",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "a-stack",
+    "question": "Which one do you take off a stack first?",
+    "answer": "The one that went on last. The open calls of a program are a stack too, as you will see now."
+  },
+  "idea": "You want to add up `4, 7, 2`. You could use a loop. But there is another way to say it:\n\nThe sum is the **first value**, plus the **sum of the rest**.\n\nThe rest is a list as well, only a shorter one. So the function `sum` can ask itself: `rest := sum(list[1:])`. A function that calls itself is called **recursive**.\n\nTwo things must be there, or it goes wrong:\n\n- **A case where it stops.** The sum of an empty list is 0. No more calls are needed.\n- **A smaller part.** Every call gets a shorter list, so it must come to the empty one at some point.\n\nWhat happens to the first call while the second one runs? It **waits**. Every call has boxes of its own. When the call below is done, the one above goes on with the answer, exactly where it stopped.\n\nDo not try to follow all the calls in your head. Ask only this: if the call gives me the right sum of the rest, do I then give back the right sum of the whole list?",
+  "picture": "You stand in a queue and want to know how many people are in front of you. You ask the person before you, who asks the next one, and so on. The first one says \"nobody\". On the way back, everybody adds one.",
+  "words": [
+    {
+      "word": "recursion",
+      "meaning": "a function calls itself"
+    },
+    {
+      "word": "the case where it stops",
+      "meaning": "a job so small that the answer is clear, often called the base case"
+    },
+    {
+      "word": "open call",
+      "meaning": "a call that has started and waits for an answer"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\nfunc sum(list []int) int {\n\tif len(list) == 0 {\n\t\treturn 0\n\t}\n\trest := sum(list[1:])\n\treturn list[0] + rest\n}\n\nfunc main() {\n\tlist := []int{4, 7, 2}\n\ttotal := sum(list)\n\tfmt.Println(\"Sum:\", total)\n}\n",
+  "output": "Sum: 13",
+  "cost": {
+    "text": "The steps are the same as with a loop: one call for each value.\n\nThe memory is different. At the deepest point all the calls are open, and each one keeps its boxes. So it takes O(n) memory. A loop only needs one or two boxes.\n\nFor a simple list, a loop is the better choice in Go. For trees it is the other way round, and that is where we are going.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "A loop",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "A function that calls itself",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "When a thing is made of **smaller things of the same kind**. The rest of a list is a list. A folder has folders in it. A part of a tree is a tree.",
+  "typing": "Type the program and run it. Then step through it below, and watch how the open calls pile up and go away again.",
+  "change": [
+    {
+      "do": "Use an empty list: `[]int{}`.",
+      "then": "It prints 0. The very first call stops at once."
+    },
+    {
+      "do": "Use a list with one value, the 4.",
+      "then": "It prints 4. There are two calls, one for the list with the 4 and one for the empty list."
+    },
+    {
+      "do": "Give back 100 for the empty list.",
+      "then": "It prints 113. The answer of the last call goes into every call above it."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "No case where it stops",
+      "about": "This function prints a number and then calls itself with one less. It does not stop at 0. It goes on with -1 and -2. Every call stays open, and after millions of calls the memory for them is full. Then Go ends the program with `stack overflow`.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc countDown(n int) {\n\tfmt.Println(n)\n\tcountDown(n - 1)\n}\n\nfunc main() {\n\tcountDown(3)\n}\n",
+      "shows": {
+        "kind": "endless",
+        "text": "3\n2\n1\n0\n-1\n-2\n..."
+      },
+      "fix": "Write the case where it stops **first**, at the top of the function. Then check that every call really comes closer to it.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc countDown(n int) {\n\tif n == 0 {\n\t\treturn\n\t}\n\tfmt.Println(n)\n\tcountDown(n - 1)\n}\n\nfunc main() {\n\tcountDown(3)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "This program counts down from 5 to 1. Make it count **up**, from 1 to 5. The numbers in `main` stay as they are, and you only have to move one line.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc countDown(n int) {\n\tif n == 0 {\n\t\treturn\n\t}\n\tfmt.Println(n)\n\tcountDown(n - 1)\n}\n\nfunc main() {\n\tcountDown(5)\n}\n",
+    "expected": "1\n2\n3\n4\n5",
+    "hints": [
+      "Which line prints? When does it run: before the smaller call, or after it?",
+      "If `fmt.Println(n)` stands below the call, the 5 has to wait until 4, 3, 2 and 1 are done."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc countDown(n int) {\n\tif n == 0 {\n\t\treturn\n\t}\n\tcountDown(n - 1)\n\tfmt.Println(n)\n}\n\nfunc main() {\n\tcountDown(5)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does every recursive function need?",
+      "options": [
+        "A loop",
+        "A case where it stops",
+        "A slice"
+      ],
+      "answer": 1,
+      "why": "Without it, the calls never end."
+    },
+    {
+      "question": "What does a call do while the smaller call runs?",
+      "options": [
+        "It waits",
+        "It ends",
+        "It runs at the same time"
+      ],
+      "answer": 0,
+      "why": "It goes on when the answer is there."
+    },
+    {
+      "question": "`sum` gets a list with 5 values. How many calls are there, with the one from `main`?",
+      "options": [
+        "5",
+        "10",
+        "6"
+      ],
+      "answer": 2,
+      "why": "One for each value, and one for the empty list."
+    }
+  ],
+  "trace": [
+    {
+      "line": 13,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "depth": 1,
+      "vars": []
+    },
+    {
+      "line": 14,
+      "in": "main",
+      "explain": "Three numbers to add up.",
+      "depth": 1,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "Ask `sum` for the sum of all three.",
+      "depth": 1,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "in": "sum",
+      "explain": "A new call, with the whole list.",
+      "depth": 2,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "sum",
+      "explain": "Is the list empty? No, so go on.",
+      "note": "3 == 0 is false",
+      "depth": 2,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "sum",
+      "explain": "Ask for the sum of the rest. This call waits.",
+      "depth": 2,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "in": "sum",
+      "explain": "One more call, with a list of its own: `[7 2]`.",
+      "depth": 3,
+      "vars": [
+        {
+          "items": [
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "sum",
+      "explain": "Is the list empty? No, so go on.",
+      "note": "2 == 0 is false",
+      "depth": 3,
+      "vars": [
+        {
+          "items": [
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "sum",
+      "explain": "Ask for the sum of the rest. This call waits.",
+      "depth": 3,
+      "vars": [
+        {
+          "items": [
+            "7",
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "in": "sum",
+      "explain": "One more call, with a list of its own: `[2]`.",
+      "depth": 4,
+      "vars": [
+        {
+          "items": [
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "sum",
+      "explain": "Is the list empty? No, so go on.",
+      "note": "1 == 0 is false",
+      "depth": 4,
+      "vars": [
+        {
+          "items": [
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "sum",
+      "explain": "Ask for the sum of the rest. This call waits.",
+      "depth": 4,
+      "vars": [
+        {
+          "items": [
+            "2"
+          ],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 5,
+      "in": "sum",
+      "explain": "The rest is empty now.",
+      "depth": 5,
+      "vars": [
+        {
+          "items": [],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 6,
+      "in": "sum",
+      "explain": "Yes! Here it stops.",
+      "note": "0 == 0 is true",
+      "depth": 5,
+      "vars": [
+        {
+          "items": [],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "in": "sum",
+      "explain": "The sum of nothing is 0.",
+      "depth": 5,
+      "vars": [
+        {
+          "items": [],
+          "name": "list"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "sum",
+      "explain": "The answer is back: the rest adds up to 0.",
+      "depth": 4,
+      "vars": [
+        {
+          "items": [
+            "2"
+          ],
+          "name": "list"
+        },
+        {
+          "name": "rest",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "sum",
+      "explain": "This value plus the rest. The answer goes one call up.",
+      "note": "2 + 0 = 2",
+      "depth": 4,
+      "vars": [
+        {
+          "items": [
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "list"
+        },
+        {
+          "name": "rest",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "sum",
+      "explain": "The answer is back: the rest adds up to 2.",
+      "depth": 3,
+      "vars": [
+        {
+          "items": [
+            "7",
+            "2"
+          ],
+          "name": "list"
+        },
+        {
+          "name": "rest",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "sum",
+      "explain": "This value plus the rest. The answer goes one call up.",
+      "note": "7 + 2 = 9",
+      "depth": 3,
+      "vars": [
+        {
+          "items": [
+            "7",
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "list"
+        },
+        {
+          "name": "rest",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "in": "sum",
+      "explain": "The answer is back: the rest adds up to 9.",
+      "depth": 2,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        },
+        {
+          "name": "rest",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 10,
+      "in": "sum",
+      "explain": "This value plus the rest. The answer goes one call up.",
+      "note": "4 + 9 = 13",
+      "depth": 2,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "look": [
+            0
+          ],
+          "name": "list"
+        },
+        {
+          "name": "rest",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "line": 15,
+      "in": "main",
+      "explain": "The answer is back in `main`.",
+      "depth": 1,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        },
+        {
+          "name": "total",
+          "value": "13"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "in": "main",
+      "explain": "Nobody had to write a loop.",
+      "depth": 1,
+      "vars": [
+        {
+          "items": [
+            "4",
+            "7",
+            "2"
+          ],
+          "name": "list"
+        },
+        {
+          "name": "total",
+          "value": "13"
+        }
+      ],
+      "print": [
+        "Sum: 13"
+      ]
+    },
+    {
+      "line": 17,
+      "in": "main",
+      "explain": "The program is over.",
+      "depth": 1,
+      "vars": []
+    }
+  ]
+}

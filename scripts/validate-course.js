@@ -143,11 +143,16 @@ function checkPointer(v, at, earlier, s, c) {
 
 /** What one box holds. "earlier" are the boxes before it, "s" is the step. */
 function checkInside(v, at, earlier, s, c) {
-  const kinds = ["value", "items", "letters", "pairs", "fields", "rows", "to"].filter((k) => v[k] !== undefined);
-  if (kinds.length !== 1) return c.say(at, `needs exactly one of "value", "items", "letters", "pairs", "fields", "rows" and "to"`);
+  const kinds = ["value", "node", "items", "letters", "pairs", "fields", "rows", "to"].filter((k) => v[k] !== undefined);
+  if (kinds.length !== 1) return c.say(at, `needs exactly one of "value", "node", "items", "letters", "pairs", "fields", "rows" and "to"`);
   const kind = kinds[0];
-  for (const f of ["look", "part"]) if ((kind === "value" || kind === "to") && v[f] !== undefined) c.say(at, `"${f}" does not belong to a "${kind}"`);
+  for (const f of ["look", "part"]) if (["value", "to", "node"].includes(kind) && v[f] !== undefined) c.say(at, `"${f}" does not belong to a "${kind}"`);
   if (v.columns !== undefined && kind !== "rows") c.say(at, `"columns" is only for "rows"`);
+  if (kind === "node") {
+    const nodes = list(s.nodes?.chain ?? s.nodes?.tree);
+    if (!isInt(v.node) || v.node < 0 || v.node >= nodes.length) c.say(at, `"node" ${show(v.node)} is not the number of a node of this step`);
+    return;
+  }
   if (kind === "to") return checkPointer(v, at, earlier, s, c);
   if (kind === "value") return isStr(v.value) || c.say(at, `"value" must be a non-empty string`);
 
@@ -182,6 +187,19 @@ function checkInside(v, at, earlier, s, c) {
   if (!pieces.every((p, i) => p === whole.items[from + i])) c.say(at, `"part": the values are not those of ${show(v.part.of)} from position ${from} on`);
 }
 
+// the structs that point to each other: { chain: [[value, next]] } or { tree: [[value, left, right]] }
+function checkNodes(nodes, at, c) {
+  if (!c.object(nodes, ["chain", "tree"], `${at}, nodes`)) return;
+  const kinds = Object.keys(nodes);
+  if (kinds.length !== 1) return c.say(at, `"nodes" needs either "chain" or "tree"`);
+  const size = kinds[0] === "chain" ? 2 : 3;
+  const all = c.array(nodes[kinds[0]], at, `"nodes"`, 1);
+  all.forEach((n, i) => {
+    const ok = Array.isArray(n) && n.length === size && isStr(n[0]) && n.slice(1).every((to) => to === null || (isInt(to) && to >= 0 && to < all.length));
+    if (!ok) c.say(at, `node ${i} must be a value and ${size - 1 === 1 ? "the number of the next node" : "the numbers of two nodes"}, or null`);
+  });
+}
+
 function checkTrace(d, typesTaught, c, warn) {
   const steps = c.array(d.trace, "", `"trace"`, 2);
   const program = typeof d.program === "string" ? d.program : null;
@@ -195,6 +213,7 @@ function checkTrace(d, typesTaught, c, warn) {
   // only in a program with one function and no { } blocks in it can a box never go away before the end
   const functions = [...source.matchAll(/^func (?:\([^)]*\) )?(\w+)\(/gm)].map((m) => m[1]);
   const manyFunctions = functions.length > 1;
+  const recursive = source.split(/^(?=func )/m).some((f) => { const name = f.match(/^func (\w+)\(/)?.[1]; return name && new RegExp(`(?<![\\w.])${name}\\(`).test(f.slice(5 + name.length)); });
   const flat = mainStart >= 0 && (source.match(/\bfunc\b/g) ?? []).length === 1 && !bare(lines.slice(mainStart + 1, mainEnd).join("\n")).includes("{");
 
   if (d.markers !== undefined) {
@@ -215,7 +234,7 @@ function checkTrace(d, typesTaught, c, warn) {
 
   steps.forEach((s, i) => {
     const at = `trace step ${i + 1}`;
-    if (!c.object(s, ["line", "in", "explain", "vars", "note", "print"], at)) return void (before = null);
+    if (!c.object(s, ["line", "in", "explain", "vars", "note", "print", "nodes", "depth"], at)) return void (before = null);
     objects += 1;
 
     let line = null;
@@ -247,6 +266,9 @@ function checkTrace(d, typesTaught, c, warn) {
       if (length > NOTE_MAX) c.say(at, `"note" is ${length} characters, ${NOTE_MAX} at most`);
     }
 
+    if (s.nodes !== undefined) checkNodes(s.nodes, at, c);
+    if (recursive ? !isInt(s.depth) || s.depth < 1 : s.depth !== undefined) c.say(at, recursive ? `needs "depth", the number of open calls` : `"depth" is only for a program with a function that calls itself`);
+
     if (s.print !== undefined) {
       const out = c.array(s.print, at, `"print"`, 1);
       out.forEach((p) => {
@@ -264,7 +286,7 @@ function checkTrace(d, typesTaught, c, warn) {
         names = new Set();
         s.vars.forEach((v, j) => {
           const vt = `${at}, box ${j + 1}`;
-          if (!c.object(v, ["name", "value", "items", "letters", "pairs", "fields", "columns", "rows", "to", "look", "part", "type"], vt)) return;
+          if (!c.object(v, ["name", "value", "items", "letters", "pairs", "fields", "columns", "rows", "to", "node", "look", "part", "type"], vt)) return;
           boxes += 1;
           if (!isStr(v.name)) c.say(vt, `"name" must be a non-empty string`);
           else {

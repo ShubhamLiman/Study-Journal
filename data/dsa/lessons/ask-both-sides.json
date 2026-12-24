@@ -1,0 +1,1361 @@
+{
+  "id": "ask-both-sides",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "a-tree",
+    "question": "What is the smallest tree there is?",
+    "answer": "The empty one, `nil`. It is the case where a function for trees stops."
+  },
+  "idea": "How many leaves does this tree have? You could walk around and count. But let the tree do the work:\n\nAsk the left side. Ask the right side. **Add** the two answers. That is the answer for the whole tree.\n\nA function like this has three parts:\n\n1. **The empty tree.** It has no leaves, so the answer is 0.\n2. **Ask both sides**: `left := leaves(n.Left)` and `right := leaves(n.Right)`.\n3. **Put together**: here `left + right`.\n\nFor leaves there is one more case. A node without children is a leaf itself, so its answer is 1.\n\nMany problems on trees have exactly this form. Only two things change: the answer for the empty tree, and how you put the two answers together. For a sum you add. For the largest value you take the bigger one.\n\nWrite these two down before you write any code. Then the function is nearly done.",
+  "picture": "A boss wants to know how many people are in the building. The boss asks two managers. Each of them asks two others, and adds up. Nobody has to walk through the whole house.",
+  "words": [
+    {
+      "word": "put together",
+      "meaning": "make one answer out of the answers from the left and the right"
+    },
+    {
+      "word": "the answer for nil",
+      "meaning": "what the function says about an empty tree"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc leaves(n *Node) int {\n\tif n == nil {\n\t\treturn 0\n\t}\n\tif n.Left == nil && n.Right == nil {\n\t\treturn 1\n\t}\n\tleft := leaves(n.Left)\n\tright := leaves(n.Right)\n\treturn left + right\n}\n\nfunc main() {\n\troot := &Node{5, &Node{3, &Node{1, nil, nil}, nil}, &Node{8, nil, nil}}\n\tcount := leaves(root)\n\tfmt.Println(\"Leaves:\", count)\n}\n",
+  "output": "Leaves: 2",
+  "cost": {
+    "text": "Every node is asked once: O(n).\n\nThe memory is for the open calls. There is never more than one open call for each **level**. If the tree is nicely full, a million nodes have only 20 levels. If every node has only one child, the tree is really a chain, and there are as many levels as nodes. That is why people write O(h), where `h` is the height of the tree.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Steps, one for each node",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(h)"
+      },
+      {
+        "name": "Levels of a full tree",
+        "counts": [
+          "4",
+          "10",
+          "20"
+        ]
+      },
+      {
+        "name": "Levels of a chain",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ]
+      }
+    ]
+  },
+  "when": "Look for **\"how deep\"**, **\"how many\"**, or **\"the largest in the tree\"**. In short: one answer for a whole tree.\n\nAsk yourself: if I knew the answers for the left and the right, could I work out mine?",
+  "typing": "Type the program and run it. Then write the answer beside each node of your drawing, from the bottom to the top.",
+  "change": [
+    {
+      "do": "Take out the 1, so that the 3 has no children.",
+      "then": "It is still 2. Now the 3 is a leaf."
+    },
+    {
+      "do": "Give the 3 a right child as well: `&Node{4, nil, nil}` in place of its `nil`.",
+      "then": "It prints 3: the leaves are 1, 4 and 8."
+    },
+    {
+      "do": "Put together with `left + right + 1`.",
+      "then": "It prints 4, the number of all nodes in this tree. Now the nodes above the leaves count as well."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The wrong answer for the empty tree",
+      "about": "Here the empty tree says 1. The 3 has no right child, so one leaf too many comes up from there. This mistake is hard to see, because every answer above is wrong too.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc leaves(n *Node) int {\n\tif n == nil {\n\t\treturn 1\n\t}\n\tif n.Left == nil && n.Right == nil {\n\t\treturn 1\n\t}\n\tleft := leaves(n.Left)\n\tright := leaves(n.Right)\n\treturn left + right\n}\n\nfunc main() {\n\troot := &Node{5, &Node{3, &Node{1, nil, nil}, nil}, &Node{8, nil, nil}}\n\tfmt.Println(\"Leaves:\", leaves(root))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Leaves: 3"
+      },
+      "fix": "Ask yourself what is really true for a tree with nothing in it. It has no leaves, so it is 0.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc leaves(n *Node) int {\n\tif n == nil {\n\t\treturn 0\n\t}\n\tif n.Left == nil && n.Right == nil {\n\t\treturn 1\n\t}\n\tleft := leaves(n.Left)\n\tright := leaves(n.Right)\n\treturn left + right\n}\n\nfunc main() {\n\troot := &Node{5, &Node{3, &Node{1, nil, nil}, nil}, &Node{8, nil, nil}}\n\tfmt.Println(\"Leaves:\", leaves(root))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Write the function `largest`. It gives back the largest value in the tree. All values are greater than 0.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc largest(n *Node) int {\n\t// your code\n\treturn 0\n}\n\nfunc main() {\n\troot := &Node{5, &Node{3, nil, &Node{9, nil, nil}}, &Node{8, nil, nil}}\n\tfmt.Println(\"Largest:\", largest(root))\n}\n",
+    "expected": "Largest: 9",
+    "hints": [
+      "All values are greater than 0. So 0 is a good answer for the empty tree, because it never wins.",
+      "Ask both sides. Then take the largest of three: `max(n.Val, left, right)`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc largest(n *Node) int {\n\tif n == nil {\n\t\treturn 0\n\t}\n\tleft := largest(n.Left)\n\tright := largest(n.Right)\n\treturn max(n.Val, left, right)\n}\n\nfunc main() {\n\troot := &Node{5, &Node{3, nil, &Node{9, nil, nil}}, &Node{8, nil, nil}}\n\tfmt.Println(\"Largest:\", largest(root))\n}\n"
+  },
+  "check": [
+    {
+      "question": "Which two things do you decide first?",
+      "options": [
+        "The answer for `nil`, and how to put two answers together",
+        "The root and the leaves",
+        "The time and the memory"
+      ],
+      "answer": 0,
+      "why": "The rest of the function is nearly always the same."
+    },
+    {
+      "question": "You want the **sum** of all values. What is the answer for the empty tree?",
+      "options": [
+        "1",
+        "The value of the root",
+        "0"
+      ],
+      "answer": 2,
+      "why": "Where nothing is, nothing is added."
+    },
+    {
+      "question": "The left side says 4 leaves, the right side says 3. What does the node above say?",
+      "options": [
+        "8",
+        "7",
+        "4"
+      ],
+      "answer": 1,
+      "why": "It has children, so it is no leaf itself. It only adds up."
+    }
+  ],
+  "solve": {
+    "slug": "maximum-depth-of-binary-tree",
+    "text": "The form is the one from this lesson. Decide two things first: how deep is an empty tree, and what do you do with the two answers?"
+  },
+  "trace": [
+    {
+      "line": 23,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "depth": 1,
+      "vars": []
+    },
+    {
+      "line": 24,
+      "in": "main",
+      "explain": "A tree with four nodes. The 1 and the 8 are leaves.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "Ask the root.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "leaves",
+      "explain": "How many leaves has the tree at 5?",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "leaves",
+      "explain": "It is not empty.",
+      "note": "n == nil is false",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "leaves",
+      "explain": "It has a child, so it is not a leaf.",
+      "note": "no children: false",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "in": "leaves",
+      "explain": "5 asks its left side, and waits.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "leaves",
+      "explain": "How many leaves has the tree at 3?",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "leaves",
+      "explain": "It is not empty.",
+      "note": "n == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "leaves",
+      "explain": "It has a child, so it is not a leaf.",
+      "note": "no children: false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "in": "leaves",
+      "explain": "3 asks its left side, and waits.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "leaves",
+      "explain": "How many leaves has the tree at 1?",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "leaves",
+      "explain": "It is not empty.",
+      "note": "n == nil is false",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "leaves",
+      "explain": "No child on either side. This is a leaf!",
+      "note": "no children: true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "in": "leaves",
+      "explain": "One leaf, itself. The answer goes up.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "in": "leaves",
+      "explain": "The left side of the 3 says 1.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        },
+        {
+          "name": "left",
+          "value": "1"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "in": "leaves",
+      "explain": "3 asks its right side, and waits.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        },
+        {
+          "name": "left",
+          "value": "1"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "leaves",
+      "explain": "How many leaves has an empty tree?",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "leaves",
+      "explain": "It is empty.",
+      "note": "n == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "leaves",
+      "explain": "No leaves here: 0.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "in": "leaves",
+      "explain": "The right side of the 3 says 0.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "0"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 20,
+      "in": "leaves",
+      "explain": "Put together: the tree at 3 has 1 leaf.",
+      "note": "1 + 0 = 1",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "0"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "in": "leaves",
+      "explain": "The left side of the 5 says 1.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        },
+        {
+          "name": "left",
+          "value": "1"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "in": "leaves",
+      "explain": "5 asks its right side, and waits.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        },
+        {
+          "name": "left",
+          "value": "1"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "leaves",
+      "explain": "How many leaves has the tree at 8?",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "leaves",
+      "explain": "It is not empty.",
+      "note": "n == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "leaves",
+      "explain": "No child on either side. This is a leaf!",
+      "note": "no children: true",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "in": "leaves",
+      "explain": "One leaf, itself. The answer goes up.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 19,
+      "in": "leaves",
+      "explain": "The right side of the 5 says 1.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "1"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 20,
+      "in": "leaves",
+      "explain": "Put together: the tree at 5 has 2 leaves.",
+      "note": "1 + 1 = 2",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        },
+        {
+          "name": "left",
+          "value": "1"
+        },
+        {
+          "name": "right",
+          "value": "1"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "The answer for the whole tree.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        },
+        {
+          "name": "count",
+          "value": "2"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "Two leaves.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        },
+        {
+          "name": "count",
+          "value": "2"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "Leaves: 2"
+      ]
+    },
+    {
+      "line": 27,
+      "in": "main",
+      "explain": "The program is over.",
+      "depth": 1,
+      "vars": [],
+      "nodes": {
+        "tree": [
+          [
+            "5",
+            1,
+            3
+          ],
+          [
+            "3",
+            2,
+            null
+          ],
+          [
+            "1",
+            null,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

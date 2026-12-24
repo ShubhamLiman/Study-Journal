@@ -1,0 +1,655 @@
+{
+  "id": "coming-back",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "recursion",
+    "question": "What happens when a call is done?",
+    "answer": "The call above it goes on, exactly where it stopped, with its own boxes."
+  },
+  "idea": "A chain only goes one way. How do you print it from the back to the front?\n\nWith recursion you get the way back for free. The function goes along the chain, one call for each node. At the end it turns round, and all the open calls finish, the **last one first**.\n\nSo it matters where you write your line:\n\n- **Before** the call: it runs on the way there. The first node comes first.\n- **After** the call: it runs on the way back. The last node comes first.\n\nThe program below prints after the call. When the line runs for node 1, everything behind node 1 is printed already.\n\nThat is a strong idea: after the call you can **rely on it** that the rest is done. You only have to do your own small part.",
+  "picture": "You walk into a cave and count the lamps. If you switch them on when you walk in, the first one is on first. If you switch them off when you walk out, the last one is off first.",
+  "words": [
+    {
+      "word": "on the way there",
+      "meaning": "the lines before the call to itself"
+    },
+    {
+      "word": "on the way back",
+      "meaning": "the lines after the call to itself"
+    }
+  ],
+  "slow": {
+    "text": "Without recursion you need a place to remember the nodes. Here it is a list, used as a stack.\n\nThe open calls do exactly the same for you. Go keeps them on a stack, too.",
+    "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\n\tvalues := []int{}\n\tfor n := head; n != nil; n = n.Next {\n\t\tvalues = append(values, n.Val)\n\t}\n\tfor i := len(values) - 1; i >= 0; i-- {\n\t\tfmt.Println(values[i])\n\t}\n}\n",
+    "output": "3\n2\n1"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc printBack(n *Node) {\n\tif n == nil {\n\t\treturn\n\t}\n\tprintBack(n.Next)\n\tfmt.Println(n.Val)\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\tprintBack(head)\n}\n",
+  "output": "3\n2\n1",
+  "cost": {
+    "text": "Both ways are O(n) in time and in memory. The list keeps the values, and the open calls keep the nodes.\n\nSo recursion is not free. If a problem asks for O(1) extra memory, a function that calls itself for every node does not fit.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "With a list",
+        "counts": [
+          "20",
+          "2,000",
+          "2,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      },
+      {
+        "name": "With open calls",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "When you need something **from the back**, and you can only walk forwards. Or when you can do your part only after the rest is done.",
+  "typing": "Type the program and run it. Then change the places of the last two lines of `printBack`, and run it again.",
+  "change": [
+    {
+      "do": "Move `fmt.Println(n.Val)` above the call.",
+      "then": "It prints 1, 2, 3. Now the work is done on the way there."
+    },
+    {
+      "do": "Print before **and** after the call.",
+      "then": "It prints 1, 2, 3, 3, 2, 1. You see both ways in one run."
+    },
+    {
+      "do": "Call `printBack(head.Next)` in `main`.",
+      "then": "It prints 3 and 2. The function does not know that there is a node before."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The answer does not come up",
+      "about": "This function looks for the last value. The deepest call finds it, the 3, and gives it back. But the call above does nothing with it, and gives back 0. So 0 is what arrives in `main`.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc last(n *Node) int {\n\tif n.Next == nil {\n\t\treturn n.Val\n\t}\n\tlast(n.Next)\n\treturn 0\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\tfmt.Println(\"Last:\", last(head))\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Last: 0"
+      },
+      "fix": "Every call has to hand the answer up: `return last(n.Next)`. An answer goes only one call up, never straight to `main`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc last(n *Node) int {\n\tif n.Next == nil {\n\t\treturn n.Val\n\t}\n\treturn last(n.Next)\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\tfmt.Println(\"Last:\", last(head))\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Write the function `count`. It says how many nodes a chain has, and it uses no loop.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc count(n *Node) int {\n\t// your code\n\treturn 0\n}\n\nfunc main() {\n\thead := &Node{3, &Node{9, &Node{4, &Node{6, nil}}}}\n\tfmt.Println(\"Nodes:\", count(head))\n}\n",
+    "expected": "Nodes: 4",
+    "hints": [
+      "How many nodes has an empty chain? That is the case where it stops.",
+      "Ask for the number of nodes behind this one: `rest := count(n.Next)`. What is the answer for the chain with this node?"
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc count(n *Node) int {\n\tif n == nil {\n\t\treturn 0\n\t}\n\trest := count(n.Next)\n\treturn rest + 1\n}\n\nfunc main() {\n\thead := &Node{3, &Node{9, &Node{4, &Node{6, nil}}}}\n\tfmt.Println(\"Nodes:\", count(head))\n}\n"
+  },
+  "check": [
+    {
+      "question": "A line stands **after** the call to itself. For which node does it run first?",
+      "options": [
+        "For the first one",
+        "For the last one",
+        "For all at once"
+      ],
+      "answer": 1,
+      "why": "The last call is done first, then the one above it."
+    },
+    {
+      "question": "A deep call gives back an answer. Where does it go?",
+      "options": [
+        "Straight to `main`",
+        "To every open call",
+        "To the call right above it"
+      ],
+      "answer": 2,
+      "why": "That call has to hand it up, with `return`."
+    },
+    {
+      "question": "A chain has 1,000 nodes. How many calls of `printBack` are open at the deepest point?",
+      "options": [
+        "1,001",
+        "1",
+        "10"
+      ],
+      "answer": 0,
+      "why": "One for each node, and one for the `nil` at the end."
+    }
+  ],
+  "solve": {
+    "slug": "reverse-linked-list",
+    "text": "You have turned this chain with a loop. Now do it on the way back: when the call is done, the rest is turned round already. Look for the second way on the page."
+  },
+  "trace": [
+    {
+      "line": 18,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "depth": 1,
+      "vars": []
+    },
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "A chain with three nodes.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Start with the first node.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 10,
+      "in": "printBack",
+      "explain": "A call for node 1.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "printBack",
+      "explain": "There is a node, so go on.",
+      "note": "n == nil is false",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "in": "printBack",
+      "explain": "First everything behind node 1. This call waits.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 10,
+      "in": "printBack",
+      "explain": "A call for node 2.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "printBack",
+      "explain": "There is a node, so go on.",
+      "note": "n == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "in": "printBack",
+      "explain": "First everything behind node 2. This call waits.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 10,
+      "in": "printBack",
+      "explain": "A call for node 3.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "printBack",
+      "explain": "There is a node, so go on.",
+      "note": "n == nil is false",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "in": "printBack",
+      "explain": "First everything behind node 3. This call waits.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 10,
+      "in": "printBack",
+      "explain": "One more call, but there is no node any more.",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "printBack",
+      "explain": "This is the end of the chain.",
+      "note": "n == nil is true",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "printBack",
+      "explain": "Turn round. From now on, the calls finish one by one.",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "printBack",
+      "explain": "Everything behind node 3 is done. Now it is its turn.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "3"
+      ]
+    },
+    {
+      "line": 15,
+      "in": "printBack",
+      "explain": "Everything behind node 2 is done. Now it is its turn.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "2"
+      ]
+    },
+    {
+      "line": 15,
+      "in": "printBack",
+      "explain": "The first node comes last.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "1"
+      ]
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "The program is over.",
+      "depth": 1,
+      "vars": [],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

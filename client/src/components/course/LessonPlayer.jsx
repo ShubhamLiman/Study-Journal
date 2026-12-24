@@ -4,6 +4,7 @@ import PlaybackControls, { StepText } from '../PlaybackControls.jsx';
 import { InlineText } from '../MiniMarkdown.jsx';
 import usePlayback from '../../usePlayback.js';
 import Boxes from './Boxes.jsx';
+import Nodes from './Nodes.jsx';
 import { arr } from './Parts.jsx';
 
 const CELL = 'col-start-1 row-start-1 min-w-0';
@@ -35,7 +36,11 @@ function framesOf(steps, rows) {
   let id = 0;
   return steps.map((s) => {
     const starts = /^func /.test(rows[s.line - 1] ?? '');
-    if (starts || !frames.length) {
+    if (s.depth) {
+      // a function that calls itself: the step says how many calls are open
+      const open = frames.slice(0, starts ? s.depth - 1 : s.depth);
+      frames = open.length < s.depth ? [...open, { id: id++, name: s.in, vars: [] }] : open;
+    } else if (starts || !frames.length) {
       // the same function once more, right after the first time: the old one is done
       if (frames.at(-1)?.name === s.in) frames = frames.slice(0, -1);
       frames = [...frames, { id: id++, name: s.in, vars: [] }];
@@ -74,6 +79,32 @@ function Frames({ frames, before }) {
   );
 }
 
+const boxText = (v, nodes) => {
+  if (v.node !== undefined) return `→ ${(nodes?.chain ?? nodes?.tree)[v.node][0].replace(/"/g, '')}`;
+  return v.value ?? (v.items ? `[${v.items.join(' ')}]` : '');
+};
+
+/** The open calls of a function that calls itself, a line for each one: the last one runs, the others wait. */
+function Calls({ frames, nodes, before }) {
+  return (
+    <ol className="space-y-1">
+      {frames.map((f, i) => {
+        const runs = i === frames.length - 1;
+        const old = before?.find((b) => b.id === f.id)?.vars;
+        return (
+          <li key={f.id} className={`flex min-h-8 flex-wrap items-center gap-x-3 rounded-lg border-2 px-2.5 py-0.5 font-mono text-sm ${runs ? 'border-now text-ink' : 'border-line text-muted'}`}>
+            <span className="font-bold">{f.name}</span>
+            {f.vars.map((v) => {
+              const now = before && boxText(old?.find((o) => o.name === v.name) ?? {}, nodes) !== boxText(v, nodes);
+              return <span key={v.name} className={now ? 'rounded bg-now-soft px-1 font-bold text-now-ink' : 'px-1'}>{v.name} {v.node === undefined && '= '}{boxText(v, nodes)}</span>;
+            })}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /** Step through a lesson's program: the code, one sentence, the boxes and the screen. */
 export default function LessonPlayer({ program, trace, output, waiting, markers }) {
   const steps = arr(trace);
@@ -89,7 +120,12 @@ export default function LessonPlayer({ program, trace, output, waiting, markers 
   // a long line, or a line with its note beside it, needs the wider column
   const width = (l) => l.replace(/\t/g, '    ').length;
   const long = rows.some((l) => width(l) > 62) || steps.some((s) => s.note && width(rows[s.line - 1] ?? '') + s.note.length > 66);
-  const frames = waiting ? framesOf(steps, rows) : null;
+  const recursive = steps.some((s) => s.depth);
+  const frames = waiting || recursive ? framesOf(steps, rows) : null;
+  const hasNodes = steps.some((s) => s.nodes);
+  // the nodes of the calls that wait
+  const openAt = (i) => new Set(recursive ? frames[i].slice(0, -1).flatMap((f) => f.vars.filter((v) => v.node !== undefined && f.name !== 'main').map((v) => v.node)) : []);
+  const drawn = (s) => (s.nodes ? arr(s.vars).filter((v) => v.node === undefined) : arr(s.vars));
   const hasBoxes = steps.some((s) => arr(s.vars).length);
   const printedBefore = steps.slice(0, at).flatMap((s) => arr(s.print)).length;
   const printed = steps.slice(0, at + 1).flatMap((s) => arr(s.print));
@@ -127,18 +163,33 @@ export default function LessonPlayer({ program, trace, output, waiting, markers 
               </Reserved>
             </div>
 
-            {frames && (
+            {hasNodes && (
+              <Reserved all={steps.map((s, i) => <Nodes steps={steps} step={s} before={null} open={openAt(i)} />)}>
+                <Nodes steps={steps} step={cur} before={at > 0 ? steps[at - 1] : null} open={openAt(at)} />
+              </Reserved>
+            )}
+
+            {recursive && (
+              <div>
+                <h3 className="mb-1 text-sm font-bold text-muted">Open calls, the last one runs</h3>
+                <Reserved all={frames.map((f, i) => <Calls frames={f} nodes={steps[i].nodes} before={null} />)}>
+                  <Calls frames={frames[at]} nodes={cur.nodes} before={at > 0 ? frames[at - 1] : []} />
+                </Reserved>
+              </div>
+            )}
+
+            {frames && !recursive && (
               <Reserved all={frames.map((f) => <Frames frames={f} before={null} />)}>
                 <Frames frames={frames[at]} before={at > 0 ? frames[at - 1] : []} />
               </Reserved>
             )}
 
-            {hasBoxes && !frames && (
+            {hasBoxes && !frames && steps.some((s) => drawn(s).length) && (
               <div>
                 {/* a program with several functions: each has boxes of its own */}
-                <h3 className="mb-1 text-sm font-bold text-muted">Boxes{cur.in && <> in <span className="font-mono text-ink">{cur.in}</span></>}</h3>
-                <Reserved all={steps.map((s) => <Boxes vars={arr(s.vars)} before={null} markers={markers} />)}>
-                  <Boxes vars={arr(cur.vars)} before={at > 0 ? arr(steps[at - 1].vars) : []} markers={markers} />
+                {!hasNodes && <h3 className="mb-1 text-sm font-bold text-muted">Boxes{cur.in && <> in <span className="font-mono text-ink">{cur.in}</span></>}</h3>}
+                <Reserved all={steps.map((s) => (!hasNodes || drawn(s).length > 0) && <Boxes vars={drawn(s)} before={null} markers={markers} />)}>
+                  {(!hasNodes || drawn(cur).length > 0) && <Boxes vars={drawn(cur)} before={at > 0 ? drawn(steps[at - 1]) : []} markers={markers} />}
                 </Reserved>
               </div>
             )}

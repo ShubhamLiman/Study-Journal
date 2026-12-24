@@ -1,0 +1,1109 @@
+{
+  "id": "change-every-node",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "ask-both-sides",
+    "question": "What are the three parts of a function that gets one answer for a whole tree?",
+    "answer": "The answer for the empty tree, asking both sides, and putting the two answers together."
+  },
+  "idea": "Sometimes you do not want an answer. You want to **change** the tree itself. Here every value should be doubled.\n\nThe form is the same, and even shorter:\n\n1. **The empty tree**: there is nothing to do, so `return`.\n2. **This node**: do your work here, `n.Val = n.Val * 2`.\n3. **Both sides**: let the function do the same for the left and for the right.\n\n`n` is a pointer. So the change is made in the real node, and not in a copy. That is why the function gives back nothing, and `main` still sees the new values.\n\nFor doubling it does not matter if you change the node before the two calls or after them. If your work needs something from below, it must come after. If the nodes below need something from you, it must come before.\n\nThink only about **one** node. The two calls do the rest.",
+  "picture": "Everybody in a family tree gets a letter: do this one thing, and then send the letter on to your two children.",
+  "words": [
+    {
+      "word": "in place",
+      "meaning": "in the same tree, without building a new one"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc double(n *Node) {\n\tif n == nil {\n\t\treturn\n\t}\n\tn.Val = n.Val * 2\n\tdouble(n.Left)\n\tdouble(n.Right)\n}\n\nfunc main() {\n\troot := &Node{1, &Node{2, nil, nil}, &Node{3, nil, nil}}\n\tdouble(root)\n\tfmt.Println(root.Val, root.Left.Val, root.Right.Val)\n}\n",
+  "output": "2 4 6",
+  "cost": {
+    "text": "Every node is changed once: O(n). No new node is made.\n\nThe memory is for the open calls. There is never more than one open call for each **level**. If the tree is nicely full, a million nodes have only 20 levels. If every node has only one child, the tree is really a chain, and there are as many levels as nodes. That is why people write O(h), where `h` is the height of the tree.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Steps, one for each node",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(h)"
+      },
+      {
+        "name": "Levels of a full tree",
+        "counts": [
+          "4",
+          "10",
+          "20"
+        ]
+      },
+      {
+        "name": "Levels of a chain",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ]
+      }
+    ]
+  },
+  "when": "Look for **\"do the same to every part\"**, or for a problem that gives you a tree and wants a changed tree back.\n\nAsk yourself: what has to happen at one single node?",
+  "typing": "Type the program and run it. Before that, say in which order the three nodes are changed.",
+  "change": [
+    {
+      "do": "Move `n.Val = n.Val * 2` below the two calls.",
+      "then": "The result is the same: 2, 4, 6. Only the order is different, the root is changed last."
+    },
+    {
+      "do": "Call `double(root.Left)` in `main`.",
+      "then": "It prints 1, 4, 3. Only the left tree is changed."
+    },
+    {
+      "do": "Call `double(root)` twice.",
+      "then": "It prints 4, 8, 12. The changes stay in the tree."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Overwriting a value you still need",
+      "about": "Two people want to change places. The first line puts Ravi on the left. Now Asha is gone, because nobody has kept the name. The second line reads the left side again and finds Ravi there.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Table struct {\n\tLeft  string\n\tRight string\n}\n\nfunc main() {\n\tt := Table{\"Asha\", \"Ravi\"}\n\tt.Left = t.Right\n\tt.Right = t.Left\n\tfmt.Println(t.Left, \"and\", t.Right)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Ravi and Ravi"
+      },
+      "fix": "Change both in one line. Go reads both values first, and writes them after that.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Table struct {\n\tLeft  string\n\tRight string\n}\n\nfunc main() {\n\tt := Table{\"Asha\", \"Ravi\"}\n\tt.Left, t.Right = t.Right, t.Left\n\tfmt.Println(t.Left, \"and\", t.Right)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Some values in this tree are below 0. Write the function `clean`, which sets all of them to 0. The other values stay.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc clean(n *Node) {\n\t// your code\n}\n\nfunc main() {\n\troot := &Node{-3, &Node{4, nil, nil}, &Node{-1, nil, nil}}\n\tclean(root)\n\tfmt.Println(root.Val, root.Left.Val, root.Right.Val)\n}\n",
+    "expected": "0 4 0",
+    "hints": [
+      "Start with the empty tree, as always: `if n == nil { return }`.",
+      "At one node: if the value is below 0, set it to 0. Then call `clean` for both sides, whatever the value was."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc clean(n *Node) {\n\tif n == nil {\n\t\treturn\n\t}\n\tif n.Val < 0 {\n\t\tn.Val = 0\n\t}\n\tclean(n.Left)\n\tclean(n.Right)\n}\n\nfunc main() {\n\troot := &Node{-3, &Node{4, nil, nil}, &Node{-1, nil, nil}}\n\tclean(root)\n\tfmt.Println(root.Val, root.Left.Val, root.Right.Val)\n}\n"
+  },
+  "check": [
+    {
+      "question": "Why does `main` see the changes, although `double` gives back nothing?",
+      "options": [
+        "`main` has a copy",
+        "`n` is a pointer to the real node",
+        "Go gives back the tree by itself"
+      ],
+      "answer": 1,
+      "why": "The function writes into the node that `main` knows, too."
+    },
+    {
+      "question": "What does `double(nil)` do?",
+      "options": [
+        "It panics",
+        "It makes a new node",
+        "Nothing"
+      ],
+      "answer": 2,
+      "why": "The first check catches it, and the function ends."
+    },
+    {
+      "question": "What do you think about when you write such a function?",
+      "options": [
+        "One node",
+        "The whole tree at once",
+        "Only the leaves"
+      ],
+      "answer": 0,
+      "why": "The two calls take care of everything below."
+    }
+  ],
+  "solve": {
+    "slug": "invert-binary-tree",
+    "text": "Hold the tree against a mirror. What has to happen at one single node? The mistake above is one to keep in mind."
+  },
+  "trace": [
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "depth": 1,
+      "vars": []
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "A tree with three nodes.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "Double the whole tree.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for the node with the 1.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is a node.",
+      "note": "n == nil is false",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "double",
+      "explain": "Change this one node.",
+      "note": "1 * 2 = 2",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "in": "double",
+      "explain": "Now the same for its left side.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for the node with the 2.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is a node.",
+      "note": "n == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "double",
+      "explain": "Change this one node.",
+      "note": "2 * 2 = 4",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "in": "double",
+      "explain": "Now the same for its left side.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is no node.",
+      "note": "n == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "double",
+      "explain": "Nothing to change here. Go back up.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "double",
+      "explain": "Now the same for its right side.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is no node.",
+      "note": "n == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "double",
+      "explain": "Nothing to change here. Go back up.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "double",
+      "explain": "Now the same for its right side.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for the node with the 3.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is a node.",
+      "note": "n == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "double",
+      "explain": "Change this one node.",
+      "note": "3 * 2 = 6",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "in": "double",
+      "explain": "Now the same for its left side.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is no node.",
+      "note": "n == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "double",
+      "explain": "Nothing to change here. Go back up.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "double",
+      "explain": "Now the same for its right side.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "double",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "double",
+      "explain": "There is no node.",
+      "note": "n == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "double",
+      "explain": "Nothing to change here. Go back up.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 23,
+      "in": "main",
+      "explain": "`main` sees the new values, because it is the same tree.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "root",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "2 4 6"
+      ]
+    },
+    {
+      "line": 24,
+      "in": "main",
+      "explain": "The program is over.",
+      "depth": 1,
+      "vars": [],
+      "nodes": {
+        "tree": [
+          [
+            "2",
+            1,
+            2
+          ],
+          [
+            "4",
+            null,
+            null
+          ],
+          [
+            "6",
+            null,
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

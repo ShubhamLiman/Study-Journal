@@ -112,6 +112,79 @@
       "project": true,
       "title": "Word finder",
       "goal": "Find words in two ways, count the steps, and find words that mirror each other."
+    },
+    {
+      "id": "a-stack",
+      "stage": 4,
+      "title": "A stack",
+      "goal": "Put things on top, and take them from the top."
+    },
+    {
+      "id": "chain-of-nodes",
+      "stage": 5,
+      "title": "A chain of nodes",
+      "goal": "Every piece knows only the next one."
+    },
+    {
+      "id": "turn-the-arrows",
+      "stage": 5,
+      "title": "Turn the arrows round",
+      "goal": "Change where a node points, and remember the rest first."
+    },
+    {
+      "id": "helper-in-front",
+      "stage": 5,
+      "title": "A helper at the front",
+      "goal": "An empty node in front saves you the special case of the first one."
+    },
+    {
+      "id": "slow-and-fast",
+      "stage": 5,
+      "title": "Slow and fast",
+      "goal": "Two markers on one chain, one of them twice as quick."
+    },
+    {
+      "id": "playlist",
+      "stage": 5,
+      "project": true,
+      "title": "Playlist",
+      "goal": "Songs in a chain: add, take out, turn round, and find the middle."
+    },
+    {
+      "id": "recursion",
+      "stage": 6,
+      "title": "Recursion",
+      "goal": "A function that hands a smaller part of the job to itself."
+    },
+    {
+      "id": "coming-back",
+      "stage": 6,
+      "title": "Coming back",
+      "goal": "Do the work before the call, or after it."
+    },
+    {
+      "id": "a-tree",
+      "stage": 6,
+      "title": "A tree",
+      "goal": "Every node has up to two below it."
+    },
+    {
+      "id": "ask-both-sides",
+      "stage": 6,
+      "title": "Ask both sides",
+      "goal": "Get an answer from the left and from the right, and make one out of them."
+    },
+    {
+      "id": "change-every-node",
+      "stage": 6,
+      "title": "Change every node",
+      "goal": "Do something at one node, and let the function do the same below."
+    },
+    {
+      "id": "two-trees-in-step",
+      "stage": 6,
+      "title": "Two trees in step",
+      "goal": "Walk both trees at the same time, always at the same place."
     }
   ]
 }

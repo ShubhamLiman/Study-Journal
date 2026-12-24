@@ -1,0 +1,463 @@
+{
+  "id": "chain-of-nodes",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "a-stack",
+    "question": "Why is it cheap to add something at the end of a slice, but not at the front?",
+    "answer": "At the front, all the other values have to move one place."
+  },
+  "idea": "On a treasure hunt, each note only says where the next one is. Nobody has a list of all the places. You start at the first note and follow them, one by one.\n\nA **linked list** works like that. Each piece is a **node**: a struct with a value, and a pointer to the next node.\n\nThe type looks strange at first: a `Note` has a field of type `*Note`. That is fine. The struct does not hold another note inside, it holds only the **address** of one.\n\nTwo things keep the chain together:\n\n- `head` is the pointer to the first node. It is all you need to find the rest.\n- The last node points to `nil`. That is how you know that you are at the end.\n\nTo walk along the chain, start at the head and always go to `Next`:\n\n`for n := head; n != nil; n = n.Next`\n\nYou know this loop. It has a start, a check and a step, only that the step follows a pointer in place of `i++`.",
+  "picture": "A treasure hunt. The first note is in your hand. Every note tells you where the next one is, and the last one tells you nothing more.",
+  "words": [
+    {
+      "word": "node",
+      "meaning": "one piece of the chain: a value and a pointer to the next piece"
+    },
+    {
+      "word": "linked list",
+      "meaning": "nodes that point to each other, one after the other"
+    },
+    {
+      "word": "head",
+      "meaning": "the pointer to the first node"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Note struct {\n\tPlace string\n\tNext  *Note\n}\n\nfunc main() {\n\thead := &Note{\"tree\", nil}\n\thead.Next = &Note{\"bench\", nil}\n\thead.Next.Next = &Note{\"door\", nil}\n\n\tfor n := head; n != nil; n = n.Next {\n\t\tfmt.Println(n.Place)\n\t}\n}\n",
+  "output": "tree\nbench\ndoor",
+  "cost": {
+    "text": "There is no `list[5]` here. To get to a place in the chain, you have to walk there from the head.\n\nBut at the front a chain is quick. A new node points to the old head, and nothing has to move. In a slice, everything moves one place.\n\nIn everyday Go you nearly always take a slice. Chains matter because they teach you to work with pointers, and because interviewers like them.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Go to the last one: chain",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)"
+      },
+      {
+        "name": "Go to the last one: slice",
+        "counts": [
+          "1",
+          "1",
+          "1"
+        ],
+        "time": "O(1)"
+      },
+      {
+        "name": "Add one at the front: chain",
+        "counts": [
+          "1",
+          "1",
+          "1"
+        ],
+        "time": "O(1)"
+      },
+      {
+        "name": "Add one at the front: slice",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)"
+      }
+    ]
+  },
+  "when": "In a problem you see it at once: the type has a field `Next`. Then **draw the nodes and the arrows** before you write any code.\n\nAlmost every problem on chains is one of three things: walk along it, change some arrows, or build a new one.",
+  "typing": "Type the program and run it. Then draw the three nodes on paper, with an arrow for each `Next`.",
+  "change": [
+    {
+      "do": "Add a fourth note, `\"well\"`, after the door.",
+      "then": "One more line is needed: `head.Next.Next.Next = &Note{\"well\", nil}`. It prints `well` at the end. For long chains this gets silly, and you will soon learn a better way."
+    },
+    {
+      "do": "Put a note at the front, after the three lines: `head = &Note{\"gate\", head}`.",
+      "then": "It prints `gate` first and then the others. The new node points to the old head, and becomes the head."
+    },
+    {
+      "do": "Start the walk at `head.Next`.",
+      "then": "It prints only `bench` and `door`. Every part of a chain, up to the end, is a chain too."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Walking with the head itself",
+      "about": "This program counts the notes, and moves `head` to do it. The count is right. But after the loop `head` is `nil`, and nothing else points to the first note. The chain is lost.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Note struct {\n\tPlace string\n\tNext  *Note\n}\n\nfunc main() {\n\thead := &Note{\"tree\", nil}\n\thead.Next = &Note{\"bench\", nil}\n\thead.Next.Next = &Note{\"door\", nil}\n\n\tcount := 0\n\tfor head != nil {\n\t\tcount++\n\t\thead = head.Next\n\t}\n\tfmt.Println(\"Notes:\", count)\n\tfmt.Println(\"Head:\", head)\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "Notes: 3\nHead: <nil>"
+      },
+      "fix": "Walk with a marker of its own, such as `n`, and leave `head` where it is.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Note struct {\n\tPlace string\n\tNext  *Note\n}\n\nfunc main() {\n\thead := &Note{\"tree\", nil}\n\thead.Next = &Note{\"bench\", nil}\n\thead.Next.Next = &Note{\"door\", nil}\n\n\tcount := 0\n\tfor n := head; n != nil; n = n.Next {\n\t\tcount++\n\t}\n\tfmt.Println(\"Notes:\", count)\n\tfmt.Println(\"Head:\", head.Place)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "A train stops in Pune, then in Nashik, then in Mumbai. Build a chain of the three stations. Print all of them, and then how many there are.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Station struct {\n\tName string\n\tNext *Station\n}\n\nfunc main() {\n\thead := &Station{\"Pune\", nil}\n\n\t// your code\n\n\tfmt.Println(head.Name)\n}\n",
+    "expected": "Pune\nNashik\nMumbai\nStations: 3",
+    "note": "The last line only prints the first station. Delete it when your own code prints them all.",
+    "hints": [
+      "The second station belongs into `head.Next`, and the third one into `head.Next.Next`.",
+      "Walk along the chain once. In every round, print the name and add one to a counter."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Station struct {\n\tName string\n\tNext *Station\n}\n\nfunc main() {\n\thead := &Station{\"Pune\", nil}\n\thead.Next = &Station{\"Nashik\", nil}\n\thead.Next.Next = &Station{\"Mumbai\", nil}\n\n\tcount := 0\n\tfor s := head; s != nil; s = s.Next {\n\t\tfmt.Println(s.Name)\n\t\tcount++\n\t}\n\tfmt.Println(\"Stations:\", count)\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does the last node of a chain point to?",
+      "options": [
+        "To the head",
+        "To `nil`",
+        "To itself"
+      ],
+      "answer": 1,
+      "why": "`nil` means: there is nothing more."
+    },
+    {
+      "question": "A chain has 1,000 nodes. How do you get to the last one?",
+      "options": [
+        "With `head[999]`",
+        "With `head.Last`",
+        "By walking along the whole chain"
+      ],
+      "answer": 2,
+      "why": "Every node knows only the next one."
+    },
+    {
+      "question": "Why should you not move `head` when you walk?",
+      "options": [
+        "You would lose the way to the first node",
+        "It is slower",
+        "Go does not allow it"
+      ],
+      "answer": 0,
+      "why": "Nothing else points to the first node, so nobody could find it again."
+    }
+  ],
+  "trace": [
+    {
+      "line": 10,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 11,
+      "explain": "The first note. Nothing comes after it, so `Next` is `nil`.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "explain": "The tree points to the bench now.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "explain": "Follow two arrows, and hang the door on the end.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "Start at the head. There is a note.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Read the place.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "tree"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "Go to `Next`. That is the bench.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Read the place.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "bench"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "One arrow further, at the door.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Read the place.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "door"
+      ]
+    },
+    {
+      "line": 15,
+      "explain": "The door points to `nil`. So `n` is `nil`, and this is the end.",
+      "note": "n is there: false",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "explain": "The program is over.",
+      "vars": [],
+      "nodes": {
+        "chain": [
+          [
+            "\"tree\"",
+            1
+          ],
+          [
+            "\"bench\"",
+            2
+          ],
+          [
+            "\"door\"",
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

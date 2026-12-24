@@ -1,0 +1,627 @@
+{
+  "id": "slow-and-fast",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "from-both-ends",
+    "question": "You know two markers that walk towards each other in a list. Why does that not work in a chain?",
+    "answer": "You cannot start at the end, and you cannot walk backwards. A node knows only the next one."
+  },
+  "idea": "You want the node in the middle of a chain. But you do not know how long the chain is, and you cannot jump.\n\nSend **two markers** along the chain. Both start at the head. In every round:\n\n- `slow` takes one step: `slow = slow.Next`\n- `fast` takes two steps: `fast = fast.Next.Next`\n\nWhen the fast one is at the end, the slow one has gone half as far. So it stands in the middle.\n\nTwo steps at once are only possible if there are two arrows to follow. So the loop asks for both: `fast != nil && fast.Next != nil`. Go looks at the first part first. If `fast` is `nil`, it does not even look at the second part, and that is good, because `nil` has no `Next`.\n\nThere is one more thing you can find out this way. If a chain goes round in a circle, the fast one never comes to an end. It runs round and round, until it is on the same node as the slow one.",
+  "picture": "Two friends walk along a road, and one is twice as fast. When the fast one arrives at the end, the slow one is exactly half way.",
+  "words": [
+    {
+      "word": "slow and fast",
+      "meaning": "two markers on one chain, with one and two steps in a round"
+    },
+    {
+      "word": "cycle",
+      "meaning": "a chain that leads back to one of its own nodes"
+    }
+  ],
+  "slow": {
+    "text": "Walk along the chain and count the nodes. Then start again at the head, and go half as many steps.\n\nThat works, and it is not bad. But you walk twice, and you need to get to the end first. In a chain that goes round in a circle, you never would.",
+    "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, &Node{4, &Node{5, nil}}}}}\n\tcount := 0\n\tfor n := head; n != nil; n = n.Next {\n\t\tcount++\n\t}\n\tmiddle := head\n\tfor i := 0; i < count/2; i++ {\n\t\tmiddle = middle.Next\n\t}\n\tfmt.Println(\"Middle:\", middle.Val)\n\tfmt.Println(\"Rounds:\", count+count/2)\n}\n",
+    "output": "Middle: 3\nRounds: 7"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, &Node{4, &Node{5, nil}}}}}\n\tslow := head\n\tfast := head\n\tfor fast != nil && fast.Next != nil {\n\t\tslow = slow.Next\n\t\tfast = fast.Next.Next\n\t}\n\tfmt.Println(\"Middle:\", slow.Val)\n}\n",
+  "output": "Middle: 3",
+  "cost": {
+    "text": "The loop has only half as many rounds as the chain has nodes. But in each round the markers take three steps together, so it is not three times faster. Both ways are O(n).\n\nWhat you really win is that you never need to know the length, and that two markers are enough. No list and no map: the memory is O(1).",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Count, then walk half: rounds",
+        "counts": [
+          "15",
+          "1,500",
+          "1,500,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      },
+      {
+        "name": "Slow and fast: rounds",
+        "counts": [
+          "5",
+          "500",
+          "500,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(1)"
+      }
+    ]
+  },
+  "when": "Look for **\"the middle\"** of a chain, for a chain that may **go round in a circle**, or for **\"without extra memory\"**.",
+  "typing": "Type the program and run it. Then put two coins on a drawing of the chain and play it through.",
+  "change": [
+    {
+      "do": "Use four nodes, 1 to 4.",
+      "then": "It prints 3. With an even number there are two in the middle, and this program gives you the second one."
+    },
+    {
+      "do": "Use only one node.",
+      "then": "It prints 1. `fast.Next` is `nil`, so the loop does not run at all."
+    },
+    {
+      "do": "Let `fast` start at `head.Next`, with four nodes.",
+      "then": "It prints 2, the first one of the two in the middle."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Checking only the first step",
+      "about": "The loop asks if `fast` is there, but not if there is something behind it. After one round `fast` stands on the last node. Then `fast.Next` is `nil`, and `nil` has no `Next`. The program panics.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\tslow := head\n\tfast := head\n\tfor fast != nil {\n\t\tslow = slow.Next\n\t\tfast = fast.Next.Next\n\t}\n\tfmt.Println(\"Middle:\", slow.Val)\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal 0xc0000005 code=0x0 addr=0x8 pc=0x7ff7e522549e]\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:16 +0x5e\nexit status 2"
+      },
+      "fix": "Before two steps, check two arrows: `fast != nil && fast.Next != nil`. The order matters. `fast.Next` may only be asked for when `fast` is not `nil`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{1, &Node{2, &Node{3, nil}}}\n\tslow := head\n\tfast := head\n\tfor fast != nil && fast.Next != nil {\n\t\tslow = slow.Next\n\t\tfast = fast.Next.Next\n\t}\n\tfmt.Println(\"Middle:\", slow.Val)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "The people in the chain want to play in pairs. Does everybody find a partner? Find out with one fast marker, without counting.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName string\n\tNext *Person\n}\n\nfunc main() {\n\thead := &Person{\"Asha\", &Person{\"Ravi\", &Person{\"Meera\", &Person{\"Kabir\", nil}}}}\n\n\t// your code\n\n\tfmt.Println(head.Name)\n}\n",
+    "expected": "Everybody has a partner",
+    "note": "If you take out Kabir, it should print `Somebody is alone`. The last line of the program prints the first name. Delete it at the end.",
+    "hints": [
+      "One marker is enough. It takes two steps in a round, with the check from the lesson.",
+      "Look where the marker is after the loop. If it is `nil`, the steps came out even. If it stands on a node, that one is alone."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName string\n\tNext *Person\n}\n\nfunc main() {\n\thead := &Person{\"Asha\", &Person{\"Ravi\", &Person{\"Meera\", &Person{\"Kabir\", nil}}}}\n\n\tfast := head\n\tfor fast != nil && fast.Next != nil {\n\t\tfast = fast.Next.Next\n\t}\n\n\tif fast == nil {\n\t\tfmt.Println(\"Everybody has a partner\")\n\t} else {\n\t\tfmt.Println(\"Somebody is alone\")\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "The chain has 9 nodes. On which one does `slow` stand at the end?",
+      "options": [
+        "The fourth",
+        "The fifth",
+        "The ninth"
+      ],
+      "answer": 1,
+      "why": "There are four before it and four after it."
+    },
+    {
+      "question": "Why must `fast != nil` stand before `fast.Next != nil`?",
+      "options": [
+        "It does not matter",
+        "It is faster",
+        "If `fast` is `nil`, the second part would panic"
+      ],
+      "answer": 2,
+      "why": "Go reads `&&` from left to right, and stops at the first false."
+    },
+    {
+      "question": "A chain goes round in a circle. What happens to the two markers?",
+      "options": [
+        "They meet",
+        "`fast` gets to `nil`",
+        "`slow` gets lost"
+      ],
+      "answer": 0,
+      "why": "The fast one comes one step closer in every round, until both are on the same node."
+    }
+  ],
+  "solve": {
+    "slug": "linked-list-cycle",
+    "text": "The two markers are the same. Only the question is another one: do they ever stand on the same node?"
+  },
+  "trace": [
+    {
+      "line": 10,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 11,
+      "explain": "A chain with five nodes.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "explain": "The slow marker starts at the head.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "explain": "The fast one starts there too.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 0
+        },
+        {
+          "name": "fast",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "explain": "Are there two arrows to follow?",
+      "note": "both there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 0
+        },
+        {
+          "name": "fast",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "One step for the slow one.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 1
+        },
+        {
+          "name": "fast",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Two steps for the fast one.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 1
+        },
+        {
+          "name": "fast",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "explain": "Can the fast one go two more steps?",
+      "note": "both there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 1
+        },
+        {
+          "name": "fast",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "One step.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 2
+        },
+        {
+          "name": "fast",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Two steps. It stands on the last node now.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 2
+        },
+        {
+          "name": "fast",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "explain": "Behind the 5 there is nothing. The loop ends.",
+      "note": "fast.Next there: false",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 2
+        },
+        {
+          "name": "fast",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "explain": "The slow one has gone half as far. It is in the middle.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "slow",
+          "node": 2
+        },
+        {
+          "name": "fast",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "Middle: 3"
+      ]
+    },
+    {
+      "line": 19,
+      "explain": "The program is over.",
+      "vars": [],
+      "nodes": {
+        "chain": [
+          [
+            "1",
+            1
+          ],
+          [
+            "2",
+            2
+          ],
+          [
+            "3",
+            3
+          ],
+          [
+            "4",
+            4
+          ],
+          [
+            "5",
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

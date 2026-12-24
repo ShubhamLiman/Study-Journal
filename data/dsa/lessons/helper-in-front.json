@@ -1,0 +1,1049 @@
+{
+  "id": "helper-in-front",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "turn-the-arrows",
+    "question": "When is a node lost?",
+    "answer": "When nothing points to it any more. Then nobody can find it, nor the nodes behind it."
+  },
+  "idea": "You want to build a new chain, node by node. Here it gets a copy of every even number of an old chain.\n\nTo add a node at the end, you need a marker on the last one, the `tail`. Then it is two steps: `tail.Next` gets the new node, and `tail` moves on to it.\n\nBut what about the very first node? At the start the new chain is empty. There is no last node, and so there is no `tail.Next`. You would need an extra `if` for this one case.\n\nThe trick is to put a **helper** in front: a node that does not count. Its value does not matter. Now the chain is never empty, and `tail` can start on the helper. Every node is added in the same way, the first one too.\n\nAt the end, the real chain starts **behind** the helper: `helper.Next`.",
+  "picture": "To thread beads, you first tie a knot in the string. The knot is not a bead. But now the first bead has something to rest on, like all the others.",
+  "words": [
+    {
+      "word": "helper",
+      "meaning": "a node in front that does not count, often called `dummy`"
+    },
+    {
+      "word": "tail",
+      "meaning": "a marker on the last node of the new chain"
+    }
+  ],
+  "slow": {
+    "text": "Without the helper, the first node is a special case. Then the program needs an `if` that is true only once.\n\nThis is not slower. But it is longer, and there is more that can go wrong.",
+    "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{4, &Node{7, &Node{6, nil}}}\n\n\tvar first *Node\n\tvar tail *Node\n\tfor n := head; n != nil; n = n.Next {\n\t\tif n.Val%2 == 0 {\n\t\t\tadded := &Node{n.Val, nil}\n\t\t\tif first == nil {\n\t\t\t\tfirst = added\n\t\t\t} else {\n\t\t\t\ttail.Next = added\n\t\t\t}\n\t\t\ttail = added\n\t\t}\n\t}\n\n\tfor n := first; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n",
+    "output": "4\n6"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{4, &Node{7, &Node{6, nil}}}\n\n\thelper := &Node{0, nil}\n\ttail := helper\n\tfor n := head; n != nil; n = n.Next {\n\t\tif n.Val%2 == 0 {\n\t\t\ttail.Next = &Node{n.Val, nil}\n\t\t\ttail = tail.Next\n\t\t}\n\t}\n\n\tfor n := helper.Next; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n",
+  "output": "4\n6",
+  "cost": {
+    "text": "Both ways walk along the old chain once. The helper costs one node more, for 10 nodes and for a million.\n\nThe new chain needs memory for its nodes, so that is O(n). If you may use the old nodes again and only change their arrows, it is O(1).",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "With a special case",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      },
+      {
+        "name": "With a helper",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Look for **\"give back a new list\"**, or for a problem where the first node may change or go away.\n\nIf you catch yourself writing `if first == nil`, think of the helper.",
+  "typing": "Type the program and run it. Say for each round where `tail` stands after it.",
+  "change": [
+    {
+      "do": "Use the numbers 5, 7 and 9.",
+      "then": "It prints nothing. `helper.Next` is still `nil`, and that is the right answer: an empty chain. No special case is needed."
+    },
+    {
+      "do": "Copy the odd numbers: `n.Val%2 != 0`.",
+      "then": "It prints 7. The 4 at the front is left out, and still nothing special happens."
+    },
+    {
+      "do": "Leave out the line `tail = tail.Next`.",
+      "then": "It prints only 6. `tail` stays on the helper, so each new node takes the place of the one before."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Giving back the helper too",
+      "about": "The walk starts at `helper`. So the 0 is printed, and it was never one of the numbers.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{4, &Node{7, &Node{6, nil}}}\n\n\thelper := &Node{0, nil}\n\ttail := helper\n\tfor n := head; n != nil; n = n.Next {\n\t\tif n.Val%2 == 0 {\n\t\t\ttail.Next = &Node{n.Val, nil}\n\t\t\ttail = tail.Next\n\t\t}\n\t}\n\n\tfor n := helper; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n",
+      "shows": {
+        "kind": "output",
+        "text": "0\n4\n6"
+      },
+      "fix": "The helper is only there for you. The answer starts at `helper.Next`.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal  int\n\tNext *Node\n}\n\nfunc main() {\n\thead := &Node{4, &Node{7, &Node{6, nil}}}\n\n\thelper := &Node{0, nil}\n\ttail := helper\n\tfor n := head; n != nil; n = n.Next {\n\t\tif n.Val%2 == 0 {\n\t\t\ttail.Next = &Node{n.Val, nil}\n\t\t\ttail = tail.Next\n\t\t}\n\t}\n\n\tfor n := helper.Next; n != nil; n = n.Next {\n\t\tfmt.Println(n.Val)\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Here is a list of names, and some of them are empty. Build a chain of the names that are not empty, in the same order, and print it.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName string\n\tNext *Person\n}\n\nfunc main() {\n\tnames := []string{\"\", \"Asha\", \"\", \"Ravi\", \"Meera\"}\n\n\t// your code\n\n\tfmt.Println(len(names))\n}\n",
+    "expected": "Asha\nRavi\nMeera",
+    "note": "The last line only prints how many names there are. Delete it when your own code is ready.",
+    "hints": [
+      "Start with `helper := &Person{\"\", nil}` and a `tail` on it. Then go through the names.",
+      "Add a node only if the name is not `\"\"`. At the end, walk from `helper.Next`."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName string\n\tNext *Person\n}\n\nfunc main() {\n\tnames := []string{\"\", \"Asha\", \"\", \"Ravi\", \"Meera\"}\n\n\thelper := &Person{\"\", nil}\n\ttail := helper\n\tfor _, name := range names {\n\t\tif name != \"\" {\n\t\t\ttail.Next = &Person{name, nil}\n\t\t\ttail = tail.Next\n\t\t}\n\t}\n\n\tfor p := helper.Next; p != nil; p = p.Next {\n\t\tfmt.Println(p.Name)\n\t}\n}\n"
+  },
+  "check": [
+    {
+      "question": "Where does the new chain really start?",
+      "options": [
+        "At `helper`",
+        "At `tail`",
+        "At `helper.Next`"
+      ],
+      "answer": 2,
+      "why": "The helper itself does not count."
+    },
+    {
+      "question": "What is the helper good for?",
+      "options": [
+        "The first node is added like all the others",
+        "The program needs fewer steps",
+        "The chain gets sorted"
+      ],
+      "answer": 0,
+      "why": "There is always a node in front, so `tail.Next` is always there."
+    },
+    {
+      "question": "No number is even. What is `helper.Next`?",
+      "options": [
+        "The helper",
+        "`nil`",
+        "0"
+      ],
+      "answer": 1,
+      "why": "Nothing was added, so the new chain is empty."
+    }
+  ],
+  "solve": {
+    "slug": "merge-two-sorted-lists",
+    "text": "Two chains go in, one comes out. You do not know which one gives the first node. So you know what to put in front."
+  },
+  "trace": [
+    {
+      "line": 10,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 11,
+      "explain": "The old chain: 4, 7 and 6.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "explain": "The helper. Its 0 does not count.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 14,
+      "explain": "`tail` is the end of the new chain. It starts on the helper.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "The first number is a 4.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 3
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Is it even?",
+      "note": "4 % 2 = 0",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 3
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "explain": "Add a copy behind the tail. No special case for the first one!",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 3
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "explain": "The tail moves on to the new end.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 4
+        },
+        {
+          "name": "n",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "Next comes the 7.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 4
+        },
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "It is odd, so nothing happens.",
+      "note": "7 % 2 = 1",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 4
+        },
+        {
+          "name": "n",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "Next comes the 6.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 4
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 16,
+      "explain": "Is it even?",
+      "note": "6 % 2 = 0",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 4
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "explain": "Add a copy behind the tail, in the same way.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 4
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 18,
+      "explain": "The tail moves on.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "explain": "The old chain is at its end.",
+      "note": "n is there: false",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 22,
+      "explain": "Now start behind the helper.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 23,
+      "explain": "The 4.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "4"
+      ]
+    },
+    {
+      "line": 22,
+      "explain": "Go on.",
+      "note": "n is there: true",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "node": 5
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 23,
+      "explain": "The 6.",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "node": 5
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      },
+      "print": [
+        "6"
+      ]
+    },
+    {
+      "line": 22,
+      "explain": "The end. The 0 was never printed.",
+      "note": "n is there: false",
+      "vars": [
+        {
+          "name": "head",
+          "node": 0
+        },
+        {
+          "name": "helper",
+          "node": 3
+        },
+        {
+          "name": "tail",
+          "node": 5
+        },
+        {
+          "name": "n",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 25,
+      "explain": "The program is over.",
+      "vars": [],
+      "nodes": {
+        "chain": [
+          [
+            "4",
+            1
+          ],
+          [
+            "7",
+            2
+          ],
+          [
+            "6",
+            null
+          ],
+          [
+            "0",
+            4
+          ],
+          [
+            "4",
+            5
+          ],
+          [
+            "6",
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

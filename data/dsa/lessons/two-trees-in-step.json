@@ -1,0 +1,1026 @@
+{
+  "id": "two-trees-in-step",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "slow-and-fast",
+    "question": "What does Go do with `x && y` when `x` is false?",
+    "answer": "It does not look at `y` at all. The answer is false already."
+  },
+  "idea": "Do two trees have the same **shape**? The values do not matter, only where the nodes are.\n\nWalk through both trees at the same time. The function gets two nodes, `a` and `b`, and both always stand at the **same place** in their trees. If `a` goes left, `b` goes left too.\n\nAt each place there are three cases:\n\n- **Both are `nil`.** Both trees end here. That fits: true.\n- **Only one is `nil`.** One tree goes on, and the other does not. That does not fit: false.\n- **Both are there.** Then the left sides must fit, **and** the right sides must fit.\n\nThe first two cases fit into one check. If at least one is `nil`, then the answer is: are both `nil`?\n\nThe last line uses `&&`. If the left sides do not fit, Go does not even look at the right sides. The answer is clear already, and the calls end early.",
+  "picture": "Two people have the plan of the same house, and they talk on the phone. \"I am going through the left door.\" \"Me too. Here is a wall.\" \"With me there is another room!\" Then they know that the plans are different.",
+  "words": [
+    {
+      "word": "in step",
+      "meaning": "both markers always make the same move"
+    },
+    {
+      "word": "shape",
+      "meaning": "where the nodes are, whatever is in them"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc sameShape(a, b *Node) bool {\n\tif a == nil || b == nil {\n\t\treturn a == nil && b == nil\n\t}\n\treturn sameShape(a.Left, b.Left) &&\n\t\tsameShape(a.Right, b.Right)\n}\n\nfunc main() {\n\ta := &Node{1, &Node{2, nil, nil}, &Node{3, nil, nil}}\n\tb := &Node{7, &Node{8, nil, nil}, nil}\n\tfmt.Println(sameShape(a, b))\n}\n",
+  "output": "false",
+  "cost": {
+    "text": "In the worst case the trees fit, and every place is visited: O(n). If they differ, it often ends much earlier.\n\nThe memory is for the open calls, one for each level, as with one tree.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Trees that fit",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(h)"
+      },
+      {
+        "name": "One of them is empty",
+        "counts": [
+          "1",
+          "1",
+          "1"
+        ],
+        "time": "O(1)",
+        "memory": "O(1)"
+      }
+    ]
+  },
+  "when": "Look for **\"the same\"** or **\"compare\"**, when there are **two trees**, or two sides of one tree.\n\nThen write a function with two nodes, and start with the cases where one of them is `nil`.",
+  "typing": "Type the program and run it. Before you run it, find the place where the two trees are different.",
+  "change": [
+    {
+      "do": "Give the 7 a right child: `&Node{9, nil, nil}` in place of the last `nil`.",
+      "then": "It prints `true`. The values are all different, but the shape is the same."
+    },
+    {
+      "do": "Compare `a` with `nil`.",
+      "then": "It prints `false`, after one single call."
+    },
+    {
+      "do": "Compare `a` with itself: `sameShape(a, a)`.",
+      "then": "It prints `true`. Both markers walk through the same tree."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Reading a value before the check",
+      "about": "This program compares the values of the left children. But the second tree has no left child. `b.Left` is `nil`, and asking it for a value makes the program panic.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc main() {\n\ta := &Node{1, &Node{2, nil, nil}, nil}\n\tb := &Node{1, nil, nil}\n\tfmt.Println(a.Left.Val == b.Left.Val)\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal 0xc0000005 code=0x0 addr=0x0 pc=0x7ff7239e5488]\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:14 +0x48\nexit status 2"
+      },
+      "fix": "First check that both nodes are there, and then read their values. With `&&` this works in one line, because Go stops at the first false.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc main() {\n\ta := &Node{1, &Node{2, nil, nil}, nil}\n\tb := &Node{1, nil, nil}\n\tboth := a.Left != nil && b.Left != nil\n\tfmt.Println(both && a.Left.Val == b.Left.Val)\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Lay the two trees on top of each other. At how many places do **both** trees have a node? Write the function `shared`.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc shared(a, b *Node) int {\n\t// your code\n\treturn 0\n}\n\nfunc main() {\n\ta := &Node{1, &Node{2, nil, nil}, &Node{3, nil, nil}}\n\tb := &Node{7, &Node{8, &Node{9, nil, nil}, nil}, nil}\n\tfmt.Println(\"Shared:\", shared(a, b))\n}\n",
+    "expected": "Shared: 2",
+    "hints": [
+      "If at least one of the two is `nil`, there is nothing shared here, nor below: the answer is 0.",
+      "If both are there, this place counts as 1. Add what the left sides share and what the right sides share."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc shared(a, b *Node) int {\n\tif a == nil || b == nil {\n\t\treturn 0\n\t}\n\treturn 1 + shared(a.Left, b.Left) + shared(a.Right, b.Right)\n}\n\nfunc main() {\n\ta := &Node{1, &Node{2, nil, nil}, &Node{3, nil, nil}}\n\tb := &Node{7, &Node{8, &Node{9, nil, nil}, nil}, nil}\n\tfmt.Println(\"Shared:\", shared(a, b))\n}\n"
+  },
+  "check": [
+    {
+      "question": "`a` is `nil` and `b` is not. Do the shapes fit?",
+      "options": [
+        "Yes",
+        "Only if `b` is a leaf",
+        "No"
+      ],
+      "answer": 2,
+      "why": "One tree ends here and the other one goes on."
+    },
+    {
+      "question": "The left sides do not fit. What happens to the right sides?",
+      "options": [
+        "Nobody looks at them",
+        "They are compared too",
+        "The program panics"
+      ],
+      "answer": 0,
+      "why": "`&&` stops at the first false."
+    },
+    {
+      "question": "What must be true for `a` and `b` in every call?",
+      "options": [
+        "They have the same value",
+        "They stand at the same place in their trees",
+        "They are not `nil`"
+      ],
+      "answer": 1,
+      "why": "Only then does it make sense to compare them."
+    }
+  ],
+  "solve": {
+    "slug": "same-tree",
+    "text": "Now the values count as well. Where in the function is the right place to compare them?"
+  },
+  "trace": [
+    {
+      "line": 19,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "depth": 1,
+      "vars": []
+    },
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "The first tree.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "The second one. It has no right child.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        },
+        {
+          "name": "b",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "Compare them, starting at the two roots.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        },
+        {
+          "name": "b",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "sameShape",
+      "explain": "Two nodes at the same place: 1 and 7.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        },
+        {
+          "name": "b",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "sameShape",
+      "explain": "Both are there, so go on.",
+      "note": "one is nil: false",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        },
+        {
+          "name": "b",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "sameShape",
+      "explain": "First compare the left sides. If they fit, the right sides come next.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        },
+        {
+          "name": "b",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "sameShape",
+      "explain": "Two nodes at the same place: 2 and 8.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "a",
+          "node": 1
+        },
+        {
+          "name": "b",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "sameShape",
+      "explain": "Both are there, so go on.",
+      "note": "one is nil: false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "a",
+          "node": 1
+        },
+        {
+          "name": "b",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "sameShape",
+      "explain": "First compare the left sides. If they fit, the right sides come next.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "a",
+          "node": 1
+        },
+        {
+          "name": "b",
+          "node": 4
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "sameShape",
+      "explain": "No node here in both trees.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "a",
+          "value": "nil"
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "sameShape",
+      "explain": "Both trees end here.",
+      "note": "one is nil: true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "a",
+          "value": "nil"
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "sameShape",
+      "explain": "Both are `nil`, so this place fits.",
+      "note": "gives back true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "a",
+          "value": "nil"
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "sameShape",
+      "explain": "No node here in both trees.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "a",
+          "value": "nil"
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "sameShape",
+      "explain": "Both trees end here.",
+      "note": "one is nil: true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "a",
+          "value": "nil"
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "sameShape",
+      "explain": "Both are `nil`, so this place fits.",
+      "note": "gives back true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "a",
+          "value": "nil"
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "sameShape",
+      "explain": "On this side the first tree has a 3, the second one has nothing.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "a",
+          "node": 2
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "sameShape",
+      "explain": "One of them is `nil`.",
+      "note": "one is nil: true",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "a",
+          "node": 2
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "sameShape",
+      "explain": "But not both. The shapes differ.",
+      "note": "gives back false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "a",
+          "node": 2
+        },
+        {
+          "name": "b",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "One place did not fit, so the whole answer is false.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "a",
+          "node": 0
+        },
+        {
+          "name": "b",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "false"
+      ]
+    },
+    {
+      "line": 23,
+      "in": "main",
+      "explain": "The program is over.",
+      "depth": 1,
+      "vars": [],
+      "nodes": {
+        "tree": [
+          [
+            "1",
+            1,
+            2
+          ],
+          [
+            "2",
+            null,
+            null
+          ],
+          [
+            "3",
+            null,
+            null
+          ],
+          [
+            "7",
+            4,
+            null
+          ],
+          [
+            "8",
+            null,
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}

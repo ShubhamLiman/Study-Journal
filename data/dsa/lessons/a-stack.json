@@ -1,0 +1,419 @@
+{
+  "id": "a-stack",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "halve-it",
+    "question": "What do you know about a problem that is solved in O(log n)?",
+    "answer": "One step rules out half of what is left, so twice as many values cost only one more step."
+  },
+  "idea": "You write, you paint, you cut something out. Then you press undo. What goes away first? The cut, the **last** thing you did. Press again, and the painting goes.\n\nA list that works like this is a **stack**. You only ever touch one end, the top:\n\n- **Put on top**: `done = append(done, \"cut\")`\n- **Look at the top**: `done[len(done)-1]`\n- **Take off the top**: `done = done[:len(done)-1]`\n\nThe top of the stack is the **end** of the slice. The last line says: keep everything but the last one. Nothing is moved, the list only gets shorter by one.\n\nBefore you look at the top, there must be something in the stack. That is why the loop says `len(done) > 0`.",
+  "picture": "A pile of plates. You put a clean plate on top, and you take the next one from the top. Nobody pulls out the plate at the bottom.",
+  "words": [
+    {
+      "word": "stack",
+      "meaning": "a list where you add and take away only at one end"
+    },
+    {
+      "word": "top",
+      "meaning": "the end you work at, here the end of the slice"
+    },
+    {
+      "word": "push and pop",
+      "meaning": "the usual words for putting on and taking off"
+    }
+  ],
+  "slow": {
+    "text": "You could also keep the newest thing at the **front**. Then the top is simply `done[0]`. But for every new thing, all the others have to move one place.\n\nFour things take 6 moves. That does not look bad, but it grows fast.",
+    "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tactions := []string{\"write\", \"paint\", \"cut\", \"paste\"}\n\tdone := []string{}\n\tmoves := 0\n\tfor _, a := range actions {\n\t\tlonger := []string{a}\n\t\tfor _, d := range done {\n\t\t\tlonger = append(longer, d)\n\t\t\tmoves++\n\t\t}\n\t\tdone = longer\n\t}\n\tfmt.Println(done)\n\tfmt.Println(\"Moves:\", moves)\n}\n",
+    "output": "[paste cut paint write]\nMoves: 6"
+  },
+  "program": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdone := []string{}\n\tdone = append(done, \"write\")\n\tdone = append(done, \"paint\")\n\tdone = append(done, \"cut\")\n\n\tfor len(done) > 0 {\n\t\tlast := done[len(done)-1]\n\t\tdone = done[:len(done)-1]\n\t\tfmt.Println(\"Undo\", last)\n\t}\n}\n",
+  "output": "Undo cut\nUndo paint\nUndo write",
+  "cost": {
+    "text": "Putting on and taking off are both **O(1)**, however high the stack is. The table counts the steps for putting on `n` things.\n\nOne small secret: now and then `append` has no room left and moves the list to a bigger place. This happens so rarely that it is still about one step for each thing.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Newest at the front",
+        "counts": [
+          "45",
+          "499,500",
+          "499,999,500,000"
+        ],
+        "time": "O(n²)",
+        "memory": "O(n)"
+      },
+      {
+        "name": "Newest at the end",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(n)"
+      }
+    ]
+  },
+  "when": "Look for **\"the last one opened is the first one closed\"**, for **undo**, and for **going back** the way you came.\n\nAsk yourself: when I need an old thing again, is it always the newest one that is left? Then it is a stack.",
+  "typing": "Type the program and run it. Before you run it, draw the stack as a pile of boxes and cross out the top one in every round.",
+  "change": [
+    {
+      "do": "Add `\"paste\"` after `\"cut\"`.",
+      "then": "`Undo paste` comes first now. The other three lines stay as they are."
+    },
+    {
+      "do": "Undo only two things: write `len(done) > 1` in the loop.",
+      "then": "It prints `Undo cut` and `Undo paint`. `write` stays in the stack."
+    },
+    {
+      "do": "Take from the front: `last := done[0]` and `done = done[1:]`.",
+      "then": "It prints write, paint, cut. The first one in is the first one out. That is called a **queue**, like at a shop."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Taking from an empty stack",
+      "about": "Two undos, but only one thing was done. In the second round `len(done)` is 0, so the program asks for position -1. There is no such position, and the program stops.",
+      "code": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdone := []string{\"write\"}\n\tfor i := 0; i < 2; i++ {\n\t\tlast := done[len(done)-1]\n\t\tdone = done[:len(done)-1]\n\t\tfmt.Println(\"Undo\", last)\n\t}\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "Undo write\npanic: runtime error: index out of range [-1]\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:8 +0xd6\nexit status 2"
+      },
+      "fix": "Ask first if there is something in the stack. If it is empty, decide what to do. Here we say so and stop.",
+      "fixed": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tdone := []string{\"write\"}\n\tfor i := 0; i < 2; i++ {\n\t\tif len(done) == 0 {\n\t\t\tfmt.Println(\"Nothing to undo\")\n\t\t\tbreak\n\t\t}\n\t\tlast := done[len(done)-1]\n\t\tdone = done[:len(done)-1]\n\t\tfmt.Println(\"Undo\", last)\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "You click through pages. Each name opens a page, and `back` goes back to the page before. Which pages are open at the end, from the first to the last? If there is nothing to go back from, `back` does nothing.",
+    "given": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tclicks := []string{\"back\", \"home\", \"news\", \"sport\", \"back\", \"music\"}\n\n\t// your code\n\n\tfmt.Println(clicks)\n}\n",
+    "expected": "[home news music]",
+    "note": "The last line prints the clicks. Change it, so that it prints your stack.",
+    "hints": [
+      "Go through the clicks. A name goes on top of the stack. For `back`, take the top one off.",
+      "Look at the first click: it is `back`, and the stack is still empty. So ask `len(pages) > 0` before you take something off."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\nfunc main() {\n\tclicks := []string{\"back\", \"home\", \"news\", \"sport\", \"back\", \"music\"}\n\n\tpages := []string{}\n\tfor _, c := range clicks {\n\t\tif c != \"back\" {\n\t\t\tpages = append(pages, c)\n\t\t} else if len(pages) > 0 {\n\t\t\tpages = pages[:len(pages)-1]\n\t\t}\n\t}\n\n\tfmt.Println(pages)\n}\n"
+  },
+  "check": [
+    {
+      "question": "You put 1, 2 and 3 on a stack, in this order. Which one do you take off first?",
+      "options": [
+        "3",
+        "1",
+        "2"
+      ],
+      "answer": 0,
+      "why": "The last one that went on is on top."
+    },
+    {
+      "question": "Where is the top of the stack in the slice?",
+      "options": [
+        "At position 0",
+        "In the middle",
+        "At the end"
+      ],
+      "answer": 2,
+      "why": "There you can add and take away without moving the others."
+    },
+    {
+      "question": "What must be true before you look at the top?",
+      "options": [
+        "The stack is sorted",
+        "The stack is not empty",
+        "The stack has room"
+      ],
+      "answer": 1,
+      "why": "In an empty stack there is no last position, and the program panics."
+    }
+  ],
+  "solve": {
+    "slug": "valid-parentheses",
+    "text": "Read the text from left to right, and think about what you need to remember. The three things from this lesson are all you need."
+  },
+  "trace": [
+    {
+      "line": 5,
+      "explain": "Go starts at `main`.",
+      "vars": []
+    },
+    {
+      "line": 6,
+      "explain": "An empty stack. Nothing is done yet.",
+      "vars": [
+        {
+          "items": [],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 7,
+      "explain": "Put `write` on the stack.",
+      "vars": [
+        {
+          "items": [
+            "\"write\""
+          ],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 8,
+      "explain": "`paint` goes on top.",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\""
+          ],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 9,
+      "explain": "And `cut` on top of that. The top is the end of the list.",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\"",
+            "\"cut\""
+          ],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Is there something to undo?",
+      "note": "3 > 0 is true",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\"",
+            "\"cut\""
+          ],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Look at the top one.",
+      "note": "3 - 1 = 2",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\"",
+            "\"cut\""
+          ],
+          "look": [
+            2
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"cut\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Take it off: keep all but the last one.",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\""
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"cut\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "The last thing done is undone first.",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\""
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"cut\""
+        }
+      ],
+      "print": [
+        "Undo cut"
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Two are left.",
+      "note": "2 > 0 is true",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\""
+          ],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "Now `paint` is at the top.",
+      "note": "2 - 1 = 1",
+      "vars": [
+        {
+          "items": [
+            "\"write\"",
+            "\"paint\""
+          ],
+          "look": [
+            1
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"paint\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Take it off.",
+      "vars": [
+        {
+          "items": [
+            "\"write\""
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"paint\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Undone.",
+      "vars": [
+        {
+          "items": [
+            "\"write\""
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"paint\""
+        }
+      ],
+      "print": [
+        "Undo paint"
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "One is left.",
+      "note": "1 > 0 is true",
+      "vars": [
+        {
+          "items": [
+            "\"write\""
+          ],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 12,
+      "explain": "`write` was the first one, so it comes last.",
+      "note": "1 - 1 = 0",
+      "vars": [
+        {
+          "items": [
+            "\"write\""
+          ],
+          "look": [
+            0
+          ],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"write\""
+        }
+      ]
+    },
+    {
+      "line": 13,
+      "explain": "Now the stack is empty.",
+      "vars": [
+        {
+          "items": [],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"write\""
+        }
+      ]
+    },
+    {
+      "line": 14,
+      "explain": "Undone.",
+      "vars": [
+        {
+          "items": [],
+          "name": "done"
+        },
+        {
+          "name": "last",
+          "value": "\"write\""
+        }
+      ],
+      "print": [
+        "Undo write"
+      ]
+    },
+    {
+      "line": 11,
+      "explain": "Nothing is left to undo. The loop ends.",
+      "note": "0 > 0 is false",
+      "vars": [
+        {
+          "items": [],
+          "name": "done"
+        }
+      ]
+    },
+    {
+      "line": 16,
+      "explain": "The program is over.",
+      "vars": []
+    }
+  ]
+}

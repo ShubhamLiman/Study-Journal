@@ -1,0 +1,1614 @@
+{
+  "id": "a-tree",
+  "where": "any",
+  "adds": [],
+  "remember": {
+    "from": "coming-back",
+    "question": "What do you know when you come to the line after a recursive call?",
+    "answer": "The smaller part is done. You only have to do your own part."
+  },
+  "idea": "In a chain, every node has one `Next`. Now give every node **two** pointers, `Left` and `Right`. What you get is a **tree**.\n\nThink of a team. Asha leads it. Ravi and Meera work for Asha, and Kabir works for Ravi. In a program, trees are drawn upside down, with the first node at the top:\n\n- The node at the top is the **root**.\n- The nodes right below a node are its **children**.\n- A node without children is a **leaf**.\n- Where there is no child, the pointer is `nil`.\n\nThe important thing is this: **every part of a tree is a tree**. Ravi together with Kabir is a tree, with Ravi as the root. Even `nil` is one, the empty tree.\n\nSo a function for trees nearly always looks the same. For the empty tree, stop. Otherwise do something with this node, then call yourself for the left tree and for the right tree.",
+  "picture": "The plan of a knockout tournament. The final is at the top. Below it are the two games that led to it, and below each of these are two more.",
+  "words": [
+    {
+      "word": "tree",
+      "meaning": "nodes that have other nodes below them"
+    },
+    {
+      "word": "root",
+      "meaning": "the node at the top"
+    },
+    {
+      "word": "child",
+      "meaning": "a node right below another one"
+    },
+    {
+      "word": "leaf",
+      "meaning": "a node with nothing below it"
+    },
+    {
+      "word": "binary tree",
+      "meaning": "a tree in which every node has at most two children"
+    }
+  ],
+  "program": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName  string\n\tLeft  *Person\n\tRight *Person\n}\n\nfunc show(p *Person) {\n\tif p == nil {\n\t\treturn\n\t}\n\tfmt.Println(p.Name)\n\tshow(p.Left)\n\tshow(p.Right)\n}\n\nfunc main() {\n\tboss := &Person{\"Asha\", nil, nil}\n\tboss.Left = &Person{\"Ravi\", nil, nil}\n\tboss.Right = &Person{\"Meera\", nil, nil}\n\tboss.Left.Left = &Person{\"Kabir\", nil, nil}\n\tshow(boss)\n}\n",
+  "output": "Asha\nRavi\nKabir\nMeera",
+  "cost": {
+    "text": "Every node is visited once, so it takes O(n) steps.\n\nThe memory is for the open calls. There is never more than one open call for each **level**. If the tree is nicely full, a million nodes have only 20 levels. If every node has only one child, the tree is really a chain, and there are as many levels as nodes. That is why people write O(h), where `h` is the height of the tree.",
+    "sizes": [
+      "10",
+      "1,000",
+      "1,000,000"
+    ],
+    "rows": [
+      {
+        "name": "Steps, one for each node",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ],
+        "time": "O(n)",
+        "memory": "O(h)"
+      },
+      {
+        "name": "Levels of a full tree",
+        "counts": [
+          "4",
+          "10",
+          "20"
+        ]
+      },
+      {
+        "name": "Levels of a chain",
+        "counts": [
+          "10",
+          "1,000",
+          "1,000,000"
+        ]
+      }
+    ]
+  },
+  "when": "The type in the problem has a `Left` and a `Right`. Then your first line is nearly always `if root == nil`.\n\nYou also meet trees in real life: folders on a computer, the parts of a web page, the answers below a comment.",
+  "typing": "Type the program and run it. Draw the tree first, and write a number beside each name: when is it printed?",
+  "change": [
+    {
+      "do": "Move `fmt.Println(p.Name)` below the two calls.",
+      "then": "It prints Kabir, Ravi, Meera, Asha. Now everybody below comes first, and the boss comes last."
+    },
+    {
+      "do": "Change the places of the two calls, so that `Right` comes first.",
+      "then": "It prints Asha, Meera, Ravi, Kabir."
+    },
+    {
+      "do": "Call `show(boss.Left)` in `main`.",
+      "then": "It prints Ravi and Kabir. A part of the tree is a tree."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Asking a child that is not there",
+      "about": "Meera has nobody below. So `boss.Right.Left` is `nil`, and `nil` has no name. The program panics.",
+      "code": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName  string\n\tLeft  *Person\n\tRight *Person\n}\n\nfunc main() {\n\tboss := &Person{\"Asha\", nil, nil}\n\tboss.Left = &Person{\"Ravi\", nil, nil}\n\tboss.Right = &Person{\"Meera\", nil, nil}\n\tboss.Left.Left = &Person{\"Kabir\", nil, nil}\n\tfmt.Println(boss.Right.Left.Name)\n}\n",
+      "shows": {
+        "kind": "crash",
+        "text": "panic: runtime error: invalid memory address or nil pointer dereference\n[signal 0xc0000005 code=0x0 addr=0x0 pc=0x7ff633d15533]\n\ngoroutine 1 [running]:\nmain.main()\n\tC:/Users/asha/hello/main.go:16 +0xf3\nexit status 2"
+      },
+      "fix": "Check for `nil` before you look inside a node. In a recursive function you check it once, at the top, and then it is done for all nodes.",
+      "fixed": "package main\n\nimport \"fmt\"\n\ntype Person struct {\n\tName  string\n\tLeft  *Person\n\tRight *Person\n}\n\nfunc main() {\n\tboss := &Person{\"Asha\", nil, nil}\n\tboss.Left = &Person{\"Ravi\", nil, nil}\n\tboss.Right = &Person{\"Meera\", nil, nil}\n\tboss.Left.Left = &Person{\"Kabir\", nil, nil}\n\tbelow := boss.Right.Left\n\tif below == nil {\n\t\tfmt.Println(\"Nobody\")\n\t} else {\n\t\tfmt.Println(below.Name)\n\t}\n}\n"
+    }
+  ],
+  "task": {
+    "text": "Build this tree: the root is 8. Its children are 3 and 9. Below the 3 are 1 and 4. Then write a function that adds up all the values.",
+    "given": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc sum(n *Node) int {\n\t// your code\n\treturn 0\n}\n\nfunc main() {\n\troot := &Node{8, nil, nil}\n\n\t// your code\n\n\tfmt.Println(\"Sum:\", sum(root))\n}\n",
+    "expected": "Sum: 25",
+    "hints": [
+      "The two children: `root.Left = &Node{3, nil, nil}`, and the same for `root.Right`. The 1 goes into `root.Left.Left`.",
+      "What is the sum of an empty tree? For all the others: this value, plus the sum of the left tree, plus the sum of the right tree."
+    ],
+    "solution": "package main\n\nimport \"fmt\"\n\ntype Node struct {\n\tVal   int\n\tLeft  *Node\n\tRight *Node\n}\n\nfunc sum(n *Node) int {\n\tif n == nil {\n\t\treturn 0\n\t}\n\treturn n.Val + sum(n.Left) + sum(n.Right)\n}\n\nfunc main() {\n\troot := &Node{8, nil, nil}\n\troot.Left = &Node{3, nil, nil}\n\troot.Right = &Node{9, nil, nil}\n\troot.Left.Left = &Node{1, nil, nil}\n\troot.Left.Right = &Node{4, nil, nil}\n\n\tfmt.Println(\"Sum:\", sum(root))\n}\n"
+  },
+  "check": [
+    {
+      "question": "What is a leaf?",
+      "options": [
+        "The node at the top",
+        "A node with no children",
+        "A node with one child"
+      ],
+      "answer": 1,
+      "why": "Both of its pointers are `nil`."
+    },
+    {
+      "question": "What is the first check in nearly every function for trees?",
+      "options": [
+        "Is the node `nil`?",
+        "Is the value 0?",
+        "Is it the root?"
+      ],
+      "answer": 0,
+      "why": "`nil` is the empty tree, the case where it stops."
+    },
+    {
+      "question": "A tree is nicely full and has a million nodes. How many calls are open at the same time, more or less?",
+      "options": [
+        "A million",
+        "Two",
+        "20"
+      ],
+      "answer": 2,
+      "why": "One for each level, and a full tree has few levels."
+    }
+  ],
+  "trace": [
+    {
+      "line": 20,
+      "in": "main",
+      "explain": "Go starts at `main`.",
+      "depth": 1,
+      "vars": []
+    },
+    {
+      "line": 21,
+      "in": "main",
+      "explain": "Asha is the root, at the top.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "boss",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 22,
+      "in": "main",
+      "explain": "Ravi goes below, on the left.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "boss",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            null
+          ],
+          [
+            "\"Ravi\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 23,
+      "in": "main",
+      "explain": "Meera goes below, on the right.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "boss",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            null,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 24,
+      "in": "main",
+      "explain": "Kabir goes below Ravi.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "boss",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 25,
+      "in": "main",
+      "explain": "Show the whole tree.",
+      "depth": 1,
+      "vars": [
+        {
+          "name": "boss",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for the tree that starts at Asha.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "p",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Somebody is here, so go on.",
+      "note": "p == nil is false",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "p",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "show",
+      "explain": "First this node itself.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "p",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "Asha"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "show",
+      "explain": "Now the left side of Asha.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "p",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for the tree that starts at Ravi.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Somebody is here, so go on.",
+      "note": "p == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "show",
+      "explain": "First this node itself.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "Ravi"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "show",
+      "explain": "Now the left side of Ravi.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for the tree that starts at Kabir.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Somebody is here, so go on.",
+      "note": "p == nil is false",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "show",
+      "explain": "First this node itself.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "Kabir"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "show",
+      "explain": "Now the left side of Kabir.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for an empty tree.",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Nobody is here.",
+      "note": "p == nil is true",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "show",
+      "explain": "Nothing to do. Go back to the call above.",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "show",
+      "explain": "Now the right side of Kabir.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "node": 3
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for an empty tree.",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Nobody is here.",
+      "note": "p == nil is true",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "show",
+      "explain": "Nothing to do. Go back to the call above.",
+      "depth": 5,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "show",
+      "explain": "Now the right side of Ravi.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 1
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Nobody is here.",
+      "note": "p == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "show",
+      "explain": "Nothing to do. Go back to the call above.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "show",
+      "explain": "Now the right side of Asha.",
+      "depth": 2,
+      "vars": [
+        {
+          "name": "p",
+          "node": 0
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for the tree that starts at Meera.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Somebody is here, so go on.",
+      "note": "p == nil is false",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 15,
+      "in": "show",
+      "explain": "First this node itself.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      },
+      "print": [
+        "Meera"
+      ]
+    },
+    {
+      "line": 16,
+      "in": "show",
+      "explain": "Now the left side of Meera.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Nobody is here.",
+      "note": "p == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "show",
+      "explain": "Nothing to do. Go back to the call above.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 17,
+      "in": "show",
+      "explain": "Now the right side of Meera.",
+      "depth": 3,
+      "vars": [
+        {
+          "name": "p",
+          "node": 2
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 11,
+      "in": "show",
+      "explain": "A call for an empty tree.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 12,
+      "in": "show",
+      "explain": "Nobody is here.",
+      "note": "p == nil is true",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 13,
+      "in": "show",
+      "explain": "Nothing to do. Go back to the call above.",
+      "depth": 4,
+      "vars": [
+        {
+          "name": "p",
+          "value": "nil"
+        }
+      ],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "line": 26,
+      "in": "main",
+      "explain": "The program is over.",
+      "depth": 1,
+      "vars": [],
+      "nodes": {
+        "tree": [
+          [
+            "\"Asha\"",
+            1,
+            2
+          ],
+          [
+            "\"Ravi\"",
+            3,
+            null
+          ],
+          [
+            "\"Meera\"",
+            null,
+            null
+          ],
+          [
+            "\"Kabir\"",
+            null,
+            null
+          ]
+        ]
+      }
+    }
+  ]
+}
