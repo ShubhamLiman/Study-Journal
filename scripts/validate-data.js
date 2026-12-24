@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getTracer } from "../client/src/tracers/index.js";
 import { checkConcept } from "./validate-concepts.js";
-import { checkCourse } from "./validate-course.js";
+import { checkCourse, checkPractice } from "./validate-course.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "data", "problems");
@@ -420,6 +420,21 @@ function checkCourseFolder() {
     report(file, errors, warnings);
     totalErrors += errors.length;
   }
+  // the task, quiz and author's notes of each concept page
+  const practiceDir = path.join(courseDir, "practice");
+  const slugs = new Set(slugsIn(conceptsDir));
+  for (const id of slugsIn(practiceDir).sort()) {
+    const file = `practice/${id}.json`;
+    const errors = [], warnings = [];
+    const p = read(file, path.join(practiceDir, `${id}.json`));
+    if (broken.has(file)) errors.push(broken.get(file));
+    else checkPractice(p, id, slugs, (at, m) => errors.push(m === undefined ? at : `${at}: ${m}`), (m) => warnings.push(m));
+    report(file, errors, warnings);
+    files.push(file);
+    totalErrors += errors.length;
+  }
+  const missing = [...slugs].filter((s) => !files.includes(`practice/${s}.json`));
+  if (missing.length) console.log(`warning: no task and quiz yet for ${missing.join(", ")}`);
   return { count: files.length, totalErrors };
 }
 

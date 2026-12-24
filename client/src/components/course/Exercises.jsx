@@ -60,7 +60,11 @@ export function Task({ task }) {
   if (!task) return null;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <MiniMarkdown text={task.text} className="max-w-[65ch] text-lg" />
+      <div className="min-w-0 space-y-4">
+        <MiniMarkdown text={task.text} className="max-w-[65ch] text-lg" />
+        {typeof task.given === 'string' && <CodeBox code={task.given} label="Start with this" copy />}
+        {task.given && typeof task.given === 'object' && <Files files={task.given} copy />}
+      </div>
       <div className="space-y-2 lg:row-span-2">
         <OutputBox title="It should print" text={task.expected} />
         {task.note && <p className="text-muted"><InlineText text={task.note} /></p>}

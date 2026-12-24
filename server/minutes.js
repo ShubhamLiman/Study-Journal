@@ -28,5 +28,6 @@ export function conceptMinutes(c) {
   const read = words(c.summary, parts.map((v) => [v.explanation, list(v.rules), list(v.guaranteed), list(v.varies)]),
     list(c.reading).map((r) => [r.text, r.meaning])) / READ;
   const runs = [...parts.flatMap((v) => list(v.traces)), ...list(c.rounds).flatMap((r) => list(r.stages))];
-  return round(read + runs.reduce((n, r) => n + list(r.steps).length, 0) * HARD_STEP);
+  const todo = c.practice ? 6 + 0.5 * list(c.practice.check).length : 0;
+  return round(read + runs.reduce((n, r) => n + list(r.steps).length, 0) * HARD_STEP + todo);
 }

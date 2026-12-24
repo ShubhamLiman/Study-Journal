@@ -10,6 +10,7 @@ import CopyButton from '../components/CopyButton.jsx';
 import ConceptPlayer from '../components/ConceptPlayer.jsx';
 import TestPlayer from '../components/TestPlayer.jsx';
 import ConceptDiagram from '../components/ConceptDiagram.jsx';
+import { Quiz, Task } from '../components/course/Exercises.jsx';
 import EndBlock from '../components/course/EndBlock.jsx';
 import { DoneMark } from '../components/course/Parts.jsx';
 import ApproachSwitch from '../components/ApproachSwitch.jsx';
@@ -21,7 +22,9 @@ import { BackLink, Section, SectionNav, fmtDate, scrollToId } from '../component
 const SECTIONS = [
   { id: 'idea', label: 'Idea' },
   { id: 'player', label: 'Run it' },
-  { id: 'code', label: 'Your code' },
+  { id: 'turn', label: 'Your turn' },
+  { id: 'check', label: 'Check' },
+  { id: 'code', label: 'Author\'s code' },
 ];
 
 // "concurrency/channelsum/main.go" -> "channelsum"; the file name when all files are in the same folder
@@ -47,7 +50,8 @@ function BulletPanel({ title, items }) {
   );
 }
 
-function YourCode({ files }) {
+/** The author's own file, as it is in LEARN_GO (only on the author's computer). */
+function AuthorCode({ files }) {
   const [index, setIndex] = useState(0);
   if (!files.length) return <p className="text-muted">No code files are linked to this concept.</p>;
   const f = files[Math.min(index, files.length - 1)];
@@ -57,7 +61,7 @@ function YourCode({ files }) {
     <div className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
         {files.length > 1 ? (
-          <div role="tablist" aria-label="Your Go files" className="flex flex-wrap gap-1">
+          <div role="tablist" aria-label="The author's Go files" className="flex flex-wrap gap-1">
             {files.map((x, i) => (
               <button
                 key={`${x.path}@${x.commit ?? ''}`}
@@ -84,15 +88,15 @@ function YourCode({ files }) {
       </div>
       <div className="p-2">
         {has ? (
-          <CodeViewer code={f.code} lang="go" label={`Your code: ${f.path}`} />
+          <CodeViewer code={f.code} lang="go" label={`The author's code: ${f.path}`} />
         ) : (
           <div className="px-6 py-12 text-center">
             <FileCode2 className="mx-auto mb-3 text-dim" size={28} aria-hidden />
             <p className="font-bold text-ink">{f.commit ? 'This older version could not be read.' : "This file isn't here yet."}</p>
             {f.commit ? (
-              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Git did not find commit <code className="font-mono">{f.commit}</code> in your LEARN_GO folder.</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Git did not find commit <code className="font-mono">{f.commit}</code> in the LEARN_GO folder.</p>
             ) : <p className="mx-auto mt-1 max-w-md text-sm text-muted">
-              Save your Go file at <code className="rounded bg-ghost px-1.5 py-0.5 font-mono text-[15px] text-now-ink">LEARN_GO/{f.path}</code> and refresh this page.
+              Save the Go file at <code className="rounded bg-ghost px-1.5 py-0.5 font-mono text-[15px] text-now-ink">LEARN_GO/{f.path}</code> and refresh this page.
             </p>}
           </div>
         )}
@@ -135,8 +139,10 @@ function Page({ c, place }) {
   const files = Array.isArray(v.learnerCode) ? v.learnerCode : [];
   // diagram must be a real object with panels, or the section is left out
   const hasDiagram = Array.isArray(v.diagram?.panels) && v.diagram.panels.length > 0;
-  // no linked files (the learner read a program without saving one): no "Your code" section
+  // no linked files (the author read a program without saving one): no code section
   const hasCode = files.length > 0;
+  const practice = c.practice;
+  const notes = Array.isArray(practice?.authorNotes) ? practice.authorNotes : [];
   const count = versions?.length ?? 0;
   const isTest = c.kind === 'test'; // a page of Learn Go with Tests: its player runs "go test"
   const reading = isTest && Array.isArray(c.reading) ? c.reading : [];
@@ -144,8 +150,8 @@ function Page({ c, place }) {
   // memo, so the section bar does not re-observe on every render
   const sections = useMemo(() => [
     ...(count ? [{ id: 'versions', label: `${capital(numberWord(count))} versions` }] : []),
-    ...SECTIONS.filter((s) => hasCode || s.id !== 'code'),
-  ], [count, hasCode]);
+    ...SECTIONS.filter((s) => (s.id === 'code' ? hasCode : practice || !['turn', 'check'].includes(s.id))),
+  ], [count, hasCode, practice]);
   const versionSwitch = versions ? <ApproachSwitch approaches={versions} value={vi} onChange={setVi} label="Version" /> : null;
 
   return (
@@ -169,7 +175,6 @@ function Page({ c, place }) {
             )}
           </div>
           {done.has(place.id) && <DoneMark className="mt-3" />}
-          <p className="mt-3 max-w-[65ch] text-sm text-muted">This page comes from the author's own study notes. Where it speaks of your code or your runs on a date, it means the author's.</p>
           <div className="mt-6">
             <a
               href="#player"
@@ -242,10 +247,26 @@ function Page({ c, place }) {
           )}
         </Section>
 
+        {practice && (
+          <>
+            <Section id="turn" title="Your turn"><Task task={practice.task} /></Section>
+            <Section id="check" title="Check yourself"><Quiz check={practice.check} /></Section>
+          </>
+        )}
+
         {files.length > 0 && (
-          <Section id="code" title="Your code" subtitle="Read live from your LEARN_GO folder." aside={versionSwitch}>
-            <YourCode key={`${c.slug}:${v.id ?? ''}`} files={files} />
+          <Section id="code" title="The author's code" subtitle="Read live from the LEARN_GO folder." aside={versionSwitch}>
+            <AuthorCode key={`${c.slug}:${v.id ?? ''}`} files={files} />
           </Section>
+        )}
+        {notes.length > 0 && (
+          // closed: it is about one person's runs and mistakes, not needed to follow the page
+          <details className="panel max-w-5xl">
+            <summary className="min-h-11 cursor-pointer rounded-xl px-5 py-2.5 text-base font-bold text-ink hover:bg-ghost">From the author's study notes (optional)</summary>
+            <ul className="list-disc space-y-2 px-5 pb-5 pl-10 pt-1 leading-relaxed text-muted marker:text-dim">
+              {notes.map((n, i) => <li key={i}><InlineText text={n} /></li>)}
+            </ul>
+          </details>
         )}
         <EndBlock lesson={place} course={course} />
       </main>

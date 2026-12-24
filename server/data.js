@@ -27,9 +27,13 @@ function loadJsonDir(dir) {
 }
 
 export const loadProblems = () => loadJsonDir(path.join(root, "data", "problems"));
-export const loadConcepts = () => loadJsonDir(path.join(root, "data", "concepts"));
-
 const courseDir = path.join(root, "data", "course");
+// A concept page, with its task, quiz and the author's notes from data/course/practice added as "practice".
+export function loadConcepts() {
+  const extra = new Map(loadJsonDir(path.join(courseDir, "practice")).map((p) => [p.id, p]));
+  return loadJsonDir(path.join(root, "data", "concepts")).map((c) => (extra.has(c.slug) ? { ...c, practice: extra.get(c.slug) } : c));
+}
+
 const readJson = (file) => {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));

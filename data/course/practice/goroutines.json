@@ -1,0 +1,51 @@
+{
+  "id": "goroutines",
+  "task": {
+    "text": "This program makes coffee, waits until it is ready, and only then starts the tea. Change `main` so that both are made at the same time. `both started` must come before the first drink is ready, and `done` must be the last line.",
+    "given": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc brew(drink string, ms int) {\n\ttime.Sleep(time.Duration(ms) * time.Millisecond)\n\tfmt.Println(drink, \"is ready\")\n}\n\nfunc main() {\n\tbrew(\"coffee\", 200)\n\tbrew(\"tea\", 50)\n\tfmt.Println(\"both started\")\n\tfmt.Println(\"done\")\n}\n",
+    "expected": "both started\ntea is ready\ncoffee is ready\ndone",
+    "note": "The tea is ready first now, because it needs less time.",
+    "hints": [
+      "Write `go` in front of both calls of `brew`. Run it. Which lines are missing, and why?",
+      "When `main` ends, everything ends. Let `main` sleep for 400 milliseconds before it prints `done`."
+    ],
+    "solution": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\nfunc brew(drink string, ms int) {\n\ttime.Sleep(time.Duration(ms) * time.Millisecond)\n\tfmt.Println(drink, \"is ready\")\n}\n\nfunc main() {\n\tgo brew(\"coffee\", 200)\n\tgo brew(\"tea\", 50)\n\tfmt.Println(\"both started\")\n\ttime.Sleep(400 * time.Millisecond)\n\tfmt.Println(\"done\")\n}\n"
+  },
+  "check": [
+    {
+      "question": "What does `go say(\"hi\")` do?",
+      "options": [
+        "It runs `say` and waits until it is over",
+        "It starts `say` and goes on with the next line at once",
+        "It runs `say` when `main` is over"
+      ],
+      "answer": 1,
+      "why": "`go` only starts the function. Nobody waits for it."
+    },
+    {
+      "question": "`main` returns while two goroutines are still working. What happens to them?",
+      "options": [
+        "They stop at once, wherever they are",
+        "They finish their work first",
+        "Go reports an error"
+      ],
+      "answer": 0,
+      "why": "The program ends together with `main`, without a word about the others."
+    },
+    {
+      "question": "Two goroutines print a line each. Which line comes first?",
+      "options": [
+        "The one that was started first",
+        "The one that was started last",
+        "You cannot know"
+      ],
+      "answer": 2,
+      "why": "Go decides who runs when, and that can be different in every run."
+    }
+  ],
+  "authorNotes": [
+    "On 10 Dec, the third run of the program with 5 rounds printed 9 lines instead of 10.",
+    "On 12 Dec, the last `world` was missing in 14 of 60 runs of that program.",
+    "On 10 Dec the author expected 10 lines with `go` in front of both calls. It printed nothing."
+  ]
+}

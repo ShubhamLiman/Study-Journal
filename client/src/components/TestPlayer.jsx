@@ -156,7 +156,7 @@ export default function TestPlayer({ concept }) {
         <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-1 text-sm">
           <span className="rounded-full border border-stroke-dim px-2.5 font-mono text-muted">{stage.command || 'go test'}</span>
           {stage.note && <span className="text-ink"><InlineText text={stage.note} /></span>}
-          {stage.commit && <span className="text-muted sm:ml-auto">your commit <code className="font-mono">{stage.commit}</code>{stage.roundDate && `, ${fmtDate(stage.roundDate).replace(/ \d{4}$/, '')}`}</span>}
+          {stage.commit && <span className="text-muted sm:ml-auto">the author's commit <code className="font-mono">{stage.commit}</code>{stage.roundDate && `, ${fmtDate(stage.roundDate).replace(/ \d{4}$/, '')}`}</span>}
         </div>
 
         <div className={`grid grid-cols-[minmax(0,1fr)] ${columns} ${BODY_H}`}>

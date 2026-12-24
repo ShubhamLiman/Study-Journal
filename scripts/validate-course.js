@@ -371,11 +371,13 @@ function checkQuiz(d, c, warn) {
 }
 
 function checkTask(task, c) {
-  if (!c.object(task, ["text", "expected", "note", "hints", "solution", "commands", "files", "folder"], "task")) return;
+  if (!c.object(task, ["text", "given", "expected", "note", "hints", "solution", "commands", "files", "folder"], "task")) return;
   c.text(task.text, "task", `"text"`);
   c.printed(task.expected, "task", `"expected"`);
   if (task.note !== undefined) c.text(task.note, "task", `"note"`);
   c.array(task.hints, "task", `"hints"`, 2, 2).forEach((h, i) => c.text(h, "task", `hint ${i + 1}`));
+  if (typeof task.given === "string") c.code(task.given, "task", `"given"`);
+  else if (task.given !== undefined) c.files(task.given, "task");
   if (task.files === undefined) c.code(task.solution, "task", `"solution"`);
   else {
     c.files(task.files, "task");
@@ -542,6 +544,17 @@ function checkList(course, lessons, slugs, problemSlugs, c) {
     else if (unwritten !== null) c.say(at, `is written, but "${unwritten}" before it is not`);
   });
   return entries;
+}
+
+/** The extra file of a concept page, data/course/practice/<slug>.json: a task, three questions and the author's notes. */
+export function checkPractice(p, id, slugs, say, warn = () => {}) {
+  const c = makeChecks(say);
+  if (!c.object(p, ["id", "task", "check", "authorNotes"], "")) return;
+  if (p.id !== id) c.say("", `"id" ${show(p.id)} must be the file name, "${id}"`);
+  if (!slugs.has(id)) c.say("", "there is no concept page with this name");
+  checkTask(p.task, c);
+  checkQuiz(p, c, warn);
+  if (p.authorNotes !== undefined) c.array(p.authorNotes, "", '"authorNotes"', 1).forEach((n, i) => c.text(n, "", `author note ${i + 1}`));
 }
 
 export function checkCourse(course, lessons, options) {
