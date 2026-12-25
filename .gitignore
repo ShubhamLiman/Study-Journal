@@ -2,6 +2,12 @@ node_modules/
 dist/
 *.log
 .DS_Store
+.env
+.env.*
+!.env.example
+.amplify/
+amplify.local.json
+.secrets/
 
 # plans and notes stay on the laptop
 /docs/
