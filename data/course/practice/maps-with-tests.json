@@ -1,0 +1,62 @@
+{
+  "id": "maps-with-tests",
+  "task": {
+    "text": "This shop sells things it does not have. Run it: the map ends with -1 books and -1 lamps. Make `Sell` return an error and change nothing when the item is sold out (`ErrSoldOut`) or not in the map at all (`ErrNoItem`). Write `TestSell` in `shop_test.go` with three subtests: `in stock`, `sold out` and `unknown item`. Each one checks the error and the map. Run `go test -v`.",
+    "given": {
+      "shop.go": "package main\n\nimport \"fmt\"\n\ntype Stock map[string]int\n\nfunc (s Stock) Sell(item string) {\n\ts[item]--\n}\n\nfunc main() {\n\tshop := Stock{\"pen\": 3, \"book\": 0}\n\tshop.Sell(\"pen\")\n\tshop.Sell(\"book\")\n\tshop.Sell(\"lamp\")\n\tfmt.Println(shop)\n}\n"
+    },
+    "expected": "=== RUN   TestSell\n=== RUN   TestSell/in_stock\n=== RUN   TestSell/sold_out\n=== RUN   TestSell/unknown_item\n--- PASS: TestSell (0.00s)\n    --- PASS: TestSell/in_stock (0.00s)\n    --- PASS: TestSell/sold_out (0.00s)\n    --- PASS: TestSell/unknown_item (0.00s)\nPASS\nok  \texample/shop\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "An empty shelf and an item the shop never had both give 0. Which second answer of the map tells them apart?",
+      "Start `Sell` with `count, ok := s[item]`. Return `ErrNoItem` when `ok` is false and `ErrSoldOut` when `count` is 0. Only then write the new number. The two errors can be made with `errors.New`, or be constants of a type with an `Error()` method."
+    ],
+    "folder": "shop",
+    "files": {
+      "shop.go": "package main\n\nimport \"fmt\"\n\ntype StockErr string\n\nfunc (e StockErr) Error() string {\n\treturn string(e)\n}\n\nconst (\n\tErrNoItem  = StockErr(\"we do not sell this\")\n\tErrSoldOut = StockErr(\"sold out\")\n)\n\ntype Stock map[string]int\n\nfunc (s Stock) Sell(item string) error {\n\tcount, ok := s[item]\n\tif !ok {\n\t\treturn ErrNoItem\n\t}\n\tif count == 0 {\n\t\treturn ErrSoldOut\n\t}\n\ts[item] = count - 1\n\treturn nil\n}\n\nfunc main() {\n\tshop := Stock{\"pen\": 3, \"book\": 0}\n\tfmt.Println(shop.Sell(\"pen\"))\n\tfmt.Println(shop.Sell(\"book\"))\n\tfmt.Println(shop.Sell(\"lamp\"))\n\tfmt.Println(shop)\n}\n",
+      "shop_test.go": "package main\n\nimport \"testing\"\n\nfunc checkErr(t testing.TB, got, want error) {\n\tt.Helper()\n\tif got != want {\n\t\tt.Errorf(\"got the error %v want %v\", got, want)\n\t}\n}\n\nfunc TestSell(t *testing.T) {\n\tt.Run(\"in stock\", func(t *testing.T) {\n\t\tshop := Stock{\"pen\": 3}\n\t\tcheckErr(t, shop.Sell(\"pen\"), nil)\n\t\tif shop[\"pen\"] != 2 {\n\t\t\tt.Errorf(\"got %d pens want 2\", shop[\"pen\"])\n\t\t}\n\t})\n\tt.Run(\"sold out\", func(t *testing.T) {\n\t\tshop := Stock{\"book\": 0}\n\t\tcheckErr(t, shop.Sell(\"book\"), ErrSoldOut)\n\t\tif shop[\"book\"] != 0 {\n\t\t\tt.Errorf(\"got %d books want 0\", shop[\"book\"])\n\t\t}\n\t})\n\tt.Run(\"unknown item\", func(t *testing.T) {\n\t\tshop := Stock{\"pen\": 3}\n\t\tcheckErr(t, shop.Sell(\"lamp\"), ErrNoItem)\n\t\t_, ok := shop[\"lamp\"]\n\t\tif ok {\n\t\t\tt.Errorf(\"the lamp is in the map now\")\n\t\t}\n\t})\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestSell\n=== RUN   TestSell/in_stock\n=== RUN   TestSell/sold_out\n=== RUN   TestSell/unknown_item\n--- PASS: TestSell (0.00s)\n    --- PASS: TestSell/in_stock (0.00s)\n    --- PASS: TestSell/sold_out (0.00s)\n    --- PASS: TestSell/unknown_item (0.00s)\nPASS\nok  \texample/shop\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "`d := Dictionary{}` and `definition, ok := d[\"apple\"]`. What do you get?",
+      "options": [
+        "`definition` is \"\" and `ok` is `false`",
+        "A panic, because the key is missing",
+        "`definition` is `nil` and `ok` is `false`"
+      ],
+      "answer": 0,
+      "why": "A missing key gives the empty value of the type, for a string \"\". `ok` tells you that it was missing."
+    },
+    {
+      "question": "`Add` has the receiver `(d Dictionary)`, not a pointer. Why does the caller see the new word?",
+      "options": [
+        "Go turns the receiver into a pointer for `Add`",
+        "It does not: only the copy has the word",
+        "The copy of a map uses the same pairs"
+      ],
+      "answer": 2,
+      "why": "Copying a map copies only the small value that says where the pairs are."
+    },
+    {
+      "question": "The word \"test\" is in the map `d`. What does `d[\"test\"] = \"new\"` do?",
+      "options": [
+        "It returns an error",
+        "It replaces the old definition",
+        "It keeps both definitions"
+      ],
+      "answer": 1,
+      "why": "A key is there only once. Writing to it replaces the value, without a warning. That is why `Add` searches first."
+    }
+  ],
+  "authorNotes": [
+    "The author expected `Add` with a value receiver to fail. The test passed: a copy of a map shares its entries.",
+    "The author expected two constant errors with the same text to be different. The test said they are equal."
+  ]
+}

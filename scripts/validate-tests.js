@@ -32,6 +32,8 @@ function printsAs(line, shown) {
   const items = /^\[\]\w+\{(.*)\}$/.exec(rhs);
   return !!items && `[${items[1].split(",").map((x) => x.trim()).filter(Boolean).join(" ")}]` === shown;
 }
+// The line gives the variable a value: "got := f()", "got = f()" or, for two results, "got, err := f()".
+const isSet = (name, line) => new RegExp(`\\b${escape(name)}\\s*(, *\\w+\\s*)?:?=`).test(line);
 const hasError = (line) => /[tb]\.(Error|Fatal)/.test(line); // b is the benchmark's t
 // What an example must print. Go accepts "// Output:", "//Output:", "// output:" and "// Unordered output:" (any case, any spaces after //).
 const isOutputComment = (line) => /^\s*\/\/\s*(unordered )?output:/i.test(line);
@@ -184,7 +186,7 @@ function checkCompare(s, prev, sat, ctx, startsTest, err) {
     const now = c[k];
     if (before === now || ctx.skipped) continue;
     const name = ctx.names[k]; // what the test calls it: got and want, or for example sum and expected
-    const assigned = new RegExp(`\\b${escape(name)}\\s*:?=`).test(ctx.lineText);
+    const assigned = isSet(name, ctx.lineText);
     if (now === null) {
       if (!startsTest) err(`${sat}: compare.${k} went back to null, but no test starts in this step`);
     } else if (k === "got" ? /\bfmt\.Print/.test(ctx.lineText) : isOutputComment(ctx.lineText)) {
@@ -223,8 +225,8 @@ function checkCall(s, prev, sat, ctx, got, err) {
   const answered = prev && isObj(prev.call) && isStr(prev.call.returned) ? prev.call : null;
   if (answered) {
     if (!(ctx.fileName === ctx.testName && ctx.line === answered.line)) err(`${sat}: the step after "returned" must be on line ${answered.line} of ${ctx.testName}`);
-    const said = answered.returned.replace(/^"(.*)"$/s, "$1");
-    const kept = new RegExp(`\\b${escape(ctx.names.got)}\\s*:?=`).test(ctx.lineText); // an example has no got of its own
+    const said = (/^"([^"]*)", /.exec(answered.returned) ?? /^"(.*)"$/s.exec(answered.returned))?.[1] ?? answered.returned; // of two results, the first
+    const kept = isSet(ctx.names.got, ctx.lineText); // an example has no got of its own
     if (kept && got !== said) err(`${sat}: compare.got must be the answer ${answered.returned} the step before returned (it is ${got === null ? "null" : quote(got)})`);
   }
   return call;

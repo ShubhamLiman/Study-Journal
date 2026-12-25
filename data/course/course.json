@@ -48,7 +48,8 @@
         "iteration",
         "arrays-and-slices",
         "structs-methods-interfaces",
-        "pointers-and-errors"
+        "pointers-and-errors",
+        "maps-with-tests"
       ]
     },
     {

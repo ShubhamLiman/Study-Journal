@@ -57,6 +57,8 @@
   ],
   "authorNotes": [
     "The author's first failure message had got and want swapped; the author fixed it.",
-    "The author tried `%v` inside `String()`, and `go test` reported the recursive call."
+    "The author tried `%v` inside `String()`, and `go test` reported the recursive call.",
+    "The author expected two `errors.New` with the same text to be equal. The test said they are not.",
+    "The author forgot `t.Helper()` in `assertNoError` at first."
   ]
 }

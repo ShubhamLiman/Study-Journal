@@ -301,7 +301,7 @@ In the JSON, the fields below take the place of `tour`, `program`, `traces`, `gu
 - `rounds`: 1 to 8 of `{ title, date, stages }`, one per lesson. A stage is `{ id, phase, note, command, files, steps }`: `phase` is `red`, `green`, `refactor` or `try` (an experiment, which may end in any way; a refactor may follow a green stage, a refactor, or a try that passed), `note` says in one line what changed, `command` is `go test`, `go test -v`, `go test -bench=.` or `go test -bench=. -benchmem`, and `files` is the test file and then the code file, each `{ name, code }`. The page marks the lines that are new compared with the stage before. Optional in a stage:
   - `commit`: the learner's commit in `../LEARN_GO` that has exactly this code. The page shows it.
   - `label`: the name of an experiment on its tab, for example `With t.Helper()`.
-  - `names`: `{ got, want }`, what the test calls the two values, for example `sum` and `expected`.
+  - `names`: `{ got, want }`, what the test calls the two values, for example `sum` and `expected`. A line may set two names (`got, err := f()`): then `returned` is both answers, `"text", nil`, and `got` is the first.
   - `focus`: `"test"` gives the test file more room, when the stage is about the test itself.
 - `updatedOn` (optional): the day the learner went on with this chapter.
 - `programNote` (optional): one line under the player. `reading`: `[{ text, meaning }]`, lines of output and what they say.
