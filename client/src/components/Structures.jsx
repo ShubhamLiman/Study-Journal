@@ -98,9 +98,12 @@ function ArrayView({ s, prev, stepKey }) {
             const changed = pv && (i >= pv.length || !same(pv[i], v));
             return (
               <div key={`${i}-${changed ? stepKey : 'x'}`} data-idx={i} className="flex shrink-0 flex-col items-center">
-                <div className="flex h-10 flex-col items-center justify-end">
-                  <PointerNames names={byIndex[i]} />
-                </div>
+                {/* an array that never has a pointer (no "pointers" at all) needs no room for its name */}
+                {s.pointers && (
+                  <div className="flex h-10 flex-col items-center justify-end">
+                    <PointerNames names={byIndex[i]} />
+                  </div>
+                )}
                 <div className={cell(hl, changed, compact)} data-now={hl ? 'true' : undefined}>{fmt(v)}</div>
                 <div className="mt-1 font-mono text-xs tabular-nums text-dim">{i}</div>
               </div>
@@ -975,7 +978,7 @@ export default function StructureCard({ s, prev, stepKey, half = false }) {
   const R = RENDERERS[s.kind] || Fallback;
   const p = prev && prev.kind === s.kind && prev.name === s.name ? prev : null;
   return (
-    <div className={`min-w-0 ${half ? 'max-w-[calc(50%-1rem)]' : 'max-w-full'} ${wholeRow(s) ? 'w-full' : ''}`}>
+    <div className={`min-w-0 ${half ? 'max-w-[calc(50%-1rem)]' : 'max-w-full'} ${wholeRow(s) ? 'w-full' : ''} ${s.kind === 'array' && !s.pointers ? 'self-end' : ''}`}>
       <R s={s} prev={p} stepKey={stepKey} />
     </div>
   );

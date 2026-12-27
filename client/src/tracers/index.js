@@ -29,6 +29,7 @@ import { invertBinaryTreeTracer } from "./invert-binary-tree.js";
 import { maximumDepthOfBinaryTreeTracer } from "./maximum-depth-of-binary-tree.js";
 import { sameTreeTracer } from "./same-tree.js";
 import { climbingStairsMemoTracer, climbingStairsPlainTracer } from "./climbing-stairs.js";
+import { beautifulArrayTracer } from "./beautiful-array.js";
 
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
@@ -52,6 +53,7 @@ const TRACERS = {
   "same-tree": sameTreeTracer,
   "climbing-stairs/recursion": climbingStairsPlainTracer,
   "climbing-stairs/memo": climbingStairsMemoTracer,
+  "beautiful-array": beautifulArrayTracer,
 };
 
 /** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */

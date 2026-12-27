@@ -158,7 +158,7 @@ A step:
 
 Structure kinds:
 
-- `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`
+- `array`: `{ kind, name, values, pointers: { label: index }, highlight: [indices] }`. Leave `pointers` out for an array that never has one: it then takes less height (see `next` in `beautiful-array.json`)
 - `list`: `{ kind, name, nodes: [{ id, val, next }], pointers: { name: id or null }, highlight: [ids] }`. A linked list (see `reverse-linked-list.json`). The nodes are drawn in the order given and never move; `next` is the id of a neighbour or `null`, so a reversal shows as arrows that turn around. A pointer that is `null` points to the nil box at the end.
   - With `layout: "rows"` and `cols` (1 to 8), every node also has `row` (0 top, 1 middle, 2 bottom) and `col` (0 to cols - 1), and `next` may be any node: the arrows are straight lines between the rows (see `merge-two-sorted-lists.json`, where the dummy is in the middle row, list1 on top and list2 below, and each node's column is its place in the merged list). A node keeps its row, column and value in every step of a trace, and `cols` stays the same. Pointer names stand above nodes in rows 0 and 1 and below nodes in row 2; the nil box is in the middle row, one column after the last.
   - With `layout: "cycle"`, the nodes stand in one row and each points to the one after it; only the last one is free: its `next` is `null`, or the id of any node, itself included (see `linked-list-cycle.json`). That arrow back runs below the row. The nil box is only drawn when the last node points to nil. Up to 8 nodes stay in view.

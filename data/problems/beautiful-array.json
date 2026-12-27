@@ -1,0 +1,1959 @@
+{
+  "slug": "beautiful-array",
+  "number": 16,
+  "title": "Beautiful Array",
+  "difficulty": "Medium",
+  "pattern": "Divide and Conquer",
+  "tags": [
+    "array",
+    "math",
+    "odd and even"
+  ],
+  "source": {
+    "name": "LeetCode",
+    "url": "https://leetcode.com/problems/beautiful-array/"
+  },
+  "solvedOn": "2026-12-26",
+  "learnerCodePath": "beautifularray/main.go",
+  "statement": "Put the numbers from 1 to `n` in an order that is **beautiful**, and return it.\n\nAn order is beautiful when no number lies exactly in the middle between a number before it and a number after it. In other words: for places `i < k < j`, `2 * nums[k]` is never equal to `nums[i] + nums[j]`.\n\nThere is always at least one such order. If there are more, any of them is right.",
+  "constraints": [
+    "1 <= n <= 1000",
+    "Every number from 1 to n is there exactly once"
+  ],
+  "examples": [
+    {
+      "input": "n = 3",
+      "output": "[1, 3, 2]",
+      "explanation": "[1, 2, 3] is not beautiful: 2 stands between 1 and 3, and it is exactly their middle. In [1, 3, 2] that does not happen."
+    },
+    {
+      "input": "n = 5",
+      "output": "[1, 5, 3, 2, 4]",
+      "explanation": "For example, 5 stands between 1 and 3, but their middle is 2."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "2",
+      "expected": "[1, 2]",
+      "note": "two numbers have nothing between them"
+    },
+    {
+      "input": "5",
+      "expected": "[1, 5, 3, 2, 4]",
+      "note": "other beautiful orders are right too"
+    },
+    {
+      "input": "10",
+      "expected": "[1, 9, 5, 3, 7, 2, 10, 6, 4, 8]",
+      "note": "the loop goes round four times"
+    },
+    {
+      "input": "1",
+      "expected": "[1]",
+      "note": "the smallest array"
+    }
+  ],
+  "hints": [
+    "When is `nums[i] + nums[j]` never equal to `2 * nums[k]`? Think about odd and even: `2 * nums[k]` is always even.",
+    "An odd number plus an even number is odd. So put all odd numbers on the left and all even numbers on the right. Now a bad three can only be inside one half.",
+    "Take a beautiful array and double every number: it stays beautiful, and all numbers are even. Double and subtract 1: still beautiful, and all are odd. So you can build a big answer from a small one. Which array is the smallest?"
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// beautifulArray returns the numbers 1 to n in a beautiful order.\nfunc beautifulArray(n int) []int {\n\t// Write your code here.\n\treturn nil\n}\n\n// isBeautiful checks an answer, because more than one order can be right.\nfunc isBeautiful(nums []int, n int) bool {\n\tseen := map[int]bool{}\n\tfor _, v := range nums {\n\t\tif v < 1 || v > n || seen[v] {\n\t\t\treturn false\n\t\t}\n\t\tseen[v] = true\n\t}\n\tfor i := range nums {\n\t\tfor j := i + 1; j < len(nums); j++ {\n\t\t\tfor k := i + 1; k < j; k++ {\n\t\t\t\tif 2*nums[k] == nums[i]+nums[j] {\n\t\t\t\t\treturn false\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n\treturn len(nums) == n\n}\n\nfunc main() {\n\t// Each line: your array, whether it is beautiful, then what that should be.\n\tfor _, n := range []int{1, 2, 3, 5, 10} {\n\t\tnums := beautifulArray(n)\n\t\tfmt.Println(nums, isBeautiful(nums, n), \"  want:\", true)\n\t}\n}\n",
+  "approach": {
+    "summary": "Grow the answer from `[1]`. Every round makes an **odd half** (`2*r - 1`) and an **even half** (`2*r`) out of the array so far, and puts them side by side.",
+    "steps": [
+      "Start with `[1]`, which is beautiful.",
+      "In every round, go through the array twice: first add `2*r - 1` for every number, then `2*r`. Leave out what is above `n`.",
+      "A number from the left half and one from the right half are odd and even. Their sum is odd, and `2 * nums[k]` is even, so they can never make a bad three.",
+      "Inside one half nothing can go wrong either: all numbers were doubled (and moved by 1) in the same way, so a middle there would have been a middle before.",
+      "Stop when the array has `n` numbers. It gets about twice as long each time: 1 + 2 + 4 + … + n is less than 3n steps, so the time is O(n)."
+    ],
+    "time": "O(n)",
+    "space": "O(n)",
+    "alternatives": [
+      {
+        "name": "Try every order",
+        "time": "O(n! · n³)",
+        "space": "O(n)",
+        "note": "Make all orders and check every three numbers. Already hopeless for n = 15."
+      },
+      {
+        "name": "The same idea with recursion",
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "note": "Ask for the answer for half of n, once for the odd and once for the even numbers. The same small answers are worked out again and again."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func beautifulArray(n int) []int {\n\tres := []int{1}\n\tfor len(res) < n {\n\t\tnext := []int{}\n\t\tfor _, r := range res {\n\t\t\tif 2*r-1 <= n {\n\t\t\t\tnext = append(next, 2*r-1)\n\t\t\t}\n\t\t}\n\t\tfor _, r := range res {\n\t\t\tif 2*r <= n {\n\t\t\t\tnext = append(next, 2*r)\n\t\t\t}\n\t\t}\n\t\tres = next\n\t}\n\treturn res\n}",
+    "rust": "pub fn beautiful_array(n: i32) -> Vec<i32> {\n    let mut res = vec![1];\n    while (res.len() as i32) < n {\n        let mut next = Vec::new();\n        for &r in &res {\n            if 2 * r - 1 <= n {\n                next.push(2 * r - 1);\n            }\n        }\n        for &r in &res {\n            if 2 * r <= n {\n                next.push(2 * r);\n            }\n        }\n        res = next;\n    }\n    res\n}",
+    "python": "def beautiful_array(n):\n    res = [1]\n    while len(res) < n:\n        bigger = []\n        for r in res:\n            if 2 * r - 1 <= n:\n                bigger.append(2 * r - 1)\n        for r in res:\n            if 2 * r <= n:\n                bigger.append(2 * r)\n        res = bigger\n    return res",
+    "java": "import java.util.ArrayList;\nimport java.util.List;\n\nclass Solution {\n    public int[] beautifulArray(int n) {\n        List<Integer> res = new ArrayList<>(List.of(1));\n        while (res.size() < n) {\n            List<Integer> next = new ArrayList<>();\n            for (int r : res) {\n                if (2 * r - 1 <= n) {\n                    next.add(2 * r - 1);\n                }\n            }\n            for (int r : res) {\n                if (2 * r <= n) {\n                    next.add(2 * r);\n                }\n            }\n            res = next;\n        }\n        return res.stream().mapToInt(i -> i).toArray();\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "five",
+      "label": "n = 5  →  [1, 5, 3, 2, 4]",
+      "title": "Five numbers",
+      "input": {
+        "n": 5
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 6
+          },
+          "explain": "Start with the array for n = 1. One number is always beautiful.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 1 number, and we need 5. Go round again.",
+          "vars": {
+            "n": 5
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 8
+          },
+          "explain": "An empty array for the bigger answer.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 1 turns into 2 × 1 - 1 = 1. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 1 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 1 turns into 2 × 1 = 2. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 16
+          },
+          "explain": "Put 2 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                2
+              ],
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 11,
+            "java": 19
+          },
+          "explain": "next takes the place of res. It holds 1 to 2, odd numbers first.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 2 numbers, and we need 5. Go round again.",
+          "vars": {
+            "n": 5
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 8
+          },
+          "explain": "An empty array for the bigger answer.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 1 turns into 2 × 1 - 1 = 1. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 1 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 2 turns into 2 × 2 - 1 = 3. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 3 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                3
+              ],
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 1 turns into 2 × 1 = 2. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                3
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 16
+          },
+          "explain": "Put 2 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                3,
+                2
+              ],
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 2 turns into 2 × 2 = 4. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                3,
+                2
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 16
+          },
+          "explain": "Put 4 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 11,
+            "java": 19
+          },
+          "explain": "next takes the place of res. It holds 1 to 4, odd numbers first.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 4 numbers, and we need 5. Go round again.",
+          "vars": {
+            "n": 5
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 8
+          },
+          "explain": "An empty array for the bigger answer.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 1 turns into 2 × 1 - 1 = 1. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 1 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 3 turns into 2 × 3 - 1 = 5. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 3
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 5 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5
+              ],
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 2 turns into 2 × 2 - 1 = 3. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 3 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3
+              ],
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 4 turns into 2 × 4 - 1 = 7. That is above 5: leave it out.",
+          "vars": {
+            "n": 5,
+            "r": 4
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 3
+              },
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 1 turns into 2 × 1 = 2. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 16
+          },
+          "explain": "Put 2 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3,
+                2
+              ],
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 3 turns into 2 × 3 = 6. That is above 5: leave it out.",
+          "vars": {
+            "n": 5,
+            "r": 3
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 1
+              },
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3,
+                2
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 2 turns into 2 × 2 = 4. That fits.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3,
+                2
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 16
+          },
+          "explain": "Put 4 at the end of next.",
+          "vars": {
+            "n": 5,
+            "r": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 2
+              },
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3,
+                2,
+                4
+              ],
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 4 turns into 2 × 4 = 8. That is above 5: leave it out.",
+          "vars": {
+            "n": 5,
+            "r": 4
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                3,
+                2,
+                4
+              ],
+              "pointers": {
+                "r": 3
+              },
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                5,
+                3,
+                2,
+                4
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 11,
+            "java": 19
+          },
+          "explain": "next takes the place of res. It holds 1 to 5, odd numbers first.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                5,
+                3,
+                2,
+                4
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 5 numbers: that is all we need.",
+          "vars": {
+            "n": 5
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                5,
+                3,
+                2,
+                4
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 12,
+            "java": 21
+          },
+          "explain": "Return the beautiful array for 5.",
+          "vars": {
+            "n": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                5,
+                3,
+                2,
+                4
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": [
+            1,
+            5,
+            3,
+            2,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "label": "n = 2  →  [1, 2]",
+      "title": "Two numbers",
+      "input": {
+        "n": 2
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 6
+          },
+          "explain": "Start with the array for n = 1. One number is always beautiful.",
+          "vars": {
+            "n": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 1 number, and we need 2. Go round again.",
+          "vars": {
+            "n": 2
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 8
+          },
+          "explain": "An empty array for the bigger answer.",
+          "vars": {
+            "n": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 6,
+            "java": 10
+          },
+          "explain": "Odd half: 1 turns into 2 × 1 - 1 = 1. That fits.",
+          "vars": {
+            "n": 2,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r-1 <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Put 1 at the end of next.",
+          "vars": {
+            "n": 2,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 15
+          },
+          "explain": "Even half: 1 turns into 2 × 1 = 2. That fits.",
+          "vars": {
+            "n": 2,
+            "r": 1
+          },
+          "check": {
+            "expr": "2*r <= n",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1
+              ],
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 12,
+            "python": 10,
+            "java": 16
+          },
+          "explain": "Put 2 at the end of next.",
+          "vars": {
+            "n": 2,
+            "r": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "r": 0
+              },
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "next",
+              "values": [
+                1,
+                2
+              ],
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 11,
+            "java": 19
+          },
+          "explain": "next takes the place of res. It holds 1 to 2, odd numbers first.",
+          "vars": {
+            "n": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 2 numbers: that is all we need.",
+          "vars": {
+            "n": 2
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 12,
+            "java": 21
+          },
+          "explain": "Return the beautiful array for 2.",
+          "vars": {
+            "n": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1,
+                2
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one",
+      "label": "n = 1  →  [1]",
+      "title": "One number",
+      "input": {
+        "n": 1
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 6
+          },
+          "explain": "Start with the array for n = 1. One number is always beautiful.",
+          "vars": {
+            "n": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 7
+          },
+          "explain": "res has 1 number: that is all we need.",
+          "vars": {
+            "n": 1
+          },
+          "check": {
+            "expr": "len(res) < n",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 12,
+            "java": 21
+          },
+          "explain": "Return the beautiful array for 1.",
+          "vars": {
+            "n": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "res",
+              "values": [
+                1
+              ],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": [
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}
