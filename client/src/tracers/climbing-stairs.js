@@ -1,5 +1,6 @@
-// Tracers for "Climbing Stairs": plain recursion, and recursion that remembers its answers (memoization).
-// Both draw the tree of calls: a node is one call, and the number in it is its n. No browser APIs.
+// Tracers for "Climbing Stairs": plain recursion, recursion that remembers its answers (memoization), and a loop
+// from the bottom up. The first two draw the tree of calls: a node is one call, and the number in it is its n.
+// The loop draws one bar per staircase. No browser APIs.
 
 const MAX_N = 5; // the tree of calls then has four levels, which is what fits
 
@@ -23,6 +24,14 @@ const MEMO = {
   add: { go: 11, rust: 13, python: 8, java: 20 }, //   memo[n] = climb(n-1, memo) + climb(n-2, memo)
   store: { go: 11, rust: 14, python: 8, java: 20 },
   ret: { go: 12, rust: 15, python: 9, java: 21 }, //   return memo[n]
+};
+const UP = {
+  small: { go: 2, rust: 2, python: 2, java: 3 }, //    if n > 0 && n <= 3
+  smallRet: { go: 3, rust: 3, python: 3, java: 4 }, // return n
+  start: { go: 5, rust: 5, python: 4, java: 7 }, //    a, b := 2, 3
+  loop: { go: 6, rust: 6, python: 5, java: 8 }, //     for i := 4; i <= n; i++
+  add: { go: 7, rust: 7, python: 6, java: 11 }, //     a, b = b, a+b
+  ret: { go: 9, rust: 9, python: 7, java: 13 }, //     return b
 };
 
 const ways = (k) => (k === 1 ? "1 way" : `${k} ways`);
@@ -105,6 +114,40 @@ function run({ n }, remember) {
   return { label: `n = ${n}  →  ${result}`, steps };
 }
 
+/** From the bottom up: only the last two answers, a and b, are kept. */
+function runUp({ n }) {
+  const steps = [];
+  const known = [1, 1, 2, 3]; // the ways for 0, 1, 2 and 3 steps, for the drawing
+  let a;
+  let b;
+  const push = (lines, explain, { vars = {}, check, returned = null, highlight = [] } = {}) => {
+    const step = { lines: { ...lines }, explain, vars: { n, ...(a === undefined ? {} : { a, b }), ...vars } };
+    if (check) step.check = check;
+    const top = known.length - 1;
+    step.structures = a === undefined ? [] : [{ kind: "bars", name: "ways", values: [...known], pointers: { a: top - 1, b: top }, highlight: [...highlight], labels: { value: "ways", index: "step", count: false } }];
+    steps.push({ ...step, returned });
+  };
+  const small = n <= 3;
+  push(UP.small, small ? `${n === 1 ? "1 step is" : `${n} steps are`} not more than 3.` : `${n} steps are more than 3.`, { check: { expr: "n > 0 && n <= 3", value: small } });
+  if (small) push(UP.smallRet, `For 1, 2 and 3 steps the answer is the number itself: ${n}.`, { returned: n });
+  else {
+    [a, b] = [2, 3];
+    push(UP.start, "a is the answer for 2 steps, b the answer for 3 steps.", { highlight: [2, 3] });
+    for (let i = 4; ; i++) {
+      const go = i <= n;
+      push(UP.loop, go ? `Next: a staircase with ${i} steps.` : `${i} is more than ${n}, so b is the answer for ${n} steps.`, { vars: go ? { i } : {}, check: { expr: "i <= n", value: go } });
+      if (!go) break;
+      const sum = a + b;
+      const text = `${i} steps: ${a} + ${b} = ${sum} ways. b moves up to it, and a takes the old b.`;
+      known.push(sum);
+      [a, b] = [b, sum];
+      push(UP.add, text, { vars: { i }, highlight: [i] });
+    }
+    push(UP.ret, `Return b: ${b}.`, { returned: b, highlight: [n] });
+  }
+  return { label: `n = ${n}  →  ${steps.at(-1).returned}`, steps };
+}
+
 function parse(text) {
   const s = String(text ?? "").trim().replace(/^n\s*=\s*/i, "");
   if (!s) return { ok: false, error: `Type the number of steps, 1 to ${MAX_N}.` };
@@ -115,7 +158,8 @@ function parse(text) {
   return { ok: true, args: { n } };
 }
 
-const tracer = (remember) => ({ inputName: "n", placeholder: "4", hint: `The number of steps, 1 to ${MAX_N}`, parse, run: (args) => run(args, remember) });
+const tracer = (runIt) => ({ inputName: "n", placeholder: "4", hint: `The number of steps, 1 to ${MAX_N}`, parse, run: runIt });
 
-export const climbingStairsPlainTracer = tracer(false);
-export const climbingStairsMemoTracer = tracer(true);
+export const climbingStairsPlainTracer = tracer((args) => run(args, false));
+export const climbingStairsMemoTracer = tracer((args) => run(args, true));
+export const climbingStairsBottomUpTracer = tracer(runUp);

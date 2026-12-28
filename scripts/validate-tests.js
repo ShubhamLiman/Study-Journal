@@ -471,12 +471,26 @@ function checkRound(round, i, ctx, err) {
   round.stages.forEach((st, j) => checkStage(st, `${at}, stage ${isObj(st) && isStr(st.id) ? quote(st.id) : j + 1}`, round, ctx, err));
 }
 
+function checkProject(p, err) {
+  if (!isObj(p)) return err(`"project" must be an object`);
+  if (!isStr(p.text)) err(`project: "text" must be a non-empty string`);
+  if (!isObj(p.file) || !isStr(p.file.name) || !isStr(p.file.code)) err(`project: "file" needs a name and code`);
+  if (!Array.isArray(p.runs) || !p.runs.length) return err(`project: "runs" must be a non-empty array`);
+  p.runs.forEach((r, i) => {
+    for (const key of ["command", "output", "meaning"]) if (!isStr(r?.[key])) err(`project, run ${i + 1}: "${key}" must be a non-empty string`);
+  });
+}
+
 export function checkTestContent(c, err) {
   if (!isObj(c)) return err(`a test concept must be an object`);
   for (const key of NOT_USED) {
     if (c[key] !== undefined) err(`"${key}" is not used by a test concept`);
   }
-  if (!isObj(c.chapter)) err(`"chapter" must be an object with a page and a url`);
+  // a page is about a chapter of the book, or about a project of the author's own
+  if (c.project !== undefined) {
+    if (c.chapter !== undefined) err(`"chapter" and "project" cannot both be there`);
+    checkProject(c.project, err);
+  } else if (!isObj(c.chapter)) err(`"chapter" must be an object with a page and a url`);
   else {
     if (!isStr(c.chapter.page)) err(`chapter: "page" must be a non-empty string`);
     if (typeof c.chapter.url !== "string" || !c.chapter.url.startsWith(URL_START) || c.chapter.url.length === URL_START.length) {

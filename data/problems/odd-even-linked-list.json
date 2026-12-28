@@ -1,0 +1,3020 @@
+{
+  "slug": "odd-even-linked-list",
+  "number": 17,
+  "title": "Odd Even Linked List",
+  "difficulty": "Medium",
+  "pattern": "Linked List",
+  "tags": [
+    "linked list",
+    "two pointers"
+  ],
+  "source": {
+    "name": "LeetCode",
+    "url": "https://leetcode.com/problems/odd-even-linked-list/"
+  },
+  "solvedOn": "2026-12-28",
+  "learnerCodePath": "oddevenlinkedlist/main.go",
+  "statement": "You are given `head`, the first node of a singly linked list. Put all nodes at **odd positions** first, then all nodes at **even positions**, and return the head.\n\nThe first node is at position 1, so it is odd. The second one is even, and so on. Only the position counts, not the value in the node. Inside each group the nodes keep their order.\n\nDo it with O(1) extra space: change the arrows, and make no new nodes.",
+  "constraints": [
+    "The list has 0 to 10,000 nodes",
+    "-1,000,000 <= Node.val <= 1,000,000",
+    "O(n) time and O(1) extra space"
+  ],
+  "examples": [
+    {
+      "input": "head = 1 -> 2 -> 3 -> 4 -> 5",
+      "output": "1 -> 3 -> 5 -> 2 -> 4",
+      "explanation": "Positions 1, 3 and 5 come first, then positions 2 and 4."
+    },
+    {
+      "input": "head = 2 -> 1 -> 3 -> 5 -> 6 -> 4 -> 7",
+      "output": "2 -> 3 -> 6 -> 7 -> 1 -> 5 -> 4",
+      "explanation": "The values do not matter: 2 is at position 1, so it belongs to the odd group."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "1 -> 2 -> 3 -> 4 -> 5",
+      "expected": "1 -> 3 -> 5 -> 2 -> 4",
+      "note": "positions and values happen to match"
+    },
+    {
+      "input": "2 -> 1 -> 3 -> 5 -> 6 -> 4 -> 7",
+      "expected": "2 -> 3 -> 6 -> 7 -> 1 -> 5 -> 4",
+      "note": "position, not value: 2 is at an odd place"
+    },
+    {
+      "input": "(empty)",
+      "expected": "(empty)",
+      "note": "head is nil: no node to touch"
+    },
+    {
+      "input": "1",
+      "expected": "1",
+      "note": "one node: nothing to move"
+    },
+    {
+      "input": "1 -> 2",
+      "expected": "1 -> 2",
+      "note": "one odd and one even: already in order"
+    },
+    {
+      "input": "1 -> 2 -> 3 -> 4 -> 5 -> 6",
+      "expected": "1 -> 3 -> 5 -> 2 -> 4 -> 6",
+      "note": "my own: an even number of nodes"
+    }
+  ],
+  "hints": [
+    "Think of two chains: one for the odd positions and one for the even ones. Which node comes after node 1 in the odd chain?",
+    "The next odd node is always the one right after the current even node, and the next even node is the one right after that odd node. So keep one variable at the end of each chain.",
+    "In each round, link the odd end to `even.Next` and move it, then link the even end to `odd.Next` and move it. At the end, the odd chain has to point to the first even node. Did you remember which one that was?"
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\ntype ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\n// oddEvenList puts the nodes at odd positions first, then the ones at even positions.\nfunc oddEvenList(head *ListNode) *ListNode {\n\t// Write your code here.\n\treturn head\n}\n\n// build makes a linked list from numbers.\nfunc build(nums ...int) *ListNode {\n\tvar head *ListNode\n\tfor i := len(nums) - 1; i >= 0; i-- {\n\t\thead = &ListNode{Val: nums[i], Next: head}\n\t}\n\treturn head\n}\n\n// show turns a linked list into text.\nfunc show(n *ListNode) string {\n\ts := \"(empty)\"\n\tfor i := 0; n != nil; i++ {\n\t\tif i == 0 {\n\t\t\ts = fmt.Sprint(n.Val)\n\t\t} else {\n\t\t\ts += fmt.Sprint(\" -> \", n.Val)\n\t\t}\n\t\tn = n.Next\n\t}\n\treturn s\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(show(oddEvenList(build(1, 2, 3, 4, 5))), \"  want:\", \"1 -> 3 -> 5 -> 2 -> 4\")\n\tfmt.Println(show(oddEvenList(build(2, 1, 3, 5, 6, 4, 7))), \"  want:\", \"2 -> 3 -> 6 -> 7 -> 1 -> 5 -> 4\")\n\tfmt.Println(show(oddEvenList(build())), \"  want:\", \"(empty)\")\n\tfmt.Println(show(oddEvenList(build(1))), \"  want:\", \"1\")\n\tfmt.Println(show(oddEvenList(build(1, 2))), \"  want:\", \"1 -> 2\")\n\tfmt.Println(show(oddEvenList(build(1, 2, 3, 4, 5, 6))), \"  want:\", \"1 -> 3 -> 5 -> 2 -> 4 -> 6\")\n}\n",
+  "approach": {
+    "summary": "Take the list apart into **two chains** while you walk along it: one through the odd places, one through the even places. At the end, hang the even chain after the odd one.",
+    "steps": [
+      "With no node or one node there is nothing to do: return head.",
+      "odd is the end of the odd chain and even the end of the even chain. evenHead remembers the first even node.",
+      "The next odd node is right behind even. So odd.Next = even.Next, and odd moves there.",
+      "Now the next even node is right behind odd. So even.Next = odd.Next, and even moves there.",
+      "Stop when even is nil (an odd number of nodes) or has nothing behind it (an even number).",
+      "odd.Next = evenHead joins the two chains. The head never changed.",
+      "Each round moves on by two nodes, so the time is O(n). Three extra pointers are all it needs: O(1) space.",
+      "In Rust a node has only one owner. So the loop takes the even node out with take() and hangs it on a list of its own."
+    ],
+    "time": "O(n)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Copy the values into two slices",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "Easy to write, but it needs memory for every value, and the task asks for O(1)."
+      },
+      {
+        "name": "Move each odd node to the front part",
+        "time": "O(n)",
+        "space": "O(1)",
+        "note": "Unhook every odd node and put it behind the last odd one. It works, but each move changes three arrows."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "type ListNode struct {\n\tVal  int\n\tNext *ListNode\n}\n\nfunc oddEvenList(head *ListNode) *ListNode {\n\tif head == nil || head.Next == nil {\n\t\treturn head\n\t}\n\todd := head\n\teven := head.Next\n\tevenHead := even\n\tfor even != nil && even.Next != nil {\n\t\todd.Next = even.Next\n\t\todd = odd.Next\n\t\teven.Next = odd.Next\n\t\teven = even.Next\n\t}\n\todd.Next = evenHead\n\treturn head\n}",
+    "rust": "type List = Option<Box<ListNode>>;\n\npub struct ListNode {\n    pub val: i32,\n    pub next: List,\n}\n\nfn odd_even_list(mut head: List) -> List {\n    let mut even_head: List = None;\n    let mut odd = head.as_mut()?;\n    let mut even = &mut even_head;\n    while odd.next.as_ref().is_some_and(|e| e.next.is_some()) {\n        let mut e = odd.next.take().unwrap();\n        odd.next = e.next.take();\n        odd = odd.next.as_mut().unwrap();\n        *even = Some(e);\n        even = &mut even.as_mut().unwrap().next;\n    }\n    *even = odd.next.take();\n    odd.next = even_head;\n    head\n}",
+    "python": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\n\ndef odd_even_list(head):\n    if head is None or head.next is None:\n        return head\n    odd = head\n    even = head.next\n    even_head = even\n    while even is not None and even.next is not None:\n        odd.next = even.next\n        odd = odd.next\n        even.next = odd.next\n        even = even.next\n    odd.next = even_head\n    return head",
+    "java": "class ListNode {\n    int val;\n    ListNode next;\n}\n\nclass Solution {\n    public ListNode oddEvenList(ListNode head) {\n        if (head == null || head.next == null) {\n            return head;\n        }\n        ListNode odd = head;\n        ListNode even = head.next;\n        ListNode evenHead = even;\n        while (even != null && even.next != null) {\n            odd.next = even.next;\n            odd = odd.next;\n            even.next = odd.next;\n            even = even.next;\n        }\n        odd.next = evenHead;\n        return head;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "five",
+      "label": "[1, 2, 3, 4, 5]  →  [1, 3, 5, 2, 4]",
+      "title": "Five nodes",
+      "input": {
+        "vals": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 10,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "There are at least two nodes, so there is something to do.",
+          "vars": {},
+          "check": {
+            "expr": "head.Next == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "odd is the end of the odd chain. It starts at the first node, 1.",
+          "vars": {
+            "odd": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "even is the end of the even chain. It starts at the second node, 2.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 9,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "evenHead remembers where the even chain begins. We need it at the very end.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "After 2 comes 3, the next odd place.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "check": {
+            "expr": "even.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 14,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "1 now points to 3 and skips 2.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 15,
+            "java": 16
+          },
+          "explain": "odd moves on to 3.",
+          "vars": {
+            "odd": 3,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 16,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "2 now points to 4 and skips 3.",
+          "vars": {
+            "odd": 3,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "even moves on to 4.",
+          "vars": {
+            "odd": 3,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "After 4 comes 5, the next odd place.",
+          "vars": {
+            "odd": 3,
+            "even": 4
+          },
+          "check": {
+            "expr": "even.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 14,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "3 now points to 5 and skips 4.",
+          "vars": {
+            "odd": 3,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 15,
+            "java": 16
+          },
+          "explain": "odd moves on to 5.",
+          "vars": {
+            "odd": 5,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 16,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "Nothing comes after 5, so 4 points to nil.",
+          "vars": {
+            "odd": 5,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "even moves on to nil.",
+          "vars": {
+            "odd": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": null,
+                "evenHead": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "even is nil: the list ended at an odd place.",
+          "vars": {
+            "odd": 5
+          },
+          "check": {
+            "expr": "even != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": null,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": null,
+                "evenHead": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 20,
+            "python": 18,
+            "java": 20
+          },
+          "explain": "Hang the even chain after the odd one: 5 points to evenHead, 2.",
+          "vars": {
+            "odd": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 1,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": null,
+                "evenHead": 1
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 21,
+            "python": 19,
+            "java": 21
+          },
+          "explain": "Return head. It is still the first node.",
+          "vars": {
+            "odd": 5
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 5,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": null,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 1,
+                  "row": 0,
+                  "col": 4
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": null,
+                "evenHead": 1
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": [
+            1,
+            3,
+            5,
+            2,
+            4
+          ]
+        }
+      ]
+    },
+    {
+      "id": "six",
+      "label": "[1, 2, 3, 4, 5, 6]  →  [1, 3, 5, 2, 4, 6]",
+      "title": "Six nodes",
+      "input": {
+        "vals": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 10,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "There are at least two nodes, so there is something to do.",
+          "vars": {},
+          "check": {
+            "expr": "head.Next == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "odd is the end of the odd chain. It starts at the first node, 1.",
+          "vars": {
+            "odd": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "even is the end of the even chain. It starts at the second node, 2.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 9,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "evenHead remembers where the even chain begins. We need it at the very end.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "After 2 comes 3, the next odd place.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "check": {
+            "expr": "even.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 14,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "1 now points to 3 and skips 2.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 15,
+            "java": 16
+          },
+          "explain": "odd moves on to 3.",
+          "vars": {
+            "odd": 3,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 2,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 16,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "2 now points to 4 and skips 3.",
+          "vars": {
+            "odd": 3,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "even moves on to 4.",
+          "vars": {
+            "odd": 3,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "After 4 comes 5, the next odd place.",
+          "vars": {
+            "odd": 3,
+            "even": 4
+          },
+          "check": {
+            "expr": "even.Next != nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 3,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 14,
+            "rust": 14,
+            "python": 14,
+            "java": 15
+          },
+          "explain": "3 now points to 5 and skips 4.",
+          "vars": {
+            "odd": 3,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 2,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 15,
+            "rust": 15,
+            "python": 15,
+            "java": 16
+          },
+          "explain": "odd moves on to 5.",
+          "vars": {
+            "odd": 5,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 4,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 16,
+            "rust": 16,
+            "python": 16,
+            "java": 17
+          },
+          "explain": "4 now points to 6 and skips 5.",
+          "vars": {
+            "odd": 5,
+            "even": 4
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 5,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 3,
+                "evenHead": 1
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 17,
+            "rust": 17,
+            "python": 17,
+            "java": 18
+          },
+          "explain": "even moves on to 6.",
+          "vars": {
+            "odd": 5,
+            "even": 6
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 5,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 5,
+                "evenHead": 1
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "Nothing comes after 6: no odd place is left.",
+          "vars": {
+            "odd": 5,
+            "even": 6
+          },
+          "check": {
+            "expr": "even.Next != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 5,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 5,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 5,
+                "evenHead": 1
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 20,
+            "python": 18,
+            "java": 20
+          },
+          "explain": "Hang the even chain after the odd one: 5 points to evenHead, 2.",
+          "vars": {
+            "odd": 5,
+            "even": 6
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 5,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 1,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 5,
+                "evenHead": 1
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 21,
+            "python": 19,
+            "java": 21
+          },
+          "explain": "Return head. It is still the first node.",
+          "vars": {
+            "odd": 5,
+            "even": 6
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 6,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 2,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": 3,
+                  "row": 2,
+                  "col": 1
+                },
+                {
+                  "id": 2,
+                  "val": 3,
+                  "next": 4,
+                  "row": 0,
+                  "col": 2
+                },
+                {
+                  "id": 3,
+                  "val": 4,
+                  "next": 5,
+                  "row": 2,
+                  "col": 3
+                },
+                {
+                  "id": 4,
+                  "val": 5,
+                  "next": 1,
+                  "row": 0,
+                  "col": 4
+                },
+                {
+                  "id": 5,
+                  "val": 6,
+                  "next": null,
+                  "row": 2,
+                  "col": 5
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 4,
+                "even": 5,
+                "evenHead": 1
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": [
+            1,
+            3,
+            5,
+            2,
+            4,
+            6
+          ]
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "label": "[1, 2]  →  [1, 2]",
+      "title": "Two nodes",
+      "input": {
+        "vals": [
+          1,
+          2
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 10,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "There are at least two nodes, so there is something to do.",
+          "vars": {},
+          "check": {
+            "expr": "head.Next == nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 10,
+            "rust": 10,
+            "python": 10,
+            "java": 11
+          },
+          "explain": "odd is the end of the odd chain. It starts at the first node, 1.",
+          "vars": {
+            "odd": 1
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 11,
+            "java": 12
+          },
+          "explain": "even is the end of the even chain. It starts at the second node, 2.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 12,
+            "rust": 9,
+            "python": 12,
+            "java": 13
+          },
+          "explain": "evenHead remembers where the even chain begins. We need it at the very end.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 13,
+            "rust": 12,
+            "python": 13,
+            "java": 14
+          },
+          "explain": "Nothing comes after 2: no odd place is left.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "check": {
+            "expr": "even.Next != nil",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 19,
+            "rust": 20,
+            "python": 18,
+            "java": 20
+          },
+          "explain": "Hang the even chain after the odd one: 1 points to evenHead, 2.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 20,
+            "rust": 21,
+            "python": 19,
+            "java": 21
+          },
+          "explain": "Return head. It is still the first node.",
+          "vars": {
+            "odd": 1,
+            "even": 2
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 2,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": 1,
+                  "row": 0,
+                  "col": 0
+                },
+                {
+                  "id": 1,
+                  "val": 2,
+                  "next": null,
+                  "row": 2,
+                  "col": 1
+                }
+              ],
+              "pointers": {
+                "head": 0,
+                "odd": 0,
+                "even": 1,
+                "evenHead": 1
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "id": "one",
+      "label": "[1]  →  [1]",
+      "title": "One node",
+      "input": {
+        "vals": [
+          1
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 7,
+            "rust": 10,
+            "python": 8,
+            "java": 8
+          },
+          "explain": "There is only one node.",
+          "vars": {},
+          "check": {
+            "expr": "head.Next == nil",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": null,
+                  "row": 0,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 10,
+            "python": 9,
+            "java": 9
+          },
+          "explain": "Nothing to move. Return head as it is.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "list",
+              "name": "list",
+              "layout": "rows",
+              "cols": 1,
+              "nodes": [
+                {
+                  "id": 0,
+                  "val": 1,
+                  "next": null,
+                  "row": 0,
+                  "col": 0
+                }
+              ],
+              "pointers": {
+                "head": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": [
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

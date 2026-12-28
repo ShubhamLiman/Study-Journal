@@ -28,6 +28,7 @@ const mapLines = (stage, f) => each(stage, 0, stage.steps.length - 1, (s) => { s
 const renameTest = (stage, from, to, firstStep = 0) => each(stage, firstStep, stage.steps.length - 1, (s) => { s.tests.forEach((t) => { if (t.name === from) t.name = to; }); });
 const cloneStage = (st, id, phase) => ({ ...structuredClone(st), id, phase: phase ?? st.phase });
 const cloneRound = (r, n) => ({ ...structuredClone(r), stages: r.stages.map((s) => ({ ...structuredClone(s), id: `${s.id}-copy${n}` })) });
+const project = () => ({ text: "What it does.", file: { name: "main.go", code: "package main\n" }, runs: [{ command: "go run .", output: "ok", meaning: "It works." }] });
 const code = (stage) => stage.files[1];
 const testFile = (stage) => stage.files[0];
 
@@ -45,6 +46,13 @@ const cases = [
   ["chapter url missing", (d) => { delete d.chapter.url; }, `chapter: "url" must start with`],
   ["chapter url on another site", (d) => { d.chapter.url = "https://example.com/hello-world"; }, `chapter: "url" must start with`],
   ["chapter url is only the start", (d) => { d.chapter.url = "https://quii.gitbook.io/learn-go-with-tests/"; }, `chapter: "url" must start with`],
+  ["a project in place of a chapter", (d) => { delete d.chapter; d.project = project(); }, null],
+  ["chapter and project together", (d) => { d.project = project(); }, `"chapter" and "project" cannot both be there`],
+  ["project is a string", (d) => { delete d.chapter; d.project = "wordstat"; }, `"project" must be an object`],
+  ["project without text", (d) => { delete d.chapter; d.project = project(); delete d.project.text; }, `project: "text" must be`],
+  ["project without code", (d) => { delete d.chapter; d.project = project(); d.project.file.code = ""; }, `project: "file" needs a name and code`],
+  ["project without runs", (d) => { delete d.chapter; d.project = project(); d.project.runs = []; }, `project: "runs" must be a non-empty array`],
+  ["project run without output", (d) => { delete d.chapter; d.project = project(); delete d.project.runs[0].output; }, `project, run 1: "output" must be`],
   ["programNote is optional", (d) => { delete d.programNote; }, null],
   ["programNote empty", (d) => { d.programNote = ""; }, `"programNote" must be a non-empty string`],
   ["programNote is a number", (d) => { d.programNote = 3; }, `"programNote" must be a non-empty string`],

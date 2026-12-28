@@ -122,6 +122,33 @@ function ReadingOutput({ rows }) {
   );
 }
 
+/** The program around the tested code, for a project of the author's own: its main file, and what it answers. */
+function Project({ project }) {
+  return (
+    <div className="mt-10">
+      <h3 className="mb-2 text-base font-bold text-ink">The whole program</h3>
+      <p className="mb-4 max-w-5xl leading-relaxed text-ink"><InlineText text={project.text} /></p>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+        <div className="panel self-start overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2 text-sm text-muted">
+            <code className="font-mono">{project.file.name}</code>
+            <CopyButton text={project.file.code} />
+          </div>
+          <div className="p-2"><CodeViewer code={project.file.code} lang="go" label={project.file.name} /></div>
+        </div>
+        <ol className="panel m-0 list-none divide-y divide-line self-start p-0">
+          {project.runs.map((r) => (
+            <li key={r.command} className="px-5 py-4">
+              <pre className="m-0 whitespace-pre-wrap break-words font-mono text-[15px] leading-relaxed"><span className="font-bold text-ink"><span className="select-none text-muted">&gt; </span>{r.command}</span>{`\n${r.output}`}</pre>
+              <p className="mt-2 leading-relaxed text-muted"><InlineText text={r.meaning} /></p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
 const capital = (s) => String(s).replace(/^./, (x) => x.toUpperCase());
 
 // place: where the page stands in the course (stage, number, previous, next)
@@ -167,6 +194,7 @@ function Page({ c, place }) {
             {c.taughtOn && (
               <span className="inline-flex items-center gap-1.5"><CalendarCheck size={14} aria-hidden /> The author learned this on {fmtDate(c.taughtOn)}{c.updatedOn && `, continued ${fmtDate(c.updatedOn)}`}</span>
             )}
+            {c.project && <span>A project of the author’s own</span>}
             {lesson?.url && (
               <a href={lesson.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 text-now hover:underline">
                 {isTest ? 'Learn Go with Tests' : 'A Tour of Go'}: {lesson.page || 'lesson'} <ExternalLink size={13} aria-hidden />
@@ -239,6 +267,7 @@ function Page({ c, place }) {
         <Section id="player" title="Run it" tight aside={versionSwitch}>
           {isTest ? <TestPlayer concept={c} /> : <ConceptPlayer key={`${c.slug}:${v.id ?? ''}`} concept={v} />}
           {reading.length > 0 && <ReadingOutput rows={reading} />}
+          {isTest && c.project && <Project project={c.project} />}
           {(guaranteed.length > 0 || varies.length > 0) && (
             <div className="mt-6 grid gap-5 md:grid-cols-2">
               {guaranteed.length > 0 && <BulletPanel title="Always the same" items={guaranteed} />}

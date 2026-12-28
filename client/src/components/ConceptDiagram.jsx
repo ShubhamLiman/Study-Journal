@@ -64,7 +64,7 @@ function cleanCycle(p) {
 function cleanPanels(diagram) {
   return arr(diagram?.panels).slice(0, 3).map((p) => {
     const kind = KINDS.includes(p?.kind) ? p.kind : 'timeline';
-    const head = { kind, title: str(p?.title), bad: p?.tone === 'bad', plain: (kind === 'graph' || kind === 'cycle') && p?.tone === 'plain', result: str(p?.result) };
+    const head = { kind, title: str(p?.title), bad: p?.tone === 'bad', time: p?.time !== false, plain: (kind === 'graph' || kind === 'cycle') && p?.tone === 'plain', result: str(p?.result) };
     if (kind === 'graph') return { ...head, ...cleanGraph(p) };
     if (kind === 'tree') return { ...head, ...cleanTree(p) };
     if (kind === 'cycle') return { ...head, ...cleanCycle(p) };
@@ -192,7 +192,7 @@ function Timeline({ p }) {
         className="min-w-(--w-stacked) space-y-1.5 xl:min-w-(--w)"
       >
         {p.rows.map((r, i) => <Row key={i} row={r} columns={p.columns} />)}
-        <TimeArrow />
+        {p.time && <TimeArrow />}
       </div>
     </div>
   );

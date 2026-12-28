@@ -403,7 +403,7 @@ function BarsView({ s, stepKey }) {
   const { value: valueLabel = 'value', index: indexLabel = 'index' } = s.labels ?? {};
   return (
     <div className="min-w-0 max-w-full">
-      <Title name={s.name} kind="bars" desc={countOf(values.length, indexLabel, `${indexLabel}s`)} />
+      <Title name={s.name} kind="bars" desc={s.labels?.count === false ? '' : countOf(values.length, indexLabel, `${indexLabel}s`)} />
       <div className="flex min-w-0">
         <div className="flex-none text-sm text-dim" style={{ paddingTop: `${CHART_H}rem` }} aria-hidden="true">
           <span className="flex h-8 items-center justify-end">{valueLabel}</span>
@@ -577,7 +577,8 @@ function Link({ right, left, compact }) {
  *
  * layout: "rows": three rows (0 top, 1 middle, 2 bottom) and `cols` columns, for lists that are merged
  * (two input lists and a dummy node). Each node has a fixed row and col, so nothing moves between steps;
- * `next` may be any node, drawn as a straight line from the node's next cell to the left edge of its target.
+ * `next` may be any node, drawn as a straight line from the node's next cell to the left edge of its target
+ * (to the top or bottom edge when the target is further to the left, so that the line does not cross it).
  * Names stand above nodes in rows 0 and 1 and below nodes in row 2. The nil box is in the middle row of one
  * extra column at the right end, which is always there so the drawing never changes width.
  *
@@ -744,8 +745,12 @@ function ListRows({ s, prev, stepKey }) {
               const sx = colX(n.col) + R_NODE_W - 8; // the dot in the next cell
               const sy = rowY(n.row) + R_NODE_H / 2;
               const turned = changedNode(n); // the arrow was rewired in this step
+              const backwards = t.col < n.col && t.row !== n.row;
+              const edge = sy + (t.row > n.row ? 1 : -1) * (R_NODE_H / 2 + 2); // a line back leaves its own node first
+              const tx = backwards ? colX(t.col) + 15 : colX(t.col) - 1;
+              const ty = backwards ? rowY(t.row) + (t.row > n.row ? -2 : R_NODE_H + 2) : rowY(t.row) + R_NODE_H / 2;
               return (
-                <path key={n.id} d={arrowPath(sx, sy, colX(t.col) - 1, rowY(t.row) + R_NODE_H / 2)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-colors duration-200 ${turned ? 'text-now' : 'text-stroke'}`} />
+                <path key={n.id} d={backwards ? `M ${sx} ${sy} L ${sx} ${edge} L ${tx} ${ty} ${arrowHead(sx, edge, tx, ty)}` : arrowPath(sx, sy, tx, ty)} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-colors duration-200 ${turned ? 'text-now' : 'text-stroke'}`} />
               );
             })}
           </svg>

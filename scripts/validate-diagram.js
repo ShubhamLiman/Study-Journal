@@ -147,6 +147,7 @@ function checkPanel(p, i, err) {
     else if (p.result.length > MAX_RESULT) err(`${at}: result is longer than ${MAX_RESULT} characters`);
     return (kind === "graph" ? checkGraph : kind === "cycle" ? checkCycle : checkTree)(p, at, err);
   }
+  if (p.time !== undefined && p.time !== false) err(`${at}: "time" may only be false (no arrow of time under the rows)`);
   const columnsOk = isInt(p.columns) && p.columns >= 2 && p.columns <= 12;
   if (!columnsOk) err(`${at}: columns must be an integer from 2 to 12`);
   if (!isStr(p.result)) err(`${at}: "result" must be a non-empty string`);

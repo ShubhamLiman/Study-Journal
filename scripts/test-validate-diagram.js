@@ -48,6 +48,8 @@ const cases = [
   ["plain tone on a timeline", (d) => { d.panels[0].tone = "plain"; }, `tone "plain" is only for a graph or a cycle panel`],
   ["panel tone unknown", (d) => { d.panels[0].tone = "ok"; }, "diagram panel 1: tone must be good or bad"],
   ["panel title missing", (d) => { delete d.panels[1].title; }, "diagram panel 2:"],
+  ["time false", (d) => { d.panels[0].time = false; }, null],
+  ["time true", (d) => { d.panels[0].time = true; }, `"time" may only be false`],
   ["columns 1", (d) => { d.panels[0].columns = 1; }, "columns must be an integer from 2 to 12"],
   ["columns 13", (d) => { d.panels[0].columns = 13; }, "columns must be an integer from 2 to 12"],
   ["columns not an integer", (d) => { d.panels[0].columns = 6.5; }, "columns must be an integer from 2 to 12"],

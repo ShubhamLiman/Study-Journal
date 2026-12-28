@@ -21,6 +21,7 @@
       {
         "title": "[3 4 5]",
         "tone": "good",
+        "time": false,
         "columns": 3,
         "result": "v[1:] is [4 5]: its sum is 9",
         "rows": [
@@ -65,6 +66,7 @@
       {
         "title": "[7]",
         "tone": "good",
+        "time": false,
         "columns": 3,
         "result": "v[1:] is empty: its sum is 0",
         "rows": [
@@ -94,6 +96,7 @@
       {
         "title": "[] (empty)",
         "tone": "bad",
+        "time": false,
         "columns": 3,
         "result": "No index 1: v[1:] panics",
         "rows": [

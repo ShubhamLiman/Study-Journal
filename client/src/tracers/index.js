@@ -28,8 +28,9 @@ import { linkedListCycleTracer } from "./linked-list-cycle.js";
 import { invertBinaryTreeTracer } from "./invert-binary-tree.js";
 import { maximumDepthOfBinaryTreeTracer } from "./maximum-depth-of-binary-tree.js";
 import { sameTreeTracer } from "./same-tree.js";
-import { climbingStairsMemoTracer, climbingStairsPlainTracer } from "./climbing-stairs.js";
+import { climbingStairsBottomUpTracer, climbingStairsMemoTracer, climbingStairsPlainTracer } from "./climbing-stairs.js";
 import { beautifulArrayTracer } from "./beautiful-array.js";
+import { oddEvenLinkedListTracer } from "./odd-even-linked-list.js";
 
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
@@ -53,7 +54,9 @@ const TRACERS = {
   "same-tree": sameTreeTracer,
   "climbing-stairs/recursion": climbingStairsPlainTracer,
   "climbing-stairs/memo": climbingStairsMemoTracer,
+  "climbing-stairs/bottom-up": climbingStairsBottomUpTracer,
   "beautiful-array": beautifulArrayTracer,
+  "odd-even-linked-list": oddEvenLinkedListTracer,
 };
 
 /** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */

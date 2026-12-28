@@ -7,7 +7,8 @@
   "tags": [
     "recursion",
     "memoization",
-    "map"
+    "map",
+    "bottom-up"
   ],
   "source": {
     "name": "NeetCode 150",
@@ -8640,12 +8641,442 @@
           ]
         }
       ]
+    },
+    {
+      "id": "bottom-up",
+      "name": "From the bottom up",
+      "date": "2026-12-28",
+      "learnerFunc": "climbStairsBottomUp",
+      "summary": "Start with the small staircases and climb to the big one. Each new answer needs only the **last two**, so two variables are enough: no recursion and no map.",
+      "steps": [
+        "For 1, 2 and 3 steps the answer is the number itself: 1, 2 and 3 ways.",
+        "a holds the answer for 2 steps and b the answer for 3 steps.",
+        "For every bigger staircase, the new answer is a + b.",
+        "`a, b = b, a+b` does it in one line. Go works out the right side first, so a + b still uses the old a.",
+        "The loop runs n - 3 times, so the time is O(n). There are always only two numbers to keep, so the space is O(1).",
+        "The drawing shows every bar so far, but the program keeps only the two that a and b name."
+      ],
+      "time": "O(n)",
+      "space": "O(1)",
+      "note": "One short loop and two variables.",
+      "solutions": {
+        "go": "func climbStairsBottomUp(n int) int {\n\tif n > 0 && n <= 3 {\n\t\treturn n\n\t}\n\ta, b := 2, 3\n\tfor i := 4; i <= n; i++ {\n\t\ta, b = b, a+b\n\t}\n\treturn b\n}",
+        "rust": "pub fn climb_stairs(n: i32) -> i32 {\n    if n > 0 && n <= 3 {\n        return n;\n    }\n    let (mut a, mut b) = (2, 3);\n    for _ in 4..=n {\n        (a, b) = (b, a + b);\n    }\n    b\n}",
+        "python": "def climb_stairs(n):\n    if 0 < n <= 3:\n        return n\n    a, b = 2, 3\n    for _ in range(4, n + 1):\n        a, b = b, a + b\n    return b",
+        "java": "class Solution {\n    public int climbStairs(int n) {\n        if (n > 0 && n <= 3) {\n            return n;\n        }\n        int a = 2;\n        int b = 3;\n        for (int i = 4; i <= n; i++) {\n            int sum = a + b;\n            a = b;\n            b = sum;\n        }\n        return b;\n    }\n}"
+      },
+      "traces": [
+        {
+          "id": "five",
+          "label": "n = 5  →  8",
+          "title": "Five steps",
+          "input": {
+            "n": 5
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 2,
+                "rust": 2,
+                "python": 2,
+                "java": 3
+              },
+              "explain": "5 steps are more than 3.",
+              "vars": {
+                "n": 5
+              },
+              "check": {
+                "expr": "n > 0 && n <= 3",
+                "value": false
+              },
+              "structures": [],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 5,
+                "rust": 5,
+                "python": 4,
+                "java": 7
+              },
+              "explain": "a is the answer for 2 steps, b the answer for 3 steps.",
+              "vars": {
+                "n": 5,
+                "a": 2,
+                "b": 3
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3
+                  ],
+                  "pointers": {
+                    "a": 2,
+                    "b": 3
+                  },
+                  "highlight": [
+                    2,
+                    3
+                  ],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 6,
+                "rust": 6,
+                "python": 5,
+                "java": 8
+              },
+              "explain": "Next: a staircase with 4 steps.",
+              "vars": {
+                "n": 5,
+                "a": 2,
+                "b": 3,
+                "i": 4
+              },
+              "check": {
+                "expr": "i <= n",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3
+                  ],
+                  "pointers": {
+                    "a": 2,
+                    "b": 3
+                  },
+                  "highlight": [],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "rust": 7,
+                "python": 6,
+                "java": 11
+              },
+              "explain": "4 steps: 2 + 3 = 5 ways. b moves up to it, and a takes the old b.",
+              "vars": {
+                "n": 5,
+                "a": 3,
+                "b": 5,
+                "i": 4
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3,
+                    5
+                  ],
+                  "pointers": {
+                    "a": 3,
+                    "b": 4
+                  },
+                  "highlight": [
+                    4
+                  ],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 6,
+                "rust": 6,
+                "python": 5,
+                "java": 8
+              },
+              "explain": "Next: a staircase with 5 steps.",
+              "vars": {
+                "n": 5,
+                "a": 3,
+                "b": 5,
+                "i": 5
+              },
+              "check": {
+                "expr": "i <= n",
+                "value": true
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3,
+                    5
+                  ],
+                  "pointers": {
+                    "a": 3,
+                    "b": 4
+                  },
+                  "highlight": [],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 7,
+                "rust": 7,
+                "python": 6,
+                "java": 11
+              },
+              "explain": "5 steps: 3 + 5 = 8 ways. b moves up to it, and a takes the old b.",
+              "vars": {
+                "n": 5,
+                "a": 5,
+                "b": 8,
+                "i": 5
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "pointers": {
+                    "a": 4,
+                    "b": 5
+                  },
+                  "highlight": [
+                    5
+                  ],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 6,
+                "rust": 6,
+                "python": 5,
+                "java": 8
+              },
+              "explain": "6 is more than 5, so b is the answer for 5 steps.",
+              "vars": {
+                "n": 5,
+                "a": 5,
+                "b": 8
+              },
+              "check": {
+                "expr": "i <= n",
+                "value": false
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "pointers": {
+                    "a": 4,
+                    "b": 5
+                  },
+                  "highlight": [],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 9,
+                "rust": 9,
+                "python": 7,
+                "java": 13
+              },
+              "explain": "Return b: 8.",
+              "vars": {
+                "n": 5,
+                "a": 5,
+                "b": 8
+              },
+              "structures": [
+                {
+                  "kind": "bars",
+                  "name": "ways",
+                  "values": [
+                    1,
+                    1,
+                    2,
+                    3,
+                    5,
+                    8
+                  ],
+                  "pointers": {
+                    "a": 4,
+                    "b": 5
+                  },
+                  "highlight": [
+                    5
+                  ],
+                  "labels": {
+                    "value": "ways",
+                    "index": "step",
+                    "count": false
+                  }
+                }
+              ],
+              "returned": 8
+            }
+          ]
+        },
+        {
+          "id": "three",
+          "label": "n = 3  →  3",
+          "title": "Three steps",
+          "input": {
+            "n": 3
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 2,
+                "rust": 2,
+                "python": 2,
+                "java": 3
+              },
+              "explain": "3 steps are not more than 3.",
+              "vars": {
+                "n": 3
+              },
+              "check": {
+                "expr": "n > 0 && n <= 3",
+                "value": true
+              },
+              "structures": [],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 3,
+                "rust": 3,
+                "python": 3,
+                "java": 4
+              },
+              "explain": "For 1, 2 and 3 steps the answer is the number itself: 3.",
+              "vars": {
+                "n": 3
+              },
+              "structures": [],
+              "returned": 3
+            }
+          ]
+        },
+        {
+          "id": "one",
+          "label": "n = 1  →  1",
+          "title": "One step",
+          "input": {
+            "n": 1
+          },
+          "steps": [
+            {
+              "lines": {
+                "go": 2,
+                "rust": 2,
+                "python": 2,
+                "java": 3
+              },
+              "explain": "1 step is not more than 3.",
+              "vars": {
+                "n": 1
+              },
+              "check": {
+                "expr": "n > 0 && n <= 3",
+                "value": true
+              },
+              "structures": [],
+              "returned": null
+            },
+            {
+              "lines": {
+                "go": 3,
+                "rust": 3,
+                "python": 3,
+                "java": 4
+              },
+              "explain": "For 1, 2 and 3 steps the answer is the number itself: 1.",
+              "vars": {
+                "n": 1
+              },
+              "structures": [],
+              "returned": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "comparison": {
-    "summary": "Both use the same rule: the ways for n are the ways for n - 1 plus the ways for n - 2. The first one **forgets** every answer and works it out again. The second one **remembers**. A small map turns seconds of work into almost nothing.",
+    "summary": "All three use the same rule: the ways for n are the ways for n - 1 plus the ways for n - 2. The first one **forgets** every answer and works it out again. The second one **remembers** them all in a map. The third one starts at the small end and keeps only the **last two**.",
     "growth": {
-      "note": "The number of calls. For n = 45, plain recursion made more than 2 billion calls and took about 3 seconds on my laptop. With memo it is 87 calls.",
+      "note": "How much work it is. For n = 45, plain recursion made more than 2 billion calls and took about 3 seconds on the author's laptop. With memo it is 87 calls, and from the bottom up it is 42 rounds of a loop.",
       "sizes": [
         "5 steps",
         "20 steps",
@@ -8669,15 +9100,24 @@
             "37",
             "87"
           ]
+        },
+        {
+          "approach": "bottom-up",
+          "unit": "rounds",
+          "counts": [
+            "2",
+            "17",
+            "42"
+          ]
         }
       ]
     },
     "alternatives": [
       {
-        "name": "From the bottom up, with two numbers",
-        "time": "O(n)",
-        "space": "O(1)",
-        "note": "Start with 1 and 2, and keep adding the last two numbers until you reach n. No recursion and no map, because only the last two answers are ever needed."
+        "name": "Halve the staircase",
+        "time": "O(log n)",
+        "space": "O(log n)",
+        "note": "Cut the stairs in the middle. Every climber lands on that step or jumps over it, so the answers for one half give the answer for the whole. For n = 45 that is 6 rounds, but the loop is already instant."
       }
     ]
   }

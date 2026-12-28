@@ -247,7 +247,7 @@ function checkRuns(p, err) {
             if (!isObj(d.pointers)) err(`${dn}: pointers must be an object`);
             else for (const [k, i] of Object.entries(d.pointers)) if (!inside(i)) err(`${dn}: pointer "${k}"=${i} out of range`);
             if (d.compare !== undefined && !(Array.isArray(d.compare) && d.compare.length === 2 && d.compare.every(inside) && d.compare[0] < d.compare[1])) err(`${dn}: compare needs two indices [a, b] with a < b`);
-            if (d.labels !== undefined && (!isObj(d.labels) || !isStr(d.labels.value) || !isStr(d.labels.index))) err(`${dn}: labels needs value and index`);
+            if (d.labels !== undefined && (!isObj(d.labels) || !isStr(d.labels.value) || !isStr(d.labels.index) || ![undefined, false].includes(d.labels.count))) err(`${dn}: labels needs value and index (and count may only be false)`);
             break;
           }
           case "string":
