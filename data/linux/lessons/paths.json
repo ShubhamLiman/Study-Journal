@@ -1,0 +1,303 @@
+{
+  "id": "paths",
+  "remember": {
+    "from": "where-am-i",
+    "question": "What do `~` and `..` stand for?",
+    "answer": "`~` is your home folder. `..` is the folder above the one you are in."
+  },
+  "prepare": "mkdir -p ~/shop/prices/2026 ~/shop/orders ~/shop/\"summer sale\"\necho \"roses 40\" > ~/shop/prices/2026/spring.txt\necho \"tulips 30\" > ~/shop/prices/old.txt\necho \"secret\" > ~/shop/.password\nseq 1 300000 > ~/shop/orders/all.txt",
+  "fixed": "find ~ -exec touch -d \"2026-12-01 10:00\" {} +",
+  "idea": "A **path** is the way to a file: the folders one after another, with a `/` between them.\n\nThere are two kinds, and you can use either one in every command.\n\nAn **absolute path** starts with `/`. It begins at the top of the tree, so it means the same file wherever you are.\n\nA **relative path** starts with anything else. It begins at the folder you are in, so it is shorter, but it only works from there.\n\nFiles whose name starts with a dot are **hidden**. They are mostly settings, and `ls` leaves them out until you ask.",
+  "picture": "An absolute path is a full address: country, city, street, number. It works from everywhere. A relative path is \"two doors down on the left\". It is quicker to say, but only helps somebody who stands where you stand.",
+  "words": [
+    {
+      "word": "path",
+      "meaning": "The way to a file or a folder, such as `prices/old.txt`."
+    },
+    {
+      "word": "absolute path",
+      "meaning": "Starts with `/`, at the top of the tree. Works from anywhere."
+    },
+    {
+      "word": "relative path",
+      "meaning": "Starts where you are now."
+    },
+    {
+      "word": "hidden file",
+      "meaning": "A file whose name starts with a dot. `ls -a` shows it."
+    },
+    {
+      "word": "Tab",
+      "meaning": "The key that finishes a name for you. Type the first letters and press it."
+    }
+  ],
+  "terminal": {
+    "view": "tree",
+    "steps": [
+      {
+        "run": "cd shop",
+        "explain": "A relative path of one word: `shop`, seen from home.",
+        "out": "",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls",
+        "explain": "Three folders. The one with a space in its name is shown in quotes.",
+        "out": " orders   prices  'summer sale'",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls -a",
+        "explain": "`-a` means all. Now you see the hidden file `.password`, and also `.` and `..`.",
+        "out": " .   ..   .password   orders   prices  'summer sale'",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls -l",
+        "explain": "`-l` means long: a line for each one. A `d` at the start is a folder. The number before the date is the size.",
+        "out": "total 0\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00  orders\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00  prices\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00 'summer sale'",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls -l -h orders",
+        "explain": "`-h` writes sizes for people: `M` is a million bytes. You can look into a folder without going there.",
+        "out": "total 1.9M\n-rw-r--r-- 1 asha asha 1.9M Dec  1 10:00 all.txt",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls prices/2026",
+        "explain": "A relative path. It starts here, in `shop`.",
+        "out": "spring.txt",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls /home/asha/shop/prices/2026",
+        "explain": "The same folder with its absolute path. This line works from anywhere.",
+        "out": "spring.txt",
+        "exit": 0,
+        "cwd": "shop",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "cd prices/2026",
+        "explain": "Now you stand two folders deeper.",
+        "out": "",
+        "exit": 0,
+        "cwd": "shop/prices/2026",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls prices/2026",
+        "explain": "The relative path from before fails: there is no `prices` **here**.",
+        "out": "ls: cannot access 'prices/2026': No such file or directory",
+        "exit": 2,
+        "cwd": "shop/prices/2026",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls ../../orders",
+        "explain": "Two folders up, then into `orders`.",
+        "out": "all.txt",
+        "exit": 0,
+        "cwd": "shop/prices/2026",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      },
+      {
+        "run": "ls ~/shop/orders",
+        "explain": "`~` is short for your home, so this one works from anywhere too.",
+        "out": "all.txt",
+        "exit": 0,
+        "cwd": "shop/prices/2026",
+        "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "tree": [["shop",null],["shop/.password",7],["shop/orders",null],["shop/orders/all.txt",1988895],["shop/prices",null],["shop/prices/2026",null],["shop/prices/2026/spring.txt",9],["shop/prices/old.txt",10],["shop/summer sale",null]]
+    }
+  },
+  "apart": [
+    {
+      "run": "ls -l -h ~/shop/orders",
+      "parts": [
+        {
+          "text": "ls",
+          "meaning": "List a folder."
+        },
+        {
+          "text": "-l",
+          "meaning": "Long: one line for each file, with size and date."
+        },
+        {
+          "text": "-h",
+          "meaning": "Sizes that are easy to read."
+        },
+        {
+          "text": "~/shop/orders",
+          "meaning": "The path of the folder."
+        }
+      ]
+    },
+    {
+      "run": "-rw-r--r-- 1 asha asha 1988895 Dec 1 10:00 all.txt",
+      "parts": [
+        {
+          "text": "-rw-r--r--",
+          "meaning": "A file (a folder has a `d`), and who may read and write it. More in stage 5."
+        },
+        {
+          "text": "1",
+          "meaning": "Skip this one for now."
+        },
+        {
+          "text": "asha asha",
+          "meaning": "The owner and the group."
+        },
+        {
+          "text": "1988895",
+          "meaning": "The size in bytes."
+        },
+        {
+          "text": "Dec 1 10:00",
+          "meaning": "When it was last changed."
+        },
+        {
+          "text": "all.txt",
+          "meaning": "The name."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "paths",
+    "text": "Choose where you stand and where you want to go. The two paths change with you.",
+    "cwd": "shop/orders"
+  },
+  "change": [
+    {
+      "do": "Type `cd sh` and press `Tab` before Enter.",
+      "then": "The shell finishes the name: `cd shop/`. If nothing happens, more than one name fits: press `Tab` twice to see them. Use it all the time. It is faster, and a name that Tab finished has no typing error."
+    },
+    {
+      "do": "Put the options together: `ls -lah shop`.",
+      "then": "Options of one letter can share one minus. `-lah` is the same as `-l -a -h`.",
+      "commands": [
+        {
+          "run": "ls -lah shop",
+          "see": "total 1.0K\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00  .\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00  ..\n-rw-r--r-- 1 asha asha 7 Dec  1 10:00  .password\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00  orders\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00  prices\ndrwxr-xr-x 1 asha asha 0 Dec  1 10:00 'summer sale'"
+        }
+      ]
+    },
+    {
+      "do": "On Windows, look at your disk: `ls /c/Users`.",
+      "then": "Git Bash calls the disk `C:` `/c`. So `C:\\Users\\Asha` is `/c/Users/Asha` here. Paths of Linux use `/`, never `\\`."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A space in a name",
+      "about": "The folder is called `summer sale`. For the shell a space means that the next word begins.",
+      "before": "cd ~/shop",
+      "commands": [
+        {
+          "run": "cd summer sale",
+          "see": "bash: cd: too many arguments"
+        }
+      ],
+      "fix": "Put the name in quotes, and it stays one word. Better still: use `-` and not a space when you name a file.",
+      "fixed": [
+        {
+          "run": "cd \"summer sale\""
+        },
+        {
+          "run": "pwd",
+          "see": "/home/asha/shop/summer sale"
+        }
+      ]
+    },
+    {
+      "title": "A slash too many",
+      "about": "You are in `shop` and want to look into `orders`.",
+      "before": "cd ~/shop",
+      "commands": [
+        {
+          "run": "ls /orders",
+          "see": "ls: cannot access '/orders': No such file or directory"
+        }
+      ],
+      "fix": "With `/` in front it is an absolute path: a folder `orders` at the very top of the tree. Leave the `/` out and it starts where you are.",
+      "fixed": [
+        {
+          "run": "ls orders",
+          "see": "all.txt"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "You stand in `~/shop/orders`. Show the folder `~/shop/prices/2026` in two ways:\n\n- with a relative path\n- with an absolute path or `~`\n\nStay where you are: use `ls`, not `cd`.",
+    "before": "cd ~/shop/orders",
+    "hints": [
+      "`orders` and `prices` are both in `shop`. So go one up first.",
+      "The relative path starts with `../`, and the other one with `~/shop`."
+    ],
+    "commands": [
+      {
+        "run": "ls ../prices/2026",
+        "see": "spring.txt"
+      },
+      {
+        "run": "ls ~/shop/prices/2026",
+        "see": "spring.txt"
+      }
+    ],
+    "proof": {
+      "run": "pwd",
+      "see": "/home/asha/shop/orders"
+    }
+  },
+  "check": [
+    {
+      "question": "Which one is an absolute path?",
+      "options": [
+        "`prices/old.txt`",
+        "`../orders`",
+        "`/home/asha/shop`"
+      ],
+      "answer": 2,
+      "why": "It starts with `/`, so it begins at the top of the tree."
+    },
+    {
+      "question": "You stand in `shop/prices`. How do you name `shop/orders/all.txt`?",
+      "options": [
+        "`../orders/all.txt`",
+        "`orders/all.txt`",
+        "`/orders/all.txt`"
+      ],
+      "answer": 0,
+      "why": "One up to `shop`, then down into `orders`."
+    },
+    {
+      "question": "`ls` shows nothing, but the folder is not empty. Why?",
+      "options": [
+        "The folder is broken",
+        "Its files are hidden: their names start with a dot",
+        "You must be in it to use `ls`"
+      ],
+      "answer": 1,
+      "why": "`ls -a` shows the hidden files too."
+    }
+  ]
+}

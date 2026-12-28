@@ -1,12 +1,13 @@
-import { Braces, Gauge, GraduationCap, NotebookPen } from 'lucide-react';
+import { Braces, Gauge, GraduationCap, NotebookPen, SquareTerminal } from 'lucide-react';
 import ThemeToggle from './ThemeToggle.jsx';
-import { dsaHref, homeHref, learnHref, notesHref, progressHref } from '../router.js';
+import { dsaHref, homeHref, learnHref, linuxHref, notesHref, progressHref } from '../router.js';
 import { isLocalSite } from '../localSite.js';
 
 // short: the label on a phone, where all links share one row
 const LINKS = [
   { section: 'problems', label: 'Learn DSA', short: 'DSA', href: dsaHref, Icon: Braces },
   { section: 'learn', label: 'Learn Go', short: 'Go', href: learnHref, Icon: GraduationCap },
+  { section: 'linux', label: 'Learn Linux', short: 'Linux', href: linuxHref, Icon: SquareTerminal },
   // the hosted copy has no dashboards
   ...(isLocalSite ? [
     { section: 'progress', label: 'Progress', href: progressHref, Icon: Gauge },
@@ -29,7 +30,7 @@ export default function TopBar({ section, isList }) {
         {/* one row of its own on a phone. Icons only where all the links still fit beside the name. */}
         <nav
           aria-label="Main"
-          className={`order-last grid w-full gap-1 md:order-none md:flex md:w-auto ${LINKS.length === 4 ? 'grid-cols-[repeat(4,auto)]' : 'grid-cols-2'}`}
+          className={`order-last grid w-full gap-1 md:order-none md:flex md:w-auto ${LINKS.length === 5 ? 'grid-cols-[repeat(5,auto)]' : 'grid-cols-3'}`}
         >
           {LINKS.map(({ section: id, label, short, href, Icon }) => {
             const on = section === id;

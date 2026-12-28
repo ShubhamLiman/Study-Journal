@@ -59,12 +59,14 @@ npm.cmd run validate
 server/index.js            Express server: /api routes + Vite (dev) or dist/ (prod)
 server/data.js             reads data/; shared by the server and the export
 scripts/export-api.js      writes dist/api/*.json for the online copy
-scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js, test pages in validate-tests.js, lessons in validate-course.js)
+scripts/validate-data.js   checks every file in data/ (concept rules are in validate-concepts.js, test pages in validate-tests.js, lessons in validate-course.js and validate-linux.js)
 scripts/run-course.js      runs every program of the course with Go and compares the results
+scripts/run-shell.js       runs every command of the Linux course in Git Bash and compares the answers
 scripts/run-practice.js    does the task of every concept page with Go and compares the results
 data/problems/<slug>.json  one file per problem
 data/concepts/<slug>.json  one file per Go concept
 data/course/                the course: course.json (the order) and lessons/<id>.json
+data/linux/                the Linux course, in the same shape
 client/                    React frontend
 client/src/tracers/        one tracer per problem (<slug>.js) plus index.js, the registry
 vite.config.js             Vite config
@@ -242,7 +244,7 @@ The API: `/api/course` is `course.json` with `number` and `ready` added to every
 
 ## Learn DSA
 
-The course at `#/dsa` uses the same lessons, pages and checks as Learn Go. What differs between the two courses on the pages (addresses, texts, done marks) is in `client/src/courses.js`.
+The course at `#/dsa` uses the same lessons, pages and checks as Learn Go. What differs between the courses on the pages (addresses, texts, done marks) is in `client/src/courses.js`.
 
 - `data/dsa/course.json`: the stages and the lessons, as in Learn Go. A stage has `needs`: the last stage of Learn Go that it builds on. There are no concept pages (`pages`, `later`). A stage without a written lesson is listed under "Coming next".
 - `data/dsa/lessons/<id>.json`: a lesson or a project with the fields of Learn Go, and for a lesson also:
@@ -255,6 +257,37 @@ The course at `#/dsa` uses the same lessons, pages and checks as Learn Go. What 
 - The API: `/api/dsa` and `/api/dsa/<id>`, as `/api/course`. The done marks have the key `study-journal:dsa-done`.
 
 If you change the rules in `scripts/validate-course.js`, run `node scripts/test-validate-course.js`. For the files in `data/course/practice`, run `node scripts/test-validate-practice.js`.
+
+## Learn Linux
+
+The course at `#/linux` is for somebody who has never opened a terminal. It shares the list, the done marks (key `study-journal:linux-done`) and the frame of the lesson page with the other courses; the sections of a lesson and the terminal player are in `client/src/components/terminal`. The lessons are written for beginners and are no record of what the author has learned.
+
+- `data/linux/course.json`: stages and lessons, as in Learn Go. A stage with written lessons has a `card`: `{ run, does }` for each of its commands. The course page and the project show it.
+- `data/linux/lessons/<id>.json`: `id`, `remember`, `idea`, `picture`, `words` and `check` as in Learn Go, and:
+
+| Field | What it is |
+|---|---|
+| `prepare` | the lines a student pastes to make the practice files. Every part of a lesson starts with them, at home |
+| `fixed` | lines that only the checker runs after `prepare`: fixed dates, so that `ls -l` answers the same every day |
+| `terminal` | the player: `view` (`way`: the way of a command, or `tree`: the folders), `watch?` (files whose content is shown) and `steps` of `{ run, explain, answer?, stop?, clear?, varies? }`. `answer` is typed when the command asks, `stop` is Ctrl+C, `varies` is for an answer that changes, such as `date`: its `out` is an example |
+| `apart` | commands taken apart: `{ run, parts: [{ text, meaning }] }`; the parts together are the command |
+| `tryit` | optional, something to play with, on the folders of the player: `walk` (a small terminal with `goals`), `paths` (two places and the paths between them) or `danger` (what a command would delete) |
+| `setup` | optional steps `{ title, text, link? }` |
+| `change` | 2 or 3 of `{ do, then, before?, commands? }` |
+| `mistakes` | 1 or 2 of `{ title, about, before?, commands?, fix, fixed? }` |
+| `task` | `{ text, before?, hints, commands, proof?, check? }`: `proof` is a command whose answer shows that it worked, `check` a sentence |
+
+A command is `{ run, see?, answer?, varies?, norun? }`. `norun` marks one that is only there as a warning: it is never run. A project has `brief`, `given`, `uses`, `plan`, `hints`, `terminal` (the solution), `proof`, `test` and `extra?`.
+
+**Every answer on the page is real.** Write only `run` and the texts, then
+
+```powershell
+node scripts/run-shell.js --write make-files
+```
+
+runs the commands of that lesson in Git Bash and fills in `out`, `see`, `exit`, `cwd`, `begin`, `tree` and `files`. Without `--write` it compares them with the page, and without a name it does all lessons. The commands run in an empty temporary home folder, which is deleted afterwards (`scripts/shell-box.js`). Your user name and that folder appear as `asha` and `/home/asha`. It refuses to delete at an absolute path.
+
+The rules are in `scripts/validate-linux.js`; if you change them, run `node scripts/test-validate-linux.js`.
 
 ## Go concepts
 

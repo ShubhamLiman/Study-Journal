@@ -24,12 +24,12 @@ const KINDS = {
 };
 const ALL_FIELDS = new Set(Object.values(KINDS).flatMap((k) => k.fields));
 
-const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
-const isStr = (s) => typeof s === "string" && s.length > 0;
-const isInt = (n) => Number.isInteger(n);
-const list = (v) => (Array.isArray(v) ? v : []);
+export const isObj = (o) => o !== null && typeof o === "object" && !Array.isArray(o);
+export const isStr = (s) => typeof s === "string" && s.length > 0;
+export const isInt = (n) => Number.isInteger(n);
+export const list = (v) => (Array.isArray(v) ? v : []);
 const has = (o, key) => isObj(o) && Object.hasOwn(o, key);
-const show = (v) => (typeof v === "string" ? `"${v}"` : String(JSON.stringify(v)));
+export const show = (v) => (typeof v === "string" ? `"${v}"` : String(JSON.stringify(v)));
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const unmarked = (s) => s.replace(/`|\*\*/g, "");
 // the code without its texts and comments, to look for words and brackets that Go really reads
@@ -42,7 +42,7 @@ function isRealDate(s) {
 }
 
 // Small checks that all report to one err function. "at" is the place, such as `trace step 3`.
-function makeChecks(err) {
+export function makeChecks(err) {
   const say = (at, message) => err(at ? `${at}: ${message}` : message);
 
   function known(o, fields, at) {
@@ -382,7 +382,7 @@ function checkChange(d, c) {
   });
 }
 
-function checkQuiz(d, c, warn) {
+export function checkQuiz(d, c, warn) {
   const answers = [];
   c.array(d.check, "", `"check"`, 3, 3).forEach((q, i) => {
     const at = `check ${i + 1}`;
@@ -532,7 +532,9 @@ function checkLesson(d, file, ctx, c, warn) {
 }
 
 // course.json itself. Returns the lesson entries that have a usable id, in course order.
-function checkList(course, lessons, slugs, problemSlugs, dsa, c) {
+// kind.fields: what a stage may have, for a course with rules of its own (validate-linux.js).
+export function checkList(course, lessons, slugs, problemSlugs, kind, c) {
+  const dsa = kind === true;
   if (!isObj(course)) return c.say("", "the course must be an object"), [];
   c.known(course, ["title", "stages", "lessons"], "");
   c.text(course.title, "", `"title"`);
@@ -542,7 +544,7 @@ function checkList(course, lessons, slugs, problemSlugs, dsa, c) {
   const listed = new Map(); // concept slug -> where it is listed
   stages.forEach((s, i) => {
     const at = `stage ${i + 1}`;
-    if (!c.object(s, dsa ? ["number", "title", "goal", "needs", "problems"] : ["number", "title", "goal", "pages", "later", "problems"], at)) return;
+    if (!c.object(s, kind?.fields ?? (dsa ? ["number", "title", "goal", "needs", "problems"] : ["number", "title", "goal", "pages", "later", "problems"]), at)) return;
     if (dsa && (!isInt(s.needs) || s.needs < 1)) c.say(at, `"needs" must be the number of a stage of Learn Go`);
     if (s.number !== i + 1) c.say(at, `"number" is ${show(s.number)}, it must be ${i + 1}`);
     numbers.add(s.number);

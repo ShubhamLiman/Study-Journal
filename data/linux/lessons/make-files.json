@@ -1,0 +1,324 @@
+{
+  "id": "make-files",
+  "remember": {
+    "from": "paths",
+    "question": "What is the difference between `orders` and `/orders`?",
+    "answer": "`orders` is looked for in the folder you are in. `/orders` is looked for at the very top of the tree."
+  },
+  "idea": "`mkdir` makes a folder, and `touch` makes an empty file.\n\nTo put a text into a file, send the answer of a command there and not to the screen. The sign for it is `>`, an arrow into the file. `echo \"buy seeds\" > list.txt` prints nothing: the text is now in `list.txt`.\n\n`>` starts with a clean page. If the file had something in it, it is gone. Two arrows, `>>`, write below what is already there.\n\n`cat` shows what is in a file.",
+  "picture": "`>` takes a new sheet of paper and throws the old one away. `>>` writes on the next free line of the same sheet.",
+  "words": [
+    {
+      "word": "mkdir",
+      "meaning": "Make directory: make a folder."
+    },
+    {
+      "word": "touch",
+      "meaning": "Make an empty file. If the file is there already, only its date changes."
+    },
+    {
+      "word": ">",
+      "meaning": "Write the answer into a file. What was in it is gone."
+    },
+    {
+      "word": ">>",
+      "meaning": "Add the answer at the end of a file."
+    },
+    {
+      "word": "cat",
+      "meaning": "Show what is in a file."
+    }
+  ],
+  "terminal": {
+    "view": "tree",
+    "watch": [
+      "garden/list.txt"
+    ],
+    "steps": [
+      {
+        "run": "mkdir garden",
+        "explain": "A new folder in your home.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "files": {},
+        "tree": [["garden",null]]
+      },
+      {
+        "run": "cd garden",
+        "explain": "Go into it. It is empty.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {},
+        "tree": [["garden",null]]
+      },
+      {
+        "run": "mkdir plants tools",
+        "explain": "Two arguments, two folders.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {},
+        "tree": [["garden",null],["garden/plants",null],["garden/tools",null]]
+      },
+      {
+        "run": "touch list.txt",
+        "explain": "An empty file.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":""},
+        "tree": [["garden",null],["garden/list.txt",0],["garden/plants",null],["garden/tools",null]]
+      },
+      {
+        "run": "echo \"water the roses\" > list.txt",
+        "explain": "Nothing on the screen: the text went into the file.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":"water the roses\n"},
+        "tree": [["garden",null],["garden/list.txt",16],["garden/plants",null],["garden/tools",null]]
+      },
+      {
+        "run": "cat list.txt",
+        "explain": "`cat` shows what is in it.",
+        "out": "water the roses",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":"water the roses\n"},
+        "tree": [["garden",null],["garden/list.txt",16],["garden/plants",null],["garden/tools",null]]
+      },
+      {
+        "run": "echo \"buy seeds\" >> list.txt",
+        "explain": "Two arrows add a line at the end.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":"water the roses\nbuy seeds\n"},
+        "tree": [["garden",null],["garden/list.txt",26],["garden/plants",null],["garden/tools",null]]
+      },
+      {
+        "run": "echo \"call Ravi\" > list.txt",
+        "explain": "One arrow starts again. Both older lines are gone, and nobody asked you.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":"call Ravi\n"},
+        "tree": [["garden",null],["garden/list.txt",10],["garden/plants",null],["garden/tools",null]]
+      },
+      {
+        "run": "mkdir -p plants/roses/red",
+        "explain": "`-p` makes the folders on the way too. `roses` was not there before.",
+        "out": "",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":"call Ravi\n"},
+        "tree": [["garden",null],["garden/list.txt",10],["garden/plants",null],["garden/plants/roses",null],["garden/plants/roses/red",null],["garden/tools",null]]
+      },
+      {
+        "run": "ls",
+        "explain": "`ls` shows this folder only. The new ones are inside `plants`.",
+        "out": "list.txt  plants  tools",
+        "exit": 0,
+        "cwd": "garden",
+        "files": {"garden/list.txt":"call Ravi\n"},
+        "tree": [["garden",null],["garden/list.txt",10],["garden/plants",null],["garden/plants/roses",null],["garden/plants/roses/red",null],["garden/tools",null]]
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "files": {},
+      "tree": []
+    }
+  },
+  "apart": [
+    {
+      "run": "echo \"buy seeds\" >> list.txt",
+      "parts": [
+        {
+          "text": "echo",
+          "meaning": "Print a text."
+        },
+        {
+          "text": "\"buy seeds\"",
+          "meaning": "The text. The quotes keep it together."
+        },
+        {
+          "text": ">>",
+          "meaning": "Not to the screen: add it to a file."
+        },
+        {
+          "text": "list.txt",
+          "meaning": "The file. It is made if it is not there."
+        }
+      ]
+    },
+    {
+      "run": "mkdir -p plants/roses/red",
+      "parts": [
+        {
+          "text": "mkdir",
+          "meaning": "Make a folder."
+        },
+        {
+          "text": "-p",
+          "meaning": "Make the folders above it too, if they are missing."
+        },
+        {
+          "text": "plants/roses/red",
+          "meaning": "The path of the new folder."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Make the same folder twice.",
+      "then": "The second time it says no and changes nothing. With `-p` it is content that the folder is there.",
+      "commands": [
+        {
+          "run": "mkdir garden"
+        },
+        {
+          "run": "mkdir garden",
+          "see": "mkdir: cannot create directory ‘garden’: File exists"
+        },
+        {
+          "run": "mkdir -p garden"
+        }
+      ]
+    },
+    {
+      "do": "Use `touch` on a file that has something in it.",
+      "then": "The text is still there. `touch` never empties a file.",
+      "commands": [
+        {
+          "run": "echo \"keep me\" > note.txt"
+        },
+        {
+          "run": "touch note.txt"
+        },
+        {
+          "run": "cat note.txt",
+          "see": "keep me"
+        }
+      ]
+    },
+    {
+      "do": "Name a file `Notes.txt` and another one `notes.txt`.",
+      "then": "On Linux these are two files. On Windows and on most Macs they are the same one. Write your file names in small letters, and you never have to think about it."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "One arrow where you wanted two",
+      "about": "You want to add a line to your list.",
+      "before": "mkdir garden; cd garden; echo \"water the roses\" > list.txt",
+      "commands": [
+        {
+          "run": "cat list.txt",
+          "see": "water the roses"
+        },
+        {
+          "run": "echo \"buy seeds\" > list.txt"
+        },
+        {
+          "run": "cat list.txt",
+          "see": "buy seeds"
+        }
+      ],
+      "fix": "The roses are gone, and there is no way to get the line back. Use `>>` to add. When you are not sure what is in a file, look with `cat` first.",
+      "fixed": [
+        {
+          "run": "echo \"water the roses\" > list.txt"
+        },
+        {
+          "run": "echo \"buy seeds\" >> list.txt"
+        },
+        {
+          "run": "cat list.txt",
+          "see": "water the roses\nbuy seeds"
+        }
+      ]
+    },
+    {
+      "title": "A folder in a folder that is not there",
+      "about": "You want a folder three levels deep.",
+      "commands": [
+        {
+          "run": "mkdir house/kitchen/shelf",
+          "see": "mkdir: cannot create directory ‘house/kitchen/shelf’: No such file or directory"
+        }
+      ],
+      "fix": "`mkdir` makes only the last folder of the path. `-p` makes all of them.",
+      "fixed": [
+        {
+          "run": "mkdir -p house/kitchen/shelf"
+        },
+        {
+          "run": "ls house",
+          "see": "kitchen"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Build the folders of a small project, `app`, in your home. It needs:\n\n- the folders `app/code` and `app/docs/images`\n- a file `app/readme.txt` with two lines: `My app` and `Version 1`\n\nYou can make all the folders with one command.",
+    "hints": [
+      "`mkdir -p` takes several paths, with a space between them.",
+      "Write the first line with `>` and the second one with `>>`."
+    ],
+    "commands": [
+      {
+        "run": "mkdir -p app/code app/docs/images"
+      },
+      {
+        "run": "echo \"My app\" > app/readme.txt"
+      },
+      {
+        "run": "echo \"Version 1\" >> app/readme.txt"
+      },
+      {
+        "run": "ls app",
+        "see": "code  docs  readme.txt"
+      }
+    ],
+    "proof": {
+      "run": "cat app/readme.txt",
+      "see": "My app\nVersion 1"
+    }
+  },
+  "check": [
+    {
+      "question": "`list.txt` has three lines. How many has it after `echo hi > list.txt`?",
+      "options": [
+        "One",
+        "Three",
+        "Four"
+      ],
+      "answer": 0,
+      "why": "One arrow starts with a clean page. Only the new line is left."
+    },
+    {
+      "question": "What does `touch a.txt` do when `a.txt` has a text in it?",
+      "options": [
+        "It empties the file",
+        "It gives an error",
+        "The text stays, only the date of the file changes"
+      ],
+      "answer": 2,
+      "why": "`touch` makes a file that is missing. It never changes what is in a file."
+    },
+    {
+      "question": "What does `-p` do in `mkdir -p a/b/c`?",
+      "options": [
+        "It protects the folders",
+        "It also makes `a` and `b` if they are missing",
+        "It prints the path"
+      ],
+      "answer": 1,
+      "why": "Without it, `mkdir` only makes `c` and fails when `a/b` is not there."
+    }
+  ]
+}

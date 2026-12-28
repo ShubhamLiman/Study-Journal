@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 // #/learn is the Go course from zero, #/learn/<id> one lesson. #/dsa and #/dsa/<id> are the same for the DSA course,
 // which shares the top bar's mark with the problems. The Go concepts are lessons too; they had a section
 // of their own until 23 Dec 2026, so old links (#/concepts and #/concepts/<slug>) lead to the course.
+// #/linux and #/linux/<id> are the Linux course.
 // #/progress is a dashboard with its own tabs: #/progress/topics, /plan and /log. #/notes is the library,
 // #/notes/t/<id> one topic, #/notes/cards the flashcards (#/notes/cards/<id>: one topic's) and #/notes/mistakes.
 // Anything else also shows the home page. `section` is the part the top bar marks (none of its links for home).
@@ -26,6 +27,8 @@ export function parseHash(hash) {
   if (learn) return learn[1] ? { name: 'page', section: 'learn', course: 'go', slug: decode(learn[1]) } : { name: 'list', section: 'learn', course: 'go' };
   const dsa = path.match(/^\/dsa(?:\/([^/?#]+))?\/?$/);
   if (dsa) return dsa[1] ? { name: 'page', section: 'problems', course: 'dsa', slug: decode(dsa[1]) } : { name: 'list', section: 'problems', course: 'dsa' };
+  const linux = path.match(/^\/linux(?:\/([^/?#]+))?\/?$/);
+  if (linux) return linux[1] ? { name: 'page', section: 'linux', course: 'linux', slug: decode(linux[1]) } : { name: 'list', section: 'linux', course: 'linux' };
   const m = path.match(/^\/problems(?:\/([^/?#]+))?\/?$/);
   if (m) return m[1] ? { name: 'page', section: 'problems', slug: decode(m[1]) } : { name: 'list', section: 'problems' };
   return { name: 'home', section: 'home' };
@@ -47,6 +50,8 @@ export const learnHref = '#/learn';
 export const lessonHref = (id) => `${learnHref}/${encodeURIComponent(id)}`;
 export const dsaHref = '#/dsa';
 export const dsaLessonHref = (id) => `${dsaHref}/${encodeURIComponent(id)}`;
+export const linuxHref = '#/linux';
+export const linuxLessonHref = (id) => `${linuxHref}/${encodeURIComponent(id)}`;
 export const progressHref = '#/progress';
 export const progressTabHref = (tab) => (tab === 'overview' ? progressHref : `${progressHref}/${tab}`);
 export const notesHref = '#/notes';

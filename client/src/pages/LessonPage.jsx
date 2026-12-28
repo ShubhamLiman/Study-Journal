@@ -15,6 +15,7 @@ import ConceptPage from './ConceptPage.jsx';
 import EndBlock from '../components/course/EndBlock.jsx';
 import Solve from '../components/course/Solve.jsx';
 import Cost from '../components/course/Cost.jsx';
+import { terminalProjectSections, terminalSections } from '../components/terminal/sections.jsx';
 
 const PLAYGROUND = 'https://go.dev/play/';
 
@@ -22,6 +23,7 @@ const mistakesTitle = (n) => (n === 1 ? 'A mistake to know' : n === 2 ? 'Two mis
 
 // Each section: { id, label (in the bar), title, body }
 function lessonSections(l) {
+  if (l.terminal) return terminalSections(l);
   const idea = {
     id: 'idea', label: 'Idea', title: 'The idea',
     body: (
@@ -112,7 +114,8 @@ function lessonSections(l) {
   ];
 }
 
-function projectSections(l, titles, lessonHref) {
+function projectSections(l, titles, lessonHref, course) {
+  if (l.terminal) return terminalProjectSections(l, titles, lessonHref, arr(course?.stages).find((s) => s.number === l.stage)?.card);
   return [
     {
       id: 'build', label: 'Build', title: 'What to build',
@@ -193,7 +196,7 @@ function Lesson({ info, lesson: l }) {
   const titles = useMemo(() => Object.fromEntries(Object.values(byId).map((x) => [x.id, x.title])), [byId]);
   // memo on the lesson only, so the section bar does not re-observe on every render
   const bar = useMemo(() => (l.project ? projectSections(l, {}, info.lessonHref) : lessonSections(l)).map(({ id, label }) => ({ id, label })), [l, info]);
-  const sections = l.project ? projectSections(l, titles, info.lessonHref) : lessonSections(l);
+  const sections = l.project ? projectSections(l, titles, info.lessonHref, course) : lessonSections(l);
 
   return (
     <div className="pb-28">

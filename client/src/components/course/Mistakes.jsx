@@ -26,7 +26,9 @@ function Mistake({ m }) {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-2">
           <Files files={m.files} />
-          {m.commands ? <Commands commands={m.commands} /> : (
+          {m.before && <p className="text-muted">Start with <code className="font-mono text-ink">{m.before}</code></p>}
+          {/* a mistake in the terminal has its commands repaired, not a program */}
+          {m.commands ? <Commands commands={m.commands} prompt={Array.isArray(m.fixed) || m.commands.some((c) => c.norun) ? '$' : undefined} /> : m.code && (
             <>
               <CodeBox code={m.code} label="Program with the mistake" markLine={wrongLine} />
               {m.shows && <OutputBox title={SHOWS[m.shows.kind] ?? SHOWS.output} text={m.shows.text} tone={error ? 'text-false' : 'text-ink'} />}
@@ -37,7 +39,7 @@ function Mistake({ m }) {
         <div className="min-w-0 space-y-2">
           <h4 className="text-base font-bold text-ink">How to fix it</h4>
           <MiniMarkdown text={m.fix} />
-          {m.fixed && <CodeBox code={m.fixed} label="Fixed program" markLine={fixedLine} />}
+          {Array.isArray(m.fixed) ? <Commands commands={m.fixed} prompt="$" /> : m.fixed && <CodeBox code={m.fixed} label="Fixed program" markLine={fixedLine} />}
         </div>
       </div>
       {m.metOn && <p className="text-sm text-muted">The author of this journal made this mistake too, on {fmtDate(m.metOn)}.</p>}

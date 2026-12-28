@@ -43,8 +43,8 @@ const readJson = (file) => {
   }
 };
 
-// The two courses: "go" (Learn Go) in data/course and "dsa" (Learn DSA) in data/dsa. Only the first has concept pages.
-const COURSE_DIRS = { go: courseDir, dsa: path.join(root, "data", "dsa") };
+// The courses: "go" (Learn Go) in data/course, "dsa" (Learn DSA) in data/dsa and "linux" in data/linux. Only the first has concept pages.
+const COURSE_DIRS = { go: courseDir, dsa: path.join(root, "data", "dsa"), linux: path.join(root, "data", "linux") };
 
 // A course: course.json with a number for every lesson (projects have none) and "ready" for
 // every lesson that has a file in lessons/. After the lessons of a stage come its concept pages ("pages", then the harder

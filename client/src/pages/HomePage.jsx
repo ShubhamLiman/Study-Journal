@@ -1,10 +1,10 @@
-// The first page a newcomer sees: what the site is for, and one button for each of its two parts.
+// The first page a newcomer sees: what the site is for, and one button for each of its parts.
 import { useEffect } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { fetchCourse, fetchDsaCourse, fetchProblems } from '../api.js';
+import { fetchCourse, fetchDsaCourse, fetchLinuxCourse, fetchProblems } from '../api.js';
 import { useAsync } from '../useAsync.js';
-import { dsaHref, dsaLessonHref, learnHref, lessonHref, problemsHref } from '../router.js';
-import { useDone, useDsaDone } from '../courseMarks.js';
+import { dsaHref, dsaLessonHref, learnHref, lessonHref, linuxHref, linuxLessonHref, problemsHref } from '../router.js';
+import { useDone, useDsaDone, useLinuxDone } from '../courseMarks.js';
 import { PRIMARY, QUIET, arr, lessonName } from '../components/course/Parts.jsx';
 
 const LINK = 'inline-flex min-h-11 items-center text-now hover:underline';
@@ -81,6 +81,30 @@ function GoCard() {
   );
 }
 
+function LinuxCard() {
+  const load = useAsync(fetchLinuxCourse, []);
+  const { done } = useLinuxDone();
+  const ready = arr(load.data?.lessons).filter((l) => l.ready);
+  const projects = ready.filter((l) => l.project).length;
+  const finished = ready.filter((l) => done.has(l.id)).length;
+  const next = ready.find((l) => !done.has(l.id));
+  const all = ready.length > 0 && !next;
+
+  let action = { href: linuxHref, label: 'Start Linux' }; // the list, also while loading or after an error
+  if (all) action = { href: linuxHref, label: 'See all lessons' };
+  else if (next) action = { href: linuxLessonHref(next.id), label: finished ? `Continue with ${lessonName(next)}` : 'Start Linux' };
+
+  return (
+    <Card id="home-linux" title="Learn Linux">
+      <p className="text-ink">Use a computer by typing, as you do on a server. You need no Linux to start, and no programming.</p>
+      <Status load={load} what="lessons" total={ready.length} done={finished}>
+        {count(ready.length - projects, 'lesson')}{projects ? ` and ${count(projects, 'project')}` : ''} so far.
+      </Status>
+      <Actions {...action} listHref={linuxHref} listLabel="See all lessons" />
+    </Card>
+  );
+}
+
 function DsaCard() {
   const course = useAsync(fetchDsaCourse, []);
   const problems = useAsync(fetchProblems, []);
@@ -119,13 +143,14 @@ export default function HomePage() {
   return (
     <main className="wrap pb-28 pt-12">
       <header className="mb-10">
-        <h1 className="text-4xl font-bold text-ink sm:text-5xl">Learn Go and DSA, one step at a time</h1>
+        <h1 className="text-4xl font-bold text-ink sm:text-5xl">Learn Go, DSA and Linux, one step at a time</h1>
         <p className="mt-3 max-w-[65ch] text-lg text-muted">For people who have never programmed. You watch small programs run line by line.</p>
       </header>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2 xl:grid-cols-3">
         <GoCard />
         <DsaCard />
+        <LinuxCard />
       </div>
 
       <section aria-labelledby="home-how" className="mt-14">

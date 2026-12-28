@@ -1,0 +1,337 @@
+{
+  "id": "where-am-i",
+  "remember": {
+    "from": "talk-to-the-computer",
+    "question": "What do you do when a command does not end?",
+    "answer": "Press `Ctrl` and `C`. The command stops and the prompt comes back."
+  },
+  "prepare": "mkdir -p ~/trip/photos/rome ~/trip/tickets\necho \"Rome, 3 days\" > ~/trip/plan.txt\necho \"Train at 8:15\" > ~/trip/tickets/train.txt",
+  "idea": "Files live in **folders**, and folders live in other folders. Together they look like a tree that grows downwards.\n\nThe shell is always **in one folder**. When you type `ls`, you see the files of that folder. So the first question in a terminal is: where am I?\n\nA new terminal starts in your **home folder**. It belongs to you, and its short name is `~`. On Linux it is `/home/` and your name. At the very top of the tree is one folder with the shortest name of all: `/`.\n\nThree commands are enough to move around: `pwd` says where you are, `ls` shows what is here, and `cd` takes you somewhere else.",
+  "picture": "Think of a big house. You can only be in one room at a time. `pwd` reads the sign on the wall, `ls` looks around in the room, and `cd` walks through a door.",
+  "words": [
+    {
+      "word": "folder",
+      "meaning": "A place for files and other folders. Also called a directory; the `d` in `cd` and `mkdir` comes from that."
+    },
+    {
+      "word": "~",
+      "meaning": "Your home folder."
+    },
+    {
+      "word": "/",
+      "meaning": "The top of the tree. Every folder is somewhere below it."
+    },
+    {
+      "word": ".",
+      "meaning": "The folder you are in."
+    },
+    {
+      "word": "..",
+      "meaning": "The folder above the one you are in."
+    }
+  ],
+  "terminal": {
+    "view": "tree",
+    "steps": [
+      {
+        "run": "pwd",
+        "explain": "`pwd` means \"print working directory\": the folder you are in. You start at home.",
+        "out": "/home/asha",
+        "exit": 0,
+        "cwd": "",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "ls",
+        "explain": "`ls` lists what is in this folder. Here it is one folder, `trip`.",
+        "out": "trip",
+        "exit": 0,
+        "cwd": "",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd trip",
+        "explain": "`cd` means \"change directory\". You go into `trip`. No answer means that it worked.",
+        "out": "",
+        "exit": 0,
+        "cwd": "trip",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "pwd",
+        "explain": "The sign on the wall has changed. The prompt shows it too, so you rarely need `pwd`.",
+        "out": "/home/asha/trip",
+        "exit": 0,
+        "cwd": "trip",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "ls",
+        "explain": "Two folders and a file. `ls` shows only this folder, not what is inside `photos`.",
+        "out": "photos  plan.txt  tickets",
+        "exit": 0,
+        "cwd": "trip",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd photos",
+        "explain": "One folder deeper.",
+        "out": "",
+        "exit": 0,
+        "cwd": "trip/photos",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd ..",
+        "explain": "Two dots are the folder above. You are back in `trip`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "trip",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd ~",
+        "explain": "`~` is your home, from anywhere. `cd` alone does the same.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd -",
+        "explain": "A minus takes you back to where you were before, and prints the place.",
+        "out": "/home/asha/trip",
+        "exit": 0,
+        "cwd": "trip",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd /",
+        "explain": "The top of the tree, far above your home. The programs and settings of the computer live here.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "pwd",
+        "explain": "Only a `/`. There is nothing above it.",
+        "out": "/",
+        "exit": 0,
+        "cwd": "/",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      },
+      {
+        "run": "cd",
+        "explain": "And home again. You cannot get lost: `cd` alone always brings you back.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "tree": [["trip",null],["trip/photos",null],["trip/photos/rome",null],["trip/plan.txt",13],["trip/tickets",null],["trip/tickets/train.txt",14]]
+    }
+  },
+  "apart": [
+    {
+      "run": "cd trip",
+      "parts": [
+        {
+          "text": "cd",
+          "meaning": "Change directory: go to another folder."
+        },
+        {
+          "text": "trip",
+          "meaning": "Where to. The shell looks for it **in the folder you are in**."
+        }
+      ]
+    },
+    {
+      "run": "cd ..",
+      "parts": [
+        {
+          "text": "cd",
+          "meaning": "Go to another folder."
+        },
+        {
+          "text": "..",
+          "meaning": "The folder above this one."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "walk",
+    "text": "Walk through the tree yourself. Type `cd` and a place, and watch the pin move.",
+    "cwd": "",
+    "goals": [
+      {
+        "text": "Go into the folder `rome`.",
+        "at": "trip/photos/rome"
+      },
+      {
+        "text": "Go up to `trip`.",
+        "at": "trip"
+      },
+      {
+        "text": "Go into `tickets`.",
+        "at": "trip/tickets"
+      },
+      {
+        "text": "Go home.",
+        "at": ""
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "You are at home. Go to `rome` with one command and not with three.",
+      "then": "Put a `/` between the folders. The shell follows them one after another.",
+      "commands": [
+        {
+          "run": "cd trip/photos/rome"
+        },
+        {
+          "run": "pwd",
+          "see": "/home/asha/trip/photos/rome"
+        }
+      ]
+    },
+    {
+      "do": "From `rome`, go two folders up at once.",
+      "before": "cd ~/trip/photos/rome",
+      "then": "Each `..` is one folder up.",
+      "commands": [
+        {
+          "run": "cd ../.."
+        },
+        {
+          "run": "pwd",
+          "see": "/home/asha/trip"
+        }
+      ]
+    },
+    {
+      "do": "Look into a folder without going there.",
+      "then": "`ls` takes a folder as an argument. You stay where you are.",
+      "commands": [
+        {
+          "run": "ls trip",
+          "see": "photos  plan.txt  tickets"
+        },
+        {
+          "run": "pwd",
+          "see": "/home/asha"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "No such file or directory",
+      "about": "You are at home and want to go to `photos`. It exists, you saw it.",
+      "commands": [
+        {
+          "run": "cd photos",
+          "see": "bash: cd: photos: No such file or directory"
+        }
+      ],
+      "fix": "The shell looks for `photos` in the folder you are in, and that is home. `photos` is inside `trip`. When you see this message, type `pwd` and `ls`: where am I, and what is here?",
+      "fixed": [
+        {
+          "run": "cd trip/photos"
+        },
+        {
+          "run": "pwd",
+          "see": "/home/asha/trip/photos"
+        }
+      ]
+    },
+    {
+      "title": "Not a directory",
+      "about": "You can only go into a folder. `plan.txt` is a file.",
+      "commands": [
+        {
+          "run": "cd trip/plan.txt",
+          "see": "bash: cd: trip/plan.txt: Not a directory"
+        }
+      ],
+      "fix": "Go into the folder the file is in.",
+      "fixed": [
+        {
+          "run": "cd trip"
+        },
+        {
+          "run": "ls",
+          "see": "photos  plan.txt  tickets"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Start at home. Go to the folder `tickets` and come back home. Do it three times, each time with **another way back**.",
+    "hints": [
+      "You know a way back with dots, one with a sign for home, and one that needs no argument at all.",
+      "`tickets` is two folders below home, so you need `..` twice, with a `/` between them."
+    ],
+    "commands": [
+      {
+        "run": "cd trip/tickets"
+      },
+      {
+        "run": "cd ../.."
+      },
+      {
+        "run": "cd trip/tickets"
+      },
+      {
+        "run": "cd ~"
+      },
+      {
+        "run": "cd trip/tickets"
+      },
+      {
+        "run": "cd"
+      }
+    ],
+    "proof": {
+      "run": "pwd",
+      "see": "/home/asha"
+    }
+  },
+  "check": [
+    {
+      "question": "You type `ls` and see files you did not expect. What do you type first?",
+      "options": [
+        "`clear`",
+        "`cd /`",
+        "`pwd`"
+      ],
+      "answer": 2,
+      "why": "`pwd` tells you which folder you are in. Most surprises come from being somewhere else."
+    },
+    {
+      "question": "What does `cd` do without an argument?",
+      "options": [
+        "It goes home",
+        "It goes one folder up",
+        "It shows where you are"
+      ],
+      "answer": 0,
+      "why": "`cd` alone goes to your home folder, from anywhere."
+    },
+    {
+      "question": "You are in `/home/asha/trip/photos`. Where are you after `cd ..`?",
+      "options": [
+        "`/home/asha`",
+        "`/home/asha/trip`",
+        "`/`"
+      ],
+      "answer": 1,
+      "why": "Two dots are one folder up."
+    }
+  ]
+}

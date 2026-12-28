@@ -1,0 +1,254 @@
+{
+  "id": "talk-to-the-computer",
+  "idea": "You can use a computer without a mouse. You type a line, press **Enter**, and the computer answers with text.\n\nThe window where you type is the **terminal**. The program inside it that reads your line is the **shell**. The shell finds the program you asked for, starts it, and shows what it answers.\n\nThe shell tells you when it is your turn. It writes a short text that ends with `$` and waits. That text is the **prompt**.\n\nWhy learn this? A server has no screen and no mouse. This is the only way to use it. And one line can do what takes a hundred clicks.",
+  "picture": "You are at the window of a kitchen. You call an order, the waiter takes it to the right cook, and the food comes back through the window. You are the guest, the shell is the waiter, and each program is a cook who can do one dish well.",
+  "words": [
+    {
+      "word": "terminal",
+      "meaning": "The window where you type and read."
+    },
+    {
+      "word": "shell",
+      "meaning": "The program that reads your line and starts other programs. Ours is called `bash`."
+    },
+    {
+      "word": "command",
+      "meaning": "The first word of the line: the program to start."
+    },
+    {
+      "word": "option",
+      "meaning": "A word that starts with `-`. It changes how the command works."
+    },
+    {
+      "word": "argument",
+      "meaning": "What the command works on, such as a text or a file."
+    }
+  ],
+  "setup": [
+    {
+      "title": "On Windows: install Git Bash",
+      "text": "Windows has a shell of its own that speaks another language. Git Bash gives you the one that Linux uses. It comes with Git, which you need later anyway. Install it with the settings it suggests, then open **Git Bash** from the Start menu.",
+      "link": {
+        "url": "https://git-scm.com/downloads/win",
+        "text": "Git for Windows"
+      }
+    },
+    {
+      "title": "On a Mac: open Terminal",
+      "text": "It is already there. Press `Cmd` and `Space`, type `Terminal` and press Enter. The Mac has another shell, `zsh`. For these lessons it works almost the same; its error messages are worded a little differently."
+    },
+    {
+      "title": "On Linux: open your terminal",
+      "text": "On most systems `Ctrl`, `Alt` and `T` together open it."
+    }
+  ],
+  "terminal": {
+    "view": "way",
+    "steps": [
+      {
+        "run": "echo Hello",
+        "explain": "`echo` prints what you give it. You type one line, one program runs, one answer comes back.",
+        "out": "Hello",
+        "exit": 0,
+        "cwd": ""
+      },
+      {
+        "run": "echo Good morning",
+        "explain": "Words are separated by spaces. `echo` gets two arguments here and prints both.",
+        "out": "Good morning",
+        "exit": 0,
+        "cwd": ""
+      },
+      {
+        "run": "whoami",
+        "explain": "Some commands need no argument. This one prints your user name.",
+        "out": "asha",
+        "exit": 0,
+        "cwd": ""
+      },
+      {
+        "run": "date",
+        "explain": "The date and the time of your computer. You will see your own.",
+        "varies": true,
+        "out": "Mon Dec 28 09:30:00 IST 2026",
+        "exit": 0,
+        "cwd": ""
+      },
+      {
+        "run": "date -u",
+        "explain": "The option `-u` changes the answer: now it is the time in UTC, the same all over the world.",
+        "varies": true,
+        "out": "Mon Dec 28 04:00:00 UTC 2026",
+        "exit": 0,
+        "cwd": ""
+      },
+      {
+        "run": "sleep 60",
+        "explain": "`sleep 60` waits for a minute. `Ctrl` and `C` together stop it, and you get the prompt back.",
+        "stop": true,
+        "out": "^C",
+        "exit": 130,
+        "cwd": ""
+      },
+      {
+        "run": "dat",
+        "explain": "A typing error. The shell looks for a program called `dat`, finds none and says so. Nothing broke.",
+        "out": "bash: dat: command not found",
+        "exit": 127,
+        "cwd": ""
+      },
+      {
+        "run": "clear",
+        "explain": "`clear` empties the screen. It deletes nothing else.",
+        "clear": true,
+        "out": "",
+        "exit": 0,
+        "cwd": ""
+      }
+    ],
+    "begin": {
+      "cwd": ""
+    }
+  },
+  "apart": [
+    {
+      "run": "date -u",
+      "parts": [
+        {
+          "text": "date",
+          "meaning": "The **command**: the program to start."
+        },
+        {
+          "text": "-u",
+          "meaning": "An **option**: show the time in UTC."
+        }
+      ]
+    },
+    {
+      "run": "echo Good morning",
+      "parts": [
+        {
+          "text": "echo",
+          "meaning": "The **command**: print a text."
+        },
+        {
+          "text": "Good",
+          "meaning": "The first **argument**."
+        },
+        {
+          "text": "morning",
+          "meaning": "The second **argument**."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Put quotes around a text with many spaces, and then leave them out.",
+      "then": "Without quotes the shell only sees two words and `echo` puts one space between them. Quotes keep the text together, with every space.",
+      "commands": [
+        {
+          "run": "echo \"one    two\"",
+          "see": "one    two"
+        },
+        {
+          "run": "echo one    two",
+          "see": "one two"
+        }
+      ]
+    },
+    {
+      "do": "Press the arrow key `↑`.",
+      "then": "Your last command comes back. Press it again for the one before. You can change it and press Enter, so you never type a long line twice."
+    },
+    {
+      "do": "Type `date` with a capital letter in one of the options: `date -U`.",
+      "then": "Capital and small letters are different things to a command. It tells you that it does not know this option, and how to get help.",
+      "commands": [
+        {
+          "run": "date -U",
+          "see": "date: unknown option -- U\nTry 'date --help' for more information."
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "command not found",
+      "about": "You will see this message often. The shell looked for a program with this name and there is none.",
+      "commands": [
+        {
+          "run": "ecko Hello",
+          "see": "bash: ecko: command not found"
+        }
+      ],
+      "fix": "Read the word after `bash:`. Is it spelled right? If it is, the program is not installed. Here it is a typing error.",
+      "fixed": [
+        {
+          "run": "echo Hello",
+          "see": "Hello"
+        }
+      ]
+    },
+    {
+      "title": "The prompt does not come back",
+      "about": "You typed `cat` and pressed Enter, and now nothing happens. The command is not broken. It waits for you to type something.",
+      "fix": "Press `Ctrl` and `C`. This stops the command that runs now. It is the way out of almost everything in a terminal."
+    }
+  ],
+  "task": {
+    "text": "Let the computer print three things, one command for each:\n\n- the text `My first day`\n- the date\n- your user name",
+    "hints": [
+      "One command prints a text, one the date, and one your name. You saw all three above.",
+      "The first one is `echo` with the text behind it."
+    ],
+    "commands": [
+      {
+        "run": "echo My first day",
+        "see": "My first day"
+      },
+      {
+        "run": "date",
+        "varies": true,
+        "see": "Mon Dec 28 09:30:00 IST 2026"
+      },
+      {
+        "run": "whoami",
+        "see": "asha"
+      }
+    ],
+    "check": "You see your text, then the date of today, then your own user name in place of `asha`."
+  },
+  "check": [
+    {
+      "question": "What does the shell do?",
+      "options": [
+        "It reads your line and starts the program you asked for",
+        "It is the window with the text",
+        "It repairs typing errors"
+      ],
+      "answer": 0,
+      "why": "The window is the terminal. The shell works inside it, reads your line and starts programs."
+    },
+    {
+      "question": "In `date -u`, what is `-u`?",
+      "options": [
+        "The command",
+        "An option",
+        "An argument"
+      ],
+      "answer": 1,
+      "why": "A word that starts with `-` is an option. It changes how the command works."
+    },
+    {
+      "question": "A command runs and does not end. What do you press?",
+      "options": [
+        "Enter",
+        "Escape",
+        "`Ctrl` and `C`"
+      ],
+      "answer": 2,
+      "why": "`Ctrl` and `C` stops the command that runs now, and the prompt comes back."
+    }
+  ]
+}

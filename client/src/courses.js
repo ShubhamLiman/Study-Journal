@@ -1,8 +1,8 @@
-// The two courses, Learn Go and Learn DSA, use the same pages. Everything that differs between them is here.
+// The courses Learn Go, Learn DSA and Learn Linux use the same pages. Everything that differs between them is here.
 import { createElement } from 'react';
-import { fetchCourse, fetchDsaCourse, fetchDsaLesson, fetchLesson } from './api.js';
-import { useDone, useDsaDone } from './courseMarks.js';
-import { dsaHref, dsaLessonHref, learnHref, lessonHref } from './router.js';
+import { fetchCourse, fetchDsaCourse, fetchDsaLesson, fetchLesson, fetchLinuxCourse, fetchLinuxLesson } from './api.js';
+import { useDone, useDsaDone, useLinuxDone } from './courseMarks.js';
+import { dsaHref, dsaLessonHref, learnHref, lessonHref, linuxHref, linuxLessonHref } from './router.js';
 
 const go = {
   href: learnHref,
@@ -40,7 +40,22 @@ const dsa = {
   problemsText: 'These problems use what this stage taught. Try to solve one yourself before you open the approach and the solution.',
 };
 
-const COURSES = { go, dsa };
+const linux = {
+  href: linuxHref,
+  lessonHref: linuxLessonHref,
+  fetchList: fetchLinuxCourse,
+  fetchLesson: fetchLinuxLesson,
+  useDone: useLinuxDone,
+  title: 'Learn Linux',
+  subtitle: 'Use a computer by typing. For people who have never opened a terminal. Start at lesson 1.',
+  intro: () => [
+    'You need no Linux for the first stages: Windows with Git Bash or a Mac is enough. Lesson 1 shows how to open it.',
+    'In each lesson you watch commands run and see what they do to your folders, take a command apart, type it yourself and solve one small task.',
+  ],
+  map: true, // the folder tree beside the start button
+};
 
-/** The course of an outline, a lesson or a route ({ course: 'go' | 'dsa' }). Go when it says nothing else. */
-export const courseOf = (x) => (x?.course === 'dsa' ? COURSES.dsa : COURSES.go);
+const COURSES = { go, dsa, linux };
+
+/** The course of an outline, a lesson or a route ({ course: 'go' | 'dsa' | 'linux' }). Go when it says nothing else. */
+export const courseOf = (x) => COURSES[x?.course] ?? COURSES.go;

@@ -1,0 +1,135 @@
+{
+  "id": "tidy-the-desk",
+  "remember": {
+    "from": "delete-carefully",
+    "question": "What do you do before you delete with a star?",
+    "answer": "Type `ls` with the same star first. It shows the files that would be deleted."
+  },
+  "prepare": "mkdir -p ~/desk\ncd ~/desk\nfor f in photo-{01..12}.jpg note-{1..9}.txt \"shopping list.txt\" song-{1..6}.mp3 bill-{1..7}.pdf; do echo \"$f\" > \"$f\"; done\ntouch new-{1..5}.tmp\ncd ~",
+  "fixed": "touch -d \"2026-12-01 10:00\" ~/desk/*",
+  "brief": "The folder `desk` has forty files in one heap. Bring order into it, only with the terminal. When you are done, there are four folders and no loose file.",
+  "given": "What is in the heap, and where it belongs:\n\n- 12 photos (`.jpg`) go into `photos`\n- 10 notes (`.txt`) go into `notes`\n- 6 songs (`.mp3`) go into `music`\n- 7 bills (`.pdf`) go into `papers`\n- 5 files end with `.tmp`. Make sure that they are empty, then delete them.",
+  "uses": [
+    "where-am-i",
+    "paths",
+    "make-files",
+    "copy-and-move",
+    "delete-carefully"
+  ],
+  "plan": [
+    "Go into `desk` and look around. How many kinds of files are there?",
+    "Make the four folders with one command.",
+    "Move the photos with a star. Look at the result before you go on.",
+    "Do the same with the notes, the songs and the bills.",
+    "Look at the `.tmp` files with `ls -l`. Is the size of each one 0? Then delete them."
+  ],
+  "hints": [
+    "`mkdir` takes several names, with a space between them.",
+    "`*.jpg` stands for all the photos. The folder comes last: `mv *.jpg photos`.",
+    "In a line of `ls -l`, the size is the number before the date."
+  ],
+  "terminal": {
+    "view": "tree",
+    "steps": [
+      {
+        "run": "cd desk",
+        "explain": "Into the heap.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/note-1.txt",11],["desk/note-2.txt",11],["desk/note-3.txt",11],["desk/note-4.txt",11],["desk/note-5.txt",11],["desk/note-6.txt",11],["desk/note-7.txt",11],["desk/note-8.txt",11],["desk/note-9.txt",11],["desk/photo-01.jpg",13],["desk/photo-02.jpg",13],["desk/photo-03.jpg",13],["desk/photo-04.jpg",13],["desk/photo-05.jpg",13],["desk/photo-06.jpg",13],["desk/photo-07.jpg",13],["desk/photo-08.jpg",13],["desk/photo-09.jpg",13],["desk/photo-10.jpg",13],["desk/photo-11.jpg",13],["desk/photo-12.jpg",13],["desk/shopping list.txt",18],["desk/song-1.mp3",11],["desk/song-2.mp3",11],["desk/song-3.mp3",11],["desk/song-4.mp3",11],["desk/song-5.mp3",11],["desk/song-6.mp3",11]]
+      },
+      {
+        "run": "ls",
+        "explain": "Forty files, and five endings: `.jpg`, `.txt`, `.mp3`, `.pdf` and `.tmp`.",
+        "out": " bill-1.pdf   note-3.txt     photo-08.jpg\n bill-2.pdf   note-4.txt     photo-09.jpg\n bill-3.pdf   note-5.txt     photo-10.jpg\n bill-4.pdf   note-6.txt     photo-11.jpg\n bill-5.pdf   note-7.txt     photo-12.jpg\n bill-6.pdf   note-8.txt    'shopping list.txt'\n bill-7.pdf   note-9.txt     song-1.mp3\n new-1.tmp    photo-01.jpg   song-2.mp3\n new-2.tmp    photo-02.jpg   song-3.mp3\n new-3.tmp    photo-03.jpg   song-4.mp3\n new-4.tmp    photo-04.jpg   song-5.mp3\n new-5.tmp    photo-05.jpg   song-6.mp3\n note-1.txt   photo-06.jpg\n note-2.txt   photo-07.jpg",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/note-1.txt",11],["desk/note-2.txt",11],["desk/note-3.txt",11],["desk/note-4.txt",11],["desk/note-5.txt",11],["desk/note-6.txt",11],["desk/note-7.txt",11],["desk/note-8.txt",11],["desk/note-9.txt",11],["desk/photo-01.jpg",13],["desk/photo-02.jpg",13],["desk/photo-03.jpg",13],["desk/photo-04.jpg",13],["desk/photo-05.jpg",13],["desk/photo-06.jpg",13],["desk/photo-07.jpg",13],["desk/photo-08.jpg",13],["desk/photo-09.jpg",13],["desk/photo-10.jpg",13],["desk/photo-11.jpg",13],["desk/photo-12.jpg",13],["desk/shopping list.txt",18],["desk/song-1.mp3",11],["desk/song-2.mp3",11],["desk/song-3.mp3",11],["desk/song-4.mp3",11],["desk/song-5.mp3",11],["desk/song-6.mp3",11]]
+      },
+      {
+        "run": "mkdir photos notes music papers",
+        "explain": "Four folders with one command.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/music",null],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/note-1.txt",11],["desk/note-2.txt",11],["desk/note-3.txt",11],["desk/note-4.txt",11],["desk/note-5.txt",11],["desk/note-6.txt",11],["desk/note-7.txt",11],["desk/note-8.txt",11],["desk/note-9.txt",11],["desk/notes",null],["desk/papers",null],["desk/photo-01.jpg",13],["desk/photo-02.jpg",13],["desk/photo-03.jpg",13],["desk/photo-04.jpg",13],["desk/photo-05.jpg",13],["desk/photo-06.jpg",13],["desk/photo-07.jpg",13],["desk/photo-08.jpg",13],["desk/photo-09.jpg",13],["desk/photo-10.jpg",13],["desk/photo-11.jpg",13],["desk/photo-12.jpg",13],["desk/photos",null],["desk/shopping list.txt",18],["desk/song-1.mp3",11],["desk/song-2.mp3",11],["desk/song-3.mp3",11],["desk/song-4.mp3",11],["desk/song-5.mp3",11],["desk/song-6.mp3",11]]
+      },
+      {
+        "run": "mv *.jpg photos",
+        "explain": "All twelve photos.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/music",null],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/note-1.txt",11],["desk/note-2.txt",11],["desk/note-3.txt",11],["desk/note-4.txt",11],["desk/note-5.txt",11],["desk/note-6.txt",11],["desk/note-7.txt",11],["desk/note-8.txt",11],["desk/note-9.txt",11],["desk/notes",null],["desk/papers",null],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13],["desk/shopping list.txt",18],["desk/song-1.mp3",11],["desk/song-2.mp3",11],["desk/song-3.mp3",11],["desk/song-4.mp3",11],["desk/song-5.mp3",11],["desk/song-6.mp3",11]]
+      },
+      {
+        "run": "mv *.txt notes",
+        "explain": "All ten notes. The star has no trouble with the space in `shopping list.txt`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/music",null],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/notes",null],["desk/notes/note-1.txt",11],["desk/notes/note-2.txt",11],["desk/notes/note-3.txt",11],["desk/notes/note-4.txt",11],["desk/notes/note-5.txt",11],["desk/notes/note-6.txt",11],["desk/notes/note-7.txt",11],["desk/notes/note-8.txt",11],["desk/notes/note-9.txt",11],["desk/notes/shopping list.txt",18],["desk/papers",null],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13],["desk/song-1.mp3",11],["desk/song-2.mp3",11],["desk/song-3.mp3",11],["desk/song-4.mp3",11],["desk/song-5.mp3",11],["desk/song-6.mp3",11]]
+      },
+      {
+        "run": "mv *.mp3 music",
+        "explain": "The six songs.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/music",null],["desk/music/song-1.mp3",11],["desk/music/song-2.mp3",11],["desk/music/song-3.mp3",11],["desk/music/song-4.mp3",11],["desk/music/song-5.mp3",11],["desk/music/song-6.mp3",11],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/notes",null],["desk/notes/note-1.txt",11],["desk/notes/note-2.txt",11],["desk/notes/note-3.txt",11],["desk/notes/note-4.txt",11],["desk/notes/note-5.txt",11],["desk/notes/note-6.txt",11],["desk/notes/note-7.txt",11],["desk/notes/note-8.txt",11],["desk/notes/note-9.txt",11],["desk/notes/shopping list.txt",18],["desk/papers",null],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13]]
+      },
+      {
+        "run": "mv *.pdf papers",
+        "explain": "The seven bills.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/music",null],["desk/music/song-1.mp3",11],["desk/music/song-2.mp3",11],["desk/music/song-3.mp3",11],["desk/music/song-4.mp3",11],["desk/music/song-5.mp3",11],["desk/music/song-6.mp3",11],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/notes",null],["desk/notes/note-1.txt",11],["desk/notes/note-2.txt",11],["desk/notes/note-3.txt",11],["desk/notes/note-4.txt",11],["desk/notes/note-5.txt",11],["desk/notes/note-6.txt",11],["desk/notes/note-7.txt",11],["desk/notes/note-8.txt",11],["desk/notes/note-9.txt",11],["desk/notes/shopping list.txt",18],["desk/papers",null],["desk/papers/bill-1.pdf",11],["desk/papers/bill-2.pdf",11],["desk/papers/bill-3.pdf",11],["desk/papers/bill-4.pdf",11],["desk/papers/bill-5.pdf",11],["desk/papers/bill-6.pdf",11],["desk/papers/bill-7.pdf",11],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13]]
+      },
+      {
+        "run": "ls -l *.tmp",
+        "explain": "Look first. The number before the date is the size, and it is 0 five times.",
+        "out": "-rw-r--r-- 1 asha asha 0 Dec  1 10:00 new-1.tmp\n-rw-r--r-- 1 asha asha 0 Dec  1 10:00 new-2.tmp\n-rw-r--r-- 1 asha asha 0 Dec  1 10:00 new-3.tmp\n-rw-r--r-- 1 asha asha 0 Dec  1 10:00 new-4.tmp\n-rw-r--r-- 1 asha asha 0 Dec  1 10:00 new-5.tmp",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/music",null],["desk/music/song-1.mp3",11],["desk/music/song-2.mp3",11],["desk/music/song-3.mp3",11],["desk/music/song-4.mp3",11],["desk/music/song-5.mp3",11],["desk/music/song-6.mp3",11],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/notes",null],["desk/notes/note-1.txt",11],["desk/notes/note-2.txt",11],["desk/notes/note-3.txt",11],["desk/notes/note-4.txt",11],["desk/notes/note-5.txt",11],["desk/notes/note-6.txt",11],["desk/notes/note-7.txt",11],["desk/notes/note-8.txt",11],["desk/notes/note-9.txt",11],["desk/notes/shopping list.txt",18],["desk/papers",null],["desk/papers/bill-1.pdf",11],["desk/papers/bill-2.pdf",11],["desk/papers/bill-3.pdf",11],["desk/papers/bill-4.pdf",11],["desk/papers/bill-5.pdf",11],["desk/papers/bill-6.pdf",11],["desk/papers/bill-7.pdf",11],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13]]
+      },
+      {
+        "run": "rm *.tmp",
+        "explain": "They are empty, so they can go.",
+        "out": "",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/music",null],["desk/music/song-1.mp3",11],["desk/music/song-2.mp3",11],["desk/music/song-3.mp3",11],["desk/music/song-4.mp3",11],["desk/music/song-5.mp3",11],["desk/music/song-6.mp3",11],["desk/notes",null],["desk/notes/note-1.txt",11],["desk/notes/note-2.txt",11],["desk/notes/note-3.txt",11],["desk/notes/note-4.txt",11],["desk/notes/note-5.txt",11],["desk/notes/note-6.txt",11],["desk/notes/note-7.txt",11],["desk/notes/note-8.txt",11],["desk/notes/note-9.txt",11],["desk/notes/shopping list.txt",18],["desk/papers",null],["desk/papers/bill-1.pdf",11],["desk/papers/bill-2.pdf",11],["desk/papers/bill-3.pdf",11],["desk/papers/bill-4.pdf",11],["desk/papers/bill-5.pdf",11],["desk/papers/bill-6.pdf",11],["desk/papers/bill-7.pdf",11],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13]]
+      },
+      {
+        "run": "ls",
+        "explain": "Four folders and no loose file.",
+        "out": "music  notes  papers  photos",
+        "exit": 0,
+        "cwd": "desk",
+        "tree": [["desk",null],["desk/music",null],["desk/music/song-1.mp3",11],["desk/music/song-2.mp3",11],["desk/music/song-3.mp3",11],["desk/music/song-4.mp3",11],["desk/music/song-5.mp3",11],["desk/music/song-6.mp3",11],["desk/notes",null],["desk/notes/note-1.txt",11],["desk/notes/note-2.txt",11],["desk/notes/note-3.txt",11],["desk/notes/note-4.txt",11],["desk/notes/note-5.txt",11],["desk/notes/note-6.txt",11],["desk/notes/note-7.txt",11],["desk/notes/note-8.txt",11],["desk/notes/note-9.txt",11],["desk/notes/shopping list.txt",18],["desk/papers",null],["desk/papers/bill-1.pdf",11],["desk/papers/bill-2.pdf",11],["desk/papers/bill-3.pdf",11],["desk/papers/bill-4.pdf",11],["desk/papers/bill-5.pdf",11],["desk/papers/bill-6.pdf",11],["desk/papers/bill-7.pdf",11],["desk/photos",null],["desk/photos/photo-01.jpg",13],["desk/photos/photo-02.jpg",13],["desk/photos/photo-03.jpg",13],["desk/photos/photo-04.jpg",13],["desk/photos/photo-05.jpg",13],["desk/photos/photo-06.jpg",13],["desk/photos/photo-07.jpg",13],["desk/photos/photo-08.jpg",13],["desk/photos/photo-09.jpg",13],["desk/photos/photo-10.jpg",13],["desk/photos/photo-11.jpg",13],["desk/photos/photo-12.jpg",13]]
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "tree": [["desk",null],["desk/bill-1.pdf",11],["desk/bill-2.pdf",11],["desk/bill-3.pdf",11],["desk/bill-4.pdf",11],["desk/bill-5.pdf",11],["desk/bill-6.pdf",11],["desk/bill-7.pdf",11],["desk/new-1.tmp",0],["desk/new-2.tmp",0],["desk/new-3.tmp",0],["desk/new-4.tmp",0],["desk/new-5.tmp",0],["desk/note-1.txt",11],["desk/note-2.txt",11],["desk/note-3.txt",11],["desk/note-4.txt",11],["desk/note-5.txt",11],["desk/note-6.txt",11],["desk/note-7.txt",11],["desk/note-8.txt",11],["desk/note-9.txt",11],["desk/photo-01.jpg",13],["desk/photo-02.jpg",13],["desk/photo-03.jpg",13],["desk/photo-04.jpg",13],["desk/photo-05.jpg",13],["desk/photo-06.jpg",13],["desk/photo-07.jpg",13],["desk/photo-08.jpg",13],["desk/photo-09.jpg",13],["desk/photo-10.jpg",13],["desk/photo-11.jpg",13],["desk/photo-12.jpg",13],["desk/shopping list.txt",18],["desk/song-1.mp3",11],["desk/song-2.mp3",11],["desk/song-3.mp3",11],["desk/song-4.mp3",11],["desk/song-5.mp3",11],["desk/song-6.mp3",11]]
+    }
+  },
+  "proof": {
+    "run": "ls ~/desk/*",
+    "see": "/home/asha/desk/music:\nsong-1.mp3  song-3.mp3  song-5.mp3\nsong-2.mp3  song-4.mp3  song-6.mp3\n\n/home/asha/desk/notes:\n note-1.txt   note-4.txt   note-7.txt  'shopping list.txt'\n note-2.txt   note-5.txt   note-8.txt\n note-3.txt   note-6.txt   note-9.txt\n\n/home/asha/desk/papers:\nbill-1.pdf  bill-3.pdf  bill-5.pdf  bill-7.pdf\nbill-2.pdf  bill-4.pdf  bill-6.pdf\n\n/home/asha/desk/photos:\nphoto-01.jpg  photo-04.jpg  photo-07.jpg  photo-10.jpg\nphoto-02.jpg  photo-05.jpg  photo-08.jpg  photo-11.jpg\nphoto-03.jpg  photo-06.jpg  photo-09.jpg  photo-12.jpg"
+  },
+  "test": [
+    {
+      "do": "Type `ls desk` from your home. What do you see?",
+      "then": "The four folders `music`, `notes`, `papers` and `photos`, and nothing else."
+    },
+    {
+      "do": "Is `shopping list.txt` in `notes`?",
+      "then": "It should be. `*.txt` stands for every name that ends with `.txt`, also for one with a space in it."
+    }
+  ],
+  "extra": "Make a copy of the whole desk with `cp -r desk desk-backup`. Then give `bill-1.pdf` the name `rent.pdf`. Which folder do you look into to see that the copy still has the old name?"
+}

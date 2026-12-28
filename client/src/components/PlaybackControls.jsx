@@ -53,7 +53,7 @@ export function StepText({ steps, at, render, screen = null }) {
  * The control bar. pb = the object returned by usePlayback. The bar is sticky when stacked:
  * no ancestor may clip (overflow) or sticky breaks.
  */
-export default function PlaybackControls({ pb, length, canPlay = true, right = null, showKeys = true, dock = null }) {
+export default function PlaybackControls({ pb, length, canPlay = true, right = null, showKeys = true, dock = null, offText = 'Turn off "Predict first" to play' }) {
   const { step, last, playing, speed, setSpeed, setPlaying, goTo, back, next, togglePlay } = pb;
   return (
     // a low window (a phone on its side) has no room for a bar that stays
@@ -64,7 +64,7 @@ export default function PlaybackControls({ pb, length, canPlay = true, right = n
           <IconBtn label="Reset to first step (Home)" onClick={() => { setPlaying(false); goTo(0); }} disabled={step === 0}><SkipBack size={18} aria-hidden /></IconBtn>
           <IconBtn label="Step back (Left arrow)" onClick={() => { setPlaying(false); back(); }} disabled={step === 0}><ChevronsLeft size={20} aria-hidden /></IconBtn>
           <IconBtn
-            label={canPlay ? (playing ? 'Pause (Space)' : 'Play (Space)') : 'Turn off "Predict first" to play'}
+            label={canPlay ? (playing ? 'Pause (Space)' : 'Play (Space)') : offText}
             onClick={togglePlay}
             disabled={!canPlay}
             primary

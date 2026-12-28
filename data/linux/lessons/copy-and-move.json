@@ -1,0 +1,325 @@
+{
+  "id": "copy-and-move",
+  "remember": {
+    "from": "make-files",
+    "question": "What is the difference between `>` and `>>`?",
+    "answer": "`>` starts the file again, and what was in it is gone. `>>` adds a line at the end."
+  },
+  "prepare": "mkdir -p ~/recipes/photos\necho \"Tomatoes, onions, salt\" > ~/recipes/soup.txt\necho \"Flour, eggs, sugar\" > ~/recipes/cake.txt\necho \"a photo\" > ~/recipes/cake.jpg\necho \"a photo\" > ~/recipes/soup.jpg",
+  "idea": "`cp` copies a file, and `mv` moves it. Both work the same way: first **from**, then **to**.\n\nIf \"to\" is a folder, the file goes into it and keeps its name. If not, \"to\" is the new name. So Linux needs no command for renaming: to rename a file, you move it to another name.\n\nA folder with everything in it is copied with `cp -r`. For `mv` you do not need `-r`.\n\nTo name many files at once, use a star. `*.jpg` stands for every name that ends with `.jpg`.\n\nBe careful: if there already is a file with the new name, it is replaced. Nobody asks you, unless you add `-i`.",
+  "picture": "`cp` is a photocopier: afterwards there are two sheets. `mv` is your hand: the sheet is in another drawer, and the first drawer is empty.",
+  "words": [
+    {
+      "word": "cp",
+      "meaning": "Copy."
+    },
+    {
+      "word": "mv",
+      "meaning": "Move, and also rename."
+    },
+    {
+      "word": "-r",
+      "meaning": "Recursive: the folder with everything in it."
+    },
+    {
+      "word": "-i",
+      "meaning": "Interactive: ask before a file is replaced. Answer `y` for yes, `n` for no."
+    },
+    {
+      "word": "*",
+      "meaning": "Any letters, or none. `*.txt` is every name that ends with `.txt`."
+    }
+  ],
+  "terminal": {
+    "view": "tree",
+    "steps": [
+      {
+        "run": "cd recipes",
+        "explain": "Two recipes, two photos and a folder for the photos.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8],["recipes/soup.txt",23]]
+      },
+      {
+        "run": "cp cake.txt party-cake.txt",
+        "explain": "From, to. Now there are two files with the same text.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8],["recipes/soup.txt",23]]
+      },
+      {
+        "run": "mv soup.txt old-soup.txt",
+        "explain": "The new name is no folder, so the file is renamed. It is still one file.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8]]
+      },
+      {
+        "run": "mkdir old",
+        "explain": "A folder for the things you rarely cook.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/old",null],["recipes/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8]]
+      },
+      {
+        "run": "mv old-soup.txt old",
+        "explain": "`old` is a folder, so the file goes into it and keeps its name.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/old",null],["recipes/old/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8]]
+      },
+      {
+        "run": "ls *.jpg",
+        "explain": "The shell replaces `*.jpg` by all names that fit. Looking first is a good habit.",
+        "out": "cake.jpg  soup.jpg",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/old",null],["recipes/old/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8]]
+      },
+      {
+        "run": "mv *.jpg photos",
+        "explain": "Both photos move with one command.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.txt",19],["recipes/old",null],["recipes/old/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/photos/cake.jpg",8],["recipes/photos/soup.jpg",8]]
+      },
+      {
+        "run": "cp -r photos photos-backup",
+        "explain": "`-r` copies the folder and everything in it.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.txt",19],["recipes/old",null],["recipes/old/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/photos/cake.jpg",8],["recipes/photos/soup.jpg",8],["recipes/photos-backup",null],["recipes/photos-backup/cake.jpg",8],["recipes/photos-backup/soup.jpg",8]]
+      },
+      {
+        "run": "cp -i cake.txt party-cake.txt",
+        "explain": "`party-cake.txt` is there already, so `-i` asks first. You type `n`, and it stays as it was.",
+        "answer": "n",
+        "out": "cp: overwrite 'party-cake.txt'?",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.txt",19],["recipes/old",null],["recipes/old/old-soup.txt",23],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/photos/cake.jpg",8],["recipes/photos/soup.jpg",8],["recipes/photos-backup",null],["recipes/photos-backup/cake.jpg",8],["recipes/photos-backup/soup.jpg",8]]
+      },
+      {
+        "run": "mv old/old-soup.txt soup.txt",
+        "explain": "Move and rename in one step: out of `old`, and with its first name.",
+        "out": "",
+        "exit": 0,
+        "cwd": "recipes",
+        "tree": [["recipes",null],["recipes/cake.txt",19],["recipes/old",null],["recipes/party-cake.txt",19],["recipes/photos",null],["recipes/photos/cake.jpg",8],["recipes/photos/soup.jpg",8],["recipes/photos-backup",null],["recipes/photos-backup/cake.jpg",8],["recipes/photos-backup/soup.jpg",8],["recipes/soup.txt",23]]
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "tree": [["recipes",null],["recipes/cake.jpg",8],["recipes/cake.txt",19],["recipes/photos",null],["recipes/soup.jpg",8],["recipes/soup.txt",23]]
+    }
+  },
+  "apart": [
+    {
+      "run": "cp -r photos photos-backup",
+      "parts": [
+        {
+          "text": "cp",
+          "meaning": "Copy."
+        },
+        {
+          "text": "-r",
+          "meaning": "With everything inside. Needed for a folder."
+        },
+        {
+          "text": "photos",
+          "meaning": "**From**: what you copy."
+        },
+        {
+          "text": "photos-backup",
+          "meaning": "**To**: the name of the copy."
+        }
+      ]
+    },
+    {
+      "run": "mv *.jpg photos",
+      "parts": [
+        {
+          "text": "mv",
+          "meaning": "Move."
+        },
+        {
+          "text": "*.jpg",
+          "meaning": "**From**: every name here that ends with `.jpg`."
+        },
+        {
+          "text": "photos",
+          "meaning": "**To**: a folder, so they go into it."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Copy a file to the folder you are in. The name of that folder is a dot.",
+      "before": "mkdir -p ~/recipes/old; echo \"Rice, milk\" > ~/recipes/old/pudding.txt",
+      "then": "A single dot is the folder you are in. You read it as \"to here\".",
+      "commands": [
+        {
+          "run": "cd recipes"
+        },
+        {
+          "run": "cp old/pudding.txt ."
+        },
+        {
+          "run": "ls",
+          "see": "cake.jpg  old     pudding.txt  soup.txt\ncake.txt  photos  soup.jpg"
+        }
+      ]
+    },
+    {
+      "do": "Move a file into a folder that is not there. Spell `photos` wrong.",
+      "then": "There is no folder `fotos`, so `mv` takes it as a new **name**. The photo is not lost. It is now a file called `fotos`.",
+      "commands": [
+        {
+          "run": "cd recipes"
+        },
+        {
+          "run": "mv cake.jpg fotos"
+        },
+        {
+          "run": "ls",
+          "see": "cake.txt  fotos  photos  soup.jpg  soup.txt"
+        }
+      ]
+    },
+    {
+      "do": "Do the same, but with a `/` at the end: `fotos/`.",
+      "then": "The `/` says \"this is a folder\". There is none, so you get an error and nothing happens. A good habit.",
+      "commands": [
+        {
+          "run": "cd recipes"
+        },
+        {
+          "run": "mv cake.jpg fotos/",
+          "see": "mv: cannot move 'cake.jpg' to 'fotos/': No such file or directory"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A folder without -r",
+      "about": "You want a second copy of the folder `photos`.",
+      "before": "cd ~/recipes",
+      "commands": [
+        {
+          "run": "cp photos photos-backup",
+          "see": "cp: -r not specified; omitting directory 'photos'"
+        },
+        {
+          "run": "ls",
+          "see": "cake.jpg  cake.txt  photos  soup.jpg  soup.txt"
+        }
+      ],
+      "fix": "`cp` leaves the folder out and tells you why. Nothing was copied. Add `-r`.",
+      "fixed": [
+        {
+          "run": "cp -r photos photos-backup"
+        },
+        {
+          "run": "ls",
+          "see": "cake.jpg  photos         soup.jpg\ncake.txt  photos-backup  soup.txt"
+        }
+      ]
+    },
+    {
+      "title": "Moving over a file that you need",
+      "about": "You rename the soup and hit the name of the cake.",
+      "before": "cd ~/recipes",
+      "commands": [
+        {
+          "run": "mv soup.txt cake.txt"
+        },
+        {
+          "run": "cat cake.txt",
+          "see": "Tomatoes, onions, salt"
+        }
+      ],
+      "fix": "The recipe for the cake is gone for good, without a question. Use `mv -i` when you are not sure that the name is free.",
+      "fixed": [
+        {
+          "run": "mv -i soup.txt cake.txt",
+          "answer": "n",
+          "see": "mv: overwrite 'cake.txt'?"
+        },
+        {
+          "run": "cat cake.txt",
+          "see": "Flour, eggs, sugar"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "In your home is a folder `inbox` with everything in one heap. Make two folders inside it, `letters` and `music`. Move the `.txt` files into the first and the `.mp3` files into the second. Then give `letters/a.txt` the name `letters/anna.txt`.",
+    "before": "mkdir -p ~/inbox\necho \"Dear Anna\" > ~/inbox/a.txt\necho \"Dear Ravi\" > ~/inbox/ravi.txt\necho \"la la\" > ~/inbox/song.mp3\necho \"la la\" > ~/inbox/rain.mp3",
+    "hints": [
+      "Go into `inbox` first. Then `*.txt` stands for all the letters.",
+      "The new name is the last argument: `mv` from `letters/a.txt` to `letters/anna.txt`."
+    ],
+    "commands": [
+      {
+        "run": "cd ~/inbox"
+      },
+      {
+        "run": "mkdir letters music"
+      },
+      {
+        "run": "mv *.txt letters"
+      },
+      {
+        "run": "mv *.mp3 music"
+      },
+      {
+        "run": "mv letters/a.txt letters/anna.txt"
+      }
+    ],
+    "proof": {
+      "run": "ls letters music",
+      "see": "letters:\nanna.txt  ravi.txt\n\nmusic:\nrain.mp3  song.mp3"
+    }
+  },
+  "check": [
+    {
+      "question": "How do you rename `a.txt` to `b.txt`?",
+      "options": [
+        "`cp a.txt b.txt`",
+        "`mv a.txt b.txt`",
+        "`rename b.txt`"
+      ],
+      "answer": 1,
+      "why": "Renaming is moving to another name. With `cp` you would have both."
+    },
+    {
+      "question": "`old` is a folder. What does `mv a.txt old` do?",
+      "options": [
+        "It puts `a.txt` into `old`",
+        "It gives `a.txt` the name `old`",
+        "It replaces the folder"
+      ],
+      "answer": 0,
+      "why": "If the target is a folder, the file goes into it and keeps its name."
+    },
+    {
+      "question": "What does `cp -i` do?",
+      "options": [
+        "It ignores errors",
+        "It copies a folder",
+        "It asks before it replaces a file"
+      ],
+      "answer": 2,
+      "why": "Without `-i`, the old file is replaced and you are not asked."
+    }
+  ]
+}

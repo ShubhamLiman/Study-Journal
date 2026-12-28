@@ -1,0 +1,332 @@
+{
+  "id": "delete-carefully",
+  "remember": {
+    "from": "copy-and-move",
+    "question": "How do you copy a folder with everything in it?",
+    "answer": "With `cp -r`, first the folder, then the name of the copy."
+  },
+  "prepare": "mkdir -p ~/notes/old ~/notes/empty\necho \"Call Meera\" > ~/notes/todo.txt\necho \"The final text\" > ~/notes/final.txt\necho \"Try 1\" > ~/notes/old/one.txt\necho \"Try 2\" > ~/notes/old/two.txt\ntouch ~/notes/a.tmp ~/notes/b.tmp",
+  "idea": "`rm` deletes a file. There is **no recycle bin**: what `rm` takes is gone at once, and it does not ask.\n\nA folder needs `rm -r`, which deletes everything in it as well. For an empty folder there is `rmdir`. It is the safe one, because it refuses when something is inside.\n\nSo deleting has two steps. First **look**: type `ls` with the same names. Then **delete**: change `ls` to `rm`. The arrow key `↑` brings the line back.\n\nIf you want to be asked, add `-i`.",
+  "picture": "The recycle bin of Windows is a basket beside your desk: you can take things out again. `rm` is a shredder.",
+  "words": [
+    {
+      "word": "rm",
+      "meaning": "Remove: delete files for good."
+    },
+    {
+      "word": "rm -r",
+      "meaning": "Delete a folder and everything in it."
+    },
+    {
+      "word": "rm -i",
+      "meaning": "Ask before each file."
+    },
+    {
+      "word": "rmdir",
+      "meaning": "Delete a folder, but only if it is empty."
+    }
+  ],
+  "terminal": {
+    "view": "tree",
+    "steps": [
+      {
+        "run": "cd notes",
+        "explain": "Some notes, a folder with old tries, an empty folder and two leftovers.",
+        "out": "",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/a.tmp",0],["notes/b.tmp",0],["notes/empty",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6],["notes/todo.txt",11]]
+      },
+      {
+        "run": "rm todo.txt",
+        "explain": "Gone, without a question and without a word.",
+        "out": "",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/a.tmp",0],["notes/b.tmp",0],["notes/empty",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "ls *.tmp",
+        "explain": "Look first: which files does `*.tmp` stand for?",
+        "out": "a.tmp  b.tmp",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/a.tmp",0],["notes/b.tmp",0],["notes/empty",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "rm *.tmp",
+        "explain": "The same names, now with `rm`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/empty",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "rmdir empty",
+        "explain": "`rmdir` deletes a folder that is empty.",
+        "out": "",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "rmdir old",
+        "explain": "This one is not empty, so `rmdir` refuses. That is its good side.",
+        "out": "rmdir: failed to remove 'old': Directory not empty",
+        "exit": 1,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "rm old",
+        "explain": "`rm` alone does not take folders.",
+        "out": "rm: cannot remove 'old': Is a directory",
+        "exit": 1,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "ls old",
+        "explain": "Look again: do you need any of this?",
+        "out": "one.txt  two.txt",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6]]
+      },
+      {
+        "run": "rm -r old",
+        "explain": "`-r` takes the folder and all that is in it.",
+        "out": "",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15]]
+      },
+      {
+        "run": "rm -i final.txt",
+        "explain": "`-i` asks. You type `n`, and the file stays.",
+        "answer": "n",
+        "out": "rm: remove regular file 'final.txt'?",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15]]
+      },
+      {
+        "run": "ls",
+        "explain": "Only the final text is left.",
+        "out": "final.txt",
+        "exit": 0,
+        "cwd": "notes",
+        "tree": [["notes",null],["notes/final.txt",15]]
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "tree": [["notes",null],["notes/a.tmp",0],["notes/b.tmp",0],["notes/empty",null],["notes/final.txt",15],["notes/old",null],["notes/old/one.txt",6],["notes/old/two.txt",6],["notes/todo.txt",11]]
+    }
+  },
+  "apart": [
+    {
+      "run": "rm -r notes/old",
+      "parts": [
+        {
+          "text": "rm",
+          "meaning": "Delete, for good."
+        },
+        {
+          "text": "-r",
+          "meaning": "Recursive: the folder and everything in it."
+        },
+        {
+          "text": "notes/old",
+          "meaning": "What to delete. **Read this part twice.**"
+        }
+      ]
+    },
+    {
+      "run": "rm -i *.tmp",
+      "parts": [
+        {
+          "text": "rm",
+          "meaning": "Delete."
+        },
+        {
+          "text": "-i",
+          "meaning": "Ask before each file."
+        },
+        {
+          "text": "*.tmp",
+          "meaning": "Every name here that ends with `.tmp`."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "danger",
+    "text": "You are at home. Pick a command and see in red what it **would** delete. Nothing is deleted here.",
+    "cwd": "",
+    "options": [
+      {
+        "run": "rm notes/old/one.txt",
+        "gone": [
+          "notes/old/one.txt"
+        ],
+        "note": "One file. Everything else stays."
+      },
+      {
+        "run": "rm notes/*.tmp",
+        "gone": [
+          "notes/a.tmp",
+          "notes/b.tmp"
+        ],
+        "note": "The star stands for every name in `notes` that ends with `.tmp`."
+      },
+      {
+        "run": "rm -r notes/old",
+        "gone": [
+          "notes/old"
+        ],
+        "note": "The folder `old` and the two files in it."
+      },
+      {
+        "run": "rm -r notes /old",
+        "gone": [
+          "notes"
+        ],
+        "note": "One space too many. Now there are two names: `notes`, **all of it**, and `/old` at the top of the tree."
+      },
+      {
+        "run": "rm notes/* .tmp",
+        "gone": [
+          "notes/a.tmp",
+          "notes/b.tmp",
+          "notes/final.txt",
+          "notes/todo.txt"
+        ],
+        "note": "A space after the star. `notes/*` stands for everything in `notes`. Only the two folders survive, because `rm` has no `-r` here."
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Delete a file that is not there.",
+      "then": "An error, and nothing else happens. Often it means that you are in another folder than you think.",
+      "commands": [
+        {
+          "run": "rm nothing.txt",
+          "see": "rm: cannot remove 'nothing.txt': No such file or directory"
+        }
+      ]
+    },
+    {
+      "do": "Use `rm -i` and answer with `y` this time.",
+      "then": "`y` means yes. The file is gone.",
+      "commands": [
+        {
+          "run": "rm -i notes/todo.txt",
+          "answer": "y",
+          "see": "rm: remove regular file 'notes/todo.txt'?"
+        },
+        {
+          "run": "ls notes",
+          "see": "a.tmp  b.tmp  empty  final.txt  old"
+        }
+      ]
+    },
+    {
+      "do": "You see `rm -rf` in a guide on the web. What does the `f` do?",
+      "then": "`-f` means force: never ask, and do not complain. Together with `-r` it deletes whole folders in silence. Do not copy such a line before you have read every word of its path."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A space too many",
+      "about": "You want to delete the folder `notes/old`. **Do not type the line below.** It is only here to look at.",
+      "commands": [
+        {
+          "run": "rm -r notes /old",
+          "norun": true
+        }
+      ],
+      "fix": "The space makes two names. The first one is `notes`, with everything in it. Three habits protect you: finish names with `Tab`, look with `ls` first, and read the line once more before you press Enter.",
+      "fixed": [
+        {
+          "run": "ls notes/old",
+          "see": "one.txt  two.txt"
+        },
+        {
+          "run": "rm -r notes/old"
+        },
+        {
+          "run": "ls notes",
+          "see": "a.tmp  b.tmp  empty  final.txt  todo.txt"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "In your home is a folder `essay`. Delete the folder `drafts` with everything in it, all files that end with `.bak`, and the empty folder `images`. Keep `essay.txt` and `sources.txt`. Look with `ls` before you delete.",
+    "before": "mkdir -p ~/essay/drafts ~/essay/images\necho \"My essay\" > ~/essay/essay.txt\necho \"Three books\" > ~/essay/sources.txt\necho \"Try 1\" > ~/essay/drafts/first.txt\necho \"copy\" > ~/essay/essay.bak\necho \"copy\" > ~/essay/sources.bak",
+    "hints": [
+      "Go into `essay` and look around first. `ls *.bak` shows which files the star stands for.",
+      "A folder with files in it needs `rm -r`. For the empty one, `rmdir` is enough."
+    ],
+    "commands": [
+      {
+        "run": "cd ~/essay"
+      },
+      {
+        "run": "ls *.bak",
+        "see": "essay.bak  sources.bak"
+      },
+      {
+        "run": "rm *.bak"
+      },
+      {
+        "run": "ls drafts",
+        "see": "first.txt"
+      },
+      {
+        "run": "rm -r drafts"
+      },
+      {
+        "run": "rmdir images"
+      }
+    ],
+    "proof": {
+      "run": "ls",
+      "see": "essay.txt  sources.txt"
+    }
+  },
+  "check": [
+    {
+      "question": "You deleted a file with `rm` by mistake. How do you get it back?",
+      "options": [
+        "From the recycle bin",
+        "With `rm -i`",
+        "You do not, unless you have a copy somewhere"
+      ],
+      "answer": 2,
+      "why": "`rm` has no recycle bin. Copies, and later Git, are what saves you."
+    },
+    {
+      "question": "Why is `rmdir` safer than `rm -r`?",
+      "options": [
+        "It only deletes empty folders",
+        "It asks before each file",
+        "It keeps a copy"
+      ],
+      "answer": 0,
+      "why": "If something is in the folder, `rmdir` refuses."
+    },
+    {
+      "question": "What do you do before `rm *.txt`?",
+      "options": [
+        "`clear`",
+        "`ls *.txt`",
+        "`cd ~`"
+      ],
+      "answer": 1,
+      "why": "It shows exactly which files the star stands for, in the folder you are in."
+    }
+  ]
+}

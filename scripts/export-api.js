@@ -19,7 +19,8 @@ const problems = loadProblems();
 const concepts = loadConcepts();
 const course = loadCourse();
 const dsa = loadCourse("dsa");
-if (!problems.length || !concepts.length || !course.outline || !dsa.outline) {
+const linux = loadCourse("linux");
+if (!problems.length || !concepts.length || !course.outline || !dsa.outline || !linux.outline) {
   console.error("export-api: no problems, no concepts or a course missing in data/");
   process.exit(1);
 }
@@ -33,5 +34,7 @@ write("course", course.outline);
 for (const [id, lesson] of Object.entries(course.lessons)) write(`course/${id}`, lesson);
 write("dsa", dsa.outline);
 for (const [id, lesson] of Object.entries(dsa.lessons)) write(`dsa/${id}`, lesson);
+write("linux", linux.outline);
+for (const [id, lesson] of Object.entries(linux.lessons)) write(`linux/${id}`, lesson);
 for (const [kind, { file }] of Object.entries(TRACKING)) write(kind, { localOnly: true, source: file });
-console.log(`dist/api: ${problems.length} problems, ${concepts.length} concepts and ${Object.keys(course.lessons).length} + ${Object.keys(dsa.lessons).length} lessons written`);
+console.log(`dist/api: ${problems.length} problems, ${concepts.length} concepts and ${Object.keys(course.lessons).length} + ${Object.keys(dsa.lessons).length} + ${Object.keys(linux.lessons).length} lessons written`);

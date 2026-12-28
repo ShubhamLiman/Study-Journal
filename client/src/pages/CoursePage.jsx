@@ -6,15 +6,18 @@ import { useProblemsDone } from '../problemMarks.js';
 import { ListPage, scrollToId } from '../components/PageParts.jsx';
 import { InlineText } from '../components/MiniMarkdown.jsx';
 import { ErrorState, Loading } from '../components/Status.jsx';
-import { DoneMark, PRIMARY, QUIET, StageProblems, arr, lessonName } from '../components/course/Parts.jsx';
+import CourseMap from '../components/terminal/CourseMap.jsx';
+import { CommandCard } from '../components/terminal/sections.jsx';
+import { DoneMark, PRIMARY, QUIET, Reveal, StageProblems, arr, lessonName } from '../components/course/Parts.jsx';
 
 // info: the entry of courses.js
-function StartCard({ info, lessons, done }) {
+function StartCard({ info, lessons, stages, done }) {
   const ready = lessons.filter((l) => l.ready);
   const count = ready.filter((l) => done.has(l.id)).length;
   const next = ready.find((l) => !done.has(l.id));
   return (
-    <div className="board mb-14 space-y-5 p-6">
+    <div className={`board mb-14 p-6 ${info.map ? 'grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]' : ''}`}>
+      <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <div className="flex flex-wrap items-center gap-3">
           {next ? (
@@ -36,6 +39,8 @@ function StartCard({ info, lessons, done }) {
       <div className="text-muted">
         {info.intro(lessons).map((p, i) => <p key={i}>{p}</p>)}
       </div>
+      </div>
+      {info.map && <CourseMap stages={stages} lessons={lessons} done={done} />}
     </div>
   );
 }
@@ -92,7 +97,7 @@ function Course({ info, course }) {
   if (!open.length) return <p className="panel p-6 text-muted">No lesson is written yet.</p>;
   return (
     <>
-      <StartCard info={info} lessons={lessons} done={done} />
+      <StartCard info={info} lessons={lessons} stages={stages} done={done} />
       {open.length > 1 && (
         <nav aria-label="Stages" className="-mt-6 mb-12 flex flex-wrap gap-2">
           {open.map((s) => (
@@ -111,6 +116,7 @@ function Course({ info, course }) {
             </div>
             <p className="mb-5 mt-1 text-muted">At the end: <InlineText text={s.goal} /><Needs stage={s} /></p>
             <ol className="space-y-3">{s.lessons.map((l) => <Row key={l.id} info={info} l={l} done={l.ready && done.has(l.id)} solved={solved.has(l.solve?.slug)} />)}</ol>
+            {s.card && <div className="mt-3"><Reveal label="Show the commands of this stage"><div className="panel p-5"><CommandCard card={s.card} /></div></Reveal></div>}
             {s.lessons.every((l) => l.ready) && s.problems && <div className="mt-3"><StageProblems stage={s} text={info.problemsText} /></div>}
           </section>
         ))}
@@ -132,7 +138,7 @@ function Course({ info, course }) {
   );
 }
 
-/** A course ("go" or "dsa"): where to start, and every lesson in order. */
+/** A course ("go", "dsa" or "linux"): where to start, and every lesson in order. */
 export default function CoursePage({ course }) {
   const info = courseOf({ course });
   const { status, data, error, retry } = useAsync(info.fetchList, []);

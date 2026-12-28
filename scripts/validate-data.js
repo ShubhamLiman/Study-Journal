@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { getTracer } from "../client/src/tracers/index.js";
 import { checkConcept } from "./validate-concepts.js";
 import { checkCourse, checkPractice } from "./validate-course.js";
+import { checkLinux } from "./validate-linux.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dir = path.join(root, "data", "problems");
@@ -410,7 +411,7 @@ function checkCourseFolder(courseDir, options = {}) {
   const lessons = Object.fromEntries(names.map((f) => [f.slice(0, -5), read(f, path.join(lessonsDir, f))]));
   const slugsIn = (folder) => (fs.existsSync(folder) ? fs.readdirSync(folder).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : []);
   // without course.json the lessons have no order, so there is nothing to check them against
-  const found = broken.has("course.json") ? { errors: [], warnings: [] } : checkCourse(course, lessons, { conceptSlugs: options.dsa ? [] : slugsIn(conceptsDir), problemSlugs: slugsIn(dir), ...options });
+  const found = broken.has("course.json") ? { errors: [], warnings: [] } : options.linux ? checkLinux(course, lessons) : checkCourse(course, lessons, { conceptSlugs: options.dsa ? [] : slugsIn(conceptsDir), problemSlugs: slugsIn(dir), ...options });
   const files = ["course.json", ...names];
   let totalErrors = 0;
   for (const file of files) {
@@ -420,7 +421,7 @@ function checkCourseFolder(courseDir, options = {}) {
     report(file, errors, warnings);
     totalErrors += errors.length;
   }
-  if (options.dsa) return { count: files.length, totalErrors };
+  if (options.dsa || options.linux) return { count: files.length, totalErrors };
   // the task, quiz and author's notes of each concept page
   const practiceDir = path.join(courseDir, "practice");
   const slugs = new Set(slugsIn(conceptsDir));
@@ -443,6 +444,8 @@ console.log("\nCourse");
 const course = checkCourseFolder(courseDir);
 console.log("\nLearn DSA");
 const dsa = checkCourseFolder(path.join(root, "data", "dsa"), { dsa: true });
-const totalErrors = problems.totalErrors + concepts.totalErrors + course.totalErrors + dsa.totalErrors;
-console.log(`\n${problems.count + concepts.count + course.count + dsa.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts, ${course.count + dsa.count} course files), ${totalErrors} error(s).`);
+console.log("\nLearn Linux");
+const linux = checkCourseFolder(path.join(root, "data", "linux"), { linux: true });
+const totalErrors = problems.totalErrors + concepts.totalErrors + course.totalErrors + dsa.totalErrors + linux.totalErrors;
+console.log(`\n${problems.count + concepts.count + course.count + dsa.count + linux.count} file(s) checked (${problems.count} problems, ${concepts.count} concepts, ${course.count + dsa.count + linux.count} course files), ${totalErrors} error(s).`);
 process.exit(totalErrors ? 1 : 0);

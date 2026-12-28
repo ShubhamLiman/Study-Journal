@@ -52,18 +52,20 @@ export function OutputBox({ title, text, tone = 'text-ink' }) {
   );
 }
 
-/** Commands for a terminal: what you type, and below it what it answers. */
-export function Commands({ commands }) {
+/** Commands for a terminal: what you type, and below it what it answers. prompt: the sign in front of each one. */
+export function Commands({ commands, prompt = '>' }) {
   return (
     <div className="min-w-0 space-y-1 rounded-xl border-2 border-frame bg-ghost px-3 py-2 font-mono text-[15px]">
       {arr(commands).map((c, i) => (
         <div key={i}>
           <div className="flex items-center gap-3">
-            <span className="select-none text-dim" aria-hidden>&gt;</span>
+            <span className="select-none text-dim" aria-hidden>{prompt}</span>
             <code className="min-w-0 flex-1 whitespace-pre-wrap break-words font-bold text-ink">{c.run}</code>
-            <CopyButton text={c.run} className="min-h-11 flex-none font-sans" />
+            {c.norun
+              ? <span className="flex min-h-11 flex-none items-center font-sans font-bold text-false">Do not type this</span>
+              : <CopyButton text={c.run} className="min-h-11 flex-none font-sans" />}
           </div>
-          {c.see && <pre className="m-0 whitespace-pre-wrap break-words pb-1 pl-5 font-mono text-muted">{c.see}</pre>}
+          {c.see && <pre className="m-0 whitespace-pre-wrap break-words pb-1 pl-5 font-mono text-muted">{c.see}{c.answer && <b className="text-ink"> {c.answer}</b>}</pre>}
         </div>
       ))}
     </div>
