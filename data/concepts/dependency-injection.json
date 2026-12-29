@@ -1,0 +1,1120 @@
+{
+  "slug": "dependency-injection",
+  "number": 20,
+  "kind": "test",
+  "title": "Dependency injection",
+  "summary": "Give a function the place to write to, and a test can read what it wrote.",
+  "chapter": {
+    "page": "Dependency Injection",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/dependency-injection"
+  },
+  "taughtOn": "2026-12-29",
+  "learnerCodePath": [
+    "lgwt/di/di_test.go",
+    "lgwt/di/di.go"
+  ],
+  "explanation": "How do you test a function that prints? `fmt.Printf` sends its text to the screen, and a test cannot read the screen.\n\n**Hand it over.** Do not let the function choose where the text goes. Give it the place as a parameter: `func Greet(writer io.Writer, name string)`. The thing a function needs is its **dependency**, and handing it in from outside is called **dependency injection**. It is a big name for a parameter.\n\n**`Fprintf` instead of `Printf`.** `fmt.Fprintf(writer, ...)` does the same as `fmt.Printf`, but its first argument says where to write. In fact, `Printf` only calls `Fprintf` with `os.Stdout`, which is the screen.\n\n**`io.Writer` is a small interface.** It asks for one method: `Write(p []byte) (n int, err error)`. Whatever has this method can be handed to `Greet`: a `*bytes.Buffer`, a file, `os.Stdout`, or the answer of a web server.\n\n**The test brings a buffer.** `bytes.Buffer{}` is a piece of memory you can write to. Afterwards `buffer.String()` gives you the text. It is `&buffer`, with an address, because `Write` has a pointer receiver: a copy would not do.\n\n**The same function on a web page.** A web server calls your **handler** once for each visit: `func(w http.ResponseWriter, r *http.Request)`. `w` is where the answer goes, and it has a `Write` method. So `Greet(w, \"world\")` works, and nobody had to change `Greet`. Run the last version with `go run .`, open `http://localhost:5001` in your browser, and you see `Hello, world`. Stop it with Ctrl+C.\n\n`http.ListenAndServe` stays in its line for as long as the server runs. It comes back only when something is wrong, for example when the port is taken. That is why it stands inside `log.Fatal`, which prints the error and ends the program.",
+  "diagram": {
+    "title": "One function, three places",
+    "caption": "`Greet` writes into whatever it is given. Only the caller knows where the text ends up.",
+    "panels": [
+      {
+        "title": "Greet(writer, name)",
+        "tone": "good",
+        "time": false,
+        "columns": 3,
+        "result": "Greet is the same code all three times",
+        "rows": [
+          {
+            "label": "caller",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "the test"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "main"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "a web page"
+              }
+            ]
+          },
+          {
+            "label": "writer",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "&buffer"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "os.Stdout"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "w"
+              }
+            ]
+          },
+          {
+            "label": "goes to",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "memory"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "the screen"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "the browser"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "A function that calls `fmt.Printf` decides itself where the text goes. A test cannot read it.",
+    "Take an `io.Writer` as a parameter, and write with `fmt.Fprintf(writer, ...)`.",
+    "`io.Writer` asks for one method: `Write(p []byte) (n int, err error)`.",
+    "In a test, hand over a `*bytes.Buffer` and read it with `buffer.String()`.",
+    "In `main`, hand over `os.Stdout`.",
+    "Ask for the interface, not for one type: `io.Writer`, not `*bytes.Buffer`.",
+    "An `http.ResponseWriter` is an `io.Writer`, too.",
+    "If something is hard to test, look for what it needs, and hand that in."
+  ],
+  "rust": "Rust has the same idea: `fn greet(writer: &mut impl Write, name: &str) -> io::Result<()>`, with `write!(writer, \"Hello, {name}\")`. In a test, a `Vec<u8>` can be the writer, because it has `Write` as well.",
+  "programNote": "The two stages with a commit are the author's own code. The two before them follow the chapter.",
+  "reading": [
+    {
+      "text": "Hello, Chris    di_test.go:14: got: \"\" but wanted \"Hello, Chris\"",
+      "meaning": "Two things on one line. The first part is what `Greet` printed on the screen, without a line end. The message of the test comes right behind it."
+    },
+    {
+      "text": ".\\di.go:14:8: cannot use os.Stdout (variable of type *os.File)\n\tas *bytes.Buffer value in argument to Greet",
+      "meaning": "`Greet` asks for one exact type, and the screen has another one. Both have a `Write` method, so an `io.Writer` takes both."
+    }
+  ],
+  "rounds": [
+    {
+      "title": "Print to any place",
+      "date": "2026-12-29",
+      "stages": [
+        {
+          "id": "d-red",
+          "phase": "red",
+          "note": "`Greet` gets a writer, but it still prints straight to the screen.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "di_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestGreet(t *testing.T) {\n\tbuffer := bytes.Buffer{}\n\tGreet(&buffer, \"Chris\")\n\twant := \"Hello, Chris\"\n\tgot := buffer.String()\n\tif got != want {\n\t\tt.Errorf(\"got: %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "di.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n)\n\nfunc Greet(writer *bytes.Buffer, name string) {\n\tfmt.Printf(\"Hello, %s\", name)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "di_test.go",
+              "line": 8,
+              "explain": "`TestGreet` starts.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 9,
+              "explain": "A buffer: a place in memory that you can write to and read again.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 10,
+              "explain": "Hand `Greet` the address of the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ],
+              "call": {
+                "text": "Greet(&buffer, \"Chris\")",
+                "line": 10
+              }
+            },
+            {
+              "file": "di.go",
+              "line": 9,
+              "explain": "`Printf` always prints on the screen. The writer is not used.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "di.go",
+                  "line": 9,
+                  "text": "to the screen",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris"
+              ],
+              "call": {
+                "text": "Greet(&buffer, \"Chris\")",
+                "line": 10
+              }
+            },
+            {
+              "file": "di_test.go",
+              "line": 11,
+              "explain": "This text should be in the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 12,
+              "explain": "The buffer is still empty.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 13,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "Hello, Chris",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 13,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 14,
+              "explain": "The test fails. Its message lands on the line that `Greet` began.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "Hello, Chris",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 13,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris    di_test.go:14: got: \"\" but wanted \"Hello, Chris\""
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 16,
+              "explain": "The test is over, and its result line is printed.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "Hello, Chris",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris    di_test.go:14: got: \"\" but wanted \"Hello, Chris\"",
+                "--- FAIL: TestGreet (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red. The text went past the test, onto the screen.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "Hello, Chris",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet",
+                "Hello, Chris    di_test.go:14: got: \"\" but wanted \"Hello, Chris\"",
+                "--- FAIL: TestGreet (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/di\t0.988s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "d-out",
+          "phase": "try",
+          "label": "Use it in main",
+          "note": "`Fprintf` uses the writer. But now `main` wants to print on the real screen.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "di_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestGreet(t *testing.T) {\n\tbuffer := bytes.Buffer{}\n\tGreet(&buffer, \"Chris\")\n\twant := \"Hello, Chris\"\n\tgot := buffer.String()\n\tif got != want {\n\t\tt.Errorf(\"got: %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "di.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"os\"\n)\n\nfunc Greet(writer *bytes.Buffer, name string) {\n\tfmt.Fprintf(writer, \"Hello, %s\", name)\n}\n\nfunc main() {\n\tGreet(os.Stdout, \"Elodie\")\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "di.go",
+              "line": 14,
+              "explain": "`Greet` takes only a `*bytes.Buffer`. `os.Stdout` is a `*os.File`, so it does not fit.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Not a single test runs. The parameter is too narrow.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "# example/lgwt/di [example/lgwt/di.test]",
+                ".\\di.go:14:8: cannot use os.Stdout (variable of type *os.File) as *bytes.Buffer value in argument to Greet",
+                "FAIL\texample/lgwt/di [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "d-green",
+          "phase": "green",
+          "note": "The parameter is an `io.Writer`: anything you can write to.",
+          "command": "go test -v",
+          "commit": "1a4312d",
+          "files": [
+            {
+              "name": "di_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestGreet(t *testing.T) {\n\tbuffer := bytes.Buffer{}\n\tGreet(&buffer, \"Chris\")\n\twant := \"Hello, Chris\"\n\tgot := buffer.String()\n\tif got != want {\n\t\tt.Errorf(\"got: %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "di.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n)\n\nfunc Greet(writer io.Writer, name string) {\n\tfmt.Fprintf(writer, \"Hello, %s\", name)\n}\n\nfunc main() {\n\tGreet(os.Stdout, \"Elodie\")\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "di_test.go",
+              "line": 8,
+              "explain": "`TestGreet` starts.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 9,
+              "explain": "A buffer: a place in memory that you can write to and read again.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 10,
+              "explain": "Hand `Greet` the address of the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ],
+              "call": {
+                "text": "Greet(&buffer, \"Chris\")",
+                "line": 10
+              }
+            },
+            {
+              "file": "di.go",
+              "line": 10,
+              "explain": "`Fprintf` writes into the writer it was given. Here that is the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di.go",
+                  "line": 10,
+                  "text": "into the buffer",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ],
+              "call": {
+                "text": "Greet(&buffer, \"Chris\")",
+                "line": 10
+              }
+            },
+            {
+              "file": "di_test.go",
+              "line": 11,
+              "explain": "This text should be in the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 12,
+              "explain": "Read what is in the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 13,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 13,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 16,
+              "explain": "The test is over, and its result line is printed.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet",
+                "--- PASS: TestGreet (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. `main` hands over `os.Stdout`, and the test a buffer. `Greet` does not mind.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet",
+                "--- PASS: TestGreet (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/di\t0.670s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "d-web",
+          "phase": "refactor",
+          "note": "`main` is now a small web server. `Greet` and its test stay as they are.",
+          "command": "go test -v",
+          "commit": "57282c1",
+          "files": [
+            {
+              "name": "di_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestGreet(t *testing.T) {\n\tbuffer := bytes.Buffer{}\n\tGreet(&buffer, \"Chris\")\n\twant := \"Hello, Chris\"\n\tgot := buffer.String()\n\tif got != want {\n\t\tt.Errorf(\"got: %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "di.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"log\"\n\t\"net/http\"\n)\n\nfunc MyGreeterHandler(w http.ResponseWriter, r *http.Request) {\n\tGreet(w, \"world\")\n}\n\nfunc Greet(writer io.Writer, name string) {\n\tfmt.Fprintf(writer, \"Hello, %s\", name)\n}\n\nfunc main() {\n\tlog.Fatal(http.ListenAndServe(\":5001\", http.HandlerFunc(MyGreeterHandler)))\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "di_test.go",
+              "line": 8,
+              "explain": "`TestGreet` starts.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 9,
+              "explain": "A buffer: a place in memory that you can write to and read again.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 10,
+              "explain": "Hand `Greet` the address of the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ],
+              "call": {
+                "text": "Greet(&buffer, \"Chris\")",
+                "line": 10
+              }
+            },
+            {
+              "file": "di.go",
+              "line": 15,
+              "explain": "The same line as before. For a visitor, `writer` would be the answer to the browser.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "di.go",
+                  "line": 15,
+                  "text": "into the buffer",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ],
+              "call": {
+                "text": "Greet(&buffer, \"Chris\")",
+                "line": 10
+              }
+            },
+            {
+              "file": "di_test.go",
+              "line": 11,
+              "explain": "This text should be in the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 12,
+              "explain": "Read what is in the buffer.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 13,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "di_test.go",
+                  "line": 9,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 12,
+                  "text": "\"Hello, Chris\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "di_test.go",
+                  "line": 13,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestGreet"
+              ]
+            },
+            {
+              "file": "di_test.go",
+              "line": 16,
+              "explain": "The test is over, and its result line is printed.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet",
+                "--- PASS: TestGreet (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green. The test never starts the server; it only needs `Greet`.",
+              "tests": [
+                {
+                  "name": "TestGreet",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "Hello, Chris",
+                "want": "Hello, Chris",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestGreet",
+                "--- PASS: TestGreet (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/di\t0.671s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

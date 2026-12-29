@@ -322,7 +322,7 @@ A chapter of Learn Go with Tests is one page with `"kind": "test"` (example: `da
 When the learner goes on with the same chapter, add the new rounds to its page. A new chapter gets a new page with the next `number`, and its slug goes at the end of `pages` of stage 6 in `data/course/course.json`.
 
 1. Read the commits in `../LEARN_GO/lgwt` and the session log. A stage that was committed is the learner's own code; one in between is put together from the log or, when the log does not describe it, follows the book's order with the learner's code (say which in `programNote`).
-2. Put the files of every stage in a scratch folder and run its command there. Copy the output into `output` exactly. A benchmark's numbers change every run: use one real run and say so in `programNote`.
+2. Put the files of every stage in a scratch folder and run its command there. Run it inside the folder of the package, because `go test ./...` prints other lines. Copy the output into `output` exactly. A benchmark's numbers change every run: use one real run and say so in `programNote`.
 3. Write the steps in the order things really happen. With `-v`, `t.Errorf` prints at once, without it when the test ends, and the result lines of subtests come after the line of their test. To be sure, add a print in front of every line of a copy and compare.
 4. An example (`func ExampleAdd`) is a test without `t`: `got` is what it prints (set it on the `fmt.Print` line), `want` is what its `// Output:` comment says (on that line, where it also passes or fails). Go reads the comment in any case (`//output:` works too); without it, the example is compiled but never run.
 5. A benchmark (`func BenchmarkX(b *testing.B)`) runs only with `go test -bench=.` (or `-bench=. -benchmem`). Tests run first, silently. `go test` prints `goos:`, `goarch:`, `pkg:` and `cpu:` after the benchmark has run, together with its result line. Show one turn of `for b.Loop()` and skip the rest.
@@ -343,12 +343,12 @@ A step is one line that runs, or one thing `go test` does itself, with the FULL 
 
 - `file` and `line`: what runs now; both `null` when `go test` acts (building, the final result). `explain`: at most 110 characters.
 - `tests`: the tests that have started: `{ name, depth, state, failed? }`. `depth` is 0 for a test and 1 for a subtest, `state` is `running`, `waiting` (for a subtest) or `done`, and `failed` is `true` from the moment `t.Errorf` marks it. A done benchmark may have `measured`, for example `"22.52 ns/op, 1 allocs/op"` (each part must be in its result line); a test that panicked has `panicked: true`.
-- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared. Write values as `%v` and `%g` print them: `want := []int{3, 9}` is `[3 9]`, `want := 72.0` is `72`, `want := Bitcoin(10)` is `10`, or `10 BTC` when the type has a `String` method. When the answer is checked where it comes back, without a variable (`if shape.Area() != want`), `got` is set in the step after `returned`.
+- `compare`: `{ got, want, result? }`, `null` until the variable exists; `result` is `same` or `different` once they are compared. Write values as `%v` and `%g` print them: `want := []int{3, 9}` is `[3 9]`, `want := 72.0` is `72`, `want := Bitcoin(10)` is `10`, or `10 BTC` when the type has a `String` method. `want := 5 * time.Second` is `5s`. A text between backticks over several lines is written with `\n` for each line end. When the answer is checked where it comes back, without a variable (`if shape.Area() != want`), `got` is set in the step after `returned`.
 - `call` (only while the tested function runs): `{ text, line, returned? }`, the call, the line of the test that waits, and the answer.
 - `notes`: `{ file, line, text, tone }`, handwriting beside the code; `tone` is `var`, `true` or `false`.
 - `waits` (optional): `[{ file, line }]`, lines that wait while something they called is running, such as a helper. The line of `call` is marked anyway.
 - `skipped: true` (optional): lines that work as before ran between the step before and this one, and are not shown. Such a step may pass whole tests at once.
-- `output`: every line printed so far. `ending`, on the last step only: `{ "kind": "pass" }`, `fail` or `build-failed`.
+- `output`: every line printed so far. When the program prints without a line end, what comes next continues that last line, as in the real output. `ending`, on the last step only: `{ "kind": "pass" }`, `fail` or `build-failed`.
 
 A helper may be a function (`func assertX(t testing.TB, ...)`) or a closure in the test (`checkSums := func(t testing.TB, ...)`); with `t.Helper()` as its first line, its failures name the line that called it.
 

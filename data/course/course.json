@@ -50,7 +50,9 @@
         "structs-methods-interfaces",
         "pointers-and-errors",
         "maps-with-tests",
-        "wordstat"
+        "wordstat",
+        "dependency-injection",
+        "mocking"
       ]
     },
     {

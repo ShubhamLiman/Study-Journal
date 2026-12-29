@@ -23,14 +23,22 @@ const quote = (s) => `"${s}"`;
 const words = (list) => list.join(", ");
 // want := 72.0 shows as 72, and want := []int{3, 9} as [3 9]: the way %v and %g print them.
 // want := Bitcoin(10) shows as 10, or as "10 BTC" when the type has a String method that adds a unit.
+// want := 5 * time.Second shows as 5s.
 function printsAs(line, shown) {
   const rhs = /(?::=|=) (.+)$/.exec(line.trim())?.[1];
   if (!rhs) return false;
   if (/^-?\d+(\.\d+)?$/.test(rhs) && /^-?\d+(\.\d+)?$/.test(shown)) return Number(rhs) === Number(shown);
   const typed = /^[A-Z]\w*\((-?\d+(?:\.\d+)?)\)$/.exec(rhs);
   if (typed) return shown === typed[1] || shown.startsWith(`${typed[1]} `);
+  const seconds = /^(\d+) \* time\.Second$/.exec(rhs);
+  if (seconds) return shown === `${seconds[1]}s`;
   const items = /^\[\]\w+\{(.*)\}$/.exec(rhs);
   return !!items && `[${items[1].split(",").map((x) => x.trim()).filter(Boolean).join(" ")}]` === shown;
+}
+// A text between backticks that starts on this line and may go over several: its line ends show as \n, the way %q prints them.
+function rawText(lines, at) {
+  const rest = lines.slice(at - 1).join("\n");
+  return /^.*?(?::=|=) `([^`]*)`/.exec(rest)?.[1].replace(/\n/g, "\\n") ?? null;
 }
 // The line gives the variable a value: "got := f()", "got = f()" or, for two results, "got, err := f()".
 const isSet = (name, line) => new RegExp(`\\b${escape(name)}\\s*(, *\\w+\\s*)?:?=`).test(line);
@@ -196,7 +204,7 @@ function checkCompare(s, prev, sat, ctx, startsTest, err) {
       // the answer of a call, used right where it came back and kept in no variable (as in `if shape.Area() != want`)
     } else if (!assigned) {
       err(before === null ? `${sat}: compare.${k} is set in a step whose line has no "${name} :=" or "${name} ="` : `${sat}: compare.${k} changed from ${quote(before)} to ${quote(now)}`);
-    } else if (k === "want" && !ctx.lineText.includes(quote(now)) && !new RegExp(`= ${escape(now)}$`).test(ctx.lineText) && !printsAs(ctx.lineText, now)) err(`${sat}: compare.want ${quote(now)} does not appear in quotes on its line`);
+    } else if (k === "want" && !ctx.lineText.includes(quote(now)) && !new RegExp(`= ${escape(now)}$`).test(ctx.lineText) && !printsAs(ctx.lineText, now) && ctx.raw !== now) err(`${sat}: compare.want ${quote(now)} does not appear in quotes on its line`);
   }
   return c;
 }
@@ -273,7 +281,8 @@ function checkOutput(s, prev, sat, err) {
   if (prev) {
     if (s.output.length < prev.length) err(`${sat}: output must only grow (${prev.length} lines before, ${s.output.length} now)`);
     else {
-      const at = prev.findIndex((l, j) => l !== s.output[j]);
+      // a program may print without a line end; what comes next then lands on the same line
+      const at = prev.findIndex((l, j) => l !== s.output[j] && !(j === prev.length - 1 && l && s.output[j].startsWith(l)));
       if (at >= 0) err(`${sat}: output must only grow, but line ${at + 1} is different from the step before`);
     }
   }
@@ -308,6 +317,7 @@ function checkStep(s, i, count, prev, files, stage, sat, err) {
     else if (file) ctx.lineText = file.lines[s.line - 1];
     if (file) ctx.fileName = file.name;
     ctx.line = s.line;
+    if (file) ctx.raw = rawText(file.lines, s.line);
   }
 
   const tests = checkTests(s, prev?.tests, sat, ctx, err);

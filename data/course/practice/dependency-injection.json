@@ -1,0 +1,63 @@
+{
+  "id": "dependency-injection",
+  "task": {
+    "text": "`PrintList` prints a shopping list on the screen, so no test can check it. Change it: it should take an `io.Writer` first. Then write `TestPrintList`, which prints `milk` and `rice` into a buffer and compares the text. `go run .` must still print the list.",
+    "given": {
+      "list.go": "package main\n\nimport \"fmt\"\n\n// PrintList prints each item on its own line, with its number.\nfunc PrintList(items []string) {\n\tfor i, item := range items {\n\t\tfmt.Printf(\"%d. %s\\n\", i+1, item)\n\t}\n}\n\nfunc main() {\n\tPrintList([]string{\"milk\", \"rice\"})\n}\n",
+      "list_test.go": "package main\n\nimport \"testing\"\n\nfunc TestPrintList(t *testing.T) {\n\tt.Error(\"write this test\")\n}\n"
+    },
+    "expected": "=== RUN   TestPrintList\n--- PASS: TestPrintList (0.00s)\nPASS\nok  \texample/list\t0.400s",
+    "note": "The time at the end will be different.",
+    "hints": [
+      "`PrintList(out io.Writer, items []string)`. Which function prints like `Printf`, but takes the place as its first argument?",
+      "In the test: `buffer := bytes.Buffer{}`, then `PrintList(&buffer, ...)`, then `got := buffer.String()`. Every line of the list ends with `\\n`, the last one too: `want := \"1. milk\\n2. rice\\n\"`."
+    ],
+    "folder": "list",
+    "files": {
+      "list.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n)\n\n// PrintList writes each item on its own line, with its number.\nfunc PrintList(out io.Writer, items []string) {\n\tfor i, item := range items {\n\t\tfmt.Fprintf(out, \"%d. %s\\n\", i+1, item)\n\t}\n}\n\nfunc main() {\n\tPrintList(os.Stdout, []string{\"milk\", \"rice\"})\n}\n",
+      "list_test.go": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestPrintList(t *testing.T) {\n\tbuffer := bytes.Buffer{}\n\tPrintList(&buffer, []string{\"milk\", \"rice\"})\n\tgot := buffer.String()\n\twant := \"1. milk\\n2. rice\\n\"\n\tif got != want {\n\t\tt.Errorf(\"got %q want %q\", got, want)\n\t}\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go run .",
+        "see": "1. milk\n2. rice"
+      },
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestPrintList\n--- PASS: TestPrintList (0.00s)\nPASS\nok  \texample/list\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "Why can a test not check a function that calls `fmt.Printf`?",
+      "options": [
+        "The text goes to the screen, and the test gets nothing back",
+        "`fmt.Printf` does nothing while tests run",
+        "A test may not use the package `fmt`"
+      ],
+      "answer": 0,
+      "why": "The text is really printed, but the test has no way to look at it. With a buffer it has one."
+    },
+    {
+      "question": "What can you hand over as an `io.Writer`?",
+      "options": [
+        "Only a `*bytes.Buffer`",
+        "Only things from the package `io`",
+        "Anything with the right `Write` method"
+      ],
+      "answer": 2,
+      "why": "An interface asks only for methods. A buffer, the screen, a file and a web answer all have `Write`."
+    },
+    {
+      "question": "`Greet(os.Stdout, \"Elodie\")` is called. Where does the text go?",
+      "options": [
+        "Into a file with the name Stdout",
+        "To the screen",
+        "Nowhere, until somebody reads it"
+      ],
+      "answer": 1,
+      "why": "`os.Stdout` is the normal way out of a program: the screen. `fmt.Printf` writes there, too."
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "id": "mocking",
+  "task": {
+    "text": "A web page does not always answer at once, so programs try again. `Retry` should call `try` up to 3 times, stop when it works, and sleep **between** two tries, but not after the last one. The test is ready, only its spy does not count yet. Write the `Sleep` method of the spy first, then `Retry`.",
+    "given": {
+      "retry.go": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"time\"\n)\n\ntype Sleeper interface {\n\tSleep()\n}\n\ntype OneSecond struct{}\n\nfunc (OneSecond) Sleep() {\n\ttime.Sleep(1 * time.Second)\n}\n\n// Retry calls try up to 3 times and stops when it works. It sleeps between\n// two tries. If all of them fail, it returns the last error.\nfunc Retry(try func() error, sleeper Sleeper) error {\n\treturn nil\n}\n\nfunc main() {\n\ttries := 0\n\terr := Retry(func() error {\n\t\ttries++\n\t\tfmt.Println(\"try\", tries)\n\t\tif tries < 3 {\n\t\t\treturn errors.New(\"no answer\")\n\t\t}\n\t\treturn nil\n\t}, OneSecond{})\n\tfmt.Println(\"error:\", err)\n}\n",
+      "retry_test.go": "package main\n\nimport (\n\t\"errors\"\n\t\"testing\"\n)\n\ntype SpySleeper struct {\n\tCalls int\n}\n\nfunc (s *SpySleeper) Sleep() {\n\t// Count this call.\n}\n\nfunc TestRetry(t *testing.T) {\n\terrNo := errors.New(\"no answer\")\n\ttests := []struct {\n\t\tname       string\n\t\tfails      int // how many tries fail before one works\n\t\twantTries  int\n\t\twantSleeps int\n\t\twantErr    error\n\t}{\n\t\t{\"works at once\", 0, 1, 0, nil},\n\t\t{\"works at the third try\", 2, 3, 2, nil},\n\t\t{\"never works\", 5, 3, 2, errNo},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ttries := 0\n\t\t\tspy := &SpySleeper{}\n\t\t\terr := Retry(func() error {\n\t\t\t\ttries++\n\t\t\t\tif tries <= tt.fails {\n\t\t\t\t\treturn errNo\n\t\t\t\t}\n\t\t\t\treturn nil\n\t\t\t}, spy)\n\t\t\tif err != tt.wantErr {\n\t\t\t\tt.Errorf(\"got error %v want %v\", err, tt.wantErr)\n\t\t\t}\n\t\t\tif tries != tt.wantTries {\n\t\t\t\tt.Errorf(\"got %d tries want %d\", tries, tt.wantTries)\n\t\t\t}\n\t\t\tif spy.Calls != tt.wantSleeps {\n\t\t\t\tt.Errorf(\"got %d sleeps want %d\", spy.Calls, tt.wantSleeps)\n\t\t\t}\n\t\t})\n\t}\n}\n"
+    },
+    "expected": "=== RUN   TestRetry\n=== RUN   TestRetry/works_at_once\n=== RUN   TestRetry/works_at_the_third_try\n=== RUN   TestRetry/never_works\n--- PASS: TestRetry (0.00s)\n    --- PASS: TestRetry/works_at_once (0.00s)\n    --- PASS: TestRetry/works_at_the_third_try (0.00s)\n    --- PASS: TestRetry/never_works (0.00s)\nPASS\nok  \texample/retry\t0.400s",
+    "note": "The time at the end will be different. No test should take a second.",
+    "hints": [
+      "The spy: `s.Calls++`. Then think about `Retry`: with 3 tries there are only 2 sleeps. Before which tries do you sleep?",
+      "Use `for i := 0; i < 3; i++`. Sleep first, but only if `i > 0`. Then `err = try()`, and return `nil` when `err == nil`. After the loop, return `err`, so declare it before the loop: `var err error`."
+    ],
+    "folder": "retry",
+    "files": {
+      "retry.go": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"time\"\n)\n\ntype Sleeper interface {\n\tSleep()\n}\n\ntype OneSecond struct{}\n\nfunc (OneSecond) Sleep() {\n\ttime.Sleep(1 * time.Second)\n}\n\n// Retry calls try up to 3 times and stops when it works. It sleeps between\n// two tries. If all of them fail, it returns the last error.\nfunc Retry(try func() error, sleeper Sleeper) error {\n\tvar err error\n\tfor i := 0; i < 3; i++ {\n\t\tif i > 0 {\n\t\t\tsleeper.Sleep()\n\t\t}\n\t\terr = try()\n\t\tif err == nil {\n\t\t\treturn nil\n\t\t}\n\t}\n\treturn err\n}\n\nfunc main() {\n\ttries := 0\n\terr := Retry(func() error {\n\t\ttries++\n\t\tfmt.Println(\"try\", tries)\n\t\tif tries < 3 {\n\t\t\treturn errors.New(\"no answer\")\n\t\t}\n\t\treturn nil\n\t}, OneSecond{})\n\tfmt.Println(\"error:\", err)\n}\n",
+      "retry_test.go": "package main\n\nimport (\n\t\"errors\"\n\t\"testing\"\n)\n\ntype SpySleeper struct {\n\tCalls int\n}\n\nfunc (s *SpySleeper) Sleep() {\n\ts.Calls++\n}\n\nfunc TestRetry(t *testing.T) {\n\terrNo := errors.New(\"no answer\")\n\ttests := []struct {\n\t\tname       string\n\t\tfails      int // how many tries fail before one works\n\t\twantTries  int\n\t\twantSleeps int\n\t\twantErr    error\n\t}{\n\t\t{\"works at once\", 0, 1, 0, nil},\n\t\t{\"works at the third try\", 2, 3, 2, nil},\n\t\t{\"never works\", 5, 3, 2, errNo},\n\t}\n\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\ttries := 0\n\t\t\tspy := &SpySleeper{}\n\t\t\terr := Retry(func() error {\n\t\t\t\ttries++\n\t\t\t\tif tries <= tt.fails {\n\t\t\t\t\treturn errNo\n\t\t\t\t}\n\t\t\t\treturn nil\n\t\t\t}, spy)\n\t\t\tif err != tt.wantErr {\n\t\t\t\tt.Errorf(\"got error %v want %v\", err, tt.wantErr)\n\t\t\t}\n\t\t\tif tries != tt.wantTries {\n\t\t\t\tt.Errorf(\"got %d tries want %d\", tries, tt.wantTries)\n\t\t\t}\n\t\t\tif spy.Calls != tt.wantSleeps {\n\t\t\t\tt.Errorf(\"got %d sleeps want %d\", spy.Calls, tt.wantSleeps)\n\t\t\t}\n\t\t})\n\t}\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go run .",
+        "see": "try 1\ntry 2\ntry 3\nerror: <nil>"
+      },
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestRetry\n=== RUN   TestRetry/works_at_once\n=== RUN   TestRetry/works_at_the_third_try\n=== RUN   TestRetry/never_works\n--- PASS: TestRetry (0.00s)\n    --- PASS: TestRetry/works_at_once (0.00s)\n    --- PASS: TestRetry/works_at_the_third_try (0.00s)\n    --- PASS: TestRetry/never_works (0.00s)\nPASS\nok  \texample/retry\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "What does the `Sleep` method of the spy do?",
+      "options": [
+        "It waits, but only for a very short time",
+        "It writes down that it was called, and does not wait",
+        "It checks that the text is right"
+      ],
+      "answer": 1,
+      "why": "The test does not want to wait. It wants to know that `Countdown` asked for a pause."
+    },
+    {
+      "question": "All the sleeps come first, then 3, 2, 1, Go! Which test notices?",
+      "options": [
+        "The one that compares the text in the buffer",
+        "None: the text is the same",
+        "The one that compares the list of calls"
+      ],
+      "answer": 2,
+      "why": "The text is right, so the first test passes. Only the list shows the order."
+    },
+    {
+      "question": "`ConfigurableSleeper{1 * time.Second, time.Sleep}`: why are there no brackets after `time.Sleep`?",
+      "options": [
+        "The function is handed over, not called",
+        "`time.Sleep` takes no arguments",
+        "Go adds them when it builds the program"
+      ],
+      "answer": 0,
+      "why": "With brackets, it would sleep right there. Without them, the function itself goes into the field and is called later."
+    }
+  ]
+}

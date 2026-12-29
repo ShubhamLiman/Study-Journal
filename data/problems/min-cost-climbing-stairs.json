@@ -1,0 +1,2616 @@
+{
+  "slug": "min-cost-climbing-stairs",
+  "number": 18,
+  "title": "Min Cost Climbing Stairs",
+  "difficulty": "Easy",
+  "pattern": "1-D Dynamic Programming",
+  "tags": [
+    "array",
+    "bottom-up"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/min-cost-climbing-stairs/"
+  },
+  "solvedOn": "2026-12-29",
+  "learnerCodePath": "mincostclimbingstairs/main.go",
+  "statement": "You climb a staircase. `cost[i]` is the price of standing on step `i`. When you have paid for a step, you may climb **1 step or 2 steps** from there.\n\nYou may start on step 0 or on step 1, for free. The **top** is the place just past the last step.\n\nReturn the smallest total cost to reach the top.",
+  "constraints": [
+    "2 <= cost.length <= 1000",
+    "0 <= cost[i] <= 999"
+  ],
+  "examples": [
+    {
+      "input": "cost = [10, 15, 20]",
+      "output": "15",
+      "explanation": "Start on step 1, pay 15 and climb 2 steps. You are at the top."
+    },
+    {
+      "input": "cost = [1, 100, 1, 1, 1, 100, 1, 1, 100, 1]",
+      "output": "6",
+      "explanation": "Start on step 0 and always step over the 100s. You pay six times 1."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[10, 15, 20]",
+      "expected": "15",
+      "note": "start on step 1 and jump over the 20"
+    },
+    {
+      "input": "[1, 100, 1, 1, 1, 100, 1, 1, 100, 1]",
+      "expected": "6",
+      "note": "the big steps can all be jumped over"
+    },
+    {
+      "input": "[0, 0]",
+      "expected": "0",
+      "note": "nothing costs anything"
+    },
+    {
+      "input": "[5, 10]",
+      "expected": "5",
+      "note": "the smallest staircase: 2 steps up from step 0"
+    },
+    {
+      "input": "[100, 0, 100]",
+      "expected": "0",
+      "note": "my own: only the step in the middle is needed"
+    },
+    {
+      "input": "[1, 1, 100]",
+      "expected": "1",
+      "note": "the top is past the last step, so the 100 is never paid"
+    },
+    {
+      "input": "[3, 3, 3, 3]",
+      "expected": "6",
+      "note": "two ways cost the same"
+    }
+  ],
+  "hints": [
+    "Think backwards from the top. From which two steps can you get there, and what do you pay on each?",
+    "If you knew the cheapest total to stand on each of those two steps, the answer would be one `min`. The same is true for every other step. Where does it begin?",
+    "Getting to step 0 or step 1 costs 0. For every later place `i`, take the smaller of two sums: the cheapest total to `i-1` plus `cost[i-1]`, or the cheapest total to `i-2` plus `cost[i-2]`. The top is place `len(cost)`."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// minCostClimbingStairs returns the smallest total cost to reach the top.\nfunc minCostClimbingStairs(cost []int) int {\n\t// Write your code here.\n\treturn 0\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(minCostClimbingStairs([]int{10, 15, 20}), \"  want:\", 15)\n\tfmt.Println(minCostClimbingStairs([]int{1, 100, 1, 1, 1, 100, 1, 1, 100, 1}), \"  want:\", 6)\n\tfmt.Println(minCostClimbingStairs([]int{0, 0}), \"  want:\", 0)\n\tfmt.Println(minCostClimbingStairs([]int{5, 10}), \"  want:\", 5)\n\tfmt.Println(minCostClimbingStairs([]int{1, 1, 100}), \"  want:\", 1)\n}\n",
+  "approach": {
+    "summary": "Ask for every place: what is the cheapest way to get here? You can only come from **1 step** below or from **2 steps** below. So the answer for a place follows from the two before it, and two variables are enough.",
+    "steps": [
+      "reach1 is the cheapest total to get to the place one below, and reach2 to the place two below. Both begin with 0, because steps 0 and 1 are free to start on. (My own code calls them reac0 and reach1.)",
+      "For each place from 2 up to the top there are two ways in. Coming from one below costs reach1 plus the price of that step. Coming from two below costs reach2 plus the price of that one.",
+      "Keep the smaller of the two sums.",
+      "Then move both names one place on.",
+      "The loop goes to `i <= len(cost)`, one further than usual: the top is a place of its own, past the last step.",
+      "It is one walk over the steps, so the time is O(n). There are only two numbers to keep, so the space is O(1). The drawing shows all the totals, but the program forgets the older ones."
+    ],
+    "time": "O(n)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Recursion without memory",
+        "time": "O(2ⁿ)",
+        "space": "O(n)",
+        "note": "Ask for the two places below, which ask for the two below them, and so on. The same places are worked out again and again."
+      },
+      {
+        "name": "Keep every total in a slice",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "The same loop with `reach[i]` for every place. Easier to write at first, and you can see the whole way at the end."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func minCostClimbingStairs(cost []int) int {\n\treach2, reach1 := 0, 0\n\tfor i := 2; i <= len(cost); i++ {\n\t\tcurr := min(reach1+cost[i-1], reach2+cost[i-2])\n\t\treach2, reach1 = reach1, curr\n\t}\n\treturn reach1\n}",
+    "rust": "fn min_cost_climbing_stairs(cost: &[i32]) -> i32 {\n    let (mut reach2, mut reach1) = (0, 0);\n    for i in 2..=cost.len() {\n        let curr = (reach1 + cost[i - 1])\n            .min(reach2 + cost[i - 2]);\n        (reach2, reach1) = (reach1, curr);\n    }\n    reach1\n}",
+    "python": "def min_cost_climbing_stairs(cost: list[int]) -> int:\n    reach2, reach1 = 0, 0\n    for i in range(2, len(cost) + 1):\n        curr = min(reach1 + cost[i - 1],\n                   reach2 + cost[i - 2])\n        reach2, reach1 = reach1, curr\n    return reach1",
+    "java": "class Solution {\n    public int minCostClimbingStairs(int[] cost) {\n        int reach2 = 0;\n        int reach1 = 0;\n        for (int i = 2; i <= cost.length; i++) {\n            int curr = Math.min(reach1 + cost[i - 1],\n                reach2 + cost[i - 2]);\n            reach2 = reach1;\n            reach1 = curr;\n        }\n        return reach1;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "three-steps",
+      "title": "Three steps",
+      "label": "[10, 15, 20]  →  15",
+      "input": {
+        "cost": [
+          10,
+          15,
+          20
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 4
+          },
+          "explain": "You may start on step 0 or on step 1, so it costs nothing to get to either.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 2.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2
+          },
+          "check": {
+            "expr": "2 <= 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 1: 0 + 15 = 15. From step 0: 0 + 10 = 10. 10 is cheaper.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2,
+            "curr": 10
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": [
+                0,
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 2 costs 10. Move both names one place on.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 10,
+            "i": 2,
+            "curr": 10
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                10
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: the top. It is place 3, just past the last step.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 10,
+            "i": 3
+          },
+          "check": {
+            "expr": "3 <= 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                10
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 2: 10 + 20 = 30. From step 1: 0 + 15 = 15. 15 is cheaper.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 10,
+            "i": 3,
+            "curr": 15
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": [
+                1,
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                10
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to the top costs 15. Move both names one place on.",
+          "vars": {
+            "reach2": 10,
+            "reach1": 15,
+            "i": 3,
+            "curr": 15
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                10,
+                15
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "4 is past the top, so the loop ends.",
+          "vars": {
+            "reach2": 10,
+            "reach1": 15
+          },
+          "check": {
+            "expr": "4 <= 3",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                10,
+                15
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 8,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Return the cost of the top: 15. You pay for step 1 only.",
+          "vars": {
+            "reach2": 10,
+            "reach1": 15
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                10,
+                15,
+                20
+              ],
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                10,
+                15
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": 15
+        }
+      ]
+    },
+    {
+      "id": "jump-over",
+      "title": "Jump over the 100s",
+      "label": "[1, 100, 1, 1, 1, 100, 1, 1, 100, 1]  →  6",
+      "input": {
+        "cost": [
+          1,
+          100,
+          1,
+          1,
+          1,
+          100,
+          1,
+          1,
+          100,
+          1
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 4
+          },
+          "explain": "You may start on step 0 or on step 1, so it costs nothing to get to either.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 2.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2
+          },
+          "check": {
+            "expr": "2 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 1: 0 + 100 = 100. From step 0: 0 + 1 = 1. 1 is cheaper.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2,
+            "curr": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                0,
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 2 costs 1. Move both names one place on.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 1,
+            "i": 2,
+            "curr": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 3.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 1,
+            "i": 3
+          },
+          "check": {
+            "expr": "3 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 2: 1 + 1 = 2. From step 1: 0 + 100 = 100. 2 is cheaper.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 1,
+            "i": 3,
+            "curr": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                1,
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 3 costs 2. Move both names one place on.",
+          "vars": {
+            "reach2": 1,
+            "reach1": 2,
+            "i": 3,
+            "curr": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 4.",
+          "vars": {
+            "reach2": 1,
+            "reach1": 2,
+            "i": 4
+          },
+          "check": {
+            "expr": "4 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 3: 2 + 1 = 3. From step 2: 1 + 1 = 2. 2 is cheaper.",
+          "vars": {
+            "reach2": 1,
+            "reach1": 2,
+            "i": 4,
+            "curr": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                2,
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 4 costs 2. Move both names one place on.",
+          "vars": {
+            "reach2": 2,
+            "reach1": 2,
+            "i": 4,
+            "curr": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2
+              ],
+              "pointers": {
+                "reach2": 3,
+                "reach1": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 5.",
+          "vars": {
+            "reach2": 2,
+            "reach1": 2,
+            "i": 5
+          },
+          "check": {
+            "expr": "5 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2
+              ],
+              "pointers": {
+                "reach2": 3,
+                "reach1": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 4: 2 + 1 = 3. From step 3: 2 + 1 = 3. Both cost 3.",
+          "vars": {
+            "reach2": 2,
+            "reach1": 2,
+            "i": 5,
+            "curr": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                3,
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2
+              ],
+              "pointers": {
+                "reach2": 3,
+                "reach1": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 5 costs 3. Move both names one place on.",
+          "vars": {
+            "reach2": 2,
+            "reach1": 3,
+            "i": 5,
+            "curr": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3
+              ],
+              "pointers": {
+                "reach2": 4,
+                "reach1": 5
+              },
+              "highlight": [
+                5
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 6.",
+          "vars": {
+            "reach2": 2,
+            "reach1": 3,
+            "i": 6
+          },
+          "check": {
+            "expr": "6 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3
+              ],
+              "pointers": {
+                "reach2": 4,
+                "reach1": 5
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 5: 3 + 100 = 103. From step 4: 2 + 1 = 3. 3 is cheaper.",
+          "vars": {
+            "reach2": 2,
+            "reach1": 3,
+            "i": 6,
+            "curr": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                4,
+                5
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3
+              ],
+              "pointers": {
+                "reach2": 4,
+                "reach1": 5
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 6 costs 3. Move both names one place on.",
+          "vars": {
+            "reach2": 3,
+            "reach1": 3,
+            "i": 6,
+            "curr": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3
+              ],
+              "pointers": {
+                "reach2": 5,
+                "reach1": 6
+              },
+              "highlight": [
+                6
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 7.",
+          "vars": {
+            "reach2": 3,
+            "reach1": 3,
+            "i": 7
+          },
+          "check": {
+            "expr": "7 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3
+              ],
+              "pointers": {
+                "reach2": 5,
+                "reach1": 6
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 6: 3 + 1 = 4. From step 5: 3 + 100 = 103. 4 is cheaper.",
+          "vars": {
+            "reach2": 3,
+            "reach1": 3,
+            "i": 7,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                5,
+                6
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3
+              ],
+              "pointers": {
+                "reach2": 5,
+                "reach1": 6
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 7 costs 4. Move both names one place on.",
+          "vars": {
+            "reach2": 3,
+            "reach1": 4,
+            "i": 7,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4
+              ],
+              "pointers": {
+                "reach2": 6,
+                "reach1": 7
+              },
+              "highlight": [
+                7
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 8.",
+          "vars": {
+            "reach2": 3,
+            "reach1": 4,
+            "i": 8
+          },
+          "check": {
+            "expr": "8 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4
+              ],
+              "pointers": {
+                "reach2": 6,
+                "reach1": 7
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 7: 4 + 1 = 5. From step 6: 3 + 1 = 4. 4 is cheaper.",
+          "vars": {
+            "reach2": 3,
+            "reach1": 4,
+            "i": 8,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                6,
+                7
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4
+              ],
+              "pointers": {
+                "reach2": 6,
+                "reach1": 7
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 8 costs 4. Move both names one place on.",
+          "vars": {
+            "reach2": 4,
+            "reach1": 4,
+            "i": 8,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4
+              ],
+              "pointers": {
+                "reach2": 7,
+                "reach1": 8
+              },
+              "highlight": [
+                8
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 9.",
+          "vars": {
+            "reach2": 4,
+            "reach1": 4,
+            "i": 9
+          },
+          "check": {
+            "expr": "9 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4
+              ],
+              "pointers": {
+                "reach2": 7,
+                "reach1": 8
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 8: 4 + 100 = 104. From step 7: 4 + 1 = 5. 5 is cheaper.",
+          "vars": {
+            "reach2": 4,
+            "reach1": 4,
+            "i": 9,
+            "curr": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                7,
+                8
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4
+              ],
+              "pointers": {
+                "reach2": 7,
+                "reach1": 8
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 9 costs 5. Move both names one place on.",
+          "vars": {
+            "reach2": 4,
+            "reach1": 5,
+            "i": 9,
+            "curr": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4,
+                5
+              ],
+              "pointers": {
+                "reach2": 8,
+                "reach1": 9
+              },
+              "highlight": [
+                9
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: the top. It is place 10, just past the last step.",
+          "vars": {
+            "reach2": 4,
+            "reach1": 5,
+            "i": 10
+          },
+          "check": {
+            "expr": "10 <= 10",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4,
+                5
+              ],
+              "pointers": {
+                "reach2": 8,
+                "reach1": 9
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 9: 5 + 1 = 6. From step 8: 4 + 100 = 104. 6 is cheaper.",
+          "vars": {
+            "reach2": 4,
+            "reach1": 5,
+            "i": 10,
+            "curr": 6
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                8,
+                9
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4,
+                5
+              ],
+              "pointers": {
+                "reach2": 8,
+                "reach1": 9
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to the top costs 6. Move both names one place on.",
+          "vars": {
+            "reach2": 5,
+            "reach1": 6,
+            "i": 10,
+            "curr": 6
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4,
+                5,
+                6
+              ],
+              "pointers": {
+                "reach2": 9,
+                "reach1": 10
+              },
+              "highlight": [
+                10
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "11 is past the top, so the loop ends.",
+          "vars": {
+            "reach2": 5,
+            "reach1": 6
+          },
+          "check": {
+            "expr": "11 <= 10",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4,
+                5,
+                6
+              ],
+              "pointers": {
+                "reach2": 9,
+                "reach1": 10
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 8,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Return the cost of the top: 1 + 1 + 1 + 1 + 1 + 1 = 6. You pay for the 6 marked steps.",
+          "vars": {
+            "reach2": 5,
+            "reach1": 6
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                1,
+                100,
+                1,
+                1,
+                1,
+                100,
+                1,
+                1,
+                100,
+                1
+              ],
+              "highlight": [
+                0,
+                2,
+                4,
+                6,
+                7,
+                9
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                1,
+                2,
+                2,
+                3,
+                3,
+                4,
+                4,
+                5,
+                6
+              ],
+              "pointers": {
+                "reach2": 9,
+                "reach1": 10
+              },
+              "highlight": [
+                10
+              ]
+            }
+          ],
+          "returned": 6
+        }
+      ]
+    },
+    {
+      "id": "middle-only",
+      "title": "Only the middle",
+      "label": "[100, 0, 100]  →  0",
+      "input": {
+        "cost": [
+          100,
+          0,
+          100
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 4
+          },
+          "explain": "You may start on step 0 or on step 1, so it costs nothing to get to either.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: step 2.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2
+          },
+          "check": {
+            "expr": "2 <= 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 1: 0 + 0 = 0. From step 0: 0 + 100 = 100. 0 is cheaper.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2,
+            "curr": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": [
+                0,
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 0,
+                "reach1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to step 2 costs 0. Move both names one place on.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 2,
+            "curr": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "Next: the top. It is place 3, just past the last step.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 3
+          },
+          "check": {
+            "expr": "3 <= 3",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 4,
+            "rust": 4,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "From step 2: 0 + 100 = 100. From step 1: 0 + 0 = 0. 0 is cheaper.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 3,
+            "curr": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": [
+                1,
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 1,
+                "reach1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 6,
+            "python": 6,
+            "java": 9
+          },
+          "explain": "Getting to the top costs 0. Move both names one place on.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0,
+            "i": 3,
+            "curr": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 5
+          },
+          "explain": "4 is past the top, so the loop ends.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0
+          },
+          "check": {
+            "expr": "4 <= 3",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 8,
+            "python": 7,
+            "java": 11
+          },
+          "explain": "Return the cost of the top: 0. You pay for step 1 only.",
+          "vars": {
+            "reach2": 0,
+            "reach1": 0
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "cost",
+              "values": [
+                100,
+                0,
+                100
+              ],
+              "highlight": [
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "cheapest total to get here",
+              "values": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "pointers": {
+                "reach2": 2,
+                "reach1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": 0
+        }
+      ]
+    }
+  ]
+}

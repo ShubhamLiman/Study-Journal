@@ -1,0 +1,4247 @@
+{
+  "slug": "mocking",
+  "number": 21,
+  "kind": "test",
+  "title": "Mocking",
+  "summary": "Replace the slow part with a spy: the test is fast, and it can see what was called, and when.",
+  "chapter": {
+    "page": "Mocking",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/mocking"
+  },
+  "taughtOn": "2026-12-29",
+  "learnerCodePath": [
+    "lgwt/mocking/countdown_test.go",
+    "lgwt/mocking/countdown.go"
+  ],
+  "explanation": "This chapter prints a countdown: 3, 2, 1, Go!, with a second of waiting after each number.\n\n**The text is easy to test.** `Countdown` takes an `io.Writer`, as in the lesson before, and the test hands over a buffer.\n\n**The waiting is not.** With `time.Sleep` inside `Countdown`, the test takes 3 real seconds. Slow tests are tests that nobody runs. And the test does not even check the waiting: without it, the text would be the same.\n\n**Hand the waiting in, too.** `Countdown` needs something that can sleep. So say that with a small interface:\n\n- `type Sleeper interface { Sleep() }` asks for one method.\n- In `main`, a real sleeper calls `time.Sleep`.\n- In the test, a **spy** takes its place. Its `Sleep` does not wait. It writes down that it was called.\n\nA stand-in like this is often called a **mock**.\n\n**The order counts.** Wait three times and then print everything: the text is still right, but it is no countdown. To catch that, one spy does both jobs. It has a `Sleep` and a `Write` method, and both add a word to the same list, `Calls`. Then the test compares the list: write, sleep, write, sleep, write, sleep, write.\n\n**A function can be a value.** The last sleeper can wait for any time you like. `ConfigurableSleeper` has a field `duration` and a field `sleep` of the type `func(time.Duration)`. `time.Sleep` fits, and so does a method of a spy that only remembers the time. You write their names without brackets: you hand the function over, you do not call it.\n\n**Do not overdo it.** A test with many spies knows a lot about how the code works, and it breaks when you tidy up the code. Use a spy when the calls are what matters, as here, or when the real thing is slow or costs money.",
+  "diagram": {
+    "title": "The same text, but not the same countdown",
+    "caption": "The list in the spy shows what a look at the text cannot show.",
+    "panels": [
+      {
+        "title": "Print, then wait",
+        "tone": "good",
+        "columns": 4,
+        "result": "One number every second",
+        "rows": [
+          {
+            "label": "Calls",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "write, sleep"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "write, sleep"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "write, sleep"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "write"
+              }
+            ]
+          },
+          {
+            "label": "printed",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "3"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "2"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "1"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "Go!"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Wait three times, then print",
+        "tone": "bad",
+        "columns": 5,
+        "result": "Nothing for 3 seconds, then all of it at once",
+        "rows": [
+          {
+            "label": "Calls",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "3 × sleep"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "write"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "write"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "write"
+              },
+              {
+                "from": 5,
+                "to": 5,
+                "text": "write"
+              }
+            ]
+          },
+          {
+            "label": "printed",
+            "kind": "value",
+            "blocks": [
+              {
+                "from": 2,
+                "to": 2,
+                "text": "3"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "2"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "1"
+              },
+              {
+                "from": 5,
+                "to": 5,
+                "text": "Go!"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "A slow or outside thing in your function (waiting, a web page, a payment) makes it hard to test. Hand it in.",
+    "Ask for a small interface, such as `Sleeper` with its one method `Sleep()`.",
+    "A spy has the same methods, but it only writes down that they were called.",
+    "The methods of a spy change it, so they need a pointer receiver, and you hand over `&Spy{}`.",
+    "If the order matters, let one spy write all the calls into one list.",
+    "Compare the list with `slices.Equal`.",
+    "A field can hold a function: `sleep func(time.Duration)`.",
+    "`time.Sleep` is the function. `time.Sleep(d)` calls it.",
+    "`5 * time.Second` is a `time.Duration`, and `%v` prints it as `5s`."
+  ],
+  "rust": "In Rust you would write `trait Sleeper { fn sleep(&mut self); }` and hand over `&mut impl Sleeper`. One spy cannot do both jobs so easily there: two `&mut` to the same value at the same time are not allowed.",
+  "programNote": "One long line of the author's test is split in two here, so that it fits. The other steps follow the chapter; the test with the wrong order is an example.",
+  "reading": [
+    {
+      "text": "countdown_test.go:18: got \"3\" but wanted \"3\\n2\\n1\\nGo!\"",
+      "meaning": "`%q` puts quotes around the text and shows a line end as `\\n`. So you can see exactly what is missing."
+    },
+    {
+      "text": "--- PASS: TestCountdown (3.00s)",
+      "meaning": "The number in brackets is the time of this test. It passed, but it really waited for 3 seconds."
+    },
+    {
+      "text": "countdown_test.go:46: wrong countdown\n\t[\"sleep\" \"sleep\" \"sleep\" \"write\" \"write\" \"write\" \"write\"]",
+      "meaning": "The list from the spy. All the sleeps come before the first write."
+    },
+    {
+      "text": ".\\countdown_test.go:63:13: undefined: ConfigurableSleeper",
+      "meaning": "The test uses a type that does not exist yet. Line 63, column 13."
+    }
+  ],
+  "rounds": [
+    {
+      "title": "Print a 3",
+      "date": "2026-12-29",
+      "stages": [
+        {
+          "id": "m1-red",
+          "phase": "red",
+          "note": "Start very small: the first test only wants a 3. `Countdown` is still empty.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestCountdown(t *testing.T) {\n\tbuffer := &bytes.Buffer{}\n\tCountdown(buffer)\n\tgot := buffer.String()\n\twant := \"3\"\n\n\tif got != want {\n\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"io\"\n\t\"os\"\n)\n\nfunc Countdown(out io.Writer) {\n}\n\nfunc main() {\n\tCountdown(os.Stdout)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 8,
+              "explain": "`TestCountdown` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 9,
+              "explain": "A buffer to print into. `&` gives its address right away.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 10,
+              "explain": "Call `Countdown` with the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 8,
+              "explain": "There is nothing in here yet.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 11,
+              "explain": "Nothing was printed.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 12,
+              "explain": "The test wants a 3.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "3"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 14,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "3",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 15,
+              "explain": "The test fails.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "3",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 14,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "    countdown_test.go:15: got \"\" but wanted \"3\""
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "3",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "    countdown_test.go:15: got \"\" but wanted \"3\"",
+                "--- FAIL: TestCountdown (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red, for the right reason: nothing was printed.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "3",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "    countdown_test.go:15: got \"\" but wanted \"3\"",
+                "--- FAIL: TestCountdown (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/mocking\t0.639s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "m1-green",
+          "phase": "green",
+          "note": "Print a 3, and nothing more.",
+          "command": "go test -v",
+          "commit": "1babf25",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestCountdown(t *testing.T) {\n\tbuffer := &bytes.Buffer{}\n\tCountdown(buffer)\n\tgot := buffer.String()\n\twant := \"3\"\n\n\tif got != want {\n\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n)\n\nfunc Countdown(out io.Writer) {\n\tfmt.Fprintf(out, \"3\")\n}\n\nfunc main() {\n\tCountdown(os.Stdout)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 8,
+              "explain": "`TestCountdown` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 9,
+              "explain": "A buffer to print into. `&` gives its address right away.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 10,
+              "explain": "Call `Countdown` with the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 10,
+              "explain": "Write `3` into the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 10,
+                  "text": "3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 11,
+              "explain": "Read the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 12,
+              "explain": "The test wants a 3.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 14,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 14,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "--- PASS: TestCountdown (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. A small step, but the program works from start to end.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "--- PASS: TestCountdown (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/mocking\t0.713s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Count down, without waiting",
+      "date": "2026-12-29",
+      "stages": [
+        {
+          "id": "m2-red",
+          "phase": "red",
+          "note": "Now the test wants the whole countdown.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestCountdown(t *testing.T) {\n\tbuffer := &bytes.Buffer{}\n\tCountdown(buffer)\n\tgot := buffer.String()\n\twant := `3\n2\n1\nGo!`\n\n\tif got != want {\n\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n)\n\nfunc Countdown(out io.Writer) {\n\tfmt.Fprintf(out, \"3\")\n}\n\nfunc main() {\n\tCountdown(os.Stdout)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 8,
+              "explain": "`TestCountdown` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 9,
+              "explain": "A buffer to print into. `&` gives its address right away.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 10,
+              "explain": "Call `Countdown` with the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 10,
+              "explain": "It still prints only a 3.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 10,
+                  "text": "3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 11,
+              "explain": "Read the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 12,
+              "explain": "The whole countdown. Text between backticks may go over several lines.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3\\n2\\n1\\nGo!"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 17,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 18,
+              "explain": "`%q` shows each line end as `\\n`.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "\"3\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 17,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "    countdown_test.go:18: got \"3\" but wanted \"3\\n2\\n1\\nGo!\""
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 20,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "    countdown_test.go:18: got \"3\" but wanted \"3\\n2\\n1\\nGo!\"",
+                "--- FAIL: TestCountdown (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red. 2, 1 and Go! are missing.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "3",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "    countdown_test.go:18: got \"3\" but wanted \"3\\n2\\n1\\nGo!\"",
+                "--- FAIL: TestCountdown (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/mocking\t0.632s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-slow",
+          "phase": "green",
+          "note": "Count down in a loop, and wait a second after each number.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"testing\"\n)\n\nfunc TestCountdown(t *testing.T) {\n\tbuffer := &bytes.Buffer{}\n\tCountdown(buffer)\n\tgot := buffer.String()\n\twant := `3\n2\n1\nGo!`\n\n\tif got != want {\n\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t}\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"time\"\n)\n\nconst finalWord = \"Go!\"\nconst countdownStart = 3\n\nfunc Countdown(out io.Writer) {\n\tfor i := countdownStart; i > 0; i-- {\n\t\tfmt.Fprintln(out, i)\n\t\ttime.Sleep(1 * time.Second)\n\t}\n\tfmt.Fprintf(out, finalWord)\n}\n\nfunc main() {\n\tCountdown(os.Stdout)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 8,
+              "explain": "`TestCountdown` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 9,
+              "explain": "A buffer to print into. `&` gives its address right away.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 10,
+              "explain": "Call `Countdown` with the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 14,
+              "explain": "Start at 3 and go down.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 14,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 15,
+              "explain": "`Fprintln` writes the number and a line end.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 14,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 15,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 16,
+              "explain": "Wait. The test waits, too.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 14,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 15,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 16,
+                  "text": "1 second",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 16,
+              "explain": "The same with 2 and with 1.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 16,
+                  "text": "3 seconds so far",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 14,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 15,
+                  "text": "\"1\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n2\\n1\\n\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              },
+              "skipped": true
+            },
+            {
+              "file": "countdown.go",
+              "line": 18,
+              "explain": "The last word.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 16,
+                  "text": "3 seconds so far",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 14,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 15,
+                  "text": "\"1\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 18,
+                  "text": "\"Go!\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n2\\n1\\nGo!\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ],
+              "call": {
+                "text": "Countdown(buffer)",
+                "line": 10
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 11,
+              "explain": "Read the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n2\\n1\\nGo!\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "4 lines",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 12,
+              "explain": "The whole countdown. Text between backticks may go over several lines.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n2\\n1\\nGo!\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "4 lines",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 9,
+                  "text": "\"3\\n2\\n1\\nGo!\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 11,
+                  "text": "4 lines",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 17,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 20,
+              "explain": "The test is over. Look at its time: 3 seconds.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "--- PASS: TestCountdown (3.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green, but slow. With a hundred tests like this, nobody would run them.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "--- PASS: TestCountdown (3.00s)",
+                "PASS",
+                "ok  \texample/lgwt/mocking\t3.669s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-spy",
+          "phase": "refactor",
+          "note": "The waiting comes from outside. The test hands over a spy that does not wait.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"slices\"\n\t\"testing\"\n)\n\nconst write = \"write\"\nconst sleep = \"sleep\"\n\ntype SpyCountdownOperations struct {\n\tCalls []string\n}\n\nfunc (s *SpyCountdownOperations) Sleep() {\n\ts.Calls = append(s.Calls, sleep)\n}\n\nfunc (s *SpyCountdownOperations) Write(p []byte) (n int, err error) {\n\ts.Calls = append(s.Calls, write)\n\treturn\n}\n\nfunc TestCountdown(t *testing.T) {\n\tt.Run(\"prints 3 to Go!\", func(t *testing.T) {\n\t\tbuffer := &bytes.Buffer{}\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(buffer, spy)\n\t\tgot := buffer.String()\n\t\twant := `3\n2\n1\nGo!`\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"sleep before every print\", func(t *testing.T) {\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(spy, spy)\n\t\tif !slices.Equal(spy.Calls, []string{\n\t\t\twrite, sleep, write, sleep, write, sleep, write}) {\n\t\t\tt.Errorf(\"wrong countdown %q\", spy.Calls)\n\t\t}\n\t})\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"time\"\n)\n\nconst finalWord = \"Go!\"\nconst countdownStart = 3\n\ntype Sleeper interface {\n\tSleep()\n}\n\ntype DefaultSleeper struct{}\n\nfunc (s *DefaultSleeper) Sleep() {\n\ttime.Sleep(1 * time.Second)\n}\n\nfunc Countdown(out io.Writer, sleeper Sleeper) {\n\tfor i := countdownStart; i > 0; i-- {\n\t\tfmt.Fprintln(out, i)\n\t\tsleeper.Sleep()\n\t}\n\tfmt.Fprintf(out, finalWord)\n}\n\nfunc main() {\n\tdefaultSleeper := &DefaultSleeper{}\n\tCountdown(os.Stdout, defaultSleeper)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 25,
+              "explain": "`TestCountdown` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 26,
+              "explain": "The first subtest looks at the text.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 27,
+              "explain": "A buffer to print into.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 28,
+              "explain": "A spy that will be the sleeper.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 29,
+              "explain": "Hand over both.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "call": {
+                "text": "Countdown(buffer, spy)",
+                "line": 29
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 24,
+              "explain": "Start at 3.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "call": {
+                "text": "Countdown(buffer, spy)",
+                "line": 29
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 25,
+              "explain": "Print the 3 into the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 25,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "call": {
+                "text": "Countdown(buffer, spy)",
+                "line": 29
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 26,
+              "explain": "`sleeper` is the spy, so its `Sleep` runs.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 25,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "call": {
+                "text": "Countdown(buffer, spy)",
+                "line": 29
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "The spy does not wait. It only writes down that it was asked to.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 25,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "\"3\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[sleep]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "waits": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 29
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 26
+                }
+              ]
+            },
+            {
+              "file": "countdown.go",
+              "line": 28,
+              "explain": "2 and 1 go the same way. Then the last word.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 28,
+                  "text": "\"Go!\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 25,
+                  "text": "\"1\\n\"",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "4 lines",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 times sleep",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "call": {
+                "text": "Countdown(buffer, spy)",
+                "line": 29
+              },
+              "skipped": true
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 30,
+              "explain": "Read the buffer.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "4 lines",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 times sleep",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 30,
+                  "text": "4 lines",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 31,
+              "explain": "The whole countdown.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "4 lines",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 times sleep",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 30,
+                  "text": "4 lines",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 36,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "4 lines",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 times sleep",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 30,
+                  "text": "4 lines",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 36,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 39,
+              "explain": "The first subtest passes, without any waiting.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "3\\n2\\n1\\nGo!",
+                "want": "3\\n2\\n1\\nGo!",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 41,
+              "explain": "The second subtest looks at the order.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 42,
+              "explain": "A new spy, with an empty list.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 43,
+              "explain": "The spy does two jobs here: it is the place to print, and the sleeper.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 24,
+              "explain": "Start at 3.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 25,
+              "explain": "`out` is the spy, so its `Write` runs.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 21,
+              "explain": "It writes down that something was printed. It does not keep the text.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[write]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "waits": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 43
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 25
+                }
+              ]
+            },
+            {
+              "file": "countdown.go",
+              "line": 26,
+              "explain": "`sleeper` is the same spy.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[write]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "So both kinds of call land in one list, in order.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[write sleep]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "waits": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 43
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 26
+                }
+              ]
+            },
+            {
+              "file": "countdown.go",
+              "line": 28,
+              "explain": "2, 1 and Go! go the same way.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "7 calls",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              },
+              "skipped": true
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 44,
+              "explain": "Are the 7 calls different from the list the test wants? No.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "7 calls",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 44,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 48,
+              "explain": "The second subtest passes.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 49,
+              "explain": "The test is over, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green again, and the 3 seconds are gone.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/mocking\t0.723s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-order",
+          "phase": "try",
+          "label": "Wrong order",
+          "note": "What if all the waiting came first? The text would be the same.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"slices\"\n\t\"testing\"\n)\n\nconst write = \"write\"\nconst sleep = \"sleep\"\n\ntype SpyCountdownOperations struct {\n\tCalls []string\n}\n\nfunc (s *SpyCountdownOperations) Sleep() {\n\ts.Calls = append(s.Calls, sleep)\n}\n\nfunc (s *SpyCountdownOperations) Write(p []byte) (n int, err error) {\n\ts.Calls = append(s.Calls, write)\n\treturn\n}\n\nfunc TestCountdown(t *testing.T) {\n\tt.Run(\"prints 3 to Go!\", func(t *testing.T) {\n\t\tbuffer := &bytes.Buffer{}\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(buffer, spy)\n\t\tgot := buffer.String()\n\t\twant := `3\n2\n1\nGo!`\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"sleep before every print\", func(t *testing.T) {\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(spy, spy)\n\t\tif !slices.Equal(spy.Calls, []string{\n\t\t\twrite, sleep, write, sleep, write, sleep, write}) {\n\t\t\tt.Errorf(\"wrong countdown %q\", spy.Calls)\n\t\t}\n\t})\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"time\"\n)\n\nconst finalWord = \"Go!\"\nconst countdownStart = 3\n\ntype Sleeper interface {\n\tSleep()\n}\n\ntype DefaultSleeper struct{}\n\nfunc (s *DefaultSleeper) Sleep() {\n\ttime.Sleep(1 * time.Second)\n}\n\nfunc Countdown(out io.Writer, sleeper Sleeper) {\n\tfor i := countdownStart; i > 0; i-- {\n\t\tsleeper.Sleep()\n\t}\n\tfor i := countdownStart; i > 0; i-- {\n\t\tfmt.Fprintln(out, i)\n\t}\n\tfmt.Fprintf(out, finalWord)\n}\n\nfunc main() {\n\tdefaultSleeper := &DefaultSleeper{}\n\tCountdown(os.Stdout, defaultSleeper)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 25,
+              "explain": "`TestCountdown` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 39,
+              "explain": "The first subtest still passes. The text is right, so it notices nothing.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 41,
+              "explain": "The second subtest looks at the order.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 42,
+              "explain": "A new spy, with an empty list.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 43,
+              "explain": "The spy does two jobs here: it is the place to print, and the sleeper.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 24,
+              "explain": "The first loop only waits.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 25,
+              "explain": "`sleeper` is the spy.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 17,
+              "explain": "The first thing in the list is a sleep.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 3",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[sleep]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "waits": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 43
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 25
+                }
+              ]
+            },
+            {
+              "file": "countdown.go",
+              "line": 25,
+              "explain": "Two more.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[sleep sleep sleep]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              },
+              "skipped": true
+            },
+            {
+              "file": "countdown.go",
+              "line": 27,
+              "explain": "The second loop only prints.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "[sleep sleep sleep]",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 27,
+                  "text": "i = 3",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 30,
+              "explain": "3, 2, 1 and Go! come out all at once.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 24,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 27,
+                  "text": "i = 1",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 sleeps, 4 writes",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ],
+              "call": {
+                "text": "Countdown(spy, spy)",
+                "line": 43
+              },
+              "skipped": true
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 44,
+              "explain": "Is the order different from the one the test wants? Yes.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 sleeps, 4 writes",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 44,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 46,
+              "explain": "The message shows the whole list.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "waiting",
+                  "failed": true
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 13,
+                  "text": "3 sleeps, 4 writes",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 44,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "    countdown_test.go:46: wrong countdown [\"sleep\" \"sleep\" \"sleep\" \"write\" \"write\" \"write\" \"write\"]"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 48,
+              "explain": "The second subtest is over.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "    countdown_test.go:46: wrong countdown [\"sleep\" \"sleep\" \"sleep\" \"write\" \"write\" \"write\" \"write\"]"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 49,
+              "explain": "The test is over, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "    countdown_test.go:46: wrong countdown [\"sleep\" \"sleep\" \"sleep\" \"write\" \"write\" \"write\" \"write\"]",
+                "--- FAIL: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- FAIL: TestCountdown/sleep_before_every_print (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Only the spy noticed. A countdown like this would be useless.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "    countdown_test.go:46: wrong countdown [\"sleep\" \"sleep\" \"sleep\" \"write\" \"write\" \"write\" \"write\"]",
+                "--- FAIL: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- FAIL: TestCountdown/sleep_before_every_print (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/mocking\t0.606s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Choose how long",
+      "date": "2026-12-29",
+      "stages": [
+        {
+          "id": "m4-red",
+          "phase": "red",
+          "note": "A sleeper whose time you can choose. The test comes first.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"slices\"\n\t\"testing\"\n\t\"time\"\n)\n\nconst write = \"write\"\nconst sleep = \"sleep\"\n\ntype SpyCountdownOperations struct {\n\tCalls []string\n}\n\nfunc (s *SpyCountdownOperations) Sleep() {\n\ts.Calls = append(s.Calls, sleep)\n}\n\nfunc (s *SpyCountdownOperations) Write(p []byte) (n int, err error) {\n\ts.Calls = append(s.Calls, write)\n\treturn\n}\n\ntype SpyTime struct {\n\tdurationSlept time.Duration\n}\n\nfunc (s *SpyTime) SetDurationSlept(duration time.Duration) {\n\ts.durationSlept = duration\n}\n\nfunc TestCountdown(t *testing.T) {\n\tt.Run(\"prints 3 to Go!\", func(t *testing.T) {\n\t\tbuffer := &bytes.Buffer{}\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(buffer, spy)\n\t\tgot := buffer.String()\n\t\twant := `3\n2\n1\nGo!`\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"sleep before every print\", func(t *testing.T) {\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(spy, spy)\n\t\tif !slices.Equal(spy.Calls, []string{\n\t\t\twrite, sleep, write, sleep, write, sleep, write}) {\n\t\t\tt.Errorf(\"wrong countdown %q\", spy.Calls)\n\t\t}\n\t})\n}\n\nfunc TestConfigurableSleeper(t *testing.T) {\n\tsleepTime := 5 * time.Second\n\tspyTime := &SpyTime{}\n\tsleeper := ConfigurableSleeper{sleepTime, spyTime.SetDurationSlept}\n\tsleeper.Sleep()\n\n\tif spyTime.durationSlept != sleepTime {\n\t\tt.Errorf(\"got %v but wanted %v\", spyTime.durationSlept, sleepTime)\n\t}\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"time\"\n)\n\nconst finalWord = \"Go!\"\nconst countdownStart = 3\n\ntype Sleeper interface {\n\tSleep()\n}\n\ntype DefaultSleeper struct{}\n\nfunc (s *DefaultSleeper) Sleep() {\n\ttime.Sleep(1 * time.Second)\n}\n\nfunc Countdown(out io.Writer, sleeper Sleeper) {\n\tfor i := countdownStart; i > 0; i-- {\n\t\tfmt.Fprintln(out, i)\n\t\tsleeper.Sleep()\n\t}\n\tfmt.Fprintf(out, finalWord)\n}\n\nfunc main() {\n\tdefaultSleeper := &DefaultSleeper{}\n\tCountdown(os.Stdout, defaultSleeper)\n}\n"
+            }
+          ],
+          "names": {
+            "got": "durationSlept",
+            "want": "sleepTime"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 63,
+              "explain": "The type does not exist yet.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: it does not even build.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "# example/lgwt/mocking [example/lgwt/mocking.test]",
+                ".\\countdown_test.go:63:13: undefined: ConfigurableSleeper",
+                "FAIL\texample/lgwt/mocking [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-green",
+          "phase": "green",
+          "note": "The sleeper keeps two things: how long to sleep, and the function that does it.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "countdown_test.go",
+              "code": "package main\n\nimport (\n\t\"bytes\"\n\t\"slices\"\n\t\"testing\"\n\t\"time\"\n)\n\nconst write = \"write\"\nconst sleep = \"sleep\"\n\ntype SpyCountdownOperations struct {\n\tCalls []string\n}\n\nfunc (s *SpyCountdownOperations) Sleep() {\n\ts.Calls = append(s.Calls, sleep)\n}\n\nfunc (s *SpyCountdownOperations) Write(p []byte) (n int, err error) {\n\ts.Calls = append(s.Calls, write)\n\treturn\n}\n\ntype SpyTime struct {\n\tdurationSlept time.Duration\n}\n\nfunc (s *SpyTime) SetDurationSlept(duration time.Duration) {\n\ts.durationSlept = duration\n}\n\nfunc TestCountdown(t *testing.T) {\n\tt.Run(\"prints 3 to Go!\", func(t *testing.T) {\n\t\tbuffer := &bytes.Buffer{}\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(buffer, spy)\n\t\tgot := buffer.String()\n\t\twant := `3\n2\n1\nGo!`\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q but wanted %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"sleep before every print\", func(t *testing.T) {\n\t\tspy := &SpyCountdownOperations{}\n\t\tCountdown(spy, spy)\n\t\tif !slices.Equal(spy.Calls, []string{\n\t\t\twrite, sleep, write, sleep, write, sleep, write}) {\n\t\t\tt.Errorf(\"wrong countdown %q\", spy.Calls)\n\t\t}\n\t})\n}\n\nfunc TestConfigurableSleeper(t *testing.T) {\n\tsleepTime := 5 * time.Second\n\tspyTime := &SpyTime{}\n\tsleeper := ConfigurableSleeper{sleepTime, spyTime.SetDurationSlept}\n\tsleeper.Sleep()\n\n\tif spyTime.durationSlept != sleepTime {\n\t\tt.Errorf(\"got %v but wanted %v\", spyTime.durationSlept, sleepTime)\n\t}\n}\n"
+            },
+            {
+              "name": "countdown.go",
+              "code": "package main\n\nimport (\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"time\"\n)\n\nconst finalWord = \"Go!\"\nconst countdownStart = 3\n\ntype Sleeper interface {\n\tSleep()\n}\n\ntype ConfigurableSleeper struct {\n\tduration time.Duration\n\tsleep    func(time.Duration) // any function that takes a duration\n}\n\nfunc (c *ConfigurableSleeper) Sleep() {\n\tc.sleep(c.duration)\n}\n\nfunc Countdown(out io.Writer, sleeper Sleeper) {\n\tfor i := countdownStart; i > 0; i-- {\n\t\tfmt.Fprintln(out, i)\n\t\tsleeper.Sleep()\n\t}\n\tfmt.Fprintf(out, finalWord)\n}\n\nfunc main() {\n\tsleeper := &ConfigurableSleeper{1 * time.Second, time.Sleep}\n\tCountdown(os.Stdout, sleeper)\n}\n"
+            }
+          ],
+          "names": {
+            "got": "durationSlept",
+            "want": "sleepTime"
+          },
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 58,
+              "explain": "`TestCountdown` passes, as before.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 60,
+              "explain": "`TestConfigurableSleeper` starts.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 61,
+              "explain": "5 seconds. Nobody will really wait that long.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "5s"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 62,
+              "explain": "A spy for the time.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "5s"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "0s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 63,
+              "explain": "No brackets after `SetDurationSlept`: we hand over the function and do not call it.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "5s"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "0s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 64,
+              "explain": "Now sleep.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "5s"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "0s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ],
+              "call": {
+                "text": "sleeper.Sleep()",
+                "line": 64
+              }
+            },
+            {
+              "file": "countdown.go",
+              "line": 23,
+              "explain": "`c.sleep` is the function of the spy. Call it with 5 seconds.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "5s"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "0s",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 23,
+                  "text": "5s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ],
+              "call": {
+                "text": "sleeper.Sleep()",
+                "line": 64
+              }
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 31,
+              "explain": "It only remembers the time.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "5s",
+                "want": "5s"
+              },
+              "notes": [
+                {
+                  "file": "countdown.go",
+                  "line": 23,
+                  "text": "5s",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "5s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ],
+              "waits": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 64
+                },
+                {
+                  "file": "countdown.go",
+                  "line": 23
+                }
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 66,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "5s",
+                "want": "5s",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "countdown_test.go",
+                  "line": 27,
+                  "text": "5s",
+                  "tone": "var"
+                },
+                {
+                  "file": "countdown_test.go",
+                  "line": 66,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper"
+              ]
+            },
+            {
+              "file": "countdown_test.go",
+              "line": 69,
+              "explain": "The test is over, after 0.00 seconds.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "5s",
+                "want": "5s",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper",
+                "--- PASS: TestConfigurableSleeper (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. In `main`, the same type gets `time.Sleep` and really waits.",
+              "tests": [
+                {
+                  "name": "TestCountdown",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "prints 3 to Go!",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "sleep before every print",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "TestConfigurableSleeper",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "5s",
+                "want": "5s",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCountdown",
+                "=== RUN   TestCountdown/prints_3_to_Go!",
+                "=== RUN   TestCountdown/sleep_before_every_print",
+                "--- PASS: TestCountdown (0.00s)",
+                "    --- PASS: TestCountdown/prints_3_to_Go! (0.00s)",
+                "    --- PASS: TestCountdown/sleep_before_every_print (0.00s)",
+                "=== RUN   TestConfigurableSleeper",
+                "--- PASS: TestConfigurableSleeper (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/mocking\t0.816s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

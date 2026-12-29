@@ -10,6 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const load = (name) => JSON.parse(fs.readFileSync(path.join(root, "data", "concepts", name), "utf8"));
 const original = load("go-test.json");
 const integers = load("integers.json");
+const writers = load("dependency-injection.json");
+const spies = load("mocking.json");
 
 function run(d) {
   const errors = [];
@@ -503,9 +505,19 @@ const report = (ok, name, extra = "") => {
   console.log(`${ok ? "pass" : "FAIL"} ${name}${extra}`);
 };
 
-const extra = [...benchCases.map((c) => [...c, bench]), ...panicCases.map((c) => [...c, panic]), ...helperCases.map((c) => [...c, original]), ...outputCases.map((c) => [...c, integers])];
-let total = 4;
-for (const base of [original, integers, bench, panic]) {
+// ---- mocking.json and dependency-injection.json: texts over several lines, durations, printing without a line end ----
+const stageOf = (d, id) => d.rounds.flatMap((r) => r.stages).find((s) => s.id === id);
+const wantFrom = (stage, now) => stage.steps.forEach((s) => { if (s.compare.want !== null) { s.compare.want = now; delete s.compare.result; } });
+const spyCases = [
+  ["a text over several lines with one line missing", (d) => wantFrom(stageOf(d, "m2-slow"), "3\\n2\\nGo!"), "does not appear in quotes on its line"],
+  ["5 * time.Second is not shown as 6s", (d) => wantFrom(stageOf(d, "m4-green"), "6s"), 'compare.want "6s" does not appear in quotes'],
+];
+const writerCases = [
+  ["a printed line without an end changes its start", (d) => { const s = stageOf(d, "d-red").steps; s.forEach((x) => { if (x.output.length === 2 && x.output[1] === "Hello, Chris") x.output[1] = "Hello, Chros"; }); }, "output must only grow, but line 2 is different"],
+];
+const extra = [...spyCases.map((c) => [...c, spies]), ...writerCases.map((c) => [...c, writers]), ...benchCases.map((c) => [...c, bench]), ...panicCases.map((c) => [...c, panic]), ...helperCases.map((c) => [...c, original]), ...outputCases.map((c) => [...c, integers])];
+let total = 6;
+for (const base of [original, integers, bench, panic, writers, spies]) {
   const clean = run(structuredClone(base));
   report(clean.length === 0, `the unchanged data (${base.slug}.json) passes`, clean.length ? `: ${clean.slice(0, 5).join(" | ")}` : "");
 }

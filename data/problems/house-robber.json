@@ -1,0 +1,2058 @@
+{
+  "slug": "house-robber",
+  "number": 19,
+  "title": "House Robber",
+  "difficulty": "Medium",
+  "pattern": "1-D Dynamic Programming",
+  "tags": [
+    "array",
+    "bottom-up"
+  ],
+  "source": {
+    "name": "NeetCode 150",
+    "url": "https://leetcode.com/problems/house-robber/"
+  },
+  "solvedOn": "2026-12-29",
+  "learnerCodePath": "houserobber/main.go",
+  "statement": "Houses stand in a row, and `nums[i]` is the money in house `i`. You may rob as many houses as you like, but **never two that are next to each other**: that sets off the alarm.\n\nReturn the most money you can rob.",
+  "constraints": [
+    "1 <= nums.length <= 100",
+    "0 <= nums[i] <= 400"
+  ],
+  "examples": [
+    {
+      "input": "nums = [2, 7, 9, 3, 1]",
+      "output": "12",
+      "explanation": "Houses 0, 2 and 4: 2 + 9 + 1 = 12. Houses 1 and 3 give only 10."
+    },
+    {
+      "input": "nums = [2, 1, 1, 2]",
+      "output": "4",
+      "explanation": "Houses 0 and 3: 2 + 2 = 4. You may leave out two houses in a row."
+    }
+  ],
+  "testCases": [
+    {
+      "input": "[1, 2, 3, 1]",
+      "expected": "4",
+      "note": "houses 0 and 2"
+    },
+    {
+      "input": "[2, 7, 9, 3, 1]",
+      "expected": "12",
+      "note": "every other house"
+    },
+    {
+      "input": "[2, 1, 1, 2]",
+      "expected": "4",
+      "note": "every other house is wrong here: it gives 3"
+    },
+    {
+      "input": "[5]",
+      "expected": "5",
+      "note": "only one house"
+    },
+    {
+      "input": "[1, 1, 3, 4, 3]",
+      "expected": "7",
+      "note": "my own: 4 is the biggest, but 1 + 3 + 3 is more"
+    },
+    {
+      "input": "[5, 10]",
+      "expected": "10",
+      "note": "my own: two houses, take the bigger"
+    },
+    {
+      "input": "[0, 0, 0]",
+      "expected": "0",
+      "note": "nothing to find"
+    }
+  ],
+  "hints": [
+    "Stand in front of the last house. There are only two things you can do with it. What is left to decide in each case?",
+    "If you rob it, the house before it is out, and you add its money to the best result up to **two** houses before. If you leave it, you keep the best result up to the house before.",
+    "Go from left to right with two numbers: the best result up to the house before, and the best up to the one before that. For each house, take the bigger of the two choices. With one house there is nothing to choose."
+  ],
+  "starter": "package main\n\nimport \"fmt\"\n\n// rob returns the most money you can take without robbing two neighbours.\nfunc rob(nums []int) int {\n\t// Write your code here.\n\treturn 0\n}\n\nfunc main() {\n\t// Each line: your result, then the result it should have.\n\tfmt.Println(rob([]int{1, 2, 3, 1}), \"  want:\", 4)\n\tfmt.Println(rob([]int{2, 7, 9, 3, 1}), \"  want:\", 12)\n\tfmt.Println(rob([]int{2, 1, 1, 2}), \"  want:\", 4)\n\tfmt.Println(rob([]int{5}), \"  want:\", 5)\n\tfmt.Println(rob([]int{5, 10}), \"  want:\", 10)\n\tfmt.Println(rob([]int{1, 1, 3, 4, 3}), \"  want:\", 7)\n}\n",
+  "approach": {
+    "summary": "At every house there are two choices: **take it** and add the best result from two houses before, or **leave it** and keep the best result from the house before. The bigger one is the best result up to here.",
+    "steps": [
+      "With one house, take it.",
+      "rob0 is the best result with house 0 alone. rob1 is the best with houses 0 and 1: only one of them, so the bigger.",
+      "For each house after that, taking it gives rob0 plus its money. Leaving it gives rob1.",
+      "Keep the bigger one, and move both names one house on.",
+      "At the end rob1 is the best result for the whole street.",
+      "One walk over the houses is O(n) time, and two numbers are O(1) space. The drawing shows the best result up to every house, but the program keeps only the last two."
+    ],
+    "time": "O(n)",
+    "space": "O(1)",
+    "alternatives": [
+      {
+        "name": "Try every choice",
+        "time": "O(2ⁿ)",
+        "space": "O(n)",
+        "note": "Recursion that takes or leaves each house. Without memory it works out the same rest of the street again and again."
+      },
+      {
+        "name": "Keep every result in a slice",
+        "time": "O(n)",
+        "space": "O(n)",
+        "note": "The same rule with `best[i]` for every house. Then you can also find out which houses were robbed."
+      }
+    ]
+  },
+  "solutions": {
+    "go": "func rob(nums []int) int {\n\tif len(nums) == 1 {\n\t\treturn nums[0]\n\t}\n\trob0 := nums[0]\n\trob1 := max(nums[0], nums[1])\n\tfor i := 2; i < len(nums); i++ {\n\t\tcurr := max(rob0+nums[i], rob1)\n\t\trob0, rob1 = rob1, curr\n\t}\n\treturn rob1\n}",
+    "rust": "fn rob(nums: &[i32]) -> i32 {\n    if nums.len() == 1 {\n        return nums[0];\n    }\n    let mut rob0 = nums[0];\n    let mut rob1 = nums[0].max(nums[1]);\n    for i in 2..nums.len() {\n        let curr = (rob0 + nums[i]).max(rob1);\n        (rob0, rob1) = (rob1, curr);\n    }\n    rob1\n}",
+    "python": "def rob(nums: list[int]) -> int:\n    if len(nums) == 1:\n        return nums[0]\n    rob0 = nums[0]\n    rob1 = max(nums[0], nums[1])\n    for i in range(2, len(nums)):\n        curr = max(rob0 + nums[i], rob1)\n        rob0, rob1 = rob1, curr\n    return rob1",
+    "java": "class Solution {\n    public int rob(int[] nums) {\n        if (nums.length == 1) {\n            return nums[0];\n        }\n        int rob0 = nums[0];\n        int rob1 = Math.max(nums[0], nums[1]);\n        for (int i = 2; i < nums.length; i++) {\n            int curr = Math.max(rob0 + nums[i], rob1);\n            rob0 = rob1;\n            rob1 = curr;\n        }\n        return rob1;\n    }\n}"
+  },
+  "traces": [
+    {
+      "id": "every-other",
+      "title": "Every other house",
+      "label": "[2, 7, 9, 3, 1]  →  12",
+      "input": {
+        "nums": [
+          2,
+          7,
+          9,
+          3,
+          1
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "There are 5 houses.",
+          "vars": {},
+          "check": {
+            "expr": "5 == 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "With house 0 alone, the most is 2.",
+          "vars": {
+            "rob0": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2
+              ],
+              "pointers": {
+                "rob0": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 5,
+            "java": 7
+          },
+          "explain": "Houses 0 and 1 are neighbours, so take only one: the bigger is 7.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 7
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                0,
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 2, with 9 inside.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 7,
+            "i": 2
+          },
+          "check": {
+            "expr": "2 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 2 + 9 = 11. Leave it: 7. Taking it is better.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 7,
+            "i": 2,
+            "curr": 11
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 2 is 11. Move both names one house on.",
+          "vars": {
+            "rob0": 7,
+            "rob1": 11,
+            "i": 2,
+            "curr": 11
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 3, with 3 inside.",
+          "vars": {
+            "rob0": 7,
+            "rob1": 11,
+            "i": 3
+          },
+          "check": {
+            "expr": "3 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 7 + 3 = 10. Leave it: 11. Leaving it is better.",
+          "vars": {
+            "rob0": 7,
+            "rob1": 11,
+            "i": 3,
+            "curr": 11
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 3 is 11. Move both names one house on.",
+          "vars": {
+            "rob0": 11,
+            "rob1": 11,
+            "i": 3,
+            "curr": 11
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11,
+                11
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 4, with 1 inside.",
+          "vars": {
+            "rob0": 11,
+            "rob1": 11,
+            "i": 4
+          },
+          "check": {
+            "expr": "4 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11,
+                11
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 11 + 1 = 12. Leave it: 11. Taking it is better.",
+          "vars": {
+            "rob0": 11,
+            "rob1": 11,
+            "i": 4,
+            "curr": 12
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11,
+                11
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": [
+                2,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 4 is 12. Move both names one house on.",
+          "vars": {
+            "rob0": 11,
+            "rob1": 12,
+            "i": 4,
+            "curr": 12
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11,
+                11,
+                12
+              ],
+              "pointers": {
+                "rob0": 3,
+                "rob1": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "There are no more houses, so the loop ends.",
+          "vars": {
+            "rob0": 11,
+            "rob1": 12
+          },
+          "check": {
+            "expr": "5 < 5",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11,
+                11,
+                12
+              ],
+              "pointers": {
+                "rob0": 3,
+                "rob1": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 13
+          },
+          "explain": "Return 2 + 9 + 1 = 12. That is the 3 marked houses.",
+          "vars": {
+            "rob0": 11,
+            "rob1": 12
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                7,
+                9,
+                3,
+                1
+              ],
+              "highlight": [
+                0,
+                2,
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                7,
+                11,
+                11,
+                12
+              ],
+              "pointers": {
+                "rob0": 3,
+                "rob1": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": 12
+        }
+      ]
+    },
+    {
+      "id": "leave-two",
+      "title": "Leave out two",
+      "label": "[2, 1, 1, 2]  →  4",
+      "input": {
+        "nums": [
+          2,
+          1,
+          1,
+          2
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "There are 4 houses.",
+          "vars": {},
+          "check": {
+            "expr": "4 == 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "With house 0 alone, the most is 2.",
+          "vars": {
+            "rob0": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2
+              ],
+              "pointers": {
+                "rob0": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 5,
+            "java": 7
+          },
+          "explain": "Houses 0 and 1 are neighbours, so take only one: the bigger is 2.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 2
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                0,
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 2, with 1 inside.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 2,
+            "i": 2
+          },
+          "check": {
+            "expr": "2 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 2 + 1 = 3. Leave it: 2. Taking it is better.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 2,
+            "i": 2,
+            "curr": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 2 is 3. Move both names one house on.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 3,
+            "i": 2,
+            "curr": 3
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2,
+                3
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 3, with 2 inside.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 3,
+            "i": 3
+          },
+          "check": {
+            "expr": "3 < 4",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2,
+                3
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 2 + 2 = 4. Leave it: 3. Taking it is better.",
+          "vars": {
+            "rob0": 2,
+            "rob1": 3,
+            "i": 3,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2,
+                3
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 3 is 4. Move both names one house on.",
+          "vars": {
+            "rob0": 3,
+            "rob1": 4,
+            "i": 3,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2,
+                3,
+                4
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "There are no more houses, so the loop ends.",
+          "vars": {
+            "rob0": 3,
+            "rob1": 4
+          },
+          "check": {
+            "expr": "4 < 4",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2,
+                3,
+                4
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 13
+          },
+          "explain": "Return 2 + 2 = 4. That is the 2 marked houses.",
+          "vars": {
+            "rob0": 3,
+            "rob1": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                2,
+                1,
+                1,
+                2
+              ],
+              "highlight": [
+                0,
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                2,
+                2,
+                3,
+                4
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": 4
+        }
+      ]
+    },
+    {
+      "id": "not-the-biggest",
+      "title": "Not the biggest",
+      "label": "[1, 1, 3, 4, 3]  →  7",
+      "input": {
+        "nums": [
+          1,
+          1,
+          3,
+          4,
+          3
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "There are 5 houses.",
+          "vars": {},
+          "check": {
+            "expr": "5 == 1",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 5,
+            "rust": 5,
+            "python": 4,
+            "java": 6
+          },
+          "explain": "With house 0 alone, the most is 1.",
+          "vars": {
+            "rob0": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1
+              ],
+              "pointers": {
+                "rob0": 0
+              },
+              "highlight": [
+                0
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 6,
+            "rust": 6,
+            "python": 5,
+            "java": 7
+          },
+          "explain": "Houses 0 and 1 are neighbours, so take only one: both hold 1.",
+          "vars": {
+            "rob0": 1,
+            "rob1": 1
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                0,
+                1
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": [
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 2, with 3 inside.",
+          "vars": {
+            "rob0": 1,
+            "rob1": 1,
+            "i": 2
+          },
+          "check": {
+            "expr": "2 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 1 + 3 = 4. Leave it: 1. Taking it is better.",
+          "vars": {
+            "rob0": 1,
+            "rob1": 1,
+            "i": 2,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1
+              ],
+              "pointers": {
+                "rob0": 0,
+                "rob1": 1
+              },
+              "highlight": [
+                0,
+                1
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 2 is 4. Move both names one house on.",
+          "vars": {
+            "rob0": 1,
+            "rob1": 4,
+            "i": 2,
+            "curr": 4
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                2
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": [
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 3, with 4 inside.",
+          "vars": {
+            "rob0": 1,
+            "rob1": 4,
+            "i": 3
+          },
+          "check": {
+            "expr": "3 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 1 + 4 = 5. Leave it: 4. Taking it is better.",
+          "vars": {
+            "rob0": 1,
+            "rob1": 4,
+            "i": 3,
+            "curr": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4
+              ],
+              "pointers": {
+                "rob0": 1,
+                "rob1": 2
+              },
+              "highlight": [
+                1,
+                2
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 3 is 5. Move both names one house on.",
+          "vars": {
+            "rob0": 4,
+            "rob1": 5,
+            "i": 3,
+            "curr": 5
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                3
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4,
+                5
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": [
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "Next: house 4, with 3 inside.",
+          "vars": {
+            "rob0": 4,
+            "rob1": 5,
+            "i": 4
+          },
+          "check": {
+            "expr": "4 < 5",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4,
+                5
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 8,
+            "rust": 8,
+            "python": 7,
+            "java": 9
+          },
+          "explain": "Take it: 4 + 3 = 7. Leave it: 5. Taking it is better.",
+          "vars": {
+            "rob0": 4,
+            "rob1": 5,
+            "i": 4,
+            "curr": 7
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4,
+                5
+              ],
+              "pointers": {
+                "rob0": 2,
+                "rob1": 3
+              },
+              "highlight": [
+                2,
+                3
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 9,
+            "rust": 9,
+            "python": 8,
+            "java": 11
+          },
+          "explain": "The most from houses 0 to 4 is 7. Move both names one house on.",
+          "vars": {
+            "rob0": 5,
+            "rob1": 7,
+            "i": 4,
+            "curr": 7
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4,
+                5,
+                7
+              ],
+              "pointers": {
+                "rob0": 3,
+                "rob1": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 7,
+            "rust": 7,
+            "python": 6,
+            "java": 8
+          },
+          "explain": "There are no more houses, so the loop ends.",
+          "vars": {
+            "rob0": 5,
+            "rob1": 7
+          },
+          "check": {
+            "expr": "5 < 5",
+            "value": false
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4,
+                5,
+                7
+              ],
+              "pointers": {
+                "rob0": 3,
+                "rob1": 4
+              },
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 11,
+            "rust": 11,
+            "python": 9,
+            "java": 13
+          },
+          "explain": "Return 1 + 3 + 3 = 7. That is the 3 marked houses.",
+          "vars": {
+            "rob0": 5,
+            "rob1": 7
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                1,
+                1,
+                3,
+                4,
+                3
+              ],
+              "highlight": [
+                0,
+                2,
+                4
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [
+                1,
+                1,
+                4,
+                5,
+                7
+              ],
+              "pointers": {
+                "rob0": 3,
+                "rob1": 4
+              },
+              "highlight": [
+                4
+              ]
+            }
+          ],
+          "returned": 7
+        }
+      ]
+    },
+    {
+      "id": "one-house",
+      "title": "One house",
+      "label": "[5]  →  5",
+      "input": {
+        "nums": [
+          5
+        ]
+      },
+      "steps": [
+        {
+          "lines": {
+            "go": 2,
+            "rust": 2,
+            "python": 2,
+            "java": 3
+          },
+          "explain": "There is only one house.",
+          "vars": {},
+          "check": {
+            "expr": "1 == 1",
+            "value": true
+          },
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                5
+              ],
+              "highlight": []
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": null
+        },
+        {
+          "lines": {
+            "go": 3,
+            "rust": 3,
+            "python": 3,
+            "java": 4
+          },
+          "explain": "Rob it, and return 5.",
+          "vars": {},
+          "structures": [
+            {
+              "kind": "array",
+              "name": "nums",
+              "values": [
+                5
+              ],
+              "highlight": [
+                0
+              ]
+            },
+            {
+              "kind": "array",
+              "name": "most money up to here",
+              "values": [],
+              "pointers": {},
+              "highlight": []
+            }
+          ],
+          "returned": 5
+        }
+      ]
+    }
+  ]
+}
