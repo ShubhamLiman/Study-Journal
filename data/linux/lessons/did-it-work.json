@@ -1,0 +1,314 @@
+{
+  "id": "did-it-work",
+  "remember": {
+    "from": "change-text",
+    "question": "How do you replace every `old` with `new` on the screen, but not in the file?",
+    "answer": "`sed 's/old/new/g'` and the name of the file, without `-i`."
+  },
+  "prepare": "mkdir -p ~/project\ncd ~/project\necho \"first idea\" > notes.txt\necho \"09:17 ERROR disk is full\" > app.log\nprintf '%s\\n' src docs tests > folders.txt",
+  "idea": "When a command ends, it leaves a number behind: the **exit code**. `0` means it worked. Every other number means that something went wrong.\n\nYou do not see this number, but the shell keeps it in `$?` until the next command ends.\n\nAnd you can build on it:\n\n- `a && b` runs b **only if a worked**\n- `a || b` runs b **only if a failed**\n- `a ; b` runs b **always**\n\nSo `&&` is a safety belt: do the next step only if this one went well.\n\nSome commands use their exit code as an answer. `grep` gives 0 when it found something and 1 when not. `test -f notes.txt` gives 0 when the file exists. It prints nothing at all.\n\n`xargs` is a different helper: it takes lines from a pipe and writes them behind a command, as if you had typed them there. You need it for commands that do not read from a pipe, such as `mkdir` and `rm`.",
+  "picture": "A train on a track. At `&&` the switch lets it pass only when the light is green, at `||` only when it is red. At `;` there is no light at all.",
+  "words": [
+    {
+      "word": "exit code",
+      "meaning": "The number a command leaves behind. 0 means it worked."
+    },
+    {
+      "word": "$?",
+      "meaning": "The exit code of the last command."
+    },
+    {
+      "word": "&&",
+      "meaning": "And then, if it worked."
+    },
+    {
+      "word": "||",
+      "meaning": "Or else, if it failed."
+    },
+    {
+      "word": "xargs",
+      "meaning": "Turns lines from a pipe into arguments."
+    }
+  ],
+  "terminal": {
+    "view": "rail",
+    "steps": [
+      {
+        "run": "ls notes.txt",
+        "explain": "The file is there. It worked, and the exit code is 0.",
+        "out": "notes.txt",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"ls notes.txt","exit":0}]
+      },
+      {
+        "run": "ls plan.txt",
+        "explain": "No such file. The exit code is not 0. `ls` uses 2 for this.",
+        "out": "ls: cannot access 'plan.txt': No such file or directory",
+        "exit": 2,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"ls plan.txt","exit":2}]
+      },
+      {
+        "run": "echo $?",
+        "explain": "`$?` is the exit code of the command before. Ask at once: this `echo` has a code of its own.",
+        "out": "2",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"echo $?","exit":0}]
+      },
+      {
+        "run": "mkdir build && echo \"folder is ready\"",
+        "explain": "The first command worked, so the second one runs.",
+        "out": "folder is ready",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"mkdir build","exit":0},{"op":"&&","run":"echo \"folder is ready\"","exit":0}]
+      },
+      {
+        "run": "mkdir build && echo \"folder is ready\"",
+        "explain": "The same line again. Now the folder exists, `mkdir` fails, and the second part never runs.",
+        "out": "mkdir: cannot create directory ‘build’: File exists",
+        "exit": 1,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"mkdir build","exit":1},{"op":"&&","run":"echo \"folder is ready\"","exit":null}]
+      },
+      {
+        "run": "ls plan.txt || echo \"there is no plan\"",
+        "explain": "`||` is the opposite: the second part runs because the first one failed.",
+        "out": "ls: cannot access 'plan.txt': No such file or directory\nthere is no plan",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"ls plan.txt","exit":2},{"op":"||","run":"echo \"there is no plan\"","exit":0}]
+      },
+      {
+        "run": "ls plan.txt ; echo \"go on anyway\"",
+        "explain": "A `;` does not care. The next command runs in any case.",
+        "out": "ls: cannot access 'plan.txt': No such file or directory\ngo on anyway",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"ls plan.txt","exit":2},{"op":";","run":"echo \"go on anyway\"","exit":0}]
+      },
+      {
+        "run": "grep -q 'ERROR' app.log && echo 'look at the log!'",
+        "explain": "`grep -q` prints nothing. Its exit code is the answer: 0, there is an error in the log.",
+        "out": "look at the log!",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"grep -q 'ERROR' app.log","exit":0},{"op":"&&","run":"echo 'look at the log!'","exit":0}]
+      },
+      {
+        "run": "test -d build && echo yes || echo no",
+        "explain": "`test -d` asks if a folder exists. Yes and no in one line.",
+        "out": "yes",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"test -d build","exit":0},{"op":"&&","run":"echo yes","exit":0},{"op":"||","run":"echo no","exit":null}]
+      },
+      {
+        "run": "cat folders.txt | xargs mkdir -v",
+        "explain": "`mkdir` does not read from a pipe. `xargs` puts the three names behind it.",
+        "out": "mkdir: created directory 'src'\nmkdir: created directory 'docs'\nmkdir: created directory 'tests'",
+        "exit": 0,
+        "cwd": "project",
+        "rail": [{"op":null,"run":"cat folders.txt | xargs mkdir -v","exit":0}]
+      }
+    ],
+    "begin": {
+      "cwd": "project"
+    }
+  },
+  "apart": [
+    {
+      "run": "mkdir build && cd build",
+      "parts": [
+        {
+          "text": "mkdir build",
+          "meaning": "Make the folder."
+        },
+        {
+          "text": "&&",
+          "meaning": "Go on only if that worked."
+        },
+        {
+          "text": "cd build",
+          "meaning": "Go into it."
+        }
+      ]
+    },
+    {
+      "run": "cat folders.txt | xargs mkdir -v",
+      "parts": [
+        {
+          "text": "cat folders.txt",
+          "meaning": "One name on each line."
+        },
+        {
+          "text": "|",
+          "meaning": "Send them on."
+        },
+        {
+          "text": "xargs",
+          "meaning": "Write them behind the next command."
+        },
+        {
+          "text": "mkdir -v",
+          "meaning": "It gets `src docs tests` as if you had typed them."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "rail",
+    "text": "You are the commands: decide which ones work and which fail. Where does the train go?",
+    "parts": [
+      {
+        "op": null,
+        "run": "go vet"
+      },
+      {
+        "op": "&&",
+        "run": "go build"
+      },
+      {
+        "op": "&&",
+        "run": "./shop"
+      },
+      {
+        "op": "||",
+        "run": "echo \"stopped\""
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Try `true` and `false`. They do nothing but leave an exit code.",
+      "then": "`true` always works and `false` always fails. With them you can test a line safely.",
+      "commands": [
+        {
+          "run": "true && echo A",
+          "see": "A"
+        },
+        {
+          "run": "false && echo B"
+        },
+        {
+          "run": "false || echo C",
+          "see": "C"
+        }
+      ]
+    },
+    {
+      "do": "What is the exit code of a pipe? Run the first line, then ask.",
+      "then": "It is 0, although `ls` failed. The code of a pipe is the code of its **last** command.",
+      "commands": [
+        {
+          "run": "ls plan.txt | wc -l",
+          "see": "ls: cannot access 'plan.txt': No such file or directory\n0"
+        },
+        {
+          "run": "echo $?",
+          "see": "0"
+        }
+      ]
+    },
+    {
+      "do": "Find files and count their lines with `xargs`.",
+      "then": "`wc` gets both names as arguments, so it counts in the files.",
+      "commands": [
+        {
+          "run": "find . -name '*.txt' | xargs wc -l",
+          "see": " 3 ./folders.txt\n 1 ./notes.txt\n 4 total"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "cd fails, and rm deletes in the wrong place",
+      "about": "You want to empty the folder `build`, but there is a typing error in the name. `cd` fails, you stay where you are, and after the `;` `rm` deletes **here**.",
+      "commands": [
+        {
+          "run": "cd biuld ; rm -v *",
+          "see": "bash: cd: biuld: No such file or directory\nremoved 'app.log'\nremoved 'folders.txt'\nremoved 'notes.txt'"
+        }
+      ],
+      "fix": "With `&&` nothing happens when `cd` fails. Better still, name the folder: `rm build/*`.",
+      "fixed": [
+        {
+          "run": "cd biuld && rm -v *",
+          "see": "bash: cd: biuld: No such file or directory"
+        },
+        {
+          "run": "ls",
+          "see": "app.log  folders.txt  notes.txt"
+        }
+      ]
+    },
+    {
+      "title": "a && b || c is not \"if, else\"",
+      "about": "The part after `||` also runs when the **middle** one fails. Here `mkdir` worked, but the message says that it did not.",
+      "commands": [
+        {
+          "run": "mkdir box && ls plan.txt || echo \"no folder\"",
+          "see": "ls: cannot access 'plan.txt': No such file or directory\nno folder"
+        }
+      ],
+      "fix": "Use this short form only when the middle command cannot fail, such as `echo`. For everything else there is a real `if`, two lessons from here."
+    }
+  ],
+  "task": {
+    "text": "The script `build.sh` makes a program `app.sh` from the file `main.txt`. If `main.txt` is missing, it fails.\n\nWrite **one line** that builds, and runs the program only if the build worked. If something went wrong, it prints `build failed`.\n\nThen delete `main.txt` and run your line again.",
+    "before": "echo \"hello from the app\" > main.txt\necho 'rm -f app.sh; test -f main.txt && echo \"cat main.txt\" > app.sh' > build.sh",
+    "hints": [
+      "You start both with `bash`: `bash build.sh` and `bash app.sh`.",
+      "You need `&&` once and `||` once."
+    ],
+    "commands": [
+      {
+        "run": "bash build.sh && bash app.sh || echo \"build failed\"",
+        "see": "hello from the app"
+      },
+      {
+        "run": "rm main.txt"
+      },
+      {
+        "run": "bash build.sh && bash app.sh || echo \"build failed\"",
+        "see": "build failed"
+      }
+    ],
+    "check": "The first time you see `hello from the app`, the second time `build failed`."
+  },
+  "check": [
+    {
+      "question": "Which exit code means that everything went well?",
+      "options": [
+        "1",
+        "0",
+        "100"
+      ],
+      "answer": 1,
+      "why": "There is one way to be right and many ways to go wrong, so 0 is right and the others can tell what went wrong."
+    },
+    {
+      "question": "`go build && ./app`: when does `./app` run?",
+      "options": [
+        "Always",
+        "Only if the build failed",
+        "Only if the build worked"
+      ],
+      "answer": 2,
+      "why": "`&&` goes on only after exit code 0."
+    },
+    {
+      "question": "What does `xargs` do?",
+      "options": [
+        "It writes the lines from a pipe behind a command",
+        "It repeats a command until it works",
+        "It shows the exit code"
+      ],
+      "answer": 0,
+      "why": "So `mkdir` and `rm`, which do not read from a pipe, can use them."
+    }
+  ]
+}

@@ -1,0 +1,285 @@
+{
+  "id": "read-a-file",
+  "remember": {
+    "from": "delete-carefully",
+    "question": "What do you do before you delete with a star?",
+    "answer": "Type `ls` with the same star first. It shows the files that would be deleted."
+  },
+  "prepare": "mkdir -p ~/logs\ncd ~/logs\nfor i in {10..49}; do\n  case $i in\n    10) t=\"INFO server started\" ;;\n    12|28|41) t=\"WARN slow answer\" ;;\n    17|33) t=\"ERROR disk is full\" ;;\n    25) t=\"ERROR no answer from the database\" ;;\n    49) t=\"INFO server stopped\" ;;\n    *) t=\"INFO page sent\" ;;\n  esac\n  echo \"09:$i $t\"\ndone > app.log",
+  "idea": "`cat` shows a whole file at once. For a short note that is perfect. A log file can have a million lines, and then `cat` only floods your screen.\n\nSo look at a **part** of it. `head` shows the start and `tail` shows the end. In a log, the end is what you want most of the time, because new lines are added there.\n\nTo walk through a file, open it with `less`. It fills the screen and waits for keys:\n\n- `Space` goes one page down, `b` one page back\n- `G` jumps to the end, `g` to the start\n- `/disk` and Enter searches for `disk`, and `n` goes to the next one\n- **`q` leaves.** Remember this one first.\n\nAnd `wc -l` tells you how long the file is, before you open it.",
+  "picture": "A file is a very long page behind a wall, and there is a window in the wall. `head` puts the window at the top, `tail` at the bottom, and with `less` you move it yourself.",
+  "words": [
+    {
+      "word": "log",
+      "meaning": "A file in which a program writes down what it does, one line after another."
+    },
+    {
+      "word": "less",
+      "meaning": "A program to walk through a file. You leave it with `q`."
+    },
+    {
+      "word": "line end",
+      "meaning": "An invisible sign at the end of each line. Windows uses two signs, Linux one."
+    },
+    {
+      "word": "binary file",
+      "meaning": "A file that is not text: a photo, a film, a program."
+    }
+  ],
+  "terminal": {
+    "view": "page",
+    "page": "logs/app.log",
+    "steps": [
+      {
+        "run": "wc -l app.log",
+        "explain": "`wc -l` counts the lines. Ask this first, so that you know what to expect.",
+        "out": "40 app.log",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"}
+      },
+      {
+        "run": "cat app.log",
+        "explain": "All of it. Forty lines are fine. With forty thousand you would only see the end rush by.",
+        "out": "09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],"hits":[]}
+      },
+      {
+        "run": "head app.log",
+        "explain": "`head` shows the first ten lines.",
+        "out": "09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[1,2,3,4,5,6,7,8,9,10],"hits":[]}
+      },
+      {
+        "run": "head -n 3 app.log",
+        "explain": "With `-n` you say how many. The window is now three lines high.",
+        "out": "09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[1,2,3],"hits":[]}
+      },
+      {
+        "run": "tail -n 3 app.log",
+        "explain": "`tail` is the same from the other end: the three newest lines of the log.",
+        "out": "09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[38,39,40],"hits":[]}
+      },
+      {
+        "run": "tail -n +38 app.log",
+        "explain": "With a plus it means: start **at** line 38 and go on to the end.",
+        "out": "09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[38,39,40],"hits":[]}
+      },
+      {
+        "run": "tail -n 2 -f app.log",
+        "explain": "`-f` means follow: it waits and shows each new line as it comes. `Ctrl` and `C` ends it.",
+        "stop": true,
+        "out": "09:48 INFO page sent\n09:49 INFO server stopped\n^C",
+        "exit": 130,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[39,40],"hits":[]}
+      },
+      {
+        "run": "file app.log",
+        "explain": "`file` looks into the file and says what it is. Text, so you can read it safely.",
+        "out": "app.log: ASCII text",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"}
+      }
+    ],
+    "begin": {
+      "cwd": "logs",
+      "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"}
+    }
+  },
+  "apart": [
+    {
+      "run": "tail -n 3 app.log",
+      "parts": [
+        {
+          "text": "tail",
+          "meaning": "Show the end of a file."
+        },
+        {
+          "text": "-n 3",
+          "meaning": "How many lines: three."
+        },
+        {
+          "text": "app.log",
+          "meaning": "Which file."
+        }
+      ]
+    },
+    {
+      "run": "tail -f app.log",
+      "parts": [
+        {
+          "text": "tail",
+          "meaning": "Show the end of a file."
+        },
+        {
+          "text": "-f",
+          "meaning": "Follow: stay open and show new lines as they come."
+        },
+        {
+          "text": "app.log",
+          "meaning": "Which file."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "pager",
+    "text": "This is a small `less` with the same log in it. Click into it and use the keys, or the buttons below.",
+    "file": "logs/app.log",
+    "goals": [
+      {
+        "text": "Go to the last line of the file.",
+        "line": 40
+      },
+      {
+        "text": "Go back to the start.",
+        "line": 1
+      },
+      {
+        "text": "Search for `database`.",
+        "line": 16
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Look at two files at once: `head -n 1 app.log app.log`. Use two different files if you have some.",
+      "then": "`head` writes the name above each part, so you know which file you are looking at.",
+      "commands": [
+        {
+          "run": "head -n 1 app.log app.log",
+          "see": "==> app.log <==\n09:10 INFO server started\n\n==> app.log <==\n09:10 INFO server started"
+        }
+      ]
+    },
+    {
+      "do": "Run `wc app.log` without `-l`.",
+      "then": "Three numbers: lines, words and bytes. `-l`, `-w` and `-c` pick one of them.",
+      "commands": [
+        {
+          "run": "wc app.log",
+          "see": " 40 165 883 app.log"
+        }
+      ]
+    },
+    {
+      "do": "Type `less app.log` in your terminal. Go to the end, search for `ERROR`, and leave.",
+      "then": "`G`, then `/ERROR` and Enter. It searches forward, so from the end you search back with `?ERROR`. `q` leaves, and your prompt is there again."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Strange signs all over the screen",
+      "about": "You used `cat` on a file that is not text, such as a photo or a program. The terminal tries to print it and shows nonsense. Sometimes even your prompt looks broken afterwards.",
+      "before": "printf 'GIF89a\\001\\000\\001\\000' > picture",
+      "commands": [
+        {
+          "run": "file picture",
+          "see": "picture: GIF image data, version 89a, 1 x 1"
+        }
+      ],
+      "fix": "Ask `file` before you open something you do not know. If the prompt already looks broken, type `reset` and press Enter, even if you cannot see what you type."
+    },
+    {
+      "title": "A file from Windows has one sign too many",
+      "about": "The file looks fine, but a program complains about it. Windows ends each line with an extra sign that you cannot see. `cat -A` makes it visible as `^M` (on a Mac: `cat -e`).",
+      "before": "printf 'one\\r\\ntwo\\r\\n' > list.txt",
+      "commands": [
+        {
+          "run": "cat list.txt",
+          "see": "one\r\ntwo\r"
+        },
+        {
+          "run": "cat -A list.txt",
+          "see": "one^M$\ntwo^M$"
+        }
+      ],
+      "fix": "Take the sign out. You will learn how this command works in the next stage. Afterwards each line ends with `$` only.",
+      "fixed": [
+        {
+          "run": "sed -i 's/\\r$//' list.txt"
+        },
+        {
+          "run": "cat -A list.txt",
+          "see": "one$\ntwo$"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "A shop has a log of its own, `shop.log`. Find out three things about it:\n\n- the first three lines\n- the last three lines\n- how many lines it has",
+    "before": "for i in {1..120}; do echo \"order $i: $((i * 7 % 50 + 5)) euro\"; done > shop.log",
+    "hints": [
+      "One command shows the start of a file, one the end, and one counts.",
+      "`-n 3` works for the start and for the end."
+    ],
+    "commands": [
+      {
+        "run": "head -n 3 shop.log",
+        "see": "order 1: 12 euro\norder 2: 19 euro\norder 3: 26 euro"
+      },
+      {
+        "run": "tail -n 3 shop.log",
+        "see": "order 118: 31 euro\norder 119: 38 euro\norder 120: 45 euro"
+      },
+      {
+        "run": "wc -l shop.log",
+        "see": "120 shop.log"
+      }
+    ],
+    "check": "The log starts with order 1, ends with order 120 and has 120 lines."
+  },
+  "check": [
+    {
+      "question": "You want to see what a program wrote last. Which command?",
+      "options": [
+        "`head app.log`",
+        "`tail app.log`",
+        "`wc -l app.log`"
+      ],
+      "answer": 1,
+      "why": "A program adds new lines at the end, and `tail` shows the end."
+    },
+    {
+      "question": "You are in `less` and want to get out. What do you press?",
+      "options": [
+        "`Ctrl` and `C`",
+        "Escape",
+        "`q`"
+      ],
+      "answer": 2,
+      "why": "`q` stands for quit. It works in `man` pages too."
+    },
+    {
+      "question": "What does `-f` do in `tail -f app.log`?",
+      "options": [
+        "It waits and shows new lines as they come",
+        "It shows the first lines",
+        "It searches the file"
+      ],
+      "answer": 0,
+      "why": "`-f` means follow. You end it with `Ctrl` and `C`."
+    }
+  ]
+}

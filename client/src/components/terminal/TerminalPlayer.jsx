@@ -1,14 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Eye, FileText, TerminalSquare } from 'lucide-react';
+import { Eye, TerminalSquare } from 'lucide-react';
 import PlaybackControls, { StepText } from '../PlaybackControls.jsx';
 import { InlineText } from '../MiniMarkdown.jsx';
 import usePlayback from '../../usePlayback.js';
 import { keepInBox } from '../../follow.js';
-import { newLines } from '../../testRun.js';
 import { PRIMARY, arr } from '../course/Parts.jsx';
 import CommandWay from './CommandWay.jsx';
 import FolderTree from './FolderTree.jsx';
 import { diffTree, promptPath } from './tree.js';
+import ChangeView from './views/ChangeView.jsx';
+import FilePage from './views/FilePage.jsx';
+import FlowView from './views/FlowView.jsx';
+import HosesView from './views/HosesView.jsx';
+import PageView from './views/PageView.jsx';
+import RailView from './views/RailView.jsx';
+import ScriptView from './views/ScriptView.jsx';
+import VarsView from './views/VarsView.jsx';
 
 const CELL = 'col-start-1 row-start-1 min-w-0';
 
@@ -27,42 +34,29 @@ function Reserved({ all, hide = '', children }) {
 
 const explainText = (text) => <p className="text-lg font-bold leading-snug text-ink"><InlineText text={text || ''} /></p>;
 
-/** A file as a small page; lines that were not there before are marked. */
-function Page({ path, text, before }) {
-  const clean = String(text).replace(/\n$/, '');
-  const fresh = before === text ? new Set()
-    : before === undefined ? new Set(clean.split('\n').map((_, i) => i + 1))
-      : newLines(String(before).replace(/\n$/, ''), clean);
-  return (
-    <figure className="panel m-0 min-w-0 overflow-hidden">
-      <figcaption className="flex items-center gap-1.5 border-b border-line bg-ghost px-3 py-1 font-mono text-sm font-bold text-ink">
-        <FileText size={16} aria-hidden /> {path}
-      </figcaption>
-      <div className="relative overflow-x-auto py-1 font-mono text-sm text-ink" tabIndex={0} role="group" aria-label={`Content of ${path}`}>
-        {clean === '' ? <p className="px-3 text-muted">(empty file)</p> : clean.split('\n').map((line, i) => (
-          <div key={i} className={`flex w-max min-w-full pr-3 ${fresh.has(i + 1) ? 'bg-now-soft' : ''}`}>
-            <span className="w-6 flex-none select-none text-center font-bold text-pattern">
-              {fresh.has(i + 1) && <><span aria-hidden>+</span><span className="sr-only">new line </span></>}
-            </span>
-            <span className="min-h-6 whitespace-pre">{line}</span>
-          </div>
-        ))}
-      </div>
-    </figure>
-  );
-}
+const VIEWS = { page: PageView, flow: FlowView, hoses: HosesView, change: ChangeView, rail: RailView, vars: VarsView, script: ScriptView };
 
-/** The right side: the way of the command, or the folders, and the watched files below. */
-function Picture({ view, watch, step, before, after }) {
-  if (view === 'way') return <CommandWay step={step} />;
+/** The folders and the watched files. light: the paths in step.lit light up. */
+function TreePicture({ terminal, step, before, after }) {
+  const lit = terminal.light === true && Array.isArray(step.lit) ? step.lit : null;
+  const found = new Set(lit);
+  const rows = diffTree(before, after, step.run).map((r) => (found.has(r.path) ? { ...r, tag: 'found', scrollTo: true } : r));
   return (
     <div className="min-w-0 space-y-3">
-      <FolderTree rows={diffTree(before, after, step.run)} cwd={after.cwd} />
-      {arr(watch).filter((p) => after.files[p] !== undefined).map((p) => (
-        <Page key={p} path={p} text={after.files[p]} before={before.files[p]} />
+      {lit && <p className="m-0 font-bold text-ink">{found.size} found</p>}
+      <FolderTree rows={rows} cwd={after.cwd} highlight={lit ? found : undefined} root={found.has('') ? { tag: 'found' } : undefined} />
+      {arr(terminal.watch).filter((p) => after.files[p] !== undefined).map((p) => (
+        <FilePage key={p} path={p} text={after.files[p]} before={before.files[p]} />
       ))}
     </div>
   );
+}
+
+/** The right side: what the lesson wants to show of this step. */
+function Picture({ view, ...props }) {
+  if (view === 'way') return <CommandWay step={props.step} />;
+  const View = VIEWS[view] ?? TreePicture;
+  return <View {...props} />;
 }
 
 /** One command in the terminal, with what it answered (shown = false: only the command). */
@@ -90,15 +84,15 @@ function Entry({ step, cwd, current, shown }) {
 /** Watch commands run one by one: the terminal on the left, the picture of what happened on the right. */
 export default function TerminalPlayer({ terminal }) {
   const steps = arr(terminal?.steps);
-  const view = terminal?.view === 'way' ? 'way' : 'tree';
+  const view = terminal?.view === 'way' || Object.hasOwn(VIEWS, terminal?.view) ? terminal.view : 'tree';
 
   // states[i] is the state before step i, states[i + 1] the state after it
   const states = useMemo(() => {
     const begin = terminal?.begin ?? {};
-    const out = [{ cwd: begin.cwd ?? '', tree: begin.tree ?? [], files: begin.files ?? {} }];
+    const out = [{ cwd: begin.cwd ?? '', tree: begin.tree ?? [], files: begin.files ?? {}, vars: begin.vars ?? {} }];
     arr(terminal?.steps).forEach((s) => {
       const prev = out[out.length - 1];
-      out.push({ cwd: s.cwd ?? prev.cwd, tree: s.tree ?? prev.tree, files: s.files ?? prev.files });
+      out.push({ cwd: s.cwd ?? prev.cwd, tree: s.tree ?? prev.tree, files: s.files ?? prev.files, vars: s.vars ?? prev.vars });
     });
     return out;
   }, [terminal]);
@@ -132,10 +126,12 @@ export default function TerminalPlayer({ terminal }) {
     else {
       // in a long tree, what changed matters more than the pin
       const rows = [...box.querySelectorAll('[data-now]')].filter((el) => !el.closest('[aria-hidden]'));
+      // a picture that marks nothing is read from its start
+      if (!rows.length && view !== 'tree' && view !== 'way') box.scrollTop = 0;
       keepInBox(box, rows);
       keepInBox(box, rows.filter((el) => el.dataset.now === 'change'));
     }
-  }, [at, hidden]);
+  }, [at, hidden, view]);
 
   if (!cur) return <p className="panel p-6 text-muted">There is nothing to watch for this lesson yet.</p>;
 
@@ -143,11 +139,11 @@ export default function TerminalPlayer({ terminal }) {
   let first = 0;
   steps.slice(0, hidden ? at : at + 1).forEach((s, i) => { if (s.clear) first = i + 1; });
 
-  const pictureOf = (i) => <Picture view={view} watch={terminal.watch} step={steps[i]} before={states[i]} after={states[i + 1]} />;
+  const pictureOf = (i) => <Picture view={view} terminal={terminal} step={steps[i]} before={states[i]} after={states[i + 1]} />;
   // before the answer is shown, everything stays as it was before the command
   const waiting = view === 'way'
     ? <p className="rounded-xl border-2 border-dashed border-line p-4 text-muted">The answer is hidden.</p>
-    : <Picture view={view} watch={terminal.watch} step={{ run: '' }} before={states[at]} after={states[at]} />;
+    : <Picture view={view} terminal={terminal} step={{ run: '' }} before={states[at]} after={states[at]} />;
 
   const ask = (
     <div className="flex flex-wrap items-center gap-3">
@@ -211,10 +207,15 @@ export default function TerminalPlayer({ terminal }) {
               </Reserved>
             </div>
             {/* only the picture scrolls, so the sentence above stays. Stacked, it is low enough to be seen together with the terminal. */}
-            <div ref={pictureRef} className={`lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${view === 'tree' ? 'max-lg:max-h-[max(16rem,40vh)] max-lg:overflow-y-auto' : ''}`}>
-              <Reserved all={steps.map((_, i) => pictureOf(i))} hide="lg:hidden">
-                {hidden ? waiting : pictureOf(at)}
-              </Reserved>
+            <div ref={pictureRef} className={`relative lg:min-h-0 lg:flex-1 lg:overflow-y-auto ${view === 'way' ? '' : 'max-lg:h-[max(16rem,40vh)] max-lg:overflow-y-auto'}`}>
+              {/* the way has no box of its own when stacked: the tallest step holds its room */}
+              {view === 'way'
+                ? (
+                  <Reserved all={steps.map((_, i) => pictureOf(i))} hide="lg:hidden">
+                    {hidden ? waiting : pictureOf(at)}
+                  </Reserved>
+                )
+                : hidden ? waiting : pictureOf(at)}
             </div>
           </div>
         </div>

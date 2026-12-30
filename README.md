@@ -267,17 +267,33 @@ The course at `#/linux` is for somebody who has never opened a terminal. It shar
 
 | Field | What it is |
 |---|---|
-| `prepare` | the lines a student pastes to make the practice files. Every part of a lesson starts with them, at home |
+| `prepare` | the lines a student pastes to make the practice files. Every part of a lesson starts with them, in the folder where they end |
 | `fixed` | lines that only the checker runs after `prepare`: fixed dates, so that `ls -l` answers the same every day |
-| `terminal` | the player: `view` (`way`: the way of a command, or `tree`: the folders), `watch?` (files whose content is shown) and `steps` of `{ run, explain, answer?, stop?, clear?, varies? }`. `answer` is typed when the command asks, `stop` is Ctrl+C, `varies` is for an answer that changes, such as `date`: its `out` is an example |
+| `terminal` | the player: `view` (the picture, see below), `watch?` (files whose content is shown) and `steps` of `{ run, explain, answer?, stop?, clear?, varies?, write?, find? }`. `answer` is typed when the command asks, `stop` is Ctrl+C, `varies` is for an answer that changes, such as `date`: its `out` is an example, `write` is the text that is saved in the file named last in `run` (for `nano save.sh`) |
 | `apart` | commands taken apart: `{ run, parts: [{ text, meaning }] }`; the parts together are the command |
-| `tryit` | optional, something to play with, on the folders of the player: `walk` (a small terminal with `goals`), `paths` (two places and the paths between them) or `danger` (what a command would delete) |
+| `tryit` | optional, something to play with, on the files of the player, see below |
 | `setup` | optional steps `{ title, text, link? }` |
 | `change` | 2 or 3 of `{ do, then, before?, commands? }` |
 | `mistakes` | 1 or 2 of `{ title, about, before?, commands?, fix, fixed? }` |
 | `task` | `{ text, before?, hints, commands, proof?, check? }`: `proof` is a command whose answer shows that it worked, `check` a sentence |
 
-A command is `{ run, see?, answer?, varies?, norun? }`. `norun` marks one that is only there as a warning: it is never run. A project has `brief`, `given`, `uses`, `plan`, `hints`, `terminal` (the solution), `proof`, `test` and `extra?`.
+The pictures (`view`), in `client/src/components/terminal`:
+
+| View | It shows | It needs |
+|---|---|---|
+| `way` | the way of a command from the keyboard to the answer | |
+| `tree` | the folders | `light?`: light up what the command finds |
+| `page` | one file with the lines that a command shows | `page`: the file. `find` in a step: the pattern whose hits are marked |
+| `flow` | what comes out of each part of a pipe | |
+| `hoses` | where results and errors go | |
+| `change` | the text before and after | `page` |
+| `rail` | the parts around `&&`, `\|\|` and `;`, which ran and which were skipped | |
+| `vars` | variables as boxes, and what a program gets | `names`: the variables |
+| `script` | a script and the lines that ran | `script`: the file, `names` |
+
+The things to play with (`tryit.kind`): `walk` (a small terminal with `goals`), `paths` (two places and the paths between them), `danger` (what a command would delete), `wildcard` (which files a pattern finds), `pager` (the keys of `less`), `grep`, `pipe` (switch parts off), `plug` (send results and errors somewhere), `rail` (decide what works), `script` (line by line) and `fits` (does it fit the usage line). The fields of each are in `TRY` in `scripts/validate-linux.js`.
+
+A command is `{ run, see?, answer?, varies?, write?, norun? }`. `norun` marks one that is only there as a warning: it is never run. A project has `brief`, `given`, `uses`, `plan`, `hints`, `terminal` (the solution), `proof`, `test` and `extra?`.
 
 **Every answer on the page is real.** Write only `run` and the texts, then
 
@@ -285,7 +301,7 @@ A command is `{ run, see?, answer?, varies?, norun? }`. `norun` marks one that i
 node scripts/run-shell.js --write make-files
 ```
 
-runs the commands of that lesson in Git Bash and fills in `out`, `see`, `exit`, `cwd`, `begin`, `tree` and `files`. Without `--write` it compares them with the page, and without a name it does all lessons. The commands run in an empty temporary home folder, which is deleted afterwards (`scripts/shell-box.js`). Your user name and that folder appear as `asha` and `/home/asha`. It refuses to delete at an absolute path.
+runs the commands of that lesson in Git Bash and fills in `out`, `see`, `exit`, `cwd`, `begin`, `tree`, `files` and what the pictures need (`lit`, `flow`, `streams`, `rail`, `vars`, `trace`, and the answers of `pipe`, `plug` and `script`). How those are measured is in `scripts/shell-probes.js`. Without `--write` it compares them with the page, and without a name it does all lessons. The commands run in an empty temporary home folder, which is deleted afterwards (`scripts/shell-box.js`). Your user name and that folder appear as `asha` and `/home/asha`. It refuses to delete at an absolute path.
 
 The rules are in `scripts/validate-linux.js`; if you change them, run `node scripts/test-validate-linux.js`.
 

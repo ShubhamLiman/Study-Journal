@@ -1,0 +1,347 @@
+{
+  "id": "search-inside",
+  "remember": {
+    "from": "read-a-file",
+    "question": "How do you see only the last five lines of a file?",
+    "answer": "`tail -n 5` and the name of the file."
+  },
+  "prepare": "mkdir -p ~/logs\ncd ~/logs\nfor i in {10..49}; do\n  case $i in\n    10) t=\"INFO server started\" ;;\n    12|28|41) t=\"WARN slow answer\" ;;\n    17|33) t=\"ERROR disk is full\" ;;\n    25) t=\"ERROR no answer from the database\" ;;\n    49) t=\"INFO server stopped\" ;;\n    *) t=\"INFO page sent\" ;;\n  esac\n  echo \"09:$i $t\"\ndone > app.log\nmkdir -p old\necho \"08:02 ERROR disk is full\" > old/monday.log\necho \"08:05 INFO page sent\" > old/tuesday.log",
+  "idea": "`grep` reads a file line by line and shows only the lines with your word in them. It is the command you will use most when something goes wrong.\n\nA few options make it better:\n\n- `-i` does not care about capital letters\n- `-n` adds the number of the line\n- `-c` only counts\n- `-v` turns it around: the lines **without** the word\n- `-r` searches a whole folder\n\nThe word can also be a **pattern**. In a pattern, `^` is the start of the line and `$` the end. A dot stands for any one letter, and a star means \"the thing before me, as often as you like\". So `.*` is: anything at all.\n\nAlways put a pattern into single quotes. Then the shell leaves it alone and `grep` gets it as you typed it.",
+  "picture": "You read a long list with a marker pen in your hand. Every line with the word gets a mark, and at the end you copy only the marked lines.",
+  "words": [
+    {
+      "word": "grep",
+      "meaning": "Shows the lines that match a pattern."
+    },
+    {
+      "word": "pattern",
+      "meaning": "A description of a text. `^09` describes every line that starts with 09."
+    },
+    {
+      "word": "match",
+      "meaning": "A place where the pattern fits."
+    },
+    {
+      "word": "quotes",
+      "meaning": "What stands between `'` and `'` reaches the command unchanged."
+    }
+  ],
+  "terminal": {
+    "view": "page",
+    "page": "logs/app.log",
+    "steps": [
+      {
+        "run": "grep 'ERROR' app.log",
+        "explain": "Three of forty lines have the word ERROR. Only these are shown.",
+        "find": "'ERROR'",
+        "out": "09:17 ERROR disk is full\n09:25 ERROR no answer from the database\n09:33 ERROR disk is full",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,16,24],"hits":[[8,6,11],[16,6,11],[24,6,11]]}
+      },
+      {
+        "run": "grep 'error' app.log",
+        "explain": "Nothing. For `grep`, small and capital letters are different. Exit code 1 means: no match.",
+        "find": "'error'",
+        "out": "",
+        "exit": 1,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[],"hits":[]}
+      },
+      {
+        "run": "grep -i 'error' app.log",
+        "explain": "`-i` ignores the difference between small and capital letters.",
+        "find": "-i 'error'",
+        "out": "09:17 ERROR disk is full\n09:25 ERROR no answer from the database\n09:33 ERROR disk is full",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,16,24],"hits":[[8,6,11],[16,6,11],[24,6,11]]}
+      },
+      {
+        "run": "grep -n 'ERROR' app.log",
+        "explain": "`-n` puts the number of the line in front. Now you know where to look in the file.",
+        "find": "'ERROR'",
+        "out": "8:09:17 ERROR disk is full\n16:09:25 ERROR no answer from the database\n24:09:33 ERROR disk is full",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,16,24],"hits":[[8,6,11],[16,6,11],[24,6,11]]}
+      },
+      {
+        "run": "grep -c 'ERROR' app.log",
+        "explain": "`-c` only counts the matching lines.",
+        "find": "'ERROR'",
+        "out": "3",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,16,24],"hits":[[8,6,11],[16,6,11],[24,6,11]]}
+      },
+      {
+        "run": "grep -v 'INFO' app.log",
+        "explain": "`-v` shows the lines **without** the word. All the boring lines are gone.",
+        "find": "-v 'INFO'",
+        "out": "09:12 WARN slow answer\n09:17 ERROR disk is full\n09:25 ERROR no answer from the database\n09:28 WARN slow answer\n09:33 ERROR disk is full\n09:41 WARN slow answer",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[3,8,16,19,24,32],"hits":[]}
+      },
+      {
+        "run": "grep '^09:1' app.log",
+        "explain": "`^` is the start of the line. These lines begin with 09:1, so from 9:10 to 9:19.",
+        "find": "'^09:1'",
+        "out": "09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[1,2,3,4,5,6,7,8,9,10],"hits":[[1,0,4],[2,0,4],[3,0,4],[4,0,4],[5,0,4],[6,0,4],[7,0,4],[8,0,4],[9,0,4],[10,0,4]]}
+      },
+      {
+        "run": "grep 'full$' app.log",
+        "explain": "`$` is the end of the line. The word `full` has to be the last one.",
+        "find": "'full$'",
+        "out": "09:17 ERROR disk is full\n09:33 ERROR disk is full",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,24],"hits":[[8,20,24],[24,20,24]]}
+      },
+      {
+        "run": "grep 'E.*k' app.log",
+        "explain": "A dot and a star: an E, then anything, then a k. The pattern takes as much as it can.",
+        "find": "'E.*k'",
+        "out": "09:17 ERROR disk is full\n09:33 ERROR disk is full",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,24],"hits":[[8,6,16],[24,6,16]]}
+      },
+      {
+        "run": "grep -A 1 'database' app.log",
+        "explain": "`-A 1` shows one line **after** each match too. What happened next?",
+        "find": "'database'",
+        "out": "09:25 ERROR no answer from the database\n09:26 INFO page sent",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[16],"hits":[[16,31,39]]}
+      },
+      {
+        "run": "grep -r 'disk' .",
+        "explain": "`-r` goes through every file in this folder and below. The name of the file comes first.",
+        "find": "'disk'",
+        "out": "./app.log:09:17 ERROR disk is full\n./app.log:09:33 ERROR disk is full\n./old/monday.log:08:02 ERROR disk is full",
+        "exit": 0,
+        "cwd": "logs",
+        "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"},
+        "lit": {"lines":[8,24],"hits":[[8,12,16],[24,12,16]]}
+      }
+    ],
+    "begin": {
+      "cwd": "logs",
+      "files": {"logs/app.log":"09:10 INFO server started\n09:11 INFO page sent\n09:12 WARN slow answer\n09:13 INFO page sent\n09:14 INFO page sent\n09:15 INFO page sent\n09:16 INFO page sent\n09:17 ERROR disk is full\n09:18 INFO page sent\n09:19 INFO page sent\n09:20 INFO page sent\n09:21 INFO page sent\n09:22 INFO page sent\n09:23 INFO page sent\n09:24 INFO page sent\n09:25 ERROR no answer from the database\n09:26 INFO page sent\n09:27 INFO page sent\n09:28 WARN slow answer\n09:29 INFO page sent\n09:30 INFO page sent\n09:31 INFO page sent\n09:32 INFO page sent\n09:33 ERROR disk is full\n09:34 INFO page sent\n09:35 INFO page sent\n09:36 INFO page sent\n09:37 INFO page sent\n09:38 INFO page sent\n09:39 INFO page sent\n09:40 INFO page sent\n09:41 WARN slow answer\n09:42 INFO page sent\n09:43 INFO page sent\n09:44 INFO page sent\n09:45 INFO page sent\n09:46 INFO page sent\n09:47 INFO page sent\n09:48 INFO page sent\n09:49 INFO server stopped\n"}
+    }
+  },
+  "apart": [
+    {
+      "run": "grep -n 'ERROR' app.log",
+      "parts": [
+        {
+          "text": "grep",
+          "meaning": "Show the lines that match."
+        },
+        {
+          "text": "-n",
+          "meaning": "With their numbers."
+        },
+        {
+          "text": "'ERROR'",
+          "meaning": "The pattern, in single quotes."
+        },
+        {
+          "text": "app.log",
+          "meaning": "Which file to read."
+        }
+      ]
+    },
+    {
+      "run": "grep -r 'disk' .",
+      "parts": [
+        {
+          "text": "grep",
+          "meaning": "Show the lines that match."
+        },
+        {
+          "text": "-r",
+          "meaning": "In every file, also in the folders below."
+        },
+        {
+          "text": "'disk'",
+          "meaning": "The pattern."
+        },
+        {
+          "text": ".",
+          "meaning": "Where to start: in this folder."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "grep",
+    "text": "Type a pattern and watch it find its letters. Then try the switches.",
+    "file": "logs/app.log",
+    "start": "disk",
+    "ideas": [
+      {
+        "pattern": "^09:2",
+        "note": "Lines that **start** with 09:2."
+      },
+      {
+        "pattern": "sent$",
+        "note": "Lines that **end** with sent."
+      },
+      {
+        "pattern": "09:.5",
+        "note": "One dot, one letter: any time that ends with 5."
+      },
+      {
+        "pattern": "[EW]",
+        "note": "One of the letters E or W: errors and warnings."
+      },
+      {
+        "pattern": "s.*r",
+        "note": "From an s to the last r in the line."
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Search for two words at once: every ERROR and every WARN.",
+      "then": "`-E` switches on a richer kind of pattern, in which `|` means \"or\".",
+      "commands": [
+        {
+          "run": "grep -E 'ERROR|WARN' app.log",
+          "see": "09:12 WARN slow answer\n09:17 ERROR disk is full\n09:25 ERROR no answer from the database\n09:28 WARN slow answer\n09:33 ERROR disk is full\n09:41 WARN slow answer"
+        }
+      ]
+    },
+    {
+      "do": "Search for `in` as a word of its own with `-w`.",
+      "then": "Nothing matches now. Without `-w`, `grep` also finds letters in the middle of a longer word.",
+      "commands": [
+        {
+          "run": "grep -c -i 'in' app.log",
+          "see": "34"
+        },
+        {
+          "run": "grep -c -i -w 'in' app.log",
+          "see": "0"
+        }
+      ]
+    },
+    {
+      "do": "Ask only which files have the word, with `-l`.",
+      "then": "Only names, no lines. This is handy in a folder with hundreds of files.",
+      "commands": [
+        {
+          "run": "grep -r -l 'ERROR' .",
+          "see": "./app.log\n./old/monday.log"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "A pattern with a space and no quotes",
+      "about": "The shell cuts the line at every space. `grep` then searches for `disk` only, and thinks that `is` and `full` are files.",
+      "commands": [
+        {
+          "run": "grep disk is full app.log",
+          "see": "grep: is: No such file or directory\ngrep: full: No such file or directory\napp.log:09:17 ERROR disk is full\napp.log:09:33 ERROR disk is full"
+        }
+      ],
+      "fix": "Put the whole pattern into single quotes. Make it a habit, also for one word.",
+      "fixed": [
+        {
+          "run": "grep 'disk is full' app.log",
+          "see": "09:17 ERROR disk is full\n09:33 ERROR disk is full"
+        }
+      ]
+    },
+    {
+      "title": "The shell changes the pattern first",
+      "about": "Without quotes, a star is a wildcard for the shell. There is a file `ERRORS.txt` here, so the shell puts its name in place of `E*`. `grep` never sees your star, and finds nothing.",
+      "before": "touch ERRORS.txt",
+      "commands": [
+        {
+          "run": "grep E* app.log"
+        },
+        {
+          "run": "echo grep E* app.log",
+          "see": "grep ERRORS.txt app.log"
+        }
+      ],
+      "fix": "Single quotes again. `echo` in front of a command is a good trick: it shows what the shell makes out of your line.",
+      "fixed": [
+        {
+          "run": "grep -c 'E.*' app.log",
+          "see": "3"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "The log `shop.log` was written by several programs. Some write `error`, some `Error` and some `ERROR`.\n\n- Show every error, with the number of its line.\n- Then let `grep` count them.",
+    "before": "printf '%s\\n' \"order 1 ok\" \"Error: no paper\" \"order 2 ok\" \"order 3 ok\" \"error: no price\" \"order 4 ok\" \"ERROR: printer is off\" \"order 5 ok\" \"warning: little paper\" \"Error: no paper\" > shop.log",
+    "hints": [
+      "Which option ignores the difference between small and capital letters?",
+      "You can use two options together, such as `-i -n`."
+    ],
+    "commands": [
+      {
+        "run": "grep -i -n 'error' shop.log",
+        "see": "2:Error: no paper\n5:error: no price\n7:ERROR: printer is off\n10:Error: no paper"
+      }
+    ],
+    "proof": {
+      "run": "grep -i -c 'error' shop.log",
+      "see": "4"
+    }
+  },
+  "check": [
+    {
+      "question": "What does `grep -v 'INFO' app.log` show?",
+      "options": [
+        "The lines with INFO",
+        "The lines without INFO",
+        "How many lines have INFO"
+      ],
+      "answer": 1,
+      "why": "`-v` turns the search around."
+    },
+    {
+      "question": "Which pattern finds lines that start with 10?",
+      "options": [
+        "`'10$'`",
+        "`'.10'`",
+        "`'^10'`"
+      ],
+      "answer": 2,
+      "why": "`^` stands for the start of the line, `$` for the end."
+    },
+    {
+      "question": "Why do you put a pattern into quotes?",
+      "options": [
+        "So that the shell does not change it",
+        "So that `grep` works faster",
+        "So that capital letters do not matter"
+      ],
+      "answer": 0,
+      "why": "Spaces and stars mean something to the shell. In quotes, the pattern reaches `grep` as you typed it."
+    }
+  ]
+}

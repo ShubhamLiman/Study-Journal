@@ -1,0 +1,145 @@
+{
+  "id": "backup",
+  "remember": {
+    "from": "first-script",
+    "question": "What does `$#` tell a script?",
+    "answer": "How many words were typed behind its name."
+  },
+  "prepare": "mkdir -p ~/safe/photos ~/safe/letters\ncd ~/safe\necho \"a cat\" > photos/cat.jpg\necho \"a dog\" > photos/dog.jpg\necho \"dear grandma\" > letters/grandma.txt",
+  "fixed": "date() { command date -d \"2026-12-30 09:30\" \"$@\"; }\nexport -f date\ntouch -d \"2026-12-01 10:00\" ~/safe/photos/* ~/safe/letters/* ~/safe/photos ~/safe/letters",
+  "brief": "You will write a script that you can really use. `./backup.sh photos` packs the folder `photos` into one file with the date of today in its name, inside a folder `backups`.\n\nA good script does not only work. It also says clearly what is wrong when it cannot work.",
+  "given": "The script has to do this:\n\n- Without a folder name it prints `usage: ./backup.sh FOLDER` and ends with exit code **1**.\n- If the folder does not exist, it says so and ends with exit code **2**.\n- If there is already a backup from today, it does not touch it, says so and ends with exit code **3**.\n- Otherwise it makes the folder `backups` if needed, packs, and prints where the backup is. Exit code **0**.\n- Error messages go to standard error. `echo \"text\" >&2` does that: it sends the output of `echo` to number 2.",
+  "uses": [
+    "where-the-output-goes",
+    "did-it-work",
+    "variables",
+    "first-script"
+  ],
+  "plan": [
+    "Write the two lines at the top, and let the script print `$1`. Run it.",
+    "Check the number of words with `$#`. Test it without a folder name.",
+    "Check that the folder exists. Test it with a name that is not there.",
+    "Put the name of the backup into a variable `target`. Print it before you use it.",
+    "Stop if that file exists already. Then pack with `tar -czf`.",
+    "Test all four cases, and look at `$?` after each one."
+  ],
+  "hints": [
+    "`if [ ! -d \"$folder\" ]; then` is true when there is **no** such folder. The `!` turns the question around.",
+    "`target=\"backups/$folder-$(date +%F).tar.gz\"` puts the name together.",
+    "`if [ -e \"$target\" ]; then` is true when this file is there already.",
+    "`mkdir -p backups` does not complain if the folder exists."
+  ],
+  "terminal": {
+    "view": "script",
+    "script": "safe/backup.sh",
+    "names": [
+      "$#",
+      "$1",
+      "folder",
+      "target"
+    ],
+    "steps": [
+      {
+        "run": "nano backup.sh",
+        "explain": "The whole script, written in an editor. Three checks first, and the real work in the last lines.",
+        "write": "#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"",
+        "out": "",
+        "exit": 0,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "chmod +x backup.sh",
+        "explain": "Allow it to run.",
+        "out": "",
+        "exit": 0,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "./backup.sh",
+        "explain": "Case 1: no folder name. It stops at the first check, before anything can go wrong.",
+        "out": "usage: ./backup.sh FOLDER",
+        "exit": 1,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"0"},"out":""},{"line":4,"vars":{"$#":"0"},"out":""},{"line":5,"vars":{"$#":"0"},"out":"usage: ./backup.sh FOLDER"},{"line":6,"vars":{"$#":"0"},"out":""}],
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "./backup.sh fotos",
+        "explain": "Case 2: a typing error. The message names the folder, so you see your mistake at once.",
+        "out": "backup: there is no folder fotos",
+        "exit": 2,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"fotos"},"out":""},{"line":4,"vars":{"$#":"1","$1":"fotos"},"out":""},{"line":9,"vars":{"$#":"1","$1":"fotos"},"out":""},{"line":10,"vars":{"$#":"1","$1":"fotos","folder":"fotos"},"out":""},{"line":11,"vars":{"$#":"1","$1":"fotos","folder":"fotos"},"out":"backup: there is no folder fotos"},{"line":12,"vars":{"$#":"1","$1":"fotos","folder":"fotos"},"out":""}],
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "./backup.sh photos",
+        "explain": "Case 3: everything is fine. All checks are passed, and the last three lines do the work.",
+        "out": "saved photos as backups/photos-2026-12-30.tar.gz",
+        "exit": 0,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"photos"},"out":""},{"line":4,"vars":{"$#":"1","$1":"photos"},"out":""},{"line":9,"vars":{"$#":"1","$1":"photos"},"out":""},{"line":10,"vars":{"$#":"1","$1":"photos","folder":"photos"},"out":""},{"line":15,"vars":{"$#":"1","$1":"photos","folder":"photos"},"out":""},{"line":16,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":""},{"line":21,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":""},{"line":22,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":""},{"line":23,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":"saved photos as backups/photos-2026-12-30.tar.gz"}],
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/backups",null],["safe/backups/photos-2026-12-30.tar.gz",172],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "./backup.sh photos",
+        "explain": "Case 4: the same again. The backup from this morning is safe.",
+        "out": "backup: backups/photos-2026-12-30.tar.gz exists already",
+        "exit": 3,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"photos"},"out":""},{"line":4,"vars":{"$#":"1","$1":"photos"},"out":""},{"line":9,"vars":{"$#":"1","$1":"photos"},"out":""},{"line":10,"vars":{"$#":"1","$1":"photos","folder":"photos"},"out":""},{"line":15,"vars":{"$#":"1","$1":"photos","folder":"photos"},"out":""},{"line":16,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":""},{"line":17,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":"backup: backups/photos-2026-12-30.tar.gz exists already"},{"line":18,"vars":{"$#":"1","$1":"photos","folder":"photos","target":"backups/photos-2026-12-30.tar.gz"},"out":""}],
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/backups",null],["safe/backups/photos-2026-12-30.tar.gz",172],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "echo $?",
+        "explain": "Every problem has its own number, so another script can tell them apart.",
+        "out": "3",
+        "exit": 0,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/backups",null],["safe/backups/photos-2026-12-30.tar.gz",172],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      },
+      {
+        "run": "tar -tzf backups/photos-2026-12-30.tar.gz",
+        "explain": "Look into it. A backup that nobody has ever opened is only a hope.",
+        "out": "photos/\nphotos/cat.jpg\nphotos/dog.jpg",
+        "exit": 0,
+        "cwd": "safe",
+        "files": {"safe/backup.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./backup.sh FOLDER\" >&2\n  exit 1\nfi\n\nfolder=\"$1\"\nif [ ! -d \"$folder\" ]; then\n  echo \"backup: there is no folder $folder\" >&2\n  exit 2\nfi\n\ntarget=\"backups/$folder-$(date +%F).tar.gz\"\nif [ -e \"$target\" ]; then\n  echo \"backup: $target exists already\" >&2\n  exit 3\nfi\n\nmkdir -p backups\ntar -czf \"$target\" \"$folder\"\necho \"saved $folder as $target\"\n"},
+        "tree": [["safe",null],["safe/backup.sh",419],["safe/backups",null],["safe/backups/photos-2026-12-30.tar.gz",172],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+      }
+    ],
+    "begin": {
+      "cwd": "safe",
+      "files": {},
+      "tree": [["safe",null],["safe/letters",null],["safe/letters/grandma.txt",13],["safe/photos",null],["safe/photos/cat.jpg",6],["safe/photos/dog.jpg",6]]
+    }
+  },
+  "proof": {
+    "run": "tar -tzf backups/photos-*.tar.gz",
+    "see": "photos/\nphotos/cat.jpg\nphotos/dog.jpg"
+  },
+  "test": [
+    {
+      "do": "Run `./backup.sh > out.txt` without a folder. Where is the message?",
+      "then": "On the screen, and `out.txt` is empty. The message went to standard error, as it should."
+    },
+    {
+      "do": "Run `./backup.sh letters && echo \"all good\"` twice.",
+      "then": "The first time you see `all good`. The second time you do not, because the exit code is 3."
+    },
+    {
+      "do": "Take the files out in another place: `mkdir test && tar -xzf backups/photos-*.tar.gz -C test`.",
+      "then": "The folder `test/photos` has both pictures. `-C` says where to unpack."
+    }
+  ],
+  "extra": "Backups pile up. Let the script print how many there are at the end, with `ls backups | wc -l`. Then find the ones that are older than 30 days with `find backups -mtime +30`. Look at the list before you ever add `-delete`."
+}

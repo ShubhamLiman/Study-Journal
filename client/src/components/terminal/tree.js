@@ -3,6 +3,8 @@
 export const HOME = '/home/asha';
 
 const parts = (p) => String(p ?? '').split('/').filter(Boolean);
+/** The last name of a path. */
+export const nameOf = (p) => parts(p).at(-1) ?? '';
 export const parentOf = (p) => parts(p).slice(0, -1).join('/');
 
 export function absolutePath(p) {

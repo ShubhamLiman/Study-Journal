@@ -1,0 +1,259 @@
+{
+  "id": "pipes",
+  "remember": {
+    "from": "get-help",
+    "question": "In a usage line, what do square brackets mean?",
+    "answer": "You can leave this part out."
+  },
+  "prepare": "mkdir -p ~/cafe\ncd ~/cafe\nprintf '%s\\n' tea coffee tea water coffee tea juice tea coffee water tea coffee > orders.txt\nprintf '%s\\n' 9 10 100 25 3 > prices.txt",
+  "idea": "Every command so far did one small job. The sign `|` puts them together. It is called a **pipe**: what comes out of the command on the left goes into the command on the right.\n\nThere is no file in between, and nothing to clean up afterwards.\n\nThese small commands were made for pipes:\n\n- `sort` puts lines in order. `-n` sorts by number, `-r` turns the order around.\n- `uniq` removes a line that is the same as the one **directly above** it. With `-c` it also counts.\n- `head`, `tail`, `grep` and `wc` you know already.\n\nOne chain is worth learning by heart. It answers \"what comes most often?\" for any list:\n\n`sort | uniq -c | sort -rn | head`\n\nBuild a pipe step by step. Run the first part and look. Then press `↑` and add the next part.",
+  "picture": "An assembly line. The first worker brings the parts, the second puts them in order, the third packs and counts them, the last one keeps only the top boxes. Nobody has to know what the others do.",
+  "words": [
+    {
+      "word": "pipe",
+      "meaning": "The sign `|`. It sends the output of one command into the next one."
+    },
+    {
+      "word": "sort",
+      "meaning": "Puts lines in order, by letter or with `-n` by number."
+    },
+    {
+      "word": "uniq",
+      "meaning": "Removes lines that repeat directly after each other."
+    }
+  ],
+  "terminal": {
+    "view": "flow",
+    "steps": [
+      {
+        "run": "cat orders.txt",
+        "explain": "Twelve orders of a day in a café. What do people drink most?",
+        "out": "tea\ncoffee\ntea\nwater\ncoffee\ntea\njuice\ntea\ncoffee\nwater\ntea\ncoffee",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]}]
+      },
+      {
+        "run": "cat orders.txt | wc -l",
+        "explain": "The first pipe. The twelve lines go into `wc`, not onto the screen. Only the count comes out.",
+        "out": "12",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"wc -l","total":1,"lines":["12"]}]
+      },
+      {
+        "run": "cat orders.txt | uniq",
+        "explain": "`uniq` alone does not help. No drink stands directly below itself, so nothing is removed.",
+        "out": "tea\ncoffee\ntea\nwater\ncoffee\ntea\njuice\ntea\ncoffee\nwater\ntea\ncoffee",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"uniq","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]}]
+      },
+      {
+        "run": "cat orders.txt | sort",
+        "explain": "`sort` brings the same drinks together.",
+        "out": "coffee\ncoffee\ncoffee\ncoffee\njuice\ntea\ntea\ntea\ntea\ntea\nwater\nwater",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]}]
+      },
+      {
+        "run": "cat orders.txt | sort | uniq",
+        "explain": "Now `uniq` sees them as neighbours. One line is left for each drink.",
+        "out": "coffee\njuice\ntea\nwater",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq","total":4,"lines":["coffee","juice","tea","water"]}]
+      },
+      {
+        "run": "cat orders.txt | sort | uniq -c",
+        "explain": "With `-c` it writes the count in front. That is almost the answer.",
+        "out": "      4 coffee\n      1 juice\n      5 tea\n      2 water",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]}]
+      },
+      {
+        "run": "cat orders.txt | sort | uniq -c | sort -rn",
+        "explain": "Sort again, now by number (`-n`) and the largest first (`-r`).",
+        "out": "      5 tea\n      4 coffee\n      2 water\n      1 juice",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]},{"run":"sort -rn","total":4,"lines":["      5 tea","      4 coffee","      2 water","      1 juice"]}]
+      },
+      {
+        "run": "cat orders.txt | sort | uniq -c | sort -rn | head -n 1",
+        "explain": "And only the first line. Five commands, one answer: tea, five times.",
+        "out": "      5 tea",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]},{"run":"sort -rn","total":4,"lines":["      5 tea","      4 coffee","      2 water","      1 juice"]},{"run":"head -n 1","total":1,"lines":["      5 tea"]}]
+      },
+      {
+        "run": "sort orders.txt | uniq -c",
+        "explain": "`sort` can read the file itself, so you do not need `cat` at the start.",
+        "out": "      4 coffee\n      1 juice\n      5 tea\n      2 water",
+        "exit": 0,
+        "cwd": "cafe",
+        "flow": [{"run":"sort orders.txt","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]}]
+      }
+    ],
+    "begin": {
+      "cwd": "cafe"
+    }
+  },
+  "apart": [
+    {
+      "run": "sort orders.txt | uniq -c | sort -rn",
+      "parts": [
+        {
+          "text": "sort orders.txt",
+          "meaning": "Read the file and put equal lines together."
+        },
+        {
+          "text": "|",
+          "meaning": "Send them on."
+        },
+        {
+          "text": "uniq -c",
+          "meaning": "Count the equal neighbours."
+        },
+        {
+          "text": "|",
+          "meaning": "Send them on."
+        },
+        {
+          "text": "sort -rn",
+          "meaning": "Sort by number, the largest first."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "pipe",
+    "text": "Switch a command off and see what is missing. The answers are real for every combination.",
+    "stages": [
+      "cat orders.txt",
+      "sort",
+      "uniq -c",
+      "sort -rn",
+      "head -n 3"
+    ],
+    "notes": {
+      "10100": "Without the first `sort`, every line is counted alone.",
+      "11000": "In order, but not counted.",
+      "11100": "Counted, but in the order of the letters.",
+      "11111": "The complete chain: the three most popular drinks."
+    },
+    "results": {"10000":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]}],"10001":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"head -n 3","total":3,"lines":["tea","coffee","tea"]}],"10010":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort -rn","total":12,"lines":["water","water","tea","tea","tea","tea","tea","juice","coffee","coffee","coffee","coffee"]}],"10011":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort -rn","total":12,"lines":["water","water","tea","tea","tea","tea","tea","juice","coffee","coffee","coffee","coffee"]},{"run":"head -n 3","total":3,"lines":["water","water","tea"]}],"10100":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"uniq -c","total":12,"lines":["      1 tea","      1 coffee","      1 tea","      1 water","      1 coffee","      1 tea","      1 juice","      1 tea","      1 coffee","      1 water","      1 tea","      1 coffee"]}],"10101":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"uniq -c","total":12,"lines":["      1 tea","      1 coffee","      1 tea","      1 water","      1 coffee","      1 tea","      1 juice","      1 tea","      1 coffee","      1 water","      1 tea","      1 coffee"]},{"run":"head -n 3","total":3,"lines":["      1 tea","      1 coffee","      1 tea"]}],"10110":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"uniq -c","total":12,"lines":["      1 tea","      1 coffee","      1 tea","      1 water","      1 coffee","      1 tea","      1 juice","      1 tea","      1 coffee","      1 water","      1 tea","      1 coffee"]},{"run":"sort -rn","total":12,"lines":["      1 water","      1 water","      1 tea","      1 tea","      1 tea","      1 tea","      1 tea","      1 juice","      1 coffee","      1 coffee","      1 coffee","      1 coffee"]}],"10111":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"uniq -c","total":12,"lines":["      1 tea","      1 coffee","      1 tea","      1 water","      1 coffee","      1 tea","      1 juice","      1 tea","      1 coffee","      1 water","      1 tea","      1 coffee"]},{"run":"sort -rn","total":12,"lines":["      1 water","      1 water","      1 tea","      1 tea","      1 tea","      1 tea","      1 tea","      1 juice","      1 coffee","      1 coffee","      1 coffee","      1 coffee"]},{"run":"head -n 3","total":3,"lines":["      1 water","      1 water","      1 tea"]}],"11000":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]}],"11001":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"head -n 3","total":3,"lines":["coffee","coffee","coffee"]}],"11010":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"sort -rn","total":12,"lines":["water","water","tea","tea","tea","tea","tea","juice","coffee","coffee","coffee","coffee"]}],"11011":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"sort -rn","total":12,"lines":["water","water","tea","tea","tea","tea","tea","juice","coffee","coffee","coffee","coffee"]},{"run":"head -n 3","total":3,"lines":["water","water","tea"]}],"11100":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]}],"11101":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]},{"run":"head -n 3","total":3,"lines":["      4 coffee","      1 juice","      5 tea"]}],"11110":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]},{"run":"sort -rn","total":4,"lines":["      5 tea","      4 coffee","      2 water","      1 juice"]}],"11111":[{"run":"cat orders.txt","total":12,"lines":["tea","coffee","tea","water","coffee","tea","juice","tea","coffee","water","tea","coffee"]},{"run":"sort","total":12,"lines":["coffee","coffee","coffee","coffee","juice","tea","tea","tea","tea","tea","water","water"]},{"run":"uniq -c","total":4,"lines":["      4 coffee","      1 juice","      5 tea","      2 water"]},{"run":"sort -rn","total":4,"lines":["      5 tea","      4 coffee","      2 water","      1 juice"]},{"run":"head -n 3","total":3,"lines":["      5 tea","      4 coffee","      2 water"]}]}
+  },
+  "change": [
+    {
+      "do": "Count how many files are in this folder.",
+      "then": "`ls` writes one name on each line when it writes into a pipe. So `wc -l` counts the files.",
+      "commands": [
+        {
+          "run": "ls | wc -l",
+          "see": "2"
+        }
+      ]
+    },
+    {
+      "do": "Put `grep` in the middle: how often was coffee ordered?",
+      "then": "Four times. `grep -c` alone could do that too. There is often more than one way.",
+      "commands": [
+        {
+          "run": "cat orders.txt | grep 'coffee' | wc -l",
+          "see": "4"
+        }
+      ]
+    },
+    {
+      "do": "Look at a long help page comfortably: `ls --help | less`.",
+      "then": "Any long output can go into `less`. Search with `/`, leave with `q`."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "uniq without sort",
+      "about": "You want each drink once, but the answer has twelve lines. `uniq` compares a line only with the one above it.",
+      "commands": [
+        {
+          "run": "uniq orders.txt | wc -l",
+          "see": "12"
+        }
+      ],
+      "fix": "Always `sort` first. Or use `sort -u`, which does both at once.",
+      "fixed": [
+        {
+          "run": "sort orders.txt | uniq | wc -l",
+          "see": "4"
+        }
+      ]
+    },
+    {
+      "title": "100 comes before 25",
+      "about": "`sort` compares letter by letter, like words in a dictionary. So `10` and `100` come before `25`, because 1 is less than 2.",
+      "commands": [
+        {
+          "run": "sort prices.txt",
+          "see": "10\n100\n25\n3\n9"
+        }
+      ],
+      "fix": "Say that these are numbers, with `-n`.",
+      "fixed": [
+        {
+          "run": "sort -n prices.txt",
+          "see": "3\n9\n10\n25\n100"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "The file `words.txt` has the words of a story, one on each line. Show the **three words that come most often**, with their counts.\n\nThis is the same question that the project `wordstat` answers in Learn Go. There it takes a program, here one line.",
+    "before": "echo \"the cat saw the dog and the dog saw the bird but the cat ran and the dog slept\" | xargs -n 1 echo > words.txt",
+    "hints": [
+      "Start with `sort words.txt` and add one command after the other.",
+      "It is the chain from the idea: sort, count, sort by number, take the first ones."
+    ],
+    "commands": [
+      {
+        "run": "sort words.txt | uniq -c | sort -rn | head -n 3",
+        "see": "      6 the\n      3 dog\n      2 saw"
+      }
+    ],
+    "check": "`the` comes first with 6, then `dog` with 3. Several words come twice, and only one of them has a place in the first three."
+  },
+  "check": [
+    {
+      "question": "What does `|` do?",
+      "options": [
+        "It runs two commands one after the other",
+        "It sends the output of the left command into the right one",
+        "It writes the output into a file"
+      ],
+      "answer": 1,
+      "why": "Both commands run at the same time, and the lines flow from one to the other."
+    },
+    {
+      "question": "Why does `sort` stand before `uniq`?",
+      "options": [
+        "`uniq` only removes equal lines that are neighbours",
+        "`uniq` can only read numbers",
+        "It makes `uniq` faster"
+      ],
+      "answer": 0,
+      "why": "`sort` makes equal lines neighbours."
+    },
+    {
+      "question": "Which command puts the largest number first?",
+      "options": [
+        "`sort`",
+        "`sort -n`",
+        "`sort -rn`"
+      ],
+      "answer": 2,
+      "why": "`-n` compares numbers, and `-r` turns the order around."
+    }
+  ]
+}

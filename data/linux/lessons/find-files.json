@@ -1,0 +1,323 @@
+{
+  "id": "find-files",
+  "remember": {
+    "from": "search-inside",
+    "question": "What does `.*` mean in a pattern for `grep`?",
+    "answer": "Anything at all: the dot is any letter, and the star means as often as you like."
+  },
+  "prepare": "mkdir -p ~/work/photos ~/work/reports/2025\ncd ~/work\necho \"call the bank\" > todo.txt\necho \"ideas\" > notes.txt\necho \"sales are up\" > reports/may.txt\necho \"sales are down\" > reports/june.txt\necho \"old numbers\" > reports/2025/may.txt\necho \"small\" > photos/dog.jpg\necho \"small\" > photos/Cat2.JPG\nhead -c 50000 /dev/zero > photos/cat.jpg\nhead -c 300000 /dev/zero > photos/film.mp4\ntouch -t 202506010900 reports/2025/may.txt photos/dog.jpg",
+  "idea": "There are two ways to say \"all files like this\".\n\n**Wildcards** are for the shell. A star stands for any letters, `?` for exactly one, and `[cd]` for one of the letters in the brackets. The shell looks into the folder and puts the names it finds into your line, **before** the command starts. `ls` never sees the star.\n\n**`find`** is a program that walks through a folder and everything below it. You tell it where to start and what you look for:\n\n- `-name '*.txt'` by name, `-iname` if capital letters do not matter\n- `-type f` only files, `-type d` only folders\n- `-size +100k` larger than 100 kilobytes\n- `-mtime -1` changed in the last day, `-mtime +30` more than 30 days ago\n\nHere the star has to reach `find`, so it goes into quotes.\n\nAnd do not mix them up: `grep` looks **inside** files, `find` looks at their names, sizes and dates.",
+  "picture": "A wildcard is a look around the room you are in. `find` is a helper who walks through every room of the house and calls out what fits your description.",
+  "words": [
+    {
+      "word": "wildcard",
+      "meaning": "A sign such as `*` or `?` that stands for other letters in a file name."
+    },
+    {
+      "word": "expand",
+      "meaning": "What the shell does with a wildcard: it puts the real names in its place."
+    },
+    {
+      "word": "find",
+      "meaning": "Walks through folders and lists what fits."
+    }
+  ],
+  "terminal": {
+    "view": "tree",
+    "light": true,
+    "steps": [
+      {
+        "run": "ls *.txt",
+        "explain": "The shell looks into this folder and finds two names. The `.txt` files deeper down are not found.",
+        "out": "notes.txt  todo.txt",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/notes.txt","work/todo.txt"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "echo ls *.txt",
+        "explain": "Here is the proof: `echo` shows the line that `ls` got. The star is gone before the command starts.",
+        "out": "ls notes.txt todo.txt",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/notes.txt","work/todo.txt"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "ls photos/?at.jpg",
+        "explain": "A question mark is exactly one letter.",
+        "out": "photos/cat.jpg",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/photos/cat.jpg"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "ls photos/[a-d]*.jpg",
+        "explain": "Brackets: one letter from a to d. `Cat2.JPG` is not there, because it has capital letters.",
+        "out": "photos/cat.jpg  photos/dog.jpg",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/photos/cat.jpg","work/photos/dog.jpg"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -name '*.txt'",
+        "explain": "`find` starts here (the dot) and goes into every folder. Five files, wherever they are.",
+        "out": "./notes.txt\n./reports/2025/may.txt\n./reports/june.txt\n./reports/may.txt\n./todo.txt",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/notes.txt","work/reports/2025/may.txt","work/reports/june.txt","work/reports/may.txt","work/todo.txt"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -name 'may*'",
+        "explain": "Two files with the same name in different folders. `find` shows the whole path.",
+        "out": "./reports/2025/may.txt\n./reports/may.txt",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/reports/2025/may.txt","work/reports/may.txt"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -iname '*.jpg'",
+        "explain": "`-iname` ignores capital letters, so `Cat2.JPG` is found too.",
+        "out": "./photos/cat.jpg\n./photos/Cat2.JPG\n./photos/dog.jpg",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/photos/cat.jpg","work/photos/Cat2.JPG","work/photos/dog.jpg"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -type d",
+        "explain": "Only the folders. The dot itself is one of them.",
+        "out": ".\n./photos\n./reports\n./reports/2025",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/photos","work/reports","work/reports/2025"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -size +100k",
+        "explain": "Larger than 100 kilobytes. This is how you find out what fills your disk.",
+        "out": "./photos/film.mp4",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/photos/film.mp4"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -type f -mtime +30",
+        "explain": "Files that nobody has changed for more than 30 days.",
+        "out": "./photos/dog.jpg\n./reports/2025/may.txt",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/photos/dog.jpg","work/reports/2025/may.txt"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      },
+      {
+        "run": "find . -name '*.txt' -mtime -1",
+        "explain": "Two conditions: both have to be true. Text files that were changed in the last day.",
+        "out": "./notes.txt\n./reports/june.txt\n./reports/may.txt\n./todo.txt",
+        "exit": 0,
+        "cwd": "work",
+        "lit": ["work/notes.txt","work/reports/june.txt","work/reports/may.txt","work/todo.txt"],
+        "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+      }
+    ],
+    "begin": {
+      "cwd": "work",
+      "tree": [["work",null],["work/notes.txt",6],["work/photos",null],["work/photos/cat.jpg",50000],["work/photos/Cat2.JPG",6],["work/photos/dog.jpg",6],["work/photos/film.mp4",300000],["work/reports",null],["work/reports/2025",null],["work/reports/2025/may.txt",12],["work/reports/june.txt",15],["work/reports/may.txt",13],["work/todo.txt",14]]
+    }
+  },
+  "apart": [
+    {
+      "run": "find . -name '*.txt'",
+      "parts": [
+        {
+          "text": "find",
+          "meaning": "Walk through folders and list what fits."
+        },
+        {
+          "text": ".",
+          "meaning": "Where to start: here."
+        },
+        {
+          "text": "-name",
+          "meaning": "Look at the name."
+        },
+        {
+          "text": "'*.txt'",
+          "meaning": "Any letters, then `.txt`. In quotes, because it is for `find` and not for the shell."
+        }
+      ]
+    },
+    {
+      "run": "find . -type f -size +100k",
+      "parts": [
+        {
+          "text": "find",
+          "meaning": "Walk through folders and list what fits."
+        },
+        {
+          "text": ".",
+          "meaning": "Start here."
+        },
+        {
+          "text": "-type f",
+          "meaning": "Only files, no folders."
+        },
+        {
+          "text": "-size +100k",
+          "meaning": "Larger than 100 kilobytes. A minus would mean smaller."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "wildcard",
+    "text": "Type a wildcard. Compare what `ls` finds in this folder with what `find` finds everywhere.",
+    "cwd": "work",
+    "start": "*.txt",
+    "ideas": [
+      {
+        "pattern": "*",
+        "note": "Everything. `ls` would also open the folders and show what is in them."
+      },
+      {
+        "pattern": "?at.jpg",
+        "note": "One letter, then `at.jpg`."
+      },
+      {
+        "pattern": "*may*",
+        "note": "`may` anywhere in the name."
+      },
+      {
+        "pattern": "[!n]*.txt",
+        "note": "Text files that do **not** start with an n."
+      },
+      {
+        "pattern": "*.JPG",
+        "note": "Capital letters count."
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Search in another folder: put `reports` in place of the dot.",
+      "then": "`find` starts there and leaves the rest alone.",
+      "commands": [
+        {
+          "run": "find reports -name '*.txt'",
+          "see": "reports/2025/may.txt\nreports/june.txt\nreports/may.txt"
+        }
+      ]
+    },
+    {
+      "do": "Look for empty files with `-empty`. Make one first.",
+      "then": "Only the new file is listed.",
+      "before": "touch forgotten.txt",
+      "commands": [
+        {
+          "run": "find . -type f -empty",
+          "see": "./forgotten.txt"
+        }
+      ]
+    },
+    {
+      "do": "Turn a condition around with `!`: files that are not `.txt`.",
+      "then": "The `!` stands before the condition, with a space after it.",
+      "commands": [
+        {
+          "run": "find . -type f ! -name '*.txt'",
+          "see": "./photos/cat.jpg\n./photos/Cat2.JPG\n./photos/dog.jpg\n./photos/film.mp4"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "find without quotes",
+      "about": "The shell sees the star first. There are two text files here, so it puts both names into the line, and `find` does not understand the second one.",
+      "commands": [
+        {
+          "run": "find . -name *.txt",
+          "see": "find: paths must precede expression: `todo.txt'\nfind: possible unquoted pattern after predicate `-name'?"
+        },
+        {
+          "run": "echo find . -name *.txt",
+          "see": "find . -name notes.txt todo.txt"
+        }
+      ],
+      "fix": "Put the wildcard into single quotes. Without them it even seems to work when only one file fits, and then it silently finds too little.",
+      "fixed": [
+        {
+          "run": "find . -name '*.txt'",
+          "see": "./notes.txt\n./reports/2025/may.txt\n./reports/june.txt\n./reports/may.txt\n./todo.txt"
+        }
+      ]
+    },
+    {
+      "title": "The star finds nothing",
+      "about": "No file fits, so the shell leaves the star as it is. `ls` then looks for a file that is really called `*.pdf`.",
+      "commands": [
+        {
+          "run": "ls *.pdf",
+          "see": "ls: cannot access '*.pdf': No such file or directory"
+        }
+      ],
+      "fix": "This message means: nothing here fits. Perhaps you are in the wrong folder. `find` looks further down as well."
+    }
+  ],
+  "task": {
+    "text": "Your disk is getting full. Look around in `work`:\n\n- Which files are larger than 40 kilobytes?\n- Which `.txt` files were changed in the last day?",
+    "hints": [
+      "You need `find` twice, with `-size` and with `-mtime`.",
+      "A plus means more than, a minus means less than: `+40k`, and `-1` for less than one day."
+    ],
+    "commands": [
+      {
+        "run": "find . -type f -size +40k",
+        "see": "./photos/cat.jpg\n./photos/film.mp4"
+      },
+      {
+        "run": "find . -name '*.txt' -mtime -1",
+        "see": "./notes.txt\n./reports/june.txt\n./reports/may.txt\n./todo.txt"
+      }
+    ],
+    "check": "The first answer has two files, `cat.jpg` and `film.mp4`. The second one has four, and `reports/2025/may.txt` is not among them."
+  },
+  "check": [
+    {
+      "question": "Who puts file names in the place of the star in `ls *.txt`?",
+      "options": [
+        "The shell, before `ls` starts",
+        "`ls`",
+        "The terminal window"
+      ],
+      "answer": 0,
+      "why": "The shell expands the star. `ls` gets a list of names."
+    },
+    {
+      "question": "You know the name of a file, but not its folder. What helps?",
+      "options": [
+        "`grep`",
+        "`ls`",
+        "`find`"
+      ],
+      "answer": 2,
+      "why": "`find` walks through all the folders and looks at the names. `grep` looks inside the files."
+    },
+    {
+      "question": "What does `find . -mtime -1` list?",
+      "options": [
+        "Files changed in the last day",
+        "Files older than one day",
+        "The newest file"
+      ],
+      "answer": 0,
+      "why": "A minus means less than: changed less than one day ago."
+    }
+  ]
+}

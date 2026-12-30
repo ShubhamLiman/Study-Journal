@@ -48,7 +48,7 @@ function Pin() {
  * An indented tree with connecting lines, the home folder on top.
  * rows: from diffTree. cwd: the folder with the pin (null: no pin). highlight: paths that light up.
  * danger: paths shown as "would be deleted". onPick(path): makes the rows buttons.
- * root: { tag } for a word on the home row. A row may carry a tag of its own.
+ * root: { tag } for a word on the home row. A row may carry a tag of its own, and scrollTo to be kept in view.
  */
 export default function FolderTree({ rows, cwd = '', highlight, danger, onPick, root }) {
   const lines = guides(rows);
@@ -91,7 +91,7 @@ export default function FolderTree({ rows, cwd = '', highlight, danger, onPick, 
               {here && <Pin />}
             </>
           );
-          const acts = risk || row.state !== 'same' ? 'change' : here ? 'here' : undefined;
+          const acts = risk || row.scrollTo || row.state !== 'same' ? 'change' : here ? 'here' : undefined;
           return (
             <li key={`${row.path}:${row.state}`} data-now={acts} className={row.state === 'new' ? 'pop-in' : ''}>
               {onPick

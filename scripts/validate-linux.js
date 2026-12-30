@@ -8,7 +8,14 @@ const EXPLAIN_MAX = 130;
 const COMMON = ["id", "remember", "prepare", "fixed", "terminal"];
 const LESSON = [...COMMON, "idea", "picture", "words", "setup", "apart", "tryit", "change", "mistakes", "task", "check"];
 const PROJECT = [...COMMON, "brief", "given", "uses", "plan", "hints", "proof", "test", "extra"];
-const TRY = { walk: ["goals"], paths: [], danger: ["options"] };
+const VIEWS = ["way", "tree", "page", "flow", "hoses", "change", "rail", "vars", "script"];
+// what a kind needs besides its text; optional fields end with a question mark
+const TRY = {
+  walk: ["cwd", "goals"], paths: ["cwd"], danger: ["cwd", "options"], wildcard: ["cwd", "start", "ideas"],
+  pager: ["file", "goals"], grep: ["file", "start", "ideas"], pipe: ["stages", "results", "notes?"], rail: ["parts"],
+  plug: ["run", "one", "two"], script: ["script", "names", "runs"], fits: ["line", "options"],
+};
+const WRITE = "run node scripts/run-shell.js --write";
 
 // lines for Bash that are not explained on the page
 function script(value, at, name, c) {
@@ -20,11 +27,12 @@ function script(value, at, name, c) {
 function run(o, at, c) {
   if (!isStr(o.run) || o.run !== o.run.trim() || /[\r\n]/.test(o.run)) c.say(at, `"run" must be one line without a space around it`);
   if (o.answer !== undefined && !isStr(o.answer)) c.say(at, `"answer" must be a non-empty string when present`);
+  script(o.write, at, `"write"`, c);
   for (const f of ["stop", "clear", "varies", "norun"]) if (o[f] !== undefined && o[f] !== true) c.say(at, `"${f}" must be true or left out`);
 }
 
 function command(o, at, c) {
-  if (!c.object(o, ["run", "see", "answer", "varies", "norun"], at)) return;
+  if (!c.object(o, ["run", "see", "answer", "varies", "norun", "write"], at)) return;
   run(o, at, c);
   if (o.see !== undefined && !isStr(o.see)) c.say(at, `"see" must be a non-empty string when present`);
   if (o.varies && !isStr(o.see)) c.say(at, `"varies" needs an example in "see"`);
@@ -44,37 +52,104 @@ function tree(value, at, c) {
   }
 }
 
-function state(s, at, way, watch, c) {
+function state(s, at, needsTree, watch, c) {
   if (typeof s.cwd !== "string") c.say(at, `"cwd" is missing: run node scripts/run-shell.js --write`);
-  if (way) return;
-  tree(s.tree, at, c);
-  if (watch.length && !isObj(s.files)) c.say(at, `"files" is missing, because the lesson has "watch"`);
+  if (needsTree) tree(s.tree, at, c);
+  if (watch.length && !isObj(s.files)) c.say(at, `"files" is missing, because the picture shows files: ${WRITE}`);
 }
 
-function player(t, c) {
-  if (!c.object(t, ["view", "watch", "begin", "steps"], "terminal")) return;
-  if (!["way", "tree"].includes(t.view)) c.say("terminal", `"view" must be "way" or "tree"`);
-  const way = t.view === "way";
-  const watch = t.watch === undefined ? [] : c.array(t.watch, "terminal", `"watch"`, 1);
-  if (isObj(t.begin)) state(t.begin, "terminal, begin", way, watch, c);
-  else c.say("terminal", `"begin" is missing: run node scripts/run-shell.js --write`);
+// what the picture of a view needs in every step; run-shell.js measures it
+const MEASURED = { flow: "flow", hoses: "streams", rail: "rail", vars: "vars" };
+
+function trace(rows, at, code, c) {
+  const last = String(code ?? "").split("\n").length;
+  c.array(rows, at, `"trace"`, 1).forEach((r) => { if (!isInt(r?.line) || r.line < 1 || r.line > last || !isObj(r.vars) || typeof r.out !== "string") c.say(at, `"trace" has ${show(r)}, which is no line of the script`); });
+}
+
+function player(t, isProject, c) {
+  if (!c.object(t, ["view", "watch", "light", "page", "script", "names", "begin", "steps"], "terminal")) return;
+  if (!VIEWS.includes(t.view)) c.say("terminal", `"view" must be one of ${VIEWS.join(", ")}`);
+  const needsTree = t.view === "tree" || isProject;
+  const watch = t.watch === undefined ? [] : [...c.array(t.watch, "terminal", `"watch"`, 1)];
+  if (t.light !== undefined && (t.light !== true || t.view !== "tree")) c.say("terminal", `"light" must be true, and only for the view "tree"`);
+  for (const [field, views] of [["page", ["page", "change"]], ["script", ["script"]], ["names", ["vars", "script"]]]) {
+    if (views.includes(t.view) !== (t[field] !== undefined)) c.say("terminal", `"${field}" belongs to the view ${views.join(" or ")}, and is needed there`);
+  }
+  for (const f of ["page", "script"]) if (t[f] !== undefined && c.text(t[f], "terminal", `"${f}"`)) watch.push(t[f]);
+  if (t.names !== undefined) c.array(t.names, "terminal", `"names"`, 1);
+  if (t.page !== undefined && typeof t.begin?.files?.[t.page] !== "string") c.say("terminal", `"page": ${show(t.page)} is not a practice file`);
+  for (const f of watch) if (![t.begin, ...list(t.steps)].some((s) => typeof s?.files?.[f] === "string")) c.say("terminal", `${show(f)} never exists, so there is nothing to show`);
+  if (isObj(t.begin)) state(t.begin, "terminal, begin", needsTree, watch, c);
+  else c.say("terminal", `"begin" is missing: ${WRITE}`);
   c.array(t.steps, "terminal", `"steps"`, 3, 16).forEach((s, i) => {
     const at = `step ${i + 1}`;
-    if (!c.object(s, ["run", "explain", "out", "exit", "cwd", "tree", "files", "answer", "stop", "clear", "varies"], at)) return;
+    if (!c.object(s, ["run", "explain", "out", "exit", "cwd", "tree", "files", "answer", "stop", "clear", "varies", "write", "find", "lit", "flow", "streams", "rail", "vars", "trace"], at)) return;
     run(s, at, c);
     if (c.text(s.explain, at, `"explain"`) && s.explain.length > EXPLAIN_MAX) c.say(at, `"explain" has ${s.explain.length} characters, at most ${EXPLAIN_MAX} fit`);
     if (typeof s.out !== "string" || !isInt(s.exit)) c.say(at, `"out" and "exit" are missing: run node scripts/run-shell.js --write`);
-    state(s, at, way, watch, c);
+    state(s, at, needsTree, watch, c);
+    if (s.find !== undefined && (t.view !== "page" || !isStr(s.find))) c.say(at, `"find" must be a text, and only for the view "page"`);
+    const need = MEASURED[t.view];
+    if (need && !isObj(s[need]) && !list(s[need]).length) c.say(at, `"${need}" is missing: ${WRITE}`);
+    if (s.trace !== undefined) trace(s.trace, at, s.files?.[t.script], c);
+  });
+}
+
+function tryKind(t, files, c) {
+  if (t.kind === "pager") c.array(t.goals, "tryit", `"goals"`, 1).forEach((g, i) => {
+    const at = `tryit, goal ${i + 1}`;
+    if (!c.object(g, ["text", "line"], at)) return;
+    c.text(g.text, at, `"text"`);
+    if (!isInt(g.line) || g.line < 1 || g.line > files[t.file].trimEnd().split("\n").length) c.say(at, `"line" ${show(g.line)} is not a line of the file`);
+  });
+  if (t.kind === "grep" || t.kind === "wildcard") {
+    c.text(t.start, "tryit", `"start"`);
+    c.pairs(t.ideas, "tryit, ideas", ["pattern", "note"], 2, 6);
+  }
+  if (t.kind === "pipe") {
+    const stages = c.array(t.stages, "tryit", `"stages"`, 2, 5);
+    const keys = Array.from({ length: 2 ** Math.max(0, stages.length - 1) }, (_, n) => `1${n.toString(2).padStart(stages.length - 1, "0")}`);
+    if (!keys.every((k) => list(t.results?.[k]).length === [...k].filter((x) => x === "1").length)) c.say("tryit", `"results" do not fit the stages: ${WRITE}`);
+    for (const k of Object.keys(t.notes ?? {})) if (!keys.includes(k)) c.say("tryit", `"notes": ${show(k)} is not a combination of the stages`);
+  }
+  if (t.kind === "rail") c.array(t.parts, "tryit", `"parts"`, 2, 5).forEach((p, i) => {
+    const at = `tryit, part ${i + 1}`;
+    if (!c.object(p, ["op", "run"], at)) return;
+    c.text(p.run, at, `"run"`);
+    if (i ? !["&&", "||", ";"].includes(p.op) : p.op !== null) c.say(at, `"op" must be ${i ? "&&, || or ;" : "null for the first part"}`);
+  });
+  if (t.kind === "script") c.array(t.runs, "tryit", `"runs"`, 1, 4).forEach((r, i) => {
+    const at = `tryit, run ${i + 1}`;
+    if (!c.object(r, ["run", "exit", "trace"], at)) return;
+    if (!isInt(r.exit)) return c.say(at, `"exit" is missing: ${WRITE}`);
+    trace(r.trace, at, files[t.script], c);
+  });
+  if (t.kind === "fits") c.array(t.options, "tryit", `"options"`, 2).forEach((o, i) => {
+    const at = `tryit, option ${i + 1}`;
+    if (!c.object(o, ["run", "fits", "note"], at)) return;
+    c.text(o.run, at, `"run"`);
+    c.text(o.note, at, `"note"`);
+    if (typeof o.fits !== "boolean") c.say(at, `"fits" must be true or false`);
   });
 }
 
 function tryIt(t, begin, c) {
-  if (!c.object(t, ["kind", "text", "cwd", ...(TRY[t?.kind] ?? [])], "tryit")) return;
+  if (!isObj(t)) return void c.object(t, [], "tryit");
   if (!Object.hasOwn(TRY, t.kind)) return c.say("tryit", `"kind" must be one of ${Object.keys(TRY).join(", ")}`);
+  const fields = TRY[t.kind];
+  if (!c.object(t, ["kind", "text", ...fields.map((f) => f.replace("?", ""))], "tryit")) return;
+  const none = fields.filter((f) => !f.endsWith("?") && t[f] === undefined);
+  if (none.length) return none.forEach((f) => c.say("tryit", `"${f}" is missing${["results", "one", "two"].includes(f) ? `: ${WRITE}` : ""}`));
   c.text(t.text, "tryit", `"text"`);
   const sizes = new Map([["", null], ...list(begin?.tree).filter(Array.isArray)]);
   const folder = (p) => sizes.get(p) === null;
-  if (!folder(t.cwd)) c.say("tryit", `"cwd" ${show(t.cwd)} is not a folder of the lesson`);
+  const files = isObj(begin?.files) ? begin.files : {};
+  if (["pager", "grep", "script"].includes(t.kind)) {
+    const f = t.kind === "script" ? "script" : "file";
+    if (typeof files[t[f]] !== "string") return c.say("tryit", `"${f}" ${show(t[f])} is not a file that the player shows`);
+  }
+  tryKind(t, files, c);
+  if (fields.includes("cwd") && !folder(t.cwd)) c.say("tryit", `"cwd" ${show(t.cwd)} is not a folder of the lesson`);
   if (t.kind === "walk") c.array(t.goals, "tryit", `"goals"`, 1).forEach((g, i) => {
     if (!c.object(g, ["text", "at"], `tryit, goal ${i + 1}`)) return;
     c.text(g.text, `tryit, goal ${i + 1}`, `"text"`);
@@ -101,7 +176,7 @@ function checkLesson(d, id, { index, isProject, earlier }, c, warn) {
   }
   script(d.prepare, "", `"prepare"`, c);
   script(d.fixed, "", `"fixed"`, c);
-  player(d.terminal, c);
+  player(d.terminal, isProject, c);
 
   if (isProject) {
     for (const f of ["brief", "given"]) c.text(d[f], "", `"${f}"`);

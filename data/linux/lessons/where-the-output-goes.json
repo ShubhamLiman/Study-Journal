@@ -1,0 +1,305 @@
+{
+  "id": "where-the-output-goes",
+  "remember": {
+    "from": "pipes",
+    "question": "Which chain answers \"what comes most often?\"",
+    "answer": "`sort | uniq -c | sort -rn | head`"
+  },
+  "prepare": "mkdir -p ~/office\ncd ~/office\nprintf '%s\\n' milk bread apples > list.txt\necho \"meeting at ten\" > notes.txt",
+  "idea": "A command has **two** ways out, not one. Results leave through number 1, the **standard output**. Complaints leave through number 2, the **standard error**. On your screen they look the same, but they are two separate hoses, and you can plug each one in somewhere else.\n\n- `> file` sends the results into a file. What was in it is gone.\n- `>> file` adds them at the end.\n- `2> file` sends the errors into a file.\n- `2>&1` means: send number 2 to where number 1 goes.\n- `/dev/null` is a bin that is always empty. What goes in there is gone.\n\nThere is also one way **in**. With `< file` a command reads the file as if you had typed it.\n\nWhy two hoses? So that an error never hides in your results. A pipe takes only number 1, too. The errors stay on the screen, where you see them.\n\nAnd `tee` is a T-piece: it writes into a file **and** passes everything on.",
+  "picture": "A kitchen has two exits. The food goes out through one, the complaints through the other. You decide where each door leads: into the dining room, into a book, or into the bin.",
+  "words": [
+    {
+      "word": "standard output",
+      "meaning": "Way out number 1, for results."
+    },
+    {
+      "word": "standard error",
+      "meaning": "Way out number 2, for messages about problems."
+    },
+    {
+      "word": "redirect",
+      "meaning": "To send an output to another place, with `>` and its relatives."
+    },
+    {
+      "word": "/dev/null",
+      "meaning": "A place where everything disappears."
+    },
+    {
+      "word": "tee",
+      "meaning": "Writes into a file and passes the lines on."
+    }
+  ],
+  "terminal": {
+    "view": "hoses",
+    "watch": [
+      "office/found.txt",
+      "office/errors.txt",
+      "office/sorted.txt"
+    ],
+    "steps": [
+      {
+        "run": "ls notes.txt plan.txt",
+        "explain": "One file exists, one does not. So there is one result and one error, both on your screen.",
+        "out": "ls: cannot access 'plan.txt': No such file or directory\nnotes.txt",
+        "exit": 2,
+        "cwd": "office",
+        "files": {},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"screen"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"screen"}}
+      },
+      {
+        "run": "ls notes.txt plan.txt > found.txt",
+        "explain": "Only the result goes into the file. The error still comes to you.",
+        "out": "ls: cannot access 'plan.txt': No such file or directory",
+        "exit": 2,
+        "cwd": "office",
+        "files": {"office/found.txt":"notes.txt\n"},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"found.txt","how":"new"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"screen"}}
+      },
+      {
+        "run": "ls notes.txt plan.txt 2> errors.txt",
+        "explain": "Now the other hose: the error goes into a file, and the result is on the screen.",
+        "out": "notes.txt",
+        "exit": 2,
+        "cwd": "office",
+        "files": {"office/found.txt":"notes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"screen"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"errors.txt","how":"new"}}
+      },
+      {
+        "run": "ls notes.txt plan.txt > found.txt 2> errors.txt",
+        "explain": "Each hose has its own file. The screen stays empty.",
+        "out": "",
+        "exit": 2,
+        "cwd": "office",
+        "files": {"office/found.txt":"notes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"found.txt","how":"new"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"errors.txt","how":"new"}}
+      },
+      {
+        "run": "ls list.txt >> found.txt",
+        "explain": "Two arrows add at the end. With one, the first line would be gone.",
+        "out": "",
+        "exit": 0,
+        "cwd": "office",
+        "files": {"office/found.txt":"notes.txt\nlist.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"ls list.txt","one":{"text":"list.txt","to":"found.txt","how":"add"},"two":{"text":"","to":"screen"}}
+      },
+      {
+        "run": "ls notes.txt plan.txt > found.txt 2>&1",
+        "explain": "`2>&1`: number 2 goes where number 1 goes. Both are in one file now.",
+        "out": "",
+        "exit": 2,
+        "cwd": "office",
+        "files": {"office/found.txt":"ls: cannot access 'plan.txt': No such file or directory\nnotes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"found.txt","how":"new"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"found.txt","how":"new"}}
+      },
+      {
+        "run": "ls notes.txt plan.txt 2> /dev/null",
+        "explain": "Errors into the bin. Do this only when you know which errors you throw away.",
+        "out": "notes.txt",
+        "exit": 2,
+        "cwd": "office",
+        "files": {"office/found.txt":"ls: cannot access 'plan.txt': No such file or directory\nnotes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"screen"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"nothing"}}
+      },
+      {
+        "run": "ls notes.txt plan.txt | wc -l",
+        "explain": "The pipe takes only the results. `wc` counts one line, and the error goes past it.",
+        "out": "ls: cannot access 'plan.txt': No such file or directory\n1",
+        "exit": 0,
+        "cwd": "office",
+        "files": {"office/found.txt":"ls: cannot access 'plan.txt': No such file or directory\nnotes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"ls notes.txt plan.txt","one":{"text":"notes.txt","to":"| wc -l"},"two":{"text":"ls: cannot access 'plan.txt': No such file or directory","to":"screen"}}
+      },
+      {
+        "run": "sort < list.txt",
+        "explain": "The way in: `sort` reads what comes out of the file.",
+        "out": "apples\nbread\nmilk",
+        "exit": 0,
+        "cwd": "office",
+        "files": {"office/found.txt":"ls: cannot access 'plan.txt': No such file or directory\nnotes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n"},
+        "streams": {"run":"sort","input":"list.txt","one":{"text":"apples\nbread\nmilk","to":"screen"},"two":{"text":"","to":"screen"}}
+      },
+      {
+        "run": "sort list.txt | tee sorted.txt",
+        "explain": "`tee` does both: the lines are on your screen and in a file.",
+        "out": "apples\nbread\nmilk",
+        "exit": 0,
+        "cwd": "office",
+        "files": {"office/found.txt":"ls: cannot access 'plan.txt': No such file or directory\nnotes.txt\n","office/errors.txt":"ls: cannot access 'plan.txt': No such file or directory\n","office/sorted.txt":"apples\nbread\nmilk\n"},
+        "streams": {"run":"sort list.txt","one":{"text":"apples\nbread\nmilk","to":"| tee sorted.txt"},"two":{"text":"","to":"screen"}}
+      }
+    ],
+    "begin": {
+      "cwd": "office",
+      "files": {}
+    }
+  },
+  "apart": [
+    {
+      "run": "ls notes.txt plan.txt > found.txt 2> errors.txt",
+      "parts": [
+        {
+          "text": "ls notes.txt plan.txt",
+          "meaning": "The command. It knows nothing about the rest."
+        },
+        {
+          "text": "> found.txt",
+          "meaning": "Results (number 1) into this file."
+        },
+        {
+          "text": "2> errors.txt",
+          "meaning": "Errors (number 2) into that file."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "plug",
+    "text": "Plug the two hoses in yourself. The command line changes with them.",
+    "run": "ls notes.txt plan.txt",
+    "one": "notes.txt",
+    "two": "ls: cannot access 'plan.txt': No such file or directory"
+  },
+  "change": [
+    {
+      "do": "Count the lines of `list.txt` in two ways: with the name, and with `<`.",
+      "then": "With `<` there is no name in the answer. `wc` only sees lines and does not know where they come from.",
+      "commands": [
+        {
+          "run": "wc -l list.txt",
+          "see": "3 list.txt"
+        },
+        {
+          "run": "wc -l < list.txt",
+          "see": "3"
+        }
+      ]
+    },
+    {
+      "do": "Write a title into a new file, and then add your list below it.",
+      "then": "The first command makes the file, the second one adds.",
+      "commands": [
+        {
+          "run": "echo \"shopping\" > today.txt"
+        },
+        {
+          "run": "cat list.txt >> today.txt"
+        },
+        {
+          "run": "cat today.txt",
+          "see": "shopping\nmilk\nbread\napples"
+        }
+      ]
+    },
+    {
+      "do": "Let a pipe see the errors as well: put `2>&1` before the `|`.",
+      "then": "Now two lines go into `wc`: the result and the error.",
+      "commands": [
+        {
+          "run": "ls notes.txt plan.txt 2>&1 | wc -l",
+          "see": "2"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "sort file > file leaves an empty file",
+      "about": "You want to sort the list and keep the name. But the shell empties the file for `>` **before** `sort` starts. Then there is nothing left to sort.",
+      "commands": [
+        {
+          "run": "sort list.txt > list.txt"
+        },
+        {
+          "run": "wc -l list.txt",
+          "see": "0 list.txt"
+        }
+      ],
+      "fix": "Write into a new file, then give it the old name. Never read and write the same file in one line.",
+      "fixed": [
+        {
+          "run": "sort list.txt > new.txt"
+        },
+        {
+          "run": "mv new.txt list.txt"
+        },
+        {
+          "run": "cat list.txt",
+          "see": "apples\nbread\nmilk"
+        }
+      ]
+    },
+    {
+      "title": "2>&1 in the wrong place",
+      "about": "The shell reads from left to right. Here number 2 is sent to where number 1 goes **now**, which is still the screen. Only then number 1 moves to the file.",
+      "commands": [
+        {
+          "run": "ls notes.txt plan.txt 2>&1 > all.txt",
+          "see": "ls: cannot access 'plan.txt': No such file or directory"
+        },
+        {
+          "run": "cat all.txt",
+          "see": "notes.txt"
+        }
+      ],
+      "fix": "First the file, then `2>&1`.",
+      "fixed": [
+        {
+          "run": "ls notes.txt plan.txt > all.txt 2>&1"
+        },
+        {
+          "run": "cat all.txt",
+          "see": "ls: cannot access 'plan.txt': No such file or directory\nnotes.txt"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Look for three files with one `ls`: `list.txt`, `notes.txt` and `secret.txt`.\n\nThe names that exist go into `there.txt`, the complaint goes into `missing.txt`. Nothing appears on the screen.",
+    "hints": [
+      "You need both kinds of arrows in the same line.",
+      "The arrow for errors has a 2 directly in front of it, without a space."
+    ],
+    "commands": [
+      {
+        "run": "ls list.txt notes.txt secret.txt > there.txt 2> missing.txt"
+      }
+    ],
+    "proof": {
+      "run": "cat there.txt missing.txt",
+      "see": "list.txt\nnotes.txt\nls: cannot access 'secret.txt': No such file or directory"
+    }
+  },
+  "check": [
+    {
+      "question": "Where do error messages go if you only write `> out.txt`?",
+      "options": [
+        "Into the file",
+        "Nowhere",
+        "To the screen"
+      ],
+      "answer": 2,
+      "why": "`>` moves only the results. Errors have a way out of their own, and that is `2>`."
+    },
+    {
+      "question": "What is the difference between `>` and `>>`?",
+      "options": [
+        "`>` starts the file again, `>>` adds at the end",
+        "`>>` is for errors",
+        "`>>` writes into two files"
+      ],
+      "answer": 0,
+      "why": "One arrow empties the file first."
+    },
+    {
+      "question": "What does `2> /dev/null` do?",
+      "options": [
+        "It stops the command at an error",
+        "It throws the error messages away",
+        "It writes the errors into a file on the disk"
+      ],
+      "answer": 1,
+      "why": "`/dev/null` keeps nothing. The error still happened, you just do not see it."
+    }
+  ]
+}

@@ -1,28 +1,19 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Circle, RotateCcw } from 'lucide-react';
 import { InlineText } from '../MiniMarkdown.jsx';
-import { keepInBox } from '../../follow.js';
 import { PRIMARY, SECONDARY, arr } from '../course/Parts.jsx';
-import FolderTree from './FolderTree.jsx';
 import { HOME, absolutePath, diffTree, parentOf, promptPath, relativePath } from './tree.js';
+import AndOr from './try/AndOr.jsx';
+import Fits from './try/Fits.jsx';
+import Grep from './try/Grep.jsx';
+import Pager from './try/Pager.jsx';
+import { Intro, TreeBox } from './try/Parts.jsx';
+import Pipe from './try/Pipe.jsx';
+import Plug from './try/Plug.jsx';
+import Script from './try/Script.jsx';
+import Wildcard from './try/Wildcard.jsx';
 
 const rowsOf = (tree) => diffTree({ tree }, { tree }, '');
-
-/** The tree in a box of its own height, which keeps the pin in view. */
-function TreeBox({ follow, ...props }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const box = ref.current;
-    if (box && follow !== undefined) keepInBox(box, [...box.querySelectorAll('[data-now]')].slice(0, 1));
-  }, [follow]);
-  return (
-    <div ref={ref} className="panel max-h-[26rem] min-w-0 overflow-y-auto p-1">
-      <FolderTree {...props} />
-    </div>
-  );
-}
-
-const Intro = ({ text }) => (text ? <p className="max-w-[65ch] text-ink"><InlineText text={text} /></p> : null);
 
 /* ---------- walk: a small pretend terminal ---------- */
 
@@ -305,7 +296,10 @@ function Danger({ tryit }) {
   );
 }
 
-const KINDS = { walk: Walk, paths: Paths, danger: Danger };
+const KINDS = {
+  walk: Walk, paths: Paths, danger: Danger,
+  pager: Pager, grep: Grep, wildcard: Wildcard, pipe: Pipe, rail: AndOr, plug: Plug, script: Script, fits: Fits,
+};
 
 export default function TryIt({ tryit }) {
   const Kind = KINDS[tryit?.kind];

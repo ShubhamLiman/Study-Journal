@@ -34,12 +34,13 @@ export function scrollBox(box, to) {
   box.scrollTo({ top, left, behavior: 'smooth' });
 }
 
-/** Scrolls a column just far enough to show all these elements. When they do not fit together, the top one wins. */
+/** Scrolls a column just far enough to show all these elements. When they do not fit together, the top one wins.
+ *  A heading that stays while the rest scrolls is marked data-cover: nothing may hide under it. */
 export function keepInBox(box, els, pad = 8) {
   if (!box || !els.length || box.scrollHeight <= box.clientHeight + 1) return;
   const zero = box.getBoundingClientRect().top + box.clientTop - box.scrollTop;
   const rects = els.map((el) => el.getBoundingClientRect());
-  const top = Math.min(...rects.map((r) => r.top)) - zero - pad;
+  const top = Math.min(...rects.map((r) => r.top)) - zero - pad - (box.querySelector('[data-cover]')?.offsetHeight ?? 0);
   const bottom = Math.max(...rects.map((r) => r.bottom)) - zero + pad;
   const rest = restOf(box).top;
   let goal = Math.max(rest, bottom - box.clientHeight);

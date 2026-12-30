@@ -1,0 +1,336 @@
+{
+  "id": "first-script",
+  "remember": {
+    "from": "variables",
+    "question": "Which quotes do you use when `$name` should be replaced?",
+    "answer": "Double quotes. In single quotes you get the text `$name` itself."
+  },
+  "prepare": "mkdir -p ~/scripts/recipes ~/scripts/\"my trips\"\ncd ~/scripts\ntouch recipes/bread.txt recipes/soup.txt \"my trips/rome.txt\"\ncat > count.sh << 'END'\n#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\nEND",
+  "idea": "A **script** is a text file with commands in it. The shell runs them from top to bottom, just as if you had typed them.\n\nYou write it with any editor. `nano count.sh` is one that lives in the terminal: `Ctrl` and `O` saves, `Ctrl` and `X` leaves. VS Code is fine too.\n\nTwo lines stand at the top of every good script:\n\n- `#!/usr/bin/env bash` says which program should read this file.\n- `set -euo pipefail` makes it careful. It stops at the first error (`e`), at a variable that does not exist (`u`), and at an error inside a pipe.\n\nWhat you type behind the name of the script arrives in `$1`, `$2` and so on. `$#` is how many there are.\n\n`if [ ... ]; then ... fi` runs lines only if something is true. Between the brackets and the text there must be a space. `-ne` means \"not equal\", `-d` asks if a folder exists, `-f` if a file does.\n\n`for file in ...; do ... done` runs the lines once for each name.\n\nAnd `exit 1` ends the script with an exit code, so that others can see that it failed.",
+  "picture": "A script is a recipe card. You wrote down once what you always do by hand. From then on you only say the name of the card and what to cook with.",
+  "words": [
+    {
+      "word": "script",
+      "meaning": "A file with commands that run one after the other."
+    },
+    {
+      "word": "shebang",
+      "meaning": "The first line, `#!`. It names the program that reads the file."
+    },
+    {
+      "word": "$1",
+      "meaning": "The first word behind the name of the script."
+    },
+    {
+      "word": "$#",
+      "meaning": "How many words there are."
+    },
+    {
+      "word": "chmod +x",
+      "meaning": "Allow a file to be started as a program."
+    }
+  ],
+  "terminal": {
+    "view": "script",
+    "script": "scripts/count.sh",
+    "names": [
+      "$#",
+      "$1",
+      "folder",
+      "total",
+      "file"
+    ],
+    "steps": [
+      {
+        "run": "cat count.sh",
+        "explain": "This script counts the files of a folder. Read it once from top to bottom.",
+        "out": "#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"",
+        "exit": 0,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"}
+      },
+      {
+        "run": "bash count.sh recipes",
+        "explain": "You can always start it with `bash`. The loop ran twice, once for each file.",
+        "out": "found recipes/bread.txt\nfound recipes/soup.txt\n2 files in recipes",
+        "exit": 0,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":4,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":9,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":10,"vars":{"$#":"1","$1":"recipes","folder":"recipes"},"out":""},{"line":11,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0"},"out":""},{"line":12,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0","file":"recipes/bread.txt"},"out":"found recipes/bread.txt"},{"line":13,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0","file":"recipes/bread.txt"},"out":""},{"line":11,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/bread.txt"},"out":""},{"line":12,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/soup.txt"},"out":"found recipes/soup.txt"},{"line":13,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/soup.txt"},"out":""},{"line":15,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"2","file":"recipes/soup.txt"},"out":"2 files in recipes"}]
+      },
+      {
+        "run": "chmod +x count.sh",
+        "explain": "Allow the file to run as a program. You do this once for each script.",
+        "out": "",
+        "exit": 0,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"}
+      },
+      {
+        "run": "./count.sh recipes",
+        "explain": "Now it starts by itself. `./` means: the one in this folder.",
+        "out": "found recipes/bread.txt\nfound recipes/soup.txt\n2 files in recipes",
+        "exit": 0,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":4,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":9,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":10,"vars":{"$#":"1","$1":"recipes","folder":"recipes"},"out":""},{"line":11,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0"},"out":""},{"line":12,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0","file":"recipes/bread.txt"},"out":"found recipes/bread.txt"},{"line":13,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0","file":"recipes/bread.txt"},"out":""},{"line":11,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/bread.txt"},"out":""},{"line":12,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/soup.txt"},"out":"found recipes/soup.txt"},{"line":13,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/soup.txt"},"out":""},{"line":15,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"2","file":"recipes/soup.txt"},"out":"2 files in recipes"}]
+      },
+      {
+        "run": "./count.sh",
+        "explain": "No folder given, so `$#` is 0. The script says how to use it and stops at `exit 1`.",
+        "out": "usage: ./count.sh FOLDER",
+        "exit": 1,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"0"},"out":""},{"line":4,"vars":{"$#":"0"},"out":""},{"line":5,"vars":{"$#":"0"},"out":"usage: ./count.sh FOLDER"},{"line":6,"vars":{"$#":"0"},"out":""}]
+      },
+      {
+        "run": "echo $?",
+        "explain": "The exit code from `exit 1`. With `&&`, the next command would not run.",
+        "out": "1",
+        "exit": 0,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"}
+      },
+      {
+        "run": "./count.sh \"my trips\"",
+        "explain": "A name with a space. It works, because the script has quotes around `\"$folder\"`.",
+        "out": "found my trips/rome.txt\n1 files in my trips",
+        "exit": 0,
+        "cwd": "scripts",
+        "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"},
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"my trips"},"out":""},{"line":4,"vars":{"$#":"1","$1":"my trips"},"out":""},{"line":9,"vars":{"$#":"1","$1":"my trips"},"out":""},{"line":10,"vars":{"$#":"1","$1":"my trips","folder":"my trips"},"out":""},{"line":11,"vars":{"$#":"1","$1":"my trips","folder":"my trips","total":"0"},"out":""},{"line":12,"vars":{"$#":"1","$1":"my trips","folder":"my trips","total":"0","file":"my trips/rome.txt"},"out":"found my trips/rome.txt"},{"line":13,"vars":{"$#":"1","$1":"my trips","folder":"my trips","total":"0","file":"my trips/rome.txt"},"out":""},{"line":15,"vars":{"$#":"1","$1":"my trips","folder":"my trips","total":"1","file":"my trips/rome.txt"},"out":"1 files in my trips"}]
+      }
+    ],
+    "begin": {
+      "cwd": "scripts",
+      "files": {"scripts/count.sh":"#!/usr/bin/env bash\nset -euo pipefail\n\nif [ $# -ne 1 ]; then\n  echo \"usage: ./count.sh FOLDER\"\n  exit 1\nfi\n\nfolder=\"$1\"\ntotal=0\nfor file in \"$folder\"/*; do\n  echo \"found $file\"\n  total=$((total + 1))\ndone\necho \"$total files in $folder\"\n"}
+    }
+  },
+  "apart": [
+    {
+      "run": "if [ $# -ne 1 ]; then",
+      "parts": [
+        {
+          "text": "if",
+          "meaning": "Only if this is true."
+        },
+        {
+          "text": "[",
+          "meaning": "The question starts. A space must follow."
+        },
+        {
+          "text": "$#",
+          "meaning": "How many words came with the command."
+        },
+        {
+          "text": "-ne 1",
+          "meaning": "Not equal to 1."
+        },
+        {
+          "text": "]; then",
+          "meaning": "The question ends, and the lines for \"yes\" begin."
+        }
+      ]
+    },
+    {
+      "run": "for file in \"$folder\"/*; do",
+      "parts": [
+        {
+          "text": "for file",
+          "meaning": "Put one name after another into the box `file`."
+        },
+        {
+          "text": "in \"$folder\"/*;",
+          "meaning": "The names: everything in the folder."
+        },
+        {
+          "text": "do",
+          "meaning": "The lines from here to `done` run for each of them."
+        }
+      ]
+    },
+    {
+      "run": "tar -czf recipes.tar.gz recipes",
+      "parts": [
+        {
+          "text": "tar",
+          "meaning": "Pack many files into one."
+        },
+        {
+          "text": "-czf",
+          "meaning": "`c` for create, `z` for small (gzip), `f` for the file name that follows."
+        },
+        {
+          "text": "recipes.tar.gz",
+          "meaning": "The archive that is made."
+        },
+        {
+          "text": "recipes",
+          "meaning": "What goes into it."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "script",
+    "text": "Walk through the script line by line and watch the boxes.",
+    "script": "scripts/count.sh",
+    "names": [
+      "$#",
+      "$1",
+      "folder",
+      "total",
+      "file"
+    ],
+    "runs": [
+      {
+        "run": "./count.sh recipes",
+        "exit": 0,
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":4,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":9,"vars":{"$#":"1","$1":"recipes"},"out":""},{"line":10,"vars":{"$#":"1","$1":"recipes","folder":"recipes"},"out":""},{"line":11,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0"},"out":""},{"line":12,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0","file":"recipes/bread.txt"},"out":"found recipes/bread.txt"},{"line":13,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"0","file":"recipes/bread.txt"},"out":""},{"line":11,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/bread.txt"},"out":""},{"line":12,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/soup.txt"},"out":"found recipes/soup.txt"},{"line":13,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"1","file":"recipes/soup.txt"},"out":""},{"line":15,"vars":{"$#":"1","$1":"recipes","folder":"recipes","total":"2","file":"recipes/soup.txt"},"out":"2 files in recipes"}]
+      },
+      {
+        "run": "./count.sh",
+        "exit": 1,
+        "trace": [{"line":2,"vars":{"$#":"0"},"out":""},{"line":4,"vars":{"$#":"0"},"out":""},{"line":5,"vars":{"$#":"0"},"out":"usage: ./count.sh FOLDER"},{"line":6,"vars":{"$#":"0"},"out":""}]
+      },
+      {
+        "run": "./count.sh nowhere",
+        "exit": 0,
+        "trace": [{"line":2,"vars":{"$#":"1","$1":"nowhere"},"out":""},{"line":4,"vars":{"$#":"1","$1":"nowhere"},"out":""},{"line":9,"vars":{"$#":"1","$1":"nowhere"},"out":""},{"line":10,"vars":{"$#":"1","$1":"nowhere","folder":"nowhere"},"out":""},{"line":11,"vars":{"$#":"1","$1":"nowhere","folder":"nowhere","total":"0"},"out":""},{"line":12,"vars":{"$#":"1","$1":"nowhere","folder":"nowhere","total":"0","file":"nowhere/*"},"out":"found nowhere/*"},{"line":13,"vars":{"$#":"1","$1":"nowhere","folder":"nowhere","total":"0","file":"nowhere/*"},"out":""},{"line":15,"vars":{"$#":"1","$1":"nowhere","folder":"nowhere","total":"1","file":"nowhere/*"},"out":"1 files in nowhere"}]
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Look at how the script runs from the inside: `bash -x count.sh recipes`.",
+      "then": "With `-x`, the shell prints every line with a `+` before it runs it. This is the first thing to try when a script does not do what you want.",
+      "commands": [
+        {
+          "run": "bash -x count.sh recipes",
+          "see": "+ set -euo pipefail\n+ '[' 1 -ne 1 ']'\n+ folder=recipes\n+ total=0\n+ for file in \"$folder\"/*\n+ echo 'found recipes/bread.txt'\nfound recipes/bread.txt\n+ total=1\n+ for file in \"$folder\"/*\n+ echo 'found recipes/soup.txt'\nfound recipes/soup.txt\n+ total=2\n+ echo '2 files in recipes'\n2 files in recipes"
+        }
+      ]
+    },
+    {
+      "do": "Count in a folder that does not exist: `./count.sh nowhere`. Is the answer right?",
+      "then": "It says that it found `nowhere/*`, one file. The star fits nothing, so it stays as it is. The script should check the folder first. In the project you will do that.",
+      "commands": [
+        {
+          "run": "bash count.sh nowhere",
+          "see": "found nowhere/*\n1 files in nowhere"
+        }
+      ]
+    },
+    {
+      "do": "Pack the folder with `tar`, and look into the archive with `-t`.",
+      "then": "`-c` creates, `-t` lists, and `-x` takes the files out again.",
+      "commands": [
+        {
+          "run": "tar -czf recipes.tar.gz recipes"
+        },
+        {
+          "run": "tar -tzf recipes.tar.gz",
+          "see": "recipes/\nrecipes/bread.txt\nrecipes/soup.txt"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "No quotes around a name with a space",
+      "about": "This script has `$file` without quotes. For the file `my list.txt`, `wc` gets two names, `my` and `list.txt`, and finds none of them.",
+      "before": "mkdir lists\necho milk > \"lists/my list.txt\"\necho 'for file in lists/*; do wc -l $file; done' > bad.sh\necho 'for file in lists/*; do wc -l \"$file\"; done' > good.sh",
+      "commands": [
+        {
+          "run": "bash bad.sh",
+          "see": "wc: lists/my: No such file or directory\nwc: list.txt: No such file or directory\n0 total"
+        }
+      ],
+      "fix": "Always write `\"$file\"` with double quotes, in every script, also when you think there will never be a space.",
+      "fixed": [
+        {
+          "run": "bash good.sh",
+          "see": "1 lists/my list.txt"
+        }
+      ]
+    },
+    {
+      "title": "command not found, although the file is here",
+      "about": "The shell looks only into the folders in `PATH`, and this folder is not one of them. That is on purpose: a stranger could put a file called `ls` here.",
+      "commands": [
+        {
+          "run": "count.sh recipes",
+          "see": "bash: count.sh: command not found"
+        }
+      ],
+      "fix": "Say where it is with `./`. If you then see `Permission denied`, you forgot `chmod +x`. Git Bash does not mind that, Linux and a Mac do.",
+      "fixed": [
+        {
+          "run": "chmod +x count.sh"
+        },
+        {
+          "run": "./count.sh recipes",
+          "see": "found recipes/bread.txt\nfound recipes/soup.txt\n2 files in recipes"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Write a script `save.sh` that packs the folder `recipes` into one file with **the date of today** in its name, such as `recipes-2026-12-30.tar.gz`. At the end it prints `saved`.\n\nStart with the two lines that belong at the top of every script.",
+    "hints": [
+      "`$(date +%F)` gives you the date in the form 2026-12-30. You can put it into the name.",
+      "The packing is one line: `tar -czf NAME recipes`. The name goes into double quotes."
+    ],
+    "commands": [
+      {
+        "run": "nano save.sh",
+        "write": "#!/usr/bin/env bash\nset -euo pipefail\n\ntar -czf \"recipes-$(date +%F).tar.gz\" recipes\necho \"saved\""
+      },
+      {
+        "run": "cat save.sh",
+        "see": "#!/usr/bin/env bash\nset -euo pipefail\n\ntar -czf \"recipes-$(date +%F).tar.gz\" recipes\necho \"saved\""
+      },
+      {
+        "run": "bash save.sh",
+        "see": "saved"
+      }
+    ],
+    "proof": {
+      "run": "tar -tzf recipes-*.tar.gz",
+      "see": "recipes/\nrecipes/bread.txt\nrecipes/soup.txt"
+    }
+  },
+  "check": [
+    {
+      "question": "What is in `$1`?",
+      "options": [
+        "The name of the script",
+        "The first word you typed behind the script",
+        "The exit code"
+      ],
+      "answer": 1,
+      "why": "`$1` is the first argument, `$2` the second. The name of the script itself is `$0`."
+    },
+    {
+      "question": "What does `set -e` do?",
+      "options": [
+        "The script stops at the first error",
+        "The script prints every line",
+        "The script runs faster"
+      ],
+      "answer": 0,
+      "why": "Without it, the script runs on after an error and may do damage."
+    },
+    {
+      "question": "Why `./count.sh` and not `count.sh`?",
+      "options": [
+        "`./` makes the file a program",
+        "It is only a habit",
+        "The shell does not look for commands in the folder you are in"
+      ],
+      "answer": 2,
+      "why": "With `./` you say which file you mean: the one in this folder."
+    }
+  ]
+}

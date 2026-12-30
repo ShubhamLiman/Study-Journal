@@ -1,0 +1,324 @@
+{
+  "id": "variables",
+  "remember": {
+    "from": "did-it-work",
+    "question": "What does `$?` hold?",
+    "answer": "The exit code of the last command. 0 means that it worked."
+  },
+  "prepare": "mkdir -p ~/settings/tools\ncd ~/settings\necho 'echo \"Hello from a tool of my own\"' > tools/hello\nchmod +x tools/hello\ntouch a.txt b.txt c.txt",
+  "idea": "The shell can remember values. `city=Rome` makes a **variable**: a box with the name `city` and the text `Rome` in it. There is no space around the `=`.\n\nWith a `$` in front you get what is in the box: `echo $city`. In **double quotes** this still works, and a value with spaces stays together. In **single quotes** nothing is replaced, and you get the text as it stands.\n\n`$(command)` runs a command and puts its output there. So `count=$(ls | wc -l)` keeps a number for later.\n\nThe box belongs to your shell. A program that you start does not see it, unless you `export` it. Many programs take their settings this way: passwords, addresses, the language.\n\nOne of these exported variables is `PATH`. It is a list of folders with a colon between them. When you type a command, the shell looks for it in these folders, one after another.\n\nEverything you set is gone when you close the terminal. To keep it, write the line into the file `.bashrc` in your home. The shell reads it at every start. (On a Mac the file is called `.zshrc`.)",
+  "picture": "Your desk has little boxes with names on them. You can look into them at any time. When you send a helper out to do something, the helper only gets the boxes that you marked with \"export\".",
+  "words": [
+    {
+      "word": "variable",
+      "meaning": "A name with a value. `$name` gives you the value."
+    },
+    {
+      "word": "export",
+      "meaning": "Hand a variable to the programs you start."
+    },
+    {
+      "word": "PATH",
+      "meaning": "The folders in which the shell looks for commands."
+    },
+    {
+      "word": "alias",
+      "meaning": "A short name of your own for a longer command."
+    },
+    {
+      "word": ".bashrc",
+      "meaning": "The file with your settings. The shell reads it when it starts."
+    }
+  ],
+  "terminal": {
+    "view": "vars",
+    "names": [
+      "city",
+      "count",
+      "PATH"
+    ],
+    "steps": [
+      {
+        "run": "city=Rome",
+        "explain": "A new box. No space around the `=`, and no answer means that it worked.",
+        "out": "",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"Rome","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "echo \"I live in $city\"",
+        "explain": "In double quotes, `$city` is replaced by what is in the box.",
+        "out": "I live in Rome",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"Rome","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "echo 'I live in $city'",
+        "explain": "In single quotes nothing is replaced. You see the dollar sign.",
+        "out": "I live in $city",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"Rome","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "city=\"New York\"",
+        "explain": "A value with a space needs quotes. The old value is gone.",
+        "out": "",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "count=$(ls | wc -l)",
+        "explain": "`$( )` runs a command and gives you its output. Here it is a number.",
+        "out": "",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":false},"count":{"value":"4","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "echo \"$count files and folders\"",
+        "explain": "You can use it as often as you like. It does not change when a new file comes.",
+        "out": "4 files and folders",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":false},"count":{"value":"4","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "bash -c 'echo \"city is: $city\"'",
+        "explain": "This starts a second program, another `bash`. It knows nothing about your box.",
+        "out": "city is:",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":false},"count":{"value":"4","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "export city",
+        "explain": "Now the box is handed to every program that you start from here on.",
+        "out": "",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":true},"count":{"value":"4","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "bash -c 'echo \"city is: $city\"'",
+        "explain": "The same line, and this time the program sees it.",
+        "out": "city is: New York",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":true},"count":{"value":"4","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "hello",
+        "explain": "There is a program `hello` in the folder `tools`. But the shell does not look there.",
+        "out": "bash: hello: command not found",
+        "exit": 127,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":true},"count":{"value":"4","exported":false},"PATH":{"value":"/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "PATH=\"$HOME/settings/tools:$PATH\"",
+        "explain": "Put your folder in front of the list, and keep the old list with `$PATH`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":true},"count":{"value":"4","exported":false},"PATH":{"value":"/home/asha/settings/tools:/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "hello",
+        "explain": "Now it is found. This is how your own tools become commands.",
+        "out": "Hello from a tool of my own",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":true},"count":{"value":"4","exported":false},"PATH":{"value":"/home/asha/settings/tools:/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "which hello",
+        "explain": "`which` says which file runs when you type a name.",
+        "out": "which: no hello in (/home/asha/settings/tools:/usr/bin:/bin)",
+        "exit": 1,
+        "cwd": "settings",
+        "vars": {"city":{"value":"New York","exported":true},"count":{"value":"4","exported":false},"PATH":{"value":"/home/asha/settings/tools:/usr/bin:/bin","exported":true}}
+      },
+      {
+        "run": "unset city",
+        "explain": "`unset` takes the box away again.",
+        "out": "",
+        "exit": 0,
+        "cwd": "settings",
+        "vars": {"count":{"value":"4","exported":false},"PATH":{"value":"/home/asha/settings/tools:/usr/bin:/bin","exported":true}}
+      }
+    ],
+    "begin": {
+      "cwd": "settings",
+      "vars": {"PATH":{"value":"/usr/bin:/bin","exported":true}}
+    }
+  },
+  "apart": [
+    {
+      "run": "echo \"$city\"",
+      "parts": [
+        {
+          "text": "echo",
+          "meaning": "Print a text."
+        },
+        {
+          "text": "\"$city\"",
+          "meaning": "The dollar sign takes the value out of the box. The double quotes keep a value with spaces together."
+        }
+      ]
+    },
+    {
+      "run": "export GREETING=\"Good morning\"",
+      "parts": [
+        {
+          "text": "export",
+          "meaning": "Hand it to the programs I start."
+        },
+        {
+          "text": "GREETING=\"Good morning\"",
+          "meaning": "The name, an `=` without spaces, and the value in quotes."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Make a short name for a long command: `alias today=\"date +%A\"`. Then type `today`.",
+      "then": "An alias is a nickname. The shell puts the long command in its place. `alias` alone lists all of them.",
+      "commands": [
+        {
+          "run": "alias today=\"date +%A\""
+        },
+        {
+          "run": "today",
+          "varies": true,
+          "see": "Wednesday"
+        }
+      ]
+    },
+    {
+      "do": "Look at the variables that programs get, with `env`. It is a long list, so search in it.",
+      "then": "`HOME` is one of them. Every program you start can ask for it.",
+      "commands": [
+        {
+          "run": "env | grep '^HOME='",
+          "see": "HOME=/home/asha"
+        }
+      ]
+    },
+    {
+      "do": "Keep the alias for the next time: add the line to `.bashrc` and let the shell read the file.",
+      "then": "Two arrows, never one: with one arrow, all your other settings would be gone. `source` reads the file now, so you do not have to open a new terminal.",
+      "commands": [
+        {
+          "run": "echo \"alias ll='ls -l'\" >> ~/.bashrc"
+        },
+        {
+          "run": "source ~/.bashrc"
+        },
+        {
+          "run": "alias ll",
+          "see": "alias ll='ls -l'"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Spaces around the =",
+      "about": "In most languages a space there is fine. Here the shell reads the first word as a command and looks for a program called `city`.",
+      "commands": [
+        {
+          "run": "city = Rome",
+          "see": "bash: city: command not found"
+        }
+      ],
+      "fix": "No space on either side.",
+      "fixed": [
+        {
+          "run": "city=Rome"
+        },
+        {
+          "run": "echo $city",
+          "see": "Rome"
+        }
+      ]
+    },
+    {
+      "title": "The name runs into the text behind it",
+      "about": "You want `Rome_2026`. The shell reads the longest name it can, which is `city_2026`. This box does not exist, so nothing appears.",
+      "before": "city=Rome",
+      "commands": [
+        {
+          "run": "echo \"$city_2026\""
+        }
+      ],
+      "fix": "Curly brackets show where the name ends.",
+      "fixed": [
+        {
+          "run": "echo \"${city}_2026\"",
+          "see": "Rome_2026"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "The program `greet.sh` reads a variable `GREETING`. If there is none, it says `Hello`.\n\n- Run it once as it is, with `bash greet.sh`.\n- Give it the setting `Good morning`, and run it again.\n- Make an alias `g` for `bash greet.sh`.",
+    "before": "echo 'echo \"${GREETING:-Hello}, friend\"' > greet.sh",
+    "hints": [
+      "The program is started by your shell. What must you do so that it sees the variable?",
+      "`export` can stand in front of the line that makes the variable."
+    ],
+    "commands": [
+      {
+        "run": "bash greet.sh",
+        "see": "Hello, friend"
+      },
+      {
+        "run": "export GREETING=\"Good morning\""
+      },
+      {
+        "run": "alias g='bash greet.sh'"
+      }
+    ],
+    "proof": {
+      "run": "g",
+      "see": "Good morning, friend"
+    }
+  },
+  "check": [
+    {
+      "question": "What does `echo '$city'` print, when `city` is Rome?",
+      "options": [
+        "`Rome`",
+        "`$city`",
+        "Nothing"
+      ],
+      "answer": 1,
+      "why": "In single quotes the shell replaces nothing."
+    },
+    {
+      "question": "Why does a program not see your variable?",
+      "options": [
+        "You did not export it",
+        "Its name has small letters",
+        "The program is too old"
+      ],
+      "answer": 0,
+      "why": "Only exported variables are handed to the programs you start."
+    },
+    {
+      "question": "What is in `PATH`?",
+      "options": [
+        "The folder you are in",
+        "The last command",
+        "The folders in which the shell looks for commands"
+      ],
+      "answer": 2,
+      "why": "If a program is in none of them, you get `command not found`."
+    }
+  ]
+}

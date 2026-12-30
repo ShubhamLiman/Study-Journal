@@ -1,0 +1,259 @@
+{
+  "id": "get-help",
+  "remember": {
+    "from": "find-files",
+    "question": "Why is there a quote around the star in `find . -name '*.txt'`?",
+    "answer": "So that the shell leaves it alone and `find` gets the star."
+  },
+  "prepare": "mkdir -p ~/help\ncd ~/help\necho \"one two three four\" > notes.txt\necho \"a much longer line of text than the other one\" > big.txt\necho \"x\" > a.txt",
+  "idea": "Nobody knows all options by heart. People who are good at this know how to look them up quickly.\n\n- `mkdir --help` prints a short help. Most commands have it.\n- `man mkdir` opens the whole manual. It works like `less`: `/` searches and `q` leaves. On Linux and on a Mac it is there. Git Bash has none, so use `--help` there, or read the same pages online.\n- `help cd` is for the few commands that are part of the shell.\n- `type cd` tells you which kind it is.\n\nYou also do not have to type everything again. `history` lists your old commands. `Ctrl` and `R` together search in them: type a few letters, and the last line with these letters appears.\n\nThe most important line of a help page is the first one, the **usage**. What stands in square brackets `[ ]` can be left out. Three dots `...` mean \"as many as you like\". Words in capital letters are places for your own names.",
+  "picture": "The usage line is like a recipe: \"flour, water, [salt], [seeds]...\". You need flour and water. Salt is up to you, and you can take as many seeds as you like.",
+  "words": [
+    {
+      "word": "usage",
+      "meaning": "The line that shows how a command is put together."
+    },
+    {
+      "word": "man",
+      "meaning": "The manual. Short for \"manual page\"."
+    },
+    {
+      "word": "built-in",
+      "meaning": "A command that is part of the shell, such as `cd`."
+    },
+    {
+      "word": "[ ]",
+      "meaning": "In a usage line: you can leave this out."
+    },
+    {
+      "word": "...",
+      "meaning": "In a usage line: one or more of this."
+    }
+  ],
+  "terminal": {
+    "view": "way",
+    "steps": [
+      {
+        "run": "type wc",
+        "explain": "`type` says what a name is. `wc` is a program, and this is the file it lives in.",
+        "out": "wc is /usr/bin/wc",
+        "exit": 0,
+        "cwd": "help"
+      },
+      {
+        "run": "type cd",
+        "explain": "`cd` is part of the shell. For these commands the help is `help cd`.",
+        "out": "cd is a shell builtin",
+        "exit": 0,
+        "cwd": "help"
+      },
+      {
+        "run": "mkdir --help",
+        "explain": "The first line is the usage: options if you like, then one folder name or more.",
+        "out": "Usage: mkdir [OPTION]... DIRECTORY...\nCreate the DIRECTORY(ies), if they do not already exist.\n\nMandatory arguments to long options are mandatory for short options too.\n  -m, --mode=MODE   set file mode (as in chmod), not a=rwx - umask\n  -p, --parents     no error if existing, make parent directories as needed\n  -v, --verbose     print a message for each created directory\n  -Z                   set SELinux security context of each created directory\n                         to the default type\n      --context[=CTX]  like -Z, or if CTX is specified then set the SELinux\n                         or SMACK security context to CTX\n      --help     display this help and exit\n      --version  output version information and exit\n\nGNU coreutils online help: <https://www.gnu.org/software/coreutils/>\nReport any translation bugs to <https://translationproject.org/team/>\nFull documentation <https://www.gnu.org/software/coreutils/mkdir>\nor available locally via: info '(coreutils) mkdir invocation'",
+        "exit": 0,
+        "cwd": "help"
+      },
+      {
+        "run": "mkdir -p -v new/deep",
+        "explain": "Two options from that help page: `-p` makes the folders above, `-v` tells you what it did.",
+        "out": "mkdir: created directory 'new'\nmkdir: created directory 'new/deep'",
+        "exit": 0,
+        "cwd": "help"
+      },
+      {
+        "run": "mkdir -q box",
+        "explain": "There is no option `-q`. The command says so, and where to look.",
+        "out": "mkdir: unknown option -- q\nTry 'mkdir --help' for more information.",
+        "exit": 1,
+        "cwd": "help"
+      },
+      {
+        "run": "mkdir",
+        "explain": "The usage said `DIRECTORY...` without brackets, so you need at least one. The message says the same.",
+        "out": "mkdir: missing operand\nTry 'mkdir --help' for more information.",
+        "exit": 1,
+        "cwd": "help"
+      },
+      {
+        "run": "help pwd",
+        "explain": "The help of a built-in command. It has the same parts: usage, meaning, options.",
+        "out": "pwd: pwd [-LPW]\n    Print the name of the current working directory.\n\n    Options:\n      -L\tprint the value of $PWD if it names the current working\n    \t\tdirectory\n      -P\tprint the physical directory, without any symbolic links\n      -W\tprint the Win32 value of the physical directory\n\n    By default, `pwd' behaves as if `-L' were specified.\n\n    Exit Status:\n    Returns 0 unless an invalid option is given or the current directory\n    cannot be read.",
+        "exit": 0,
+        "cwd": "help"
+      },
+      {
+        "run": "man mkdir",
+        "explain": "Git Bash has no manual, and this is its answer. On Linux and on a Mac the page opens.",
+        "out": "bash: man: command not found",
+        "exit": 127,
+        "cwd": "help"
+      }
+    ],
+    "begin": {
+      "cwd": "help"
+    }
+  },
+  "apart": [
+    {
+      "run": "cp [OPTION]... SOURCE DEST",
+      "parts": [
+        {
+          "text": "cp",
+          "meaning": "The command."
+        },
+        {
+          "text": "[OPTION]...",
+          "meaning": "In brackets: you can leave it out. With dots: you can give several."
+        },
+        {
+          "text": "SOURCE",
+          "meaning": "No brackets: you need it. The file to copy."
+        },
+        {
+          "text": "DEST",
+          "meaning": "You need this too. Where the copy goes."
+        }
+      ]
+    },
+    {
+      "run": "grep [OPTION]... PATTERNS [FILE]...",
+      "parts": [
+        {
+          "text": "grep",
+          "meaning": "The command."
+        },
+        {
+          "text": "[OPTION]...",
+          "meaning": "None, one or several options."
+        },
+        {
+          "text": "PATTERNS",
+          "meaning": "You need this one: what to search for."
+        },
+        {
+          "text": "[FILE]...",
+          "meaning": "None, one or several files."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "fits",
+    "text": "Read the usage line, then decide for each command: does it fit?",
+    "line": "cp [OPTION]... SOURCE DEST",
+    "options": [
+      {
+        "run": "cp a.txt b.txt",
+        "fits": true,
+        "note": "A source and a destination. The option may be left out."
+      },
+      {
+        "run": "cp a.txt",
+        "fits": false,
+        "note": "The destination is missing, and it has no brackets."
+      },
+      {
+        "run": "cp -v a.txt b.txt",
+        "fits": true,
+        "note": "One option, a source and a destination."
+      },
+      {
+        "run": "cp -v -i a.txt b.txt",
+        "fits": true,
+        "note": "The dots after `[OPTION]` allow several."
+      },
+      {
+        "run": "cp -v",
+        "fits": false,
+        "note": "An option alone. Source and destination are missing."
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Ask for the usage of a command you know well: `cat --help`. What can you give it, and what can you leave out?",
+      "then": "Everything is in brackets: options and files can both be left out. Without a file, `cat` waits for you to type. Now you know why it hung in lesson 1."
+    },
+    {
+      "do": "Press `Ctrl` and `R`, type `mkdir`, and look at the line.",
+      "then": "Your last command with `mkdir` in it appears. Enter runs it, `Ctrl` and `R` again goes further back, and `Ctrl` and `C` leaves."
+    },
+    {
+      "do": "Type a command and a space, such as `ls no`, and press the `Tab` key.",
+      "then": "The shell finishes the name for you, if only one file fits. If nothing happens, press `Tab` twice and you see all the names that fit."
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "You copied a line from the web and do not know what it does",
+      "about": "This line gives everybody on the computer the right to change every file here and below. It is a popular answer on the web, and it is almost always wrong.",
+      "commands": [
+        {
+          "run": "chmod -R 777 .",
+          "norun": true
+        }
+      ],
+      "fix": "Read a line before you run it. Look up each option in the help. If you still cannot say what it will change, do not run it."
+    },
+    {
+      "title": "You are in the manual and cannot get out",
+      "about": "The help fills the whole screen. Your commands do nothing, and `Ctrl` and `C` does not help either.",
+      "fix": "Press `q`. You are in `less`, the program from lesson 7."
+    }
+  ],
+  "task": {
+    "text": "Find three options in the help pages, without a search engine. Then use them here:\n\n- `ls` can sort by size, the largest file first\n- `wc` can count only the words\n- `rm` can say what it deletes. Use it on `a.txt`.",
+    "hints": [
+      "`ls --help` is long. In your terminal you can scroll up. Look for the word \"size\".",
+      "The three options are one letter each. The one for `ls` is a capital letter."
+    ],
+    "commands": [
+      {
+        "run": "ls -S",
+        "see": "big.txt  notes.txt  a.txt"
+      },
+      {
+        "run": "wc -w notes.txt",
+        "see": "4 notes.txt"
+      },
+      {
+        "run": "rm -v a.txt",
+        "see": "removed 'a.txt'"
+      }
+    ],
+    "check": "`big.txt` stands first, `notes.txt` has 4 words, and `rm` says that it removed `a.txt`."
+  },
+  "check": [
+    {
+      "question": "In `mkdir [OPTION]... DIRECTORY...`, what do you have to give?",
+      "options": [
+        "An option",
+        "At least one folder name",
+        "Nothing"
+      ],
+      "answer": 1,
+      "why": "The option is in brackets, so it can be left out. `DIRECTORY` is not."
+    },
+    {
+      "question": "How do you get help for `cd`?",
+      "options": [
+        "`help cd`",
+        "`cd help`",
+        "`find cd`"
+      ],
+      "answer": 0,
+      "why": "`cd` is part of the shell. `help` explains the commands that are."
+    },
+    {
+      "question": "What does `Ctrl` and `R` do?",
+      "options": [
+        "It runs the last command again",
+        "It empties the screen",
+        "It searches in your old commands"
+      ],
+      "answer": 2,
+      "why": "Type a few letters, and the last line with them comes back."
+    }
+  ]
+}

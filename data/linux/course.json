@@ -31,11 +31,95 @@
         { "run": "rmdir empty", "does": "Delete an empty folder" }
       ]
     },
-    { "number": 2, "title": "Read and search", "goal": "You can find the one line you need in a thousand." },
-    { "number": 3, "title": "Put commands together", "goal": "You can answer a question about a file with one line." },
-    { "number": 4, "title": "Let the shell work for you", "goal": "You can write a small, safe script." },
-    { "number": 5, "title": "A real Linux", "goal": "You know who may do what, what is running, and how to install something." },
-    { "number": 6, "title": "A server", "goal": "Your program runs on a server, starts by itself, and you can see what it is doing." }
+    {
+      "number": 2,
+      "title": "Read and search",
+      "goal": "You can find the one line you need in a thousand.",
+      "card": [
+        { "run": "wc -l a.log", "does": "Count the lines of a file" },
+        { "run": "head -n 3 a.log", "does": "Show the first three lines" },
+        { "run": "tail -n 3 a.log", "does": "Show the last three lines" },
+        { "run": "tail -f a.log", "does": "Wait and show new lines. `Ctrl` and `C` ends it" },
+        { "run": "less a.log", "does": "Walk through a file. `q` leaves, `/` searches" },
+        { "run": "file a", "does": "Say what kind of file it is" },
+        { "run": "grep 'word' a.log", "does": "Show the lines with a word" },
+        { "run": "grep -i -n 'word' a.log", "does": "Ignore capital letters, show line numbers" },
+        { "run": "grep -v 'word' a.log", "does": "Show the lines without the word" },
+        { "run": "grep -r 'word' .", "does": "Search in every file from here on down" },
+        { "run": "find . -name '*.txt'", "does": "Find files by name" },
+        { "run": "find . -size +100k", "does": "Find files that are larger" },
+        { "run": "find . -mtime -1", "does": "Find what was changed in the last day" },
+        { "run": "ls --help", "does": "Show the options of a command" },
+        { "run": "man ls", "does": "Open the manual. `q` leaves" },
+        { "run": "type cd", "does": "Say whether it is a program or part of the shell" },
+        { "run": "history", "does": "List your old commands" }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Put commands together",
+      "goal": "You can answer a question about a file with one line.",
+      "card": [
+        { "run": "a | b", "does": "Send the output of a into b" },
+        { "run": "sort -n", "does": "Sort by number. `-r` turns the order around" },
+        { "run": "uniq -c", "does": "Count equal neighbours. `sort` first" },
+        { "run": "sort | uniq -c | sort -rn | head", "does": "What comes most often?" },
+        { "run": "a > file", "does": "Results into a file" },
+        { "run": "a >> file", "does": "Results to the end of a file" },
+        { "run": "a 2> file", "does": "Errors into a file" },
+        { "run": "a > file 2>&1", "does": "Both into one file" },
+        { "run": "a 2> /dev/null", "does": "Throw the errors away" },
+        { "run": "a | tee file", "does": "To the screen and into a file" },
+        { "run": "cut -d , -f 2", "does": "Column 2 of a table with commas" },
+        {
+          "run": "awk '{print $2}'",
+          "does": "Column 2 when there are spaces in between"
+        },
+        { "run": "tr a-z A-Z", "does": "Swap single letters" },
+        { "run": "sed 's/old/new/g'", "does": "Replace a text" },
+        { "run": "echo $?", "does": "The exit code of the last command" },
+        { "run": "a && b", "does": "b only if a worked" },
+        { "run": "a || b", "does": "b only if a failed" },
+        { "run": "a | xargs b", "does": "Lines from a become arguments of b" }
+      ]
+    },
+    {
+      "number": 4,
+      "title": "Let the shell work for you",
+      "goal": "You can write a small, safe script.",
+      "card": [
+        { "run": "name=value", "does": "Keep a value. No space around the `=`" },
+        { "run": "echo \"$name\"", "does": "Use it. Double quotes keep spaces together" },
+        { "run": "x=$(command)", "does": "Keep the output of a command" },
+        { "run": "export name", "does": "Hand it to the programs you start" },
+        { "run": "env", "does": "List what programs get" },
+        { "run": "echo $PATH", "does": "Where the shell looks for commands" },
+        { "run": "which ls", "does": "Which file a command is" },
+        { "run": "alias ll='ls -l'", "does": "A short name of your own" },
+        { "run": "source ~/.bashrc", "does": "Read your settings again" },
+        { "run": "#!/usr/bin/env bash", "does": "First line of a script" },
+        { "run": "set -euo pipefail", "does": "Second line: stop at the first error" },
+        { "run": "chmod +x a.sh", "does": "Allow a script to run" },
+        { "run": "./a.sh", "does": "Run the script in this folder" },
+        { "run": "bash -x a.sh", "does": "Show every line as it runs" },
+        { "run": "$1  $#", "does": "First argument, number of arguments" },
+        { "run": "if [ -f a.txt ]; then", "does": "Only if this file exists. End with `fi`" },
+        { "run": "for f in *; do", "does": "Once for each file. End with `done`" },
+        { "run": "exit 1", "does": "End with an error" },
+        { "run": "tar -czf a.tar.gz a", "does": "Pack a folder into one file" },
+        { "run": "tar -tzf a.tar.gz", "does": "List what is in it. `-xzf` unpacks" }
+      ]
+    },
+    {
+      "number": 5,
+      "title": "A real Linux",
+      "goal": "You know who may do what, what is running, and how to install something."
+    },
+    {
+      "number": 6,
+      "title": "A server",
+      "goal": "Your program runs on a server, starts by itself, and you can see what it is doing."
+    }
   ],
   "lessons": [
     { "id": "talk-to-the-computer", "stage": 1, "title": "Talk to the computer", "goal": "Type a command, read the answer, and stop a command that does not end." },

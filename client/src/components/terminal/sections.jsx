@@ -97,7 +97,7 @@ export function terminalSections(l) {
     { id: 'watch', label: 'Watch', title: 'Watch it run', body: <TerminalPlayer key={l.id} terminal={l.terminal} /> },
     { id: 'apart', label: 'Take apart', title: 'Take the command apart', body: <Apart items={l.apart} /> },
     // the pictures to play with start with the same folders as the player
-    ...(l.tryit ? [{ id: 'try', label: 'Try', title: 'Try it here', body: <TryIt tryit={{ ...l.tryit, tree: l.terminal.begin.tree }} /> }] : []),
+    ...(l.tryit ? [{ id: 'try', label: 'Try', title: 'Try it here', body: <TryIt tryit={{ ...l.tryit, tree: l.terminal.begin.tree, files: l.terminal.begin.files }} /> }] : []),
     ...(l.setup ? [{ id: 'setup', label: 'Set up', title: 'Open your own terminal', body: <SetupSteps steps={l.setup} /> }] : []),
     {
       id: 'type', label: 'Type', title: 'Type it yourself',

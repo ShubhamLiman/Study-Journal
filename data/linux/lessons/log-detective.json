@@ -1,0 +1,122 @@
+{
+  "id": "log-detective",
+  "remember": {
+    "from": "did-it-work",
+    "question": "What is the difference between `a && b` and `a ; b`?",
+    "answer": "With `&&`, b runs only if a worked. With `;` it always runs."
+  },
+  "prepare": "mkdir -p ~/detective\ncd ~/detective\nawk 'BEGIN {\n  split(\"/ /about /products /products/7 /contact /blog /blog/linux\", page, \" \")\n  split(\"/old-prices /logo.gif /blog/lnux\", lost, \" \")\n  x = 7\n  for (i = 0; i < 500; i++) {\n    x = (x * 137 + 29) % 1009\n    t = i < 60 ? i * 180 : i < 120 ? 10800 + (i - 60) * 20 : 14400 + (i - 120) * 189\n    ip = \"198.51.100.\" (10 + x % 23)\n    path = page[1 + x % 7]; code = 200\n    if (x % 17 == 0) { path = lost[1 + x % 3]; code = 404 }\n    if (i >= 60 && i < 120 && i % 4 != 0) { ip = \"203.0.113.66\"; path = \"/admin/login\"; code = 404 }\n    if (x % 97 == 0) code = 500\n    printf \"%s - - [29/Dec/2026:%02d:%02d:%02d +0000] \\\"GET %s HTTP/1.1\\\" %d %d\\n\", ip, t / 3600, t % 3600 / 60, t % 60, path, code, 300 + x\n  }\n}' > access.log",
+  "brief": "A web server writes one line into its log for every page that somebody asks for. The owner of the website says: \"Something strange happened last night.\" You have the log, 500 lines of it, and the commands from the last two stages. Find out what it was.",
+  "given": "One line looks like this:\n\n`203.0.113.66 - - [29/Dec/2026:03:01:00 +0000] \"GET /admin/login HTTP/1.1\" 404 916`\n\nSplit at the spaces, the interesting columns are:\n\n- **1**: the address of the visitor\n- **7**: the page\n- **9**: the answer of the server. `200` is fine, `404` means that there is no such page, `500` that the server had a problem.\n\nAnswer three questions:\n\n- Which address asks most often?\n- Which pages are missing, and how often did somebody ask for each?\n- In which hour were most pages missing?",
+  "uses": [
+    "read-a-file",
+    "search-inside",
+    "pipes",
+    "change-text"
+  ],
+  "plan": [
+    "Look at the first lines and count them all. Find the three columns.",
+    "Cut out column 1. Then use the chain that finds what comes most often.",
+    "Keep only the lines with the answer 404. Look at them before you go on.",
+    "Take column 7 from these lines and count again.",
+    "The hour stands between the first and the second colon. Cut it out of the 404 lines and count.",
+    "Put the three answers together. What happened that night?"
+  ],
+  "hints": [
+    "`cut -d ' ' -f 1` or `awk '{print $1}'` gives you the address.",
+    "The chain is `sort | uniq -c | sort -rn | head -n 3`.",
+    "`grep ' 404 '` with a space on both sides finds the answer 404, but not a page size such as 1404.",
+    "For the hour, let a colon be the border: `cut -d : -f 2`."
+  ],
+  "terminal": {
+    "view": "flow",
+    "steps": [
+      {
+        "run": "head -n 3 access.log",
+        "explain": "First look at what you have. Address, time, page, answer, size.",
+        "out": "198.51.100.32 - - [29/Dec/2026:00:00:00 +0000] \"GET /about HTTP/1.1\" 200 1288\n198.51.100.28 - - [29/Dec/2026:00:03:00 +0000] \"GET /contact HTTP/1.1\" 200 479\n198.51.100.24 - - [29/Dec/2026:00:06:00 +0000] \"GET / HTTP/1.1\" 200 636",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"head -n 3 access.log","total":3,"lines":["198.51.100.32 - - [29/Dec/2026:00:00:00 +0000] \"GET /about HTTP/1.1\" 200 1288","198.51.100.28 - - [29/Dec/2026:00:03:00 +0000] \"GET /contact HTTP/1.1\" 200 479","198.51.100.24 - - [29/Dec/2026:00:06:00 +0000] \"GET / HTTP/1.1\" 200 636"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      },
+      {
+        "run": "wc -l access.log",
+        "explain": "500 lines. Too many to read, so let the commands do it.",
+        "out": "500 access.log",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"wc -l access.log","total":1,"lines":["500 access.log"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      },
+      {
+        "run": "cut -d ' ' -f 1 access.log | sort | uniq -c | sort -rn | head -n 3",
+        "explain": "Question 1. One address asks more than all others, and it looks different too. Remember it.",
+        "out": "     45 203.0.113.66\n     32 198.51.100.12\n     24 198.51.100.32",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"cut -d ' ' -f 1 access.log","total":500,"lines":["198.51.100.32","198.51.100.28","198.51.100.24","198.51.100.22","198.51.100.18","198.51.100.24","198.51.100.21","198.51.100.10","198.51.100.24","198.51.100.15","198.51.100.22","198.51.100.18"]},{"run":"sort","total":500,"lines":["198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10","198.51.100.10"]},{"run":"uniq -c","total":24,"lines":["     16 198.51.100.10","     18 198.51.100.11","     32 198.51.100.12","     20 198.51.100.13","     20 198.51.100.14","     20 198.51.100.15","     22 198.51.100.16","     21 198.51.100.17","     19 198.51.100.18","     16 198.51.100.19","     16 198.51.100.20","     21 198.51.100.21"]},{"run":"sort -rn","total":24,"lines":["     45 203.0.113.66","     32 198.51.100.12","     24 198.51.100.32","     22 198.51.100.31","     22 198.51.100.28","     22 198.51.100.16","     21 198.51.100.22","     21 198.51.100.21","     21 198.51.100.17","     20 198.51.100.30","     20 198.51.100.24","     20 198.51.100.15"]},{"run":"head -n 3","total":3,"lines":["     45 203.0.113.66","     32 198.51.100.12","     24 198.51.100.32"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      },
+      {
+        "run": "grep ' 404 ' access.log | wc -l",
+        "explain": "How many pages were missing? Always count before you go deeper.",
+        "out": "72",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"grep ' 404 ' access.log","total":72,"lines":["198.51.100.24 - - [29/Dec/2026:00:15:00 +0000] \"GET /old-prices HTTP/1.1\" 404 912","198.51.100.26 - - [29/Dec/2026:01:48:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 776","198.51.100.27 - - [29/Dec/2026:02:30:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 317","198.51.100.28 - - [29/Dec/2026:02:33:00 +0000] \"GET /logo.gif HTTP/1.1\" 404 640","198.51.100.14 - - [29/Dec/2026:02:39:00 +0000] \"GET /old-prices HTTP/1.1\" 404 810","198.51.100.10 - - [29/Dec/2026:02:45:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 1082","203.0.113.66 - - [29/Dec/2026:03:00:20 +0000] \"GET /admin/login HTTP/1.1\" 404 454","203.0.113.66 - - [29/Dec/2026:03:00:40 +0000] \"GET /admin/login HTTP/1.1\" 404 1247","203.0.113.66 - - [29/Dec/2026:03:01:00 +0000] \"GET /admin/login HTTP/1.1\" 404 916","203.0.113.66 - - [29/Dec/2026:03:01:40 +0000] \"GET /admin/login HTTP/1.1\" 404 848","203.0.113.66 - - [29/Dec/2026:03:02:00 +0000] \"GET /admin/login HTTP/1.1\" 404 739","203.0.113.66 - - [29/Dec/2026:03:02:20 +0000] \"GET /admin/login HTTP/1.1\" 404 941"]},{"run":"wc -l","total":1,"lines":["72"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      },
+      {
+        "run": "grep ' 404 ' access.log | awk '{print $7}' | sort | uniq -c | sort -rn",
+        "explain": "Question 2. Three are old or misspelled links. But who wants `/admin/login`?",
+        "out": "     45 /admin/login\n     10 /blog/lnux\n      9 /old-prices\n      8 /logo.gif",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"grep ' 404 ' access.log","total":72,"lines":["198.51.100.24 - - [29/Dec/2026:00:15:00 +0000] \"GET /old-prices HTTP/1.1\" 404 912","198.51.100.26 - - [29/Dec/2026:01:48:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 776","198.51.100.27 - - [29/Dec/2026:02:30:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 317","198.51.100.28 - - [29/Dec/2026:02:33:00 +0000] \"GET /logo.gif HTTP/1.1\" 404 640","198.51.100.14 - - [29/Dec/2026:02:39:00 +0000] \"GET /old-prices HTTP/1.1\" 404 810","198.51.100.10 - - [29/Dec/2026:02:45:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 1082","203.0.113.66 - - [29/Dec/2026:03:00:20 +0000] \"GET /admin/login HTTP/1.1\" 404 454","203.0.113.66 - - [29/Dec/2026:03:00:40 +0000] \"GET /admin/login HTTP/1.1\" 404 1247","203.0.113.66 - - [29/Dec/2026:03:01:00 +0000] \"GET /admin/login HTTP/1.1\" 404 916","203.0.113.66 - - [29/Dec/2026:03:01:40 +0000] \"GET /admin/login HTTP/1.1\" 404 848","203.0.113.66 - - [29/Dec/2026:03:02:00 +0000] \"GET /admin/login HTTP/1.1\" 404 739","203.0.113.66 - - [29/Dec/2026:03:02:20 +0000] \"GET /admin/login HTTP/1.1\" 404 941"]},{"run":"awk '{print $7}'","total":72,"lines":["/old-prices","/blog/lnux","/blog/lnux","/logo.gif","/old-prices","/blog/lnux","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login"]},{"run":"sort","total":72,"lines":["/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login","/admin/login"]},{"run":"uniq -c","total":4,"lines":["     45 /admin/login","     10 /blog/lnux","      8 /logo.gif","      9 /old-prices"]},{"run":"sort -rn","total":4,"lines":["     45 /admin/login","     10 /blog/lnux","      9 /old-prices","      8 /logo.gif"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      },
+      {
+        "run": "grep ' 404 ' access.log | cut -d : -f 2 | sort | uniq -c | sort -rn | head -n 3",
+        "explain": "Question 3. Almost all of them at three in the morning.",
+        "out": "     46 03\n      4 02\n      3 22",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"grep ' 404 ' access.log","total":72,"lines":["198.51.100.24 - - [29/Dec/2026:00:15:00 +0000] \"GET /old-prices HTTP/1.1\" 404 912","198.51.100.26 - - [29/Dec/2026:01:48:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 776","198.51.100.27 - - [29/Dec/2026:02:30:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 317","198.51.100.28 - - [29/Dec/2026:02:33:00 +0000] \"GET /logo.gif HTTP/1.1\" 404 640","198.51.100.14 - - [29/Dec/2026:02:39:00 +0000] \"GET /old-prices HTTP/1.1\" 404 810","198.51.100.10 - - [29/Dec/2026:02:45:00 +0000] \"GET /blog/lnux HTTP/1.1\" 404 1082","203.0.113.66 - - [29/Dec/2026:03:00:20 +0000] \"GET /admin/login HTTP/1.1\" 404 454","203.0.113.66 - - [29/Dec/2026:03:00:40 +0000] \"GET /admin/login HTTP/1.1\" 404 1247","203.0.113.66 - - [29/Dec/2026:03:01:00 +0000] \"GET /admin/login HTTP/1.1\" 404 916","203.0.113.66 - - [29/Dec/2026:03:01:40 +0000] \"GET /admin/login HTTP/1.1\" 404 848","203.0.113.66 - - [29/Dec/2026:03:02:00 +0000] \"GET /admin/login HTTP/1.1\" 404 739","203.0.113.66 - - [29/Dec/2026:03:02:20 +0000] \"GET /admin/login HTTP/1.1\" 404 941"]},{"run":"cut -d : -f 2","total":72,"lines":["00","01","02","02","02","02","03","03","03","03","03","03"]},{"run":"sort","total":72,"lines":["00","01","02","02","02","02","03","03","03","03","03","03"]},{"run":"uniq -c","total":16,"lines":["      1 00","      1 01","      4 02","     46 03","      1 04","      2 06","      1 08","      2 09","      3 10","      1 12","      2 14","      1 15"]},{"run":"sort -rn","total":16,"lines":["     46 03","      4 02","      3 22","      3 10","      2 18","      2 14","      2 09","      2 06","      1 23","      1 19","      1 15","      1 12"]},{"run":"head -n 3","total":3,"lines":["     46 03","      4 02","      3 22"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      },
+      {
+        "run": "grep '/admin/login' access.log | awk '{print $1}' | sort | uniq -c",
+        "explain": "One address asked for that page, and nobody else. A program was looking for a way in.",
+        "out": "     45 203.0.113.66",
+        "exit": 0,
+        "cwd": "detective",
+        "flow": [{"run":"grep '/admin/login' access.log","total":45,"lines":["203.0.113.66 - - [29/Dec/2026:03:00:20 +0000] \"GET /admin/login HTTP/1.1\" 404 454","203.0.113.66 - - [29/Dec/2026:03:00:40 +0000] \"GET /admin/login HTTP/1.1\" 404 1247","203.0.113.66 - - [29/Dec/2026:03:01:00 +0000] \"GET /admin/login HTTP/1.1\" 404 916","203.0.113.66 - - [29/Dec/2026:03:01:40 +0000] \"GET /admin/login HTTP/1.1\" 404 848","203.0.113.66 - - [29/Dec/2026:03:02:00 +0000] \"GET /admin/login HTTP/1.1\" 404 739","203.0.113.66 - - [29/Dec/2026:03:02:20 +0000] \"GET /admin/login HTTP/1.1\" 404 941","203.0.113.66 - - [29/Dec/2026:03:03:00 +0000] \"GET /admin/login HTTP/1.1\" 404 888","203.0.113.66 - - [29/Dec/2026:03:03:20 +0000] \"GET /admin/login HTTP/1.1\" 404 1174","203.0.113.66 - - [29/Dec/2026:03:03:40 +0000] \"GET /admin/login HTTP/1.1\" 404 1005","203.0.113.66 - - [29/Dec/2026:03:04:20 +0000] \"GET /admin/login HTTP/1.1\" 404 385","203.0.113.66 - - [29/Dec/2026:03:04:40 +0000] \"GET /admin/login HTTP/1.1\" 404 875","203.0.113.66 - - [29/Dec/2026:03:05:00 +0000] \"GET /admin/login HTTP/1.1\" 404 402"]},{"run":"awk '{print $1}'","total":45,"lines":["203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66"]},{"run":"sort","total":45,"lines":["203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66","203.0.113.66"]},{"run":"uniq -c","total":1,"lines":["     45 203.0.113.66"]}],
+        "tree": [["detective",null],["detective/access.log",39561]]
+      }
+    ],
+    "begin": {
+      "cwd": "detective",
+      "tree": [["detective",null],["detective/access.log",39561]]
+    }
+  },
+  "proof": {
+    "run": "grep -c '/admin/login' access.log",
+    "see": "45"
+  },
+  "test": [
+    {
+      "do": "Which address asks most often?",
+      "then": "`203.0.113.66`."
+    },
+    {
+      "do": "In which hour were most pages missing?",
+      "then": "In the hour `03`, so between three and four in the morning."
+    },
+    {
+      "do": "What happened?",
+      "then": "A program tried to find a login page. It is what every server on the internet sees daily. It found none here, so nothing bad happened. The other missing pages are real work for the owner: an old link, a lost picture and a typing error."
+    }
+  ],
+  "extra": "The server had problems of its own, with the answer `500`. Which pages were it, and at what hours? Then write all your answers into a file `report.txt`, with `>` for the first one and `>>` for the others."
+}
