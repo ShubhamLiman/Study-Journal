@@ -1,4 +1,5 @@
 // The sections of a lesson and of a project in the course "Learn Linux".
+import { Laptop, Server } from 'lucide-react';
 import MiniMarkdown, { InlineText } from '../MiniMarkdown.jsx';
 import CopyButton from '../CopyButton.jsx';
 import { Changes, Hints, Quiz } from '../course/Exercises.jsx';
@@ -24,15 +25,31 @@ function PasteBox({ title, text }) {
   );
 }
 
-function Prepare({ text }) {
+function Prepare({ text, server, machines }) {
   if (!text) return null;
   return (
     <div className="space-y-3">
-      <PasteBox title="First make the practice files" text={text} />
+      {server && <PasteBox title="First, on the server" text={server} />}
+      <PasteBox title={server ? 'Then, on your own computer' : 'First make the practice files'} text={text} />
+      {machines && /\bsudo\b/.test(`${text}${server}`) && <p className="max-w-[65ch] font-bold text-ink">Type <code className="font-mono">sudo true</code> and your password before you paste. Otherwise the question for the password swallows the next lines.</p>}
       <p className="max-w-[65ch] text-muted">
         Copy all lines, paste them into your terminal and press Enter. In Git Bash you paste with <kbd className="kbd">Shift</kbd> <kbd className="kbd">Insert</kbd>, on a Mac with <kbd className="kbd">Cmd</kbd> <kbd className="kbd">V</kbd>. You do not have to understand them yet. If a practice file is missing later, paste them again.
       </p>
     </div>
+  );
+}
+
+/** The computers of a project, when it needs more than one. */
+function Machines({ names }) {
+  return (
+    <ul className="m-0 list-none space-y-2 p-0">
+      {arr(names).map((n) => (
+        <li key={n} className="panel flex items-center gap-3 p-3 text-ink">
+          {n === 'server' ? <Server size={20} aria-hidden /> : <Laptop size={20} aria-hidden />}
+          <span><strong className="font-mono">{n}</strong> {n === 'server' ? 'a Linux that you can log in to' : 'your own computer, with your program on it'}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -104,9 +121,9 @@ export function terminalSections(l) {
       body: (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-2">
           <div className="min-w-0 space-y-5">
-            <Prepare text={l.prepare} />
+            <Prepare text={l.prepare} server={l.prepareServer} machines={l.machines} />
             <p className="max-w-[65ch] text-lg text-ink">
-              Now type the commands of the player into your own terminal, one after another. Your answers look a little different: your name is not <code className="font-mono">asha</code>, and you have files of your own.
+              Now type the commands of the player into your own terminal, one after another. Your answers look a little different: your name is not <code className="font-mono">asha</code>, and {l.machines ? 'numbers, dates and sizes are yours' : 'you have files of your own'}.
             </p>
           </div>
           <div className="min-w-0">
@@ -132,7 +149,7 @@ export function terminalProjectSections(l, titles, lessonHref, card) {
           <div className="min-w-0 space-y-5">
             <MiniMarkdown text={l.brief} className="max-w-[65ch] text-lg" />
             <MiniMarkdown text={l.given} className="max-w-[65ch] text-lg" />
-            <Prepare text={l.prepare} />
+            <Prepare text={l.prepare} server={l.prepareServer} machines={l.machines} />
             <div>
               <h3 className="mb-2 text-base font-bold text-ink">You will use</h3>
               <ul className="flex flex-wrap gap-2">
@@ -142,9 +159,9 @@ export function terminalProjectSections(l, titles, lessonHref, card) {
           </div>
           <div className="min-w-0">
             <h3 className="mb-2 text-base font-bold text-ink">What you start with</h3>
-            <div className="panel max-h-[32rem] overflow-y-auto p-2" tabIndex={0} role="group" aria-label="What you start with">
+            {!begin.tree ? <Machines names={l.machines} /> : <div className="panel max-h-[32rem] overflow-y-auto p-2" tabIndex={0} role="group" aria-label="What you start with">
               <FolderTree rows={diffTree(begin, begin)} cwd={null} />
-            </div>
+            </div>}
           </div>
         </div>
       ),

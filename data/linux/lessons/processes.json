@@ -1,0 +1,353 @@
+{
+  "id": "processes",
+  "remember": {
+    "from": "install-programs",
+    "question": "Which command fetches the new list of packages?",
+    "answer": "`sudo apt update`. It installs nothing."
+  },
+  "prepare": "mkdir -p ~/work\ncd ~/work\ncat > counter.py << 'END'\nimport signal, sys, time\n\ndef stop(number, frame):\n    print(\"I save my work. Bye.\", flush=True)\n    sys.exit(0)\n\nsignal.signal(signal.SIGTERM, stop)\nsignal.signal(signal.SIGINT, stop)\nwhile True:\n    time.sleep(1)\nEND",
+  "machines": [
+    "ubuntu"
+  ],
+  "idea": "A program that runs is a **process**. Each one has a number, the **PID**, and a parent: the process that started it. Your shell is the parent of everything you start.\n\n`ps` shows your own processes in this terminal, `ps aux` all of them. `top` is a live view, sorted by who works most. You leave it with `q`.\n\nNormally the shell waits until a program is done. With `&` at the end it runs **in the background**, and you can go on typing. `jobs` lists what runs there, `fg` brings it back to the front.\n\nTo end a process you send it a **signal**. The name of the command is `kill`, but it is more polite than it sounds:\n\n- `kill 1234` sends TERM: \"please stop\". The program can save its work first.\n- `Ctrl` and `C` sends INT to the program in front, which means almost the same.\n- `kill -9 1234` sends KILL. The program gets no chance to do anything. It is gone at once.",
+  "picture": "`kill` knocks at the door and says: please finish and come out. `kill -9` cuts the power. The room is empty afterwards, too, but the letter that somebody was writing is lost.",
+  "words": [
+    {
+      "word": "process",
+      "meaning": "A program that is running."
+    },
+    {
+      "word": "PID",
+      "meaning": "Its number."
+    },
+    {
+      "word": "&",
+      "meaning": "Run it in the background."
+    },
+    {
+      "word": "signal",
+      "meaning": "A short message to a process, such as TERM or KILL."
+    },
+    {
+      "word": "%1",
+      "meaning": "Job number 1 of this terminal, in place of a PID."
+    }
+  ],
+  "terminal": {
+    "view": "processes",
+    "steps": [
+      {
+        "run": "ps",
+        "explain": "Your processes in this terminal: the shell, and `ps` itself.",
+        "varies": true,
+        "out": "    PID TTY          TIME CMD\n     76 pts/0    00:00:00 bash\n    134 pts/0    00:00:00 ps",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      },
+      {
+        "run": "python3 counter.py > counter.log &",
+        "explain": "With `&` it runs in the background. You get a job number and the PID.",
+        "varies": true,
+        "out": "[1] 147",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"},{"pid":147,"ppid":76,"state":"S","user":"asha","run":"python3 counter.py"}]
+      },
+      {
+        "run": "jobs",
+        "explain": "What runs in the background of this terminal.",
+        "out": "[1]+  Running                    python3 counter.py > counter.log &",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"},{"pid":147,"ppid":76,"state":"S","user":"asha","run":"python3 counter.py"}]
+      },
+      {
+        "run": "ps aux | grep counter",
+        "explain": "Look among all processes. `grep` finds itself, too, because it has the word in its line.",
+        "varies": true,
+        "out": "asha         147 11.1  0.0  16180  9656 pts/0    S    06:13   0:00 python3 counter.py\nasha         173  0.0  0.0   4128  2248 pts/0    S+   06:13   0:00 grep --color=auto counter",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"},{"pid":147,"ppid":76,"state":"S","user":"asha","run":"python3 counter.py"}]
+      },
+      {
+        "run": "pgrep -a python3",
+        "explain": "Shorter: search by name. You get only the PID and the command.",
+        "varies": true,
+        "out": "147 python3 counter.py",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"},{"pid":147,"ppid":76,"state":"S","user":"asha","run":"python3 counter.py"}]
+      },
+      {
+        "run": "kill %1",
+        "explain": "Please stop. `%1` is job 1. You could also type the PID.",
+        "out": "[1]+  Done                       python3 counter.py > counter.log",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      },
+      {
+        "run": "cat counter.log",
+        "explain": "The program had time to save its work, and then it left.",
+        "out": "I save my work. Bye.",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      },
+      {
+        "run": "python3 counter.py > counter.log &",
+        "explain": "Start it once more. It has a new PID.",
+        "varies": true,
+        "out": "[1] 224",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"},{"pid":224,"ppid":76,"state":"S","user":"asha","run":"python3 counter.py"}]
+      },
+      {
+        "run": "kill -9 %1",
+        "explain": "KILL does not ask. The process is gone at once.",
+        "out": "[1]+  Killed                     python3 counter.py > counter.log",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      },
+      {
+        "run": "cat counter.log",
+        "explain": "The file is empty. This time the program could not save anything.",
+        "out": "",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      },
+      {
+        "run": "python3 counter.py",
+        "explain": "Without `&` the shell waits. You stop the program with `Ctrl` and `C`.",
+        "stop": true,
+        "out": "^C\nI save my work. Bye.",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      },
+      {
+        "run": "top -b -n 1 | head -n 5",
+        "explain": "The head of `top`. Type `top` alone for the live view, and leave it with `q`.",
+        "varies": true,
+        "out": "top - 06:13:39 up 1 min,  1 user,  load average: 1.06, 0.30, 0.10\nTasks:  12 total,   1 running,  11 sleeping,   0 stopped,   0 zombie\n%Cpu(s): 27.9 us, 11.6 sy,  0.0 ni, 58.1 id,  0.0 wa,  0.0 hi,  2.3 si,  0.0 st\nMiB Mem :   9948.5 total,   8419.4 free,    748.1 used,    948.0 buff/cache\nMiB Swap:   4096.0 total,   4096.0 free,      0.0 used.   9200.5 avail Mem",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+      }
+    ],
+    "begin": {
+      "cwd": "work",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": [{"pid":76,"ppid":61,"state":"S","user":"asha","run":"bash"}]
+    }
+  },
+  "apart": [
+    {
+      "run": "ps aux",
+      "parts": [
+        {
+          "text": "ps",
+          "meaning": "List processes."
+        },
+        {
+          "text": "aux",
+          "meaning": "`a` and `x`: those of all users, also without a terminal. `u`: with names, CPU and memory. There is no `-` here."
+        }
+      ]
+    },
+    {
+      "run": "kill -9 1234",
+      "parts": [
+        {
+          "text": "kill",
+          "meaning": "Send a signal."
+        },
+        {
+          "text": "-9",
+          "meaning": "Number 9 is KILL. Without it you send TERM."
+        },
+        {
+          "text": "1234",
+          "meaning": "The PID, from `ps` or `pgrep`."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Start `sleep 300` without `&`, and press `Ctrl` and `Z`. Then type `bg`.",
+      "then": "`Ctrl` and `Z` pauses a program and gives you the prompt back. `bg` lets it go on in the background, `fg` brings it to the front."
+    },
+    {
+      "do": "Start `sleep 300 &` twice and end both with one command.",
+      "then": "`pkill` sends the signal by name. Look with `pgrep` first, so that you hit only what you mean.",
+      "commands": [
+        {
+          "run": "sleep 300 &",
+          "varies": true,
+          "see": "[1] 132"
+        },
+        {
+          "run": "sleep 300 &",
+          "varies": true,
+          "see": "[2] 143"
+        },
+        {
+          "run": "pkill sleep",
+          "see": "[1]-  Terminated                 sleep 300\n[2]+  Terminated                 sleep 300"
+        },
+        {
+          "run": "pgrep sleep"
+        }
+      ]
+    },
+    {
+      "do": "Who is the parent of everything? `ps -p 1 -o pid,comm`",
+      "then": "Process 1 is `systemd`. The kernel starts it first, and it starts all the others. You meet it again in lesson 25.",
+      "commands": [
+        {
+          "run": "ps -p 1 -o pid,comm",
+          "see": "    PID COMMAND\n      1 systemd"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "kill -9 first",
+      "about": "It always works, so many people type it first. But a database or an editor cannot save anything then.",
+      "before": "python3 counter.py > counter.log &\nsleep 1",
+      "commands": [
+        {
+          "run": "pkill -9 -f counter.py"
+        },
+        {
+          "run": "wc -c counter.log",
+          "see": "0 counter.log"
+        }
+      ],
+      "fix": "First `kill`, then wait some seconds. Only if it is still there: `kill -9`.",
+      "fixed": [
+        {
+          "run": "python3 counter.py > counter.log &",
+          "varies": true,
+          "see": "[1] 135"
+        },
+        {
+          "run": "sleep 1; kill %1",
+          "see": "[1]+  Done                       python3 counter.py > counter.log"
+        },
+        {
+          "run": "cat counter.log",
+          "see": "I save my work. Bye."
+        }
+      ]
+    },
+    {
+      "title": "It is not your process",
+      "about": "You may send signals only to your own processes.",
+      "commands": [
+        {
+          "run": "kill 1",
+          "see": "-bash: kill: (1) - Operation not permitted"
+        }
+      ],
+      "fix": "Ask first whose process it is. If it really must end, `sudo kill` can do it. For a service there is a better way, in lesson 25.",
+      "fixed": [
+        {
+          "run": "ps -p 1 -o user,comm",
+          "see": "USER     COMMAND\nroot     systemd"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Start `counter.py` in the background, with its output in `counter.log`. Find its PID by name. End it politely, and prove that it could save its work.",
+    "hints": [
+      "`&` at the end, and `>` for the output.",
+      "`pgrep -f` searches in the whole command, not only in the name of the program. `pkill -f` does the same and sends TERM."
+    ],
+    "commands": [
+      {
+        "run": "python3 counter.py > counter.log &",
+        "varies": true,
+        "see": "[1] 132"
+      },
+      {
+        "run": "pgrep -f counter.py",
+        "varies": true,
+        "see": "132"
+      },
+      {
+        "run": "sleep 1; pkill -f counter.py",
+        "see": "[1]+  Done                       python3 counter.py > counter.log"
+      }
+    ],
+    "proof": {
+      "run": "cat counter.log",
+      "see": "I save my work. Bye."
+    }
+  },
+  "check": [
+    {
+      "question": "What does `kill 1234` do?",
+      "options": [
+        "It removes the program from the disk",
+        "It asks process 1234 to stop",
+        "It cuts process 1234 off at once"
+      ],
+      "answer": 1,
+      "why": "It sends TERM. The program can still save its work."
+    },
+    {
+      "question": "Why does `ps aux | grep counter` always find one line more?",
+      "options": [
+        "It finds the `grep` itself",
+        "Every program runs twice",
+        "The first line is a title"
+      ],
+      "answer": 0,
+      "why": "The line of `grep` has the word `counter` in it. `pgrep` does not have this problem."
+    },
+    {
+      "question": "What does `&` at the end of a command do?",
+      "options": [
+        "Run it as root",
+        "Run it twice",
+        "Run it in the background"
+      ],
+      "answer": 2,
+      "why": "You get the prompt back at once."
+    }
+  ]
+}

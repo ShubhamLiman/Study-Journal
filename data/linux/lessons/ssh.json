@@ -1,0 +1,380 @@
+{
+  "id": "ssh",
+  "remember": {
+    "from": "network",
+    "question": "What does \"Connection refused\" tell you?",
+    "answer": "The computer is there, but no program waits behind this port."
+  },
+  "prepare": "mkdir -p ~/trip/photos\ncd ~/trip\necho \"train at nine\" > notes.txt\ntouch photos/sea.jpg photos/hill.jpg",
+  "machines": [
+    "laptop",
+    "server"
+  ],
+  "prepareServer": "sudo apt install -y openssh-server\nsudo systemctl enable --now ssh\nhostname -I",
+  "idea": "`ssh` opens a shell on another computer. You type here, and the commands run there. Everything between the two is encrypted.\n\nFor practice you need no rented server. Your **Ubuntu is the server**, and your own computer (Git Bash or the Mac Terminal) is the laptop. In this lesson they are called `server` and `laptop`. Where you read `asha@server`, type your Ubuntu name and its address. With WSL the address is `localhost`. Otherwise `hostname -I` in the Ubuntu shows it.\n\nYou can log in with a password, but a **key** is better. `ssh-keygen` makes a pair:\n\n- The **private key** `id_ed25519` stays on your laptop. Never give it to anybody, never put it into Git.\n- The **public key** `id_ed25519.pub` may be known to everybody. You put it on each server that you want to enter.\n\nWhen you log in, the server asks a riddle that only the private key can solve. The key itself never travels.\n\n`scp` copies files over the same way, and `rsync` copies only what is new.",
+  "picture": "The public key is a padlock. You may hang copies of it on as many doors as you like. The private key is the only thing that opens them, and it stays in your pocket.",
+  "words": [
+    {
+      "word": "ssh",
+      "meaning": "A shell on another computer, encrypted."
+    },
+    {
+      "word": "private key",
+      "meaning": "Stays with you. Opens the locks."
+    },
+    {
+      "word": "public key",
+      "meaning": "The lock. It goes onto the servers."
+    },
+    {
+      "word": "fingerprint",
+      "meaning": "A short number for the key of a server, to recognise it."
+    },
+    {
+      "word": "authorized_keys",
+      "meaning": "The file on the server with the public keys that may come in."
+    }
+  ],
+  "terminal": {
+    "view": "keys",
+    "files": [".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt","notes.txt","photos/sea.jpg"],
+    "steps": [
+      {
+        "run": "ssh asha@server",
+        "explain": "You are not known yet: confirm the server with `yes`, then type the password.",
+        "varies": true,
+        "answer": "yes\npassword",
+        "out": "The authenticity of host 'server (10.20.0.6)' can't be established.\nED25519 key fingerprint is: SHA256:kWn9oIIWLYdgU39JInj8JPdLdRfGdJ2tlQc7XIfdtXs\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])?  yes\n\nWarning: Permanently added 'server' (ED25519) to the list of known hosts.\nasha@server's password:",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"laptop":{"files":["trip/notes.txt"],"keys":0},"server":{"files":[],"keys":0}}
+      },
+      {
+        "run": "hostname",
+        "explain": "Look at the prompt. From here on, every command runs on the server.",
+        "out": "server",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"laptop":{"files":["trip/notes.txt"],"keys":0},"server":{"files":[],"keys":0}}
+      },
+      {
+        "run": "exit",
+        "explain": "Back on the laptop. Always check the prompt before you delete something.",
+        "varies": true,
+        "out": "logout\nConnection to server closed.",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":["trip/notes.txt"],"keys":0},"server":{"files":[],"keys":0}}
+      },
+      {
+        "run": "ssh-keygen -t ed25519",
+        "explain": "Make a pair of keys. Enter accepts the place. A passphrase would protect the key once more.",
+        "varies": true,
+        "answer": "\n\n",
+        "out": "Generating public/private ed25519 key pair.\nEnter file in which to save the key (/home/asha/.ssh/id_ed25519):\nEnter passphrase for \"/home/asha/.ssh/id_ed25519\" (empty for no passphrase):\n\nEnter same passphrase again:\n\nYour identification has been saved in /home/asha/.ssh/id_ed25519\nYour public key has been saved in /home/asha/.ssh/id_ed25519.pub\nThe key fingerprint is:\nSHA256:atunbePRo0DzOq0slqF+5kMGRUgCV4VETRgjLMxPU1Y asha@laptop\nThe key's randomart image is:\n+--[ED25519 256]--+\n|+o+=O%=E         |\n|.+.==.o          |\n| .o ..           |\n|   ..            |\n|     .  S        |\n|      +o o .     |\n|     +oo..o o    |\n|    ..B+.+=o .   |\n|   ..=oo*B+.     |\n+----[SHA256]-----+",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":[],"keys":0}}
+      },
+      {
+        "run": "ls -l ~/.ssh",
+        "explain": "The private key has the rights `rw-------`, and the one with `.pub` is the lock.",
+        "varies": true,
+        "out": "total 16\n-rw------- 1 asha asha 399 Dec 30 06:18 id_ed25519\n-rw-r--r-- 1 asha asha  93 Dec 30 06:18 id_ed25519.pub\n-rw------- 1 asha asha 978 Dec 30 06:18 known_hosts\n-rw-r--r-- 1 asha asha 142 Dec 30 06:18 known_hosts.old",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":[],"keys":0}}
+      },
+      {
+        "run": "ssh-copy-id asha@server",
+        "explain": "Put the lock onto the server. For the last time it asks for the password.",
+        "varies": true,
+        "answer": "password",
+        "out": "/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: \"/home/asha/.ssh/id_ed25519.pub\"\n/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed\n/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys\nasha@server's password:\n\nNumber of key(s) added: 1\n\nNow try logging into the machine, with: \"ssh 'asha@server'\"\nand check to make sure that only the key(s) you wanted were added.",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":[],"keys":1}}
+      },
+      {
+        "run": "ssh asha@server",
+        "explain": "No password. The key opened the door.",
+        "varies": true,
+        "out": "Last login: Wed Dec 30 06:18:23 2026 from 10.20.0.5",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":[],"keys":1}}
+      },
+      {
+        "run": "exit",
+        "explain": "Back to the laptop.",
+        "varies": true,
+        "out": "logout\nConnection to server closed.",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":[],"keys":1}}
+      },
+      {
+        "run": "scp notes.txt asha@server:",
+        "explain": "Copy a file. The colon matters: behind it stands the place, here the home folder.",
+        "varies": true,
+        "out": "notes.txt                                     100%   14    36.0KB/s   00:00",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":["notes.txt"],"keys":1}}
+      },
+      {
+        "run": "ssh asha@server ls",
+        "explain": "You can also run a single command on the server and come straight back.",
+        "out": "notes.txt",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":["notes.txt"],"keys":1}}
+      },
+      {
+        "run": "rsync -av photos/ asha@server:photos/",
+        "explain": "Copy a folder. If you run it again, it sends only what has changed.",
+        "varies": true,
+        "out": "sending incremental file list\ncreated directory photos\n./\nhill.jpg\nsea.jpg\n\nsent 179 bytes  received 86 bytes  530.00 bytes/sec\ntotal size is 0  speedup is 0.00",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":["notes.txt","photos/sea.jpg"],"keys":1}}
+      },
+      {
+        "run": "nano ~/.ssh/config",
+        "explain": "Write down a short name for the server, so that you do not have to type the address again.",
+        "write": "Host box\n  HostName server\n  User asha",
+        "out": "",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":["notes.txt","photos/sea.jpg"],"keys":1}}
+      },
+      {
+        "run": "ssh box hostname",
+        "explain": "`box` is enough now. `scp` and `rsync` know the name, too.",
+        "out": "server",
+        "exit": 0,
+        "cwd": "trip",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"laptop":{"files":[".ssh/id_ed25519",".ssh/id_ed25519.pub","trip/notes.txt"],"keys":0},"server":{"files":["notes.txt","photos/sea.jpg"],"keys":1}}
+      }
+    ],
+    "begin": {
+      "cwd": "trip",
+      "user": "asha",
+      "host": "laptop",
+      "scene": {"laptop":{"files":["trip/notes.txt"],"keys":0},"server":{"files":[],"keys":0}}
+    }
+  },
+  "apart": [
+    {
+      "run": "scp notes.txt asha@server:trip/",
+      "parts": [
+        {
+          "text": "scp",
+          "meaning": "Copy over ssh (\"secure copy\")."
+        },
+        {
+          "text": "notes.txt",
+          "meaning": "What. It lies here."
+        },
+        {
+          "text": "asha@server:trip/",
+          "meaning": "Where to: who, `@`, which computer, a colon, and the folder there. Without a path it is the home folder."
+        }
+      ]
+    },
+    {
+      "run": "rsync -av photos/ asha@server:photos/",
+      "parts": [
+        {
+          "text": "rsync",
+          "meaning": "Make two folders equal."
+        },
+        {
+          "text": "-av",
+          "meaning": "`-a` with all subfolders, dates and rights. `-v` say what you do."
+        },
+        {
+          "text": "photos/",
+          "meaning": "The `/` at the end means: what is in the folder, not the folder itself."
+        },
+        {
+          "text": "asha@server:photos/",
+          "meaning": "Where to."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Get a file back from the server: turn the two places round.",
+      "then": "First from where, then to where, as with `cp`. The dot means: here.",
+      "commands": [
+        {
+          "run": "ssh asha@server \"uptime > report.txt\"",
+          "varies": true,
+          "answer": "yes\npassword",
+          "see": "The authenticity of host 'server (10.20.0.6)' can't be established.\nED25519 key fingerprint is: SHA256:kWn9oIIWLYdgU39JInj8JPdLdRfGdJ2tlQc7XIfdtXs\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])?  yes\n\nWarning: Permanently added 'server' (ED25519) to the list of known hosts.\nasha@server's password:"
+        },
+        {
+          "run": "scp asha@server:report.txt .",
+          "varies": true,
+          "answer": "password",
+          "see": "asha@server's password:\nreport.txt                                    100%   62   236.9KB/s   00:00"
+        },
+        {
+          "run": "ls",
+          "see": "notes.txt  photos  report.txt"
+        }
+      ]
+    },
+    {
+      "do": "Look at your lock: `cat ~/.ssh/id_ed25519.pub`",
+      "then": "One line. This is what you put into GitHub when you want to push over ssh. The file without `.pub` you never show to anybody.",
+      "commands": [
+        {
+          "run": "ssh-keygen -q -t ed25519 -N \"\" -f ~/.ssh/id_ed25519"
+        },
+        {
+          "run": "cat ~/.ssh/id_ed25519.pub",
+          "varies": true,
+          "see": "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBOpvstPyR16EwWSXUhZm5HY13hgxWuamFGDkM7NwIjm asha@laptop"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Your private key is open to others",
+      "about": "You copied the key from another computer, and now everybody on this one can read it. `ssh` refuses to use it and asks for the password.",
+      "before": "ssh-keygen -q -t ed25519 -N \"\" -f ~/.ssh/id_ed25519\nprintf '#!/bin/sh\necho password\n' > ~/.ask\nchmod +x ~/.ask\nSSH_ASKPASS=~/.ask SSH_ASKPASS_REQUIRE=force ssh -o StrictHostKeyChecking=accept-new asha@server 'umask 077; mkdir -p .ssh; cat >> .ssh/authorized_keys' < ~/.ssh/id_ed25519.pub 2> /dev/null\nrm ~/.ask\nchmod 644 ~/.ssh/id_ed25519",
+      "commands": [
+        {
+          "run": "ssh asha@server hostname",
+          "answer": "password",
+          "see": "@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\n@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @\n@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@\nPermissions 0644 for '/home/asha/.ssh/id_ed25519' are too open.\nIt is required that your private key files are NOT accessible by others.\nThis private key will be ignored.\nLoad key \"/home/asha/.ssh/id_ed25519\": bad permissions\nasha@server's password:\nserver"
+        }
+      ],
+      "fix": "Only you may read a private key: `600`.",
+      "fixed": [
+        {
+          "run": "chmod 600 ~/.ssh/id_ed25519"
+        },
+        {
+          "run": "ssh asha@server hostname",
+          "see": "server"
+        }
+      ]
+    },
+    {
+      "title": "scp without the colon",
+      "about": "Without `:` it is a normal copy on your own computer, into a file with a strange name.",
+      "commands": [
+        {
+          "run": "scp notes.txt asha@server"
+        },
+        {
+          "run": "ls",
+          "see": "asha@server  notes.txt  photos"
+        }
+      ],
+      "fix": "Delete the strange file, and put a colon behind the name of the server.",
+      "fixed": [
+        {
+          "run": "rm -f asha@server"
+        },
+        {
+          "run": "scp notes.txt asha@server:",
+          "varies": true,
+          "answer": "yes\npassword",
+          "see": "The authenticity of host 'server (10.20.0.6)' can't be established.\nED25519 key fingerprint is: SHA256:kWn9oIIWLYdgU39JInj8JPdLdRfGdJ2tlQc7XIfdtXs\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])?  yes\n\nWarning: Permanently added 'server' (ED25519) to the list of known hosts.\nasha@server's password:\nnotes.txt                                     100%   14    25.5KB/s   00:00"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "- Make a key, and put it onto your server.\n- Copy the folder `photos` to the server.\n- Look from your laptop, with one command, what is in `photos` on the server. It must not ask for a password.",
+    "hints": [
+      "Three commands from the player do the first two points: `ssh-keygen`, `ssh-copy-id`, `rsync`.",
+      "Behind `ssh asha@server` you can write a command."
+    ],
+    "commands": [
+      {
+        "run": "ssh-keygen -t ed25519",
+        "varies": true,
+        "answer": "\n\n",
+        "see": "Generating public/private ed25519 key pair.\nEnter file in which to save the key (/home/asha/.ssh/id_ed25519):\nCreated directory '/home/asha/.ssh'.\nEnter passphrase for \"/home/asha/.ssh/id_ed25519\" (empty for no passphrase):\n\nEnter same passphrase again:\n\nYour identification has been saved in /home/asha/.ssh/id_ed25519\nYour public key has been saved in /home/asha/.ssh/id_ed25519.pub\nThe key fingerprint is:\nSHA256:+J6dzPnNHMWM8J1f2u+AbTQ+9N9rXhHiciC3f5xEAdE asha@laptop\nThe key's randomart image is:\n+--[ED25519 256]--+\n|             o+. |\n|               E.|\n|         . o.. o |\n|       .  o +oo=o|\n|      . S  o o*+*|\n|       .    +*o*=|\n|        .   ..O+=|\n|       . = o =.==|\n|        o *.. *+*|\n+----[SHA256]-----+"
+      },
+      {
+        "run": "ssh-copy-id asha@server",
+        "varies": true,
+        "answer": "yes\npassword",
+        "see": "/usr/bin/ssh-copy-id: INFO: Source of key(s) to be installed: \"/home/asha/.ssh/id_ed25519.pub\"\nThe authenticity of host 'server (10.20.0.6)' can't be established.\nED25519 key fingerprint is: SHA256:kWn9oIIWLYdgU39JInj8JPdLdRfGdJ2tlQc7XIfdtXs\nThis key is not known by any other names.\nAre you sure you want to continue connecting (yes/no/[fingerprint])?  yes\n\n/usr/bin/ssh-copy-id: INFO: attempting to log in with the new key(s), to filter out any that are already installed\n/usr/bin/ssh-copy-id: INFO: 1 key(s) remain to be installed -- if you are prompted now it is to install the new keys\nasha@server's password:\n\nNumber of key(s) added: 1\n\nNow try logging into the machine, with: \"ssh 'asha@server'\"\nand check to make sure that only the key(s) you wanted were added."
+      },
+      {
+        "run": "rsync -a photos/ asha@server:photos/"
+      }
+    ],
+    "proof": {
+      "run": "ssh asha@server ls photos",
+      "see": "hill.jpg\nsea.jpg"
+    }
+  },
+  "check": [
+    {
+      "question": "Which file do you put onto a server?",
+      "options": [
+        "`id_ed25519`",
+        "`id_ed25519.pub`",
+        "Both"
+      ],
+      "answer": 1,
+      "why": "The one with `.pub` is the lock. The other one never leaves your computer."
+    },
+    {
+      "question": "Where does `rm` delete after `ssh asha@server`?",
+      "options": [
+        "On the server",
+        "On your laptop",
+        "On both"
+      ],
+      "answer": 0,
+      "why": "After the login every command runs there. The prompt tells you where you are."
+    },
+    {
+      "question": "Why `rsync` and not `scp` for a big folder?",
+      "options": [
+        "It is encrypted",
+        "It needs no key",
+        "It sends only what has changed"
+      ],
+      "answer": 2,
+      "why": "Both are encrypted. The second time, `rsync` is much faster."
+    }
+  ]
+}

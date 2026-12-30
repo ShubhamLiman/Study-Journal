@@ -1,0 +1,369 @@
+{
+  "id": "get-a-linux",
+  "remember": {
+    "from": "first-script",
+    "question": "What does `set -e` do in a script?",
+    "answer": "It stops the script at the first command that fails."
+  },
+  "prepare": "mkdir -p ~/practice\ncd ~/practice",
+  "machines": [
+    "ubuntu"
+  ],
+  "idea": "Until now, Git Bash or the Mac Terminal was enough. From here on you need a **real Linux**, because users, packages and services exist only there.\n\nLinux comes in many editions, called **distributions**. This course uses **Ubuntu**, which is free and very common on servers. The others work almost the same way.\n\nThere are three ways to get one:\n\n- **On Windows:** WSL. It runs an Ubuntu inside your Windows, in a window of its own. Your Windows stays as it is.\n- **On a Mac:** a **virtual machine**, a computer that exists only as a program. Multipass makes one for you.\n- **Rented:** a **server** is a computer that runs day and night in a data centre. You reach it over the internet. It costs a few euros or dollars a month, and you do not need it for this course.\n\nA Linux has no drives with letters. Everything hangs in one tree, and the top of it is `/`. Your own files are in `/home/yourname`. The settings of the system are in `/etc`, and things that grow, such as logs, are in `/var`.",
+  "picture": "A Linux is a town. Everybody has a house of their own in the street `/home`. The town hall with all the rules is `/etc`. The archive, where the papers pile up, is `/var`.",
+  "words": [
+    {
+      "word": "distribution",
+      "meaning": "An edition of Linux, put together by one group of people. Ubuntu is one."
+    },
+    {
+      "word": "virtual machine",
+      "meaning": "A computer that exists only as a program inside another computer."
+    },
+    {
+      "word": "server",
+      "meaning": "A computer that works for others and is always on."
+    },
+    {
+      "word": "/etc",
+      "meaning": "The folder with the settings of the system."
+    },
+    {
+      "word": "/var/log",
+      "meaning": "The folder with the logs of the system."
+    }
+  ],
+  "terminal": {
+    "view": "map",
+    "folders": [
+      {
+        "path": "/home",
+        "what": "the files of the people"
+      },
+      {
+        "path": "/etc",
+        "what": "the settings of the system"
+      },
+      {
+        "path": "/var",
+        "what": "things that grow: logs, data"
+      },
+      {
+        "path": "/usr",
+        "what": "the installed programs"
+      },
+      {
+        "path": "/tmp",
+        "what": "for a short time, emptied later"
+      },
+      {
+        "path": "/root",
+        "what": "the home of the administrator"
+      },
+      {
+        "path": "/srv",
+        "what": "files that a server gives out"
+      },
+      {
+        "path": "/opt",
+        "what": "programs that you add yourself"
+      },
+      {
+        "path": "/dev",
+        "what": "disks and other devices"
+      },
+      {
+        "path": "/proc",
+        "what": "what is running right now"
+      }
+    ],
+    "steps": [
+      {
+        "run": "whoami",
+        "explain": "Your name on this computer. You chose it when Ubuntu started for the first time.",
+        "out": "asha",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "hostname",
+        "explain": "The name of the computer. On a server this tells you where you are.",
+        "out": "ubuntu",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "head -n 4 /etc/os-release",
+        "explain": "Which Linux is this? The answer stands in a file, like almost everything in Linux.",
+        "out": "PRETTY_NAME=\"Ubuntu 26.04 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.04\"\nVERSION=\"26.04 (Resolute Raccoon)\"",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "ls /",
+        "explain": "The top of the tree. These names are nearly the same on every Linux.",
+        "out": "bin   dev  home  lib64  mnt  proc  run   srv  tmp  var\nboot  etc  lib   media  opt  root  sbin  sys  usr",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "ls /home",
+        "explain": "One folder for each person. Yours is the one with your name.",
+        "out": "asha",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "cd /etc",
+        "explain": "The settings of the system. You may look at almost everything here.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/etc",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "cat hostname",
+        "explain": "The name of the computer is only a text file with one word.",
+        "out": "ubuntu",
+        "exit": 0,
+        "cwd": "/etc",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "cd /var/log",
+        "explain": "Here programs write down what they do. When something is broken, you look here.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/var/log",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "ls",
+        "explain": "Every file belongs to one program or one topic. Your list looks different.",
+        "varies": true,
+        "out": "README            apt            btmp      journal  private\nalternatives.log  bootstrap.log  dpkg.log  lastlog  wtmp",
+        "exit": 0,
+        "cwd": "/var/log",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "cd",
+        "explain": "`cd` alone still brings you home, from anywhere.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "uname -m",
+        "explain": "The kind of processor. `x86_64` is Intel or AMD, `aarch64` is ARM, as in newer Macs.",
+        "out": "x86_64",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      }
+    ],
+    "begin": {
+      "cwd": "practice",
+      "user": "asha",
+      "host": "ubuntu"
+    }
+  },
+  "apart": [
+    {
+      "run": "head -n 4 /etc/os-release",
+      "parts": [
+        {
+          "text": "head",
+          "meaning": "Show the start of a file."
+        },
+        {
+          "text": "-n 4",
+          "meaning": "Four lines are enough."
+        },
+        {
+          "text": "/etc/os-release",
+          "meaning": "It starts with `/`, so it works from every folder. It says which Linux this is."
+        }
+      ]
+    },
+    {
+      "run": "wsl --install",
+      "parts": [
+        {
+          "text": "wsl",
+          "meaning": "The program of Windows that runs a Linux. You type this in PowerShell, not in Linux."
+        },
+        {
+          "text": "--install",
+          "meaning": "Get everything that is needed, and Ubuntu."
+        }
+      ]
+    }
+  ],
+  "setup": [
+    {
+      "title": "Windows: install Ubuntu with WSL",
+      "text": "You need Windows 11, or Windows 10 from version 2004. Open the Start menu, type `PowerShell`, click it with the right mouse button and choose **Run as administrator**. Type this command, and restart the computer when it is done.",
+      "commands": [
+        {
+          "run": "wsl --install"
+        }
+      ],
+      "link": {
+        "text": "The official guide from Microsoft",
+        "url": "https://learn.microsoft.com/en-us/windows/wsl/install"
+      }
+    },
+    {
+      "title": "Windows: the first start",
+      "text": "Type `Ubuntu` in the Start menu and open it. The first start takes a moment. Then it asks for a user name and a password. They are new, and only for this Linux. **While you type the password, nothing appears**, not even dots. That is normal.\n\nWrite the password down. You need it for every `sudo` in the next lessons."
+    },
+    {
+      "title": "Mac: make a virtual machine",
+      "text": "Multipass is a free program from the makers of Ubuntu. Its page shows how to install it and how to start an Ubuntu. Follow the steps there until you see a prompt with `ubuntu` in it.",
+      "link": {
+        "text": "The official page of Multipass",
+        "url": "https://canonical.com/multipass"
+      }
+    },
+    {
+      "title": "You have a Linux already",
+      "text": "Then there is nothing to install. If it is not Ubuntu or Debian, the commands of lesson 20 are different, because other distributions install programs in another way."
+    },
+    {
+      "title": "It is yours to break",
+      "text": "This Linux is made for practice. If it is broken one day, you can throw it away and make a new one. On Windows, `wsl --unregister Ubuntu` in PowerShell does that. It **deletes all files in that Linux** for good, so copy what you need first."
+    }
+  ],
+  "change": [
+    {
+      "do": "Your terminal may start in a folder of Windows, such as `/mnt/c/Users/you`. Look with `pwd`, then go home.",
+      "then": "WSL shows your Windows drive under `/mnt/c`. Work in your Linux home: it is faster, and the rights work as they should.",
+      "commands": [
+        {
+          "run": "cd"
+        },
+        {
+          "run": "pwd",
+          "see": "/home/asha"
+        }
+      ]
+    },
+    {
+      "do": "Who else has a name on this computer? Look at the first lines of `/etc/passwd`.",
+      "then": "Most of them are no people. They are names for programs, and lesson 19 explains why.",
+      "commands": [
+        {
+          "run": "head -n 3 /etc/passwd",
+          "see": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nbin:x:2:2:bin:/bin:/usr/sbin/nologin"
+        }
+      ]
+    },
+    {
+      "do": "Try to make a file in `/etc`.",
+      "then": "You may read there, but not write. Only the administrator may. This protects the system from you, and from every program that you start.",
+      "commands": [
+        {
+          "run": "touch /etc/mine",
+          "see": "touch: cannot touch '/etc/mine': Permission denied"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "etc is not /etc",
+      "about": "Without the `/` in front, the shell looks for a folder `etc` in the place where you are.",
+      "commands": [
+        {
+          "run": "cd etc",
+          "see": "-bash: cd: etc: No such file or directory"
+        }
+      ],
+      "fix": "A path from the top of the tree starts with `/`.",
+      "fixed": [
+        {
+          "run": "cd /etc"
+        },
+        {
+          "run": "pwd",
+          "see": "/etc"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "You have just logged in to a Linux that you do not know. Find out:\n\n- which version of Ubuntu it is\n- which kind of processor it has\n- how many entries there are in `/etc`\n\nThen write the version into a file `system.txt` in your folder `practice`.",
+    "hints": [
+      "The version stands in `/etc/os-release`, in the line that starts with `VERSION_ID`.",
+      "`grep` finds the line, `>` puts it into a file, and `ls /etc | wc -l` counts."
+    ],
+    "commands": [
+      {
+        "run": "grep VERSION_ID /etc/os-release > system.txt"
+      },
+      {
+        "run": "uname -m",
+        "see": "x86_64"
+      },
+      {
+        "run": "ls /etc | wc -l",
+        "varies": true,
+        "see": "120"
+      }
+    ],
+    "proof": {
+      "run": "cat system.txt",
+      "see": "VERSION_ID=\"26.04\""
+    }
+  },
+  "check": [
+    {
+      "question": "Where are the settings of the system?",
+      "options": [
+        "In `/home`",
+        "In `/etc`",
+        "In `/tmp`"
+      ],
+      "answer": 1,
+      "why": "Most programs keep their settings there, as text files."
+    },
+    {
+      "question": "You type a password and see nothing. What is wrong?",
+      "options": [
+        "The keyboard",
+        "You must click first",
+        "Nothing, it is hidden on purpose"
+      ],
+      "answer": 2,
+      "why": "Linux does not even show how long the password is. Type it and press Enter."
+    },
+    {
+      "question": "What is Ubuntu?",
+      "options": [
+        "A distribution of Linux",
+        "A program for Windows",
+        "A server in a data centre"
+      ],
+      "answer": 0,
+      "why": "There are others, for example Debian and Fedora."
+    }
+  ]
+}

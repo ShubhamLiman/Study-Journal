@@ -1,0 +1,333 @@
+{
+  "id": "install-programs",
+  "remember": {
+    "from": "users-and-sudo",
+    "question": "Why does installing a program need `sudo`?",
+    "answer": "It writes into folders such as `/usr/bin`, and only root may do that."
+  },
+  "prepare": "mkdir -p ~/practice\ncd ~/practice",
+  "machines": [
+    "ubuntu"
+  ],
+  "online": true,
+  "fixed": "sudo sh -c \"rm -rf /var/lib/apt/lists/*\"",
+  "idea": "On Windows you look for a program on a website, download it and click through a window. On a Linux you ask the **package manager**. On Ubuntu it is called `apt`.\n\nA **package** is a program with everything that belongs to it. Thousands of them lie on the servers of Ubuntu, checked and signed. This store is called the **repository**.\n\nYour computer keeps a **list** of what the store has. `sudo apt update` fetches a fresh list. It installs nothing.\n\n`sudo apt install name` looks the package up in the list, downloads it, and puts the files in their places. If the program needs other packages, they come along.\n\n`sudo apt upgrade` brings everything that is installed to the newest version. Do it often: most break-ins use holes that were closed long ago.\n\n`apt remove` takes a program away again. The settings stay, `apt purge` takes them, too.",
+  "picture": "The repository is a big shop, and at home you have its catalogue. `apt update` brings you the new catalogue. `apt install` orders something from it. With an old catalogue you cannot order what is new.",
+  "words": [
+    {
+      "word": "package",
+      "meaning": "A program with all its files, ready to install."
+    },
+    {
+      "word": "repository",
+      "meaning": "The store on the internet where the packages lie."
+    },
+    {
+      "word": "apt update",
+      "meaning": "Fetch the new list. Changes no program."
+    },
+    {
+      "word": "apt upgrade",
+      "meaning": "Install the new versions."
+    },
+    {
+      "word": "dependency",
+      "meaning": "Another package that a program needs."
+    }
+  ],
+  "terminal": {
+    "view": "package",
+    "names": [
+      "figlet"
+    ],
+    "steps": [
+      {
+        "run": "figlet Hi",
+        "explain": "This program is not here yet. It draws big letters.",
+        "out": "-bash: figlet: command not found",
+        "exit": 127,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"figlet":{"listed":null,"installed":null}}
+      },
+      {
+        "run": "sudo apt install figlet",
+        "explain": "The list on this computer is empty, so `apt` does not know the name.",
+        "out": "Error: Unable to locate package figlet",
+        "exit": 100,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"figlet":{"listed":null,"installed":null}}
+      },
+      {
+        "run": "sudo apt update",
+        "explain": "Fetch the list from the servers of Ubuntu. Nothing is installed.",
+        "varies": true,
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "out": "Get:1 http://archive.ubuntu.com/ubuntu resolute InRelease [136 kB]\nGet:2 http://archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]\nGet:3 http://archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]\nGet:4 http://archive.ubuntu.com/ubuntu resolute/main amd64 Packages [1480 kB]\nGet:5 http://archive.ubuntu.com/ubuntu resolute/main Translation-en [524 kB]\nGet:6 http://archive.ubuntu.com/ubuntu resolute/universe amd64 Packages [16.0 MB]\nGet:7 http://archive.ubuntu.com/ubuntu resolute/universe Translation-en [6329 kB]\nGet:8 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages [1090 kB]\nGet:9 http://archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [239 kB]\nGet:10 http://archive.ubuntu.com/ubuntu resolute-updates/universe amd64 Packages [820 kB]\nGet:11 http://archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [187 kB]\nGet:12 http://archive.ubuntu.com/ubuntu resolute-security/main amd64 Packages [873 kB]\nGet:13 http://archive.ubuntu.com/ubuntu resolute-security/main Translation-en [192 kB]\nGet:14 http://archive.ubuntu.com/ubuntu resolute-security/universe amd64 Packages [631 kB]\nGet:15 http://archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [129 kB]\nFetched 28.9 MB in 10s (2984 kB/s)\n96 packages can be upgraded. Run 'apt list --upgradable' to see them.\nNotice: Some sources can be modernized. Run 'apt modernize-sources' to do so.",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":null}}
+      },
+      {
+        "run": "apt list figlet",
+        "explain": "Now it is on the list. The version stands behind the name.",
+        "varies": true,
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "out": "figlet/resolute 2.2.5-3.1 amd64",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":null}}
+      },
+      {
+        "run": "sudo apt install figlet",
+        "explain": "Download it and put its files in their places.",
+        "varies": true,
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "out": "Installing:\n  figlet\n\nSummary:\n  Upgrading: 0, Installing: 1, Removing: 0, Not Upgrading: 96\n  Download size: 138 kB\n  Space needed: 752 kB / 1023 GB available\n\nGet:1 http://archive.ubuntu.com/ubuntu resolute/universe amd64 figlet amd64 2.2.5-3.1 [138 kB]\nFetched 138 kB in 1s (169 kB/s)\n\nSelecting previously unselected package figlet.\n(Reading database ... 29814 files and directories currently installed.)\nPreparing to unpack .../figlet_2.2.5-3.1_amd64.deb ...\nUnpacking figlet (2.2.5-3.1) ...\nSetting up figlet (2.2.5-3.1) ...\nupdate-alternatives: using /usr/bin/figlet-utf8 to provide /usr/bin/figlet (figlet) in auto mode\nProcessing triggers for man-db (2.13.1-1build1) ...",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":"2.2.5-3.1"}}
+      },
+      {
+        "run": "figlet Hi",
+        "explain": "And it works, at once, without a restart.",
+        "out": " _   _ _\n| | | (_)\n| |_| | |\n|  _  | |\n|_| |_|_|",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":"2.2.5-3.1"}}
+      },
+      {
+        "run": "which figlet",
+        "explain": "The program lies in `/usr/bin`, one of the folders in your `PATH`.",
+        "out": "/usr/bin/figlet",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":"2.2.5-3.1"}}
+      },
+      {
+        "run": "dpkg -L figlet | head -n 8",
+        "explain": "All files of the package. This is why you never delete a program by hand.",
+        "varies": true,
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "out": "/.\n/etc\n/etc/emacs\n/etc/emacs/site-start.d\n/etc/emacs/site-start.d/50figlet.el\n/usr\n/usr/bin\n/usr/bin/chkfont",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":"2.2.5-3.1"}}
+      },
+      {
+        "run": "apt list --installed figlet",
+        "explain": "Ask if it is installed. Without a name you get all packages, and that is a long list.",
+        "varies": true,
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "out": "figlet/resolute,now 2.2.5-3.1 amd64 [installed]",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":"2.2.5-3.1"}}
+      },
+      {
+        "run": "sudo apt remove figlet",
+        "explain": "Take it away again. `apt` asks first, and you answer with `y`.",
+        "varies": true,
+        "answer": "y",
+        "exit": 0,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "out": "REMOVING:\n  figlet\n\nSummary:\n  Upgrading: 0, Installing: 0, Removing: 1, Not Upgrading: 96\n  Freed space: 752 kB\n\nContinue? [Y/n]  y\n\n(Reading database ... 29896 files and directories currently installed.)\nRemoving figlet (2.2.5-3.1) ...\nProcessing triggers for man-db (2.13.1-1build1) ...",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":null}}
+      },
+      {
+        "run": "which figlet",
+        "explain": "No answer and an exit code: it is gone. It is still on the list, so you can get it again.",
+        "out": "",
+        "exit": 1,
+        "cwd": "practice",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"figlet":{"listed":"2.2.5-3.1","installed":null}}
+      }
+    ],
+    "begin": {
+      "cwd": "practice",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": {"figlet":{"listed":null,"installed":null}}
+    }
+  },
+  "apart": [
+    {
+      "run": "sudo apt install -y jq",
+      "parts": [
+        {
+          "text": "sudo",
+          "meaning": "As root, because files go into the folders of the system."
+        },
+        {
+          "text": "apt",
+          "meaning": "The package manager of Ubuntu and Debian."
+        },
+        {
+          "text": "install",
+          "meaning": "What to do. Others are `update`, `upgrade`, `remove` and `search`."
+        },
+        {
+          "text": "-y",
+          "meaning": "Say yes to every question. You need it in scripts."
+        },
+        {
+          "text": "jq",
+          "meaning": "The name of the package."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "You know what you want, but not the name. Search: `apt search --names-only \"^figlet\"`",
+      "then": "`--names-only` looks only at the names. Without it you get everything that mentions the word somewhere.",
+      "commands": [
+        {
+          "run": "sudo apt update > /dev/null 2>&1"
+        },
+        {
+          "run": "apt search --names-only \"^figlet\"",
+          "varies": true,
+          "see": "figlet/resolute 2.2.5-3.1 amd64\n  Make large character ASCII banners out of ordinary text"
+        }
+      ]
+    },
+    {
+      "do": "What would be new? `apt list --upgradable` shows it after an `apt update`.",
+      "then": "`sudo apt upgrade` would install all of it. On your own practice Linux you can do that at any time.",
+      "commands": [
+        {
+          "run": "sudo apt update > /dev/null 2>&1"
+        },
+        {
+          "run": "apt list --upgradable 2> /dev/null | head -n 4",
+          "varies": true,
+          "see": "Listing...\napt/resolute-updates 3.2.2ubuntu0.1 amd64 [upgradable from: 3.2.0]\nbase-files/resolute-updates 14ubuntu6.3 amd64 [upgradable from: 14ubuntu6]\nbind9-dnsutils/resolute-updates,resolute-security 1:9.20.24-1ubuntu0.5 amd64 [upgradable from: 1:9.20.18-1ubuntu2]"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Unable to locate package",
+      "about": "Two reasons: your list is old, or the name is wrong.",
+      "commands": [
+        {
+          "run": "sudo apt install jq",
+          "see": "Error: Unable to locate package jq"
+        }
+      ],
+      "fix": "First `sudo apt update`. If it is still not found, search for the right name.",
+      "fixed": [
+        {
+          "run": "sudo apt update > /dev/null 2>&1"
+        },
+        {
+          "run": "sudo apt install -y jq > /dev/null 2>&1"
+        },
+        {
+          "run": "jq --version",
+          "see": "jq-1.8.1"
+        }
+      ]
+    },
+    {
+      "title": "Forgot sudo",
+      "about": "Without `sudo` you are not allowed to write into the folders of the system. The message talks about a lock file, and asks at the end: are you root?",
+      "commands": [
+        {
+          "run": "apt install figlet",
+          "see": "Error: Could not open lock file /var/lib/dpkg/lock-frontend - open (13: Permission denied)\nError: Unable to acquire the dpkg frontend lock (/var/lib/dpkg/lock-frontend), are you root?"
+        }
+      ],
+      "fix": "Put `sudo` in front. Quick way: `sudo !!` runs the last command again as root.",
+      "fixed": [
+        {
+          "run": "sudo apt update > /dev/null 2>&1"
+        },
+        {
+          "run": "sudo apt install -y figlet > /dev/null 2>&1"
+        },
+        {
+          "run": "figlet ok",
+          "see": "       _\n  ___ | | __\n / _ \\| |/ /\n| (_) |   <\n \\___/|_|\\_\\"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "`jq` reads JSON, the format in which most web services answer.\n\n- Install it.\n- Take the name out of `{\"name\": \"Asha\", \"age\": 31}`. The filter for that is `.name`.\n- Remove it again.",
+    "hints": [
+      "If the name is not found, one command is missing before the installation.",
+      "`echo` and a pipe bring the text to `jq`. Put the JSON in single quotes."
+    ],
+    "commands": [
+      {
+        "run": "sudo apt update > /dev/null 2>&1"
+      },
+      {
+        "run": "sudo apt install -y jq",
+        "varies": true,
+        "see": "Installing:\n  jq\n\nInstalling dependencies:\n  libjq1  libonig5\n\nSummary:\n  Upgrading: 0, Installing: 3, Removing: 0, Not Upgrading: 96\n  Download size: 395 kB\n  Space needed: 1183 kB / 1023 GB available\n\nGet:1 http://archive.ubuntu.com/ubuntu resolute/main amd64 libonig5 amd64 6.9.10-1build1 [174 kB]\nGet:2 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 libjq1 amd64 1.8.1-4ubuntu2.2 [148 kB]\nGet:3 http://archive.ubuntu.com/ubuntu resolute-updates/main amd64 jq amd64 1.8.1-4ubuntu2.2 [72.5 kB]\nFetched 395 kB in 1s (301 kB/s)\n\nSelecting previously unselected package libonig5:amd64.\n(Reading database ... 29814 files and directories currently installed.)\nPreparing to unpack .../libonig5_6.9.10-1build1_amd64.deb ...\nUnpacking libonig5:amd64 (6.9.10-1build1) ...\nSelecting previously unselected package libjq1:amd64.\nPreparing to unpack .../libjq1_1.8.1-4ubuntu2.2_amd64.deb ...\nUnpacking libjq1:amd64 (1.8.1-4ubuntu2.2) ...\nSelecting previously unselected package jq.\nPreparing to unpack .../jq_1.8.1-4ubuntu2.2_amd64.deb ...\nUnpacking jq (1.8.1-4ubuntu2.2) ...\nSetting up libonig5:amd64 (6.9.10-1build1) ...\nSetting up libjq1:amd64 (1.8.1-4ubuntu2.2) ...\nSetting up jq (1.8.1-4ubuntu2.2) ...\nProcessing triggers for man-db (2.13.1-1build1) ...\nProcessing triggers for libc-bin (2.43-2ubuntu2) ..."
+      },
+      {
+        "run": "echo '{\"name\": \"Asha\", \"age\": 31}' | jq .name",
+        "see": "\"Asha\""
+      },
+      {
+        "run": "sudo apt remove -y jq",
+        "varies": true,
+        "see": "The following packages were automatically installed and are no longer required:\n  libjq1  libonig5\nUse 'sudo apt autoremove' to remove them.\n\nREMOVING:\n  jq\n\nSummary:\n  Upgrading: 0, Installing: 0, Removing: 1, Not Upgrading: 96\n  Freed space: 125 kB\n\n\n(Reading database ... 29832 files and directories currently installed.)\nRemoving jq (1.8.1-4ubuntu2.2) ...\nProcessing triggers for man-db (2.13.1-1build1) ..."
+      }
+    ],
+    "check": "`jq` answered `\"Asha\"`, and at the end `which jq` finds nothing."
+  },
+  "check": [
+    {
+      "question": "What does `sudo apt update` change?",
+      "options": [
+        "All programs get their newest version",
+        "Only the list of packages",
+        "The version of Ubuntu"
+      ],
+      "answer": 1,
+      "why": "`apt upgrade` is the one that installs new versions."
+    },
+    {
+      "question": "Where does `apt install` get a program from?",
+      "options": [
+        "From the website of the program",
+        "From your PATH",
+        "From the repository of Ubuntu"
+      ],
+      "answer": 2,
+      "why": "The packages there are signed, so `apt` notices if somebody changed them."
+    },
+    {
+      "question": "What is a dependency?",
+      "options": [
+        "Another package that a program needs",
+        "A program that is too old",
+        "The price of a program"
+      ],
+      "answer": 0,
+      "why": "`apt` installs dependencies by itself."
+    }
+  ]
+}

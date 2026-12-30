@@ -1,0 +1,441 @@
+{
+  "id": "permissions",
+  "remember": {
+    "from": "get-a-linux",
+    "question": "Why can you not make a file in `/etc`?",
+    "answer": "You may read there, but only the administrator may write."
+  },
+  "prepare": "sudo groupadd -f shop\nid mira 2> /dev/null || sudo useradd -m -s /bin/bash -G shop mira\nid tom 2> /dev/null || sudo useradd -m -s /bin/bash tom\nsudo mkdir -p /srv/shop\nsudo chown $USER:shop /srv/shop\nsudo chmod 755 /srv/shop\ncd /srv/shop\necho \"open on Sunday\" > plan.txt\nsudo chown $USER:shop plan.txt\nchmod 644 plan.txt",
+  "machines": [
+    "ubuntu"
+  ],
+  "fixed": "touch -d \"2026-12-01 10:00\" plan.txt; touch -d \"2026-12-01 10:00\" .",
+  "idea": "Every file has an **owner** and a **group**. Linux asks three questions, always in this order:\n\n- Are you the owner? Then the rights of the owner count.\n- If not, are you in the group? Then the rights of the group count.\n- If not, you are one of the **others**.\n\nFor each of the three there are three rights: `r` read, `w` write (change), `x` run it as a program. That makes nine switches, and `ls -l` shows them as `rw-r--r--`.\n\nAs a number, `r` counts 4, `w` counts 2 and `x` counts 1. Add them for each of the three. So `640` is: the owner 4+2, the group 4, the others nothing.\n\n**For a folder the letters mean something else.** `r` lets you list the names in it, `w` lets you add and delete files, and `x` lets you go in. Without `x`, everything inside is out of reach.\n\n`chmod` moves the switches. `chown` gives a file to another owner, and for that you need the administrator, so there is a `sudo` in front.",
+  "picture": "A file is a room with three keyholes: one for the owner, one for the team, one for everybody else. You always use the first one that fits you, even when another one would open more.",
+  "words": [
+    {
+      "word": "owner",
+      "meaning": "The person a file belongs to. Mostly the one who made it."
+    },
+    {
+      "word": "group",
+      "meaning": "A list of people who share something."
+    },
+    {
+      "word": "chmod",
+      "meaning": "Change the rights of a file."
+    },
+    {
+      "word": "chown",
+      "meaning": "Change the owner or the group."
+    },
+    {
+      "word": "640",
+      "meaning": "Owner reads and writes, group reads, others nothing."
+    }
+  ],
+  "terminal": {
+    "view": "rights",
+    "names": [
+      "asha",
+      "mira",
+      "tom"
+    ],
+    "files": ["/srv/shop/plan.txt","/srv/shop"],
+    "steps": [
+      {
+        "run": "ls -l",
+        "explain": "After the first letter: `rw-` for the owner, `r--` for the group, `r--` for the others.",
+        "out": "total 4\n-rw-r--r-- 1 asha shop 15 Dec  1 10:00 plan.txt",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"644","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"r--","tom":"r--"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "chmod 640 plan.txt",
+        "explain": "6 is 4+2, 4 is reading, 0 is nothing. The others are out now.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "ls -l plan.txt",
+        "explain": "The last three places are empty. Mira is in the group `shop`, Tom is not.",
+        "out": "-rw-r----- 1 asha shop 15 Dec  1 10:00 plan.txt",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "sudo -u mira cat plan.txt",
+        "explain": "`sudo -u mira` runs a command as Mira. She is in the group, so she may read.",
+        "out": "open on Sunday",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "sudo -u tom cat plan.txt",
+        "explain": "Tom is one of the others. This is the message you will see often in your life.",
+        "out": "cat: plan.txt: Permission denied",
+        "exit": 1,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "chmod g+w plan.txt",
+        "explain": "With letters you change one switch and leave the rest: the group (`g`) gets (`+`) writing.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"660","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "chmod 600 plan.txt",
+        "explain": "Only you. This is right for passwords and keys.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"600","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "sudo -u mira cat plan.txt",
+        "explain": "Now Mira is out, too, although she is in the group.",
+        "out": "cat: plan.txt: Permission denied",
+        "exit": 1,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"600","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "chmod 640 plan.txt",
+        "explain": "Back to: I write, the team reads.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+      },
+      {
+        "run": "chmod 750 .",
+        "explain": "Now the folder itself, `.`. The others may no longer go in.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"750","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"---","tom":"---"}}]}
+      },
+      {
+        "run": "sudo -u tom ls /srv/shop",
+        "explain": "Without `x` on the folder, Tom does not even see the names.",
+        "out": "ls: cannot open directory '/srv/shop': Permission denied",
+        "exit": 2,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"---","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"750","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"---","tom":"---"}}]}
+      },
+      {
+        "run": "sudo chown mira plan.txt",
+        "explain": "Give the file to Mira. Now she may write, and you are only one of the others.",
+        "out": "",
+        "exit": 0,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"mira","group":"shop","can":{"asha":"---","mira":"rw-","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"750","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"---","tom":"---"}}]}
+      },
+      {
+        "run": "cat plan.txt",
+        "explain": "You gave it away, and you are not in the group. So Linux says no, to you as well.",
+        "out": "cat: plan.txt: Permission denied",
+        "exit": 1,
+        "cwd": "/srv/shop",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"640","owner":"mira","group":"shop","can":{"asha":"---","mira":"rw-","tom":"---"}},{"path":"/srv/shop","kind":"folder","mode":"750","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"---","tom":"---"}}]}
+      }
+    ],
+    "begin": {
+      "cwd": "/srv/shop",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop"],"login":true},{"name":"tom","groups":["tom"],"login":true}],"files":[{"path":"/srv/shop/plan.txt","kind":"file","mode":"644","owner":"asha","group":"shop","can":{"asha":"rw-","mira":"r--","tom":"r--"}},{"path":"/srv/shop","kind":"folder","mode":"755","owner":"asha","group":"shop","can":{"asha":"rwx","mira":"r-x","tom":"r-x"}}]}
+    }
+  },
+  "apart": [
+    {
+      "run": "chmod 640 plan.txt",
+      "parts": [
+        {
+          "text": "chmod",
+          "meaning": "Change the rights (\"change mode\")."
+        },
+        {
+          "text": "640",
+          "meaning": "One digit each for owner, group and others. 4 read, 2 write, 1 run."
+        },
+        {
+          "text": "plan.txt",
+          "meaning": "The file."
+        }
+      ]
+    },
+    {
+      "run": "sudo chown asha:shop plan.txt",
+      "parts": [
+        {
+          "text": "sudo",
+          "meaning": "As the administrator. You cannot give files away without it."
+        },
+        {
+          "text": "chown",
+          "meaning": "Change the owner."
+        },
+        {
+          "text": "asha:shop",
+          "meaning": "The new owner, a colon, the new group."
+        },
+        {
+          "text": "plan.txt",
+          "meaning": "The file."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "rights",
+    "text": "Move the switches and watch who may do what.",
+    "file": {
+      "name": "plan.txt",
+      "kind": "file",
+      "owner": "asha",
+      "group": "shop",
+      "mode": "644"
+    },
+    "people": [
+      {
+        "name": "asha",
+        "groups": [
+          "asha"
+        ]
+      },
+      {
+        "name": "mira",
+        "groups": [
+          "mira",
+          "shop"
+        ]
+      },
+      {
+        "name": "tom",
+        "groups": [
+          "tom"
+        ]
+      }
+    ],
+    "goals": [
+      {
+        "text": "Asha writes, Mira only reads, Tom sees nothing.",
+        "want": {
+          "asha": "rw-",
+          "mira": "r--",
+          "tom": "---"
+        }
+      },
+      {
+        "text": "It is a secret: only Asha may read and write.",
+        "want": {
+          "asha": "rw-",
+          "mira": "---",
+          "tom": "---"
+        }
+      },
+      {
+        "text": "It is a script: Asha may do everything, the two others may read it and run it.",
+        "want": {
+          "asha": "rwx",
+          "mira": "r-x",
+          "tom": "r-x"
+        }
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Look at the folder itself, not at what is in it: `ls -ld .`",
+      "then": "The `d` in front means directory, another word for folder. Here `rwxr-xr-x`: everybody may go in, only you may add files.",
+      "commands": [
+        {
+          "run": "ls -ld .",
+          "see": "drwxr-xr-x 2 asha shop 4096 Dec  1 10:00 ."
+        }
+      ]
+    },
+    {
+      "do": "Take the reading right from yourself with `chmod u-r plan.txt`, and read the file.",
+      "then": "Yes, you can lock yourself out. But the owner may always move the switches back.",
+      "commands": [
+        {
+          "run": "chmod u-r plan.txt"
+        },
+        {
+          "run": "cat plan.txt",
+          "see": "cat: plan.txt: Permission denied"
+        },
+        {
+          "run": "chmod u+r plan.txt"
+        },
+        {
+          "run": "cat plan.txt",
+          "see": "open on Sunday"
+        }
+      ]
+    },
+    {
+      "do": "Ask for the rights as a number: `stat -c \"%a %U %G %n\" *`",
+      "then": "Handy when you want to compare many files: number, owner, group, name.",
+      "commands": [
+        {
+          "run": "stat -c \"%a %U %G %n\" *",
+          "see": "644 asha shop plan.txt"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "chmod 777 against \"Permission denied\"",
+      "about": "You read this advice everywhere. It works, because now **everybody** may do **everything** with the file: every user, and every program that somebody has broken into.",
+      "before": "chmod 600 plan.txt",
+      "commands": [
+        {
+          "run": "chmod 777 plan.txt"
+        },
+        {
+          "run": "ls -l plan.txt",
+          "see": "-rwxrwxrwx 1 asha shop 15 Dec  1 10:00 plan.txt"
+        },
+        {
+          "run": "sudo -u tom sh -c \"echo closed > plan.txt\""
+        },
+        {
+          "run": "cat plan.txt",
+          "see": "closed"
+        }
+      ],
+      "fix": "Ask who needs what, and give only that. Here the group should read.",
+      "fixed": [
+        {
+          "run": "chmod 640 plan.txt"
+        },
+        {
+          "run": "sudo -u tom sh -c \"echo closed > plan.txt\"",
+          "see": "sh: 1: cannot create plan.txt: Permission denied"
+        },
+        {
+          "run": "sudo -u mira cat plan.txt",
+          "see": "open on Sunday"
+        }
+      ]
+    },
+    {
+      "title": "A script without x",
+      "about": "You wrote a script and want to start it. You may read it, but not run it.",
+      "before": "echo \"echo hello\" > hello.sh",
+      "commands": [
+        {
+          "run": "./hello.sh",
+          "see": "-bash: ./hello.sh: Permission denied"
+        }
+      ],
+      "fix": "Give yourself the right to run it. Then it works.",
+      "fixed": [
+        {
+          "run": "chmod u+x hello.sh"
+        },
+        {
+          "run": "./hello.sh",
+          "see": "hello"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "- Make a file `salary.txt` that only you can read and change.\n- Make a folder `team` for the group `shop`. The group may do everything in it, the others nothing.",
+    "hints": [
+      "For the file you need two digits that are 0. For the folder the group needs `r`, `w` and `x`.",
+      "A new folder belongs to your own group. `sudo chown :shop team` changes only the group."
+    ],
+    "commands": [
+      {
+        "run": "echo \"secret\" > salary.txt"
+      },
+      {
+        "run": "chmod 600 salary.txt"
+      },
+      {
+        "run": "mkdir team"
+      },
+      {
+        "run": "sudo chown :shop team"
+      },
+      {
+        "run": "chmod 770 team"
+      }
+    ],
+    "proof": {
+      "run": "stat -c \"%a %G %n\" salary.txt team",
+      "see": "600 asha salary.txt\n770 shop team"
+    }
+  },
+  "check": [
+    {
+      "question": "What does `chmod 750` give to the group?",
+      "options": [
+        "Everything",
+        "Read and run, but not write",
+        "Only read"
+      ],
+      "answer": 1,
+      "why": "The middle digit is for the group. 5 is 4+1: read and run."
+    },
+    {
+      "question": "You are the owner, with `---`. The group has `rw-`, and you are in it. May you read?",
+      "options": [
+        "No",
+        "Yes, through the group"
+      ],
+      "answer": 0,
+      "why": "The first question that fits decides. You are the owner, so only the rights of the owner count."
+    },
+    {
+      "question": "What does `x` mean for a folder?",
+      "options": [
+        "You may run it",
+        "You may delete it",
+        "You may go in"
+      ],
+      "answer": 2,
+      "why": "Without it, nothing inside can be reached."
+    }
+  ]
+}

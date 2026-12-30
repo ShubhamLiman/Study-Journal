@@ -7,7 +7,7 @@ function marked(text, mark) {
   return text.split(new RegExp(`(${mark.map(escape).join('|')})`, 'gi')).map((p, i) => (i % 2 ? <mark key={i} className="rounded-sm bg-medium/30 text-inherit">{p}</mark> : p));
 }
 
-// Subset: paragraphs (blank-line separated), `code`, **bold**, "- " bullets.
+// Subset: paragraphs (blank-line separated), `code`, **bold**, "- " bullets, "1. " numbered lists.
 function inline(text, mark) {
   const parts = String(text).split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((p, i) => {
@@ -42,6 +42,13 @@ export default function MiniMarkdown({ text, className = '' }) {
             <ul key={i} className="list-disc space-y-1 pl-5 marker:text-dim">
               {lines.map((l, j) => <li key={j}>{inline(l.replace(/^\s*- /, ''))}</li>)}
             </ul>
+          );
+        }
+        if (lines.every((l) => /^\d+\. /.test(l))) {
+          return (
+            <ol key={i} start={parseInt(block, 10)} className="list-decimal space-y-1 pl-6 marker:text-muted">
+              {lines.map((l, j) => <li key={j}>{inline(l.replace(/^\d+\. /, ''))}</li>)}
+            </ol>
           );
         }
         // mixed: paragraph lines followed by bullets

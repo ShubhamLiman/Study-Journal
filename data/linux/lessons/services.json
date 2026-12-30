@@ -1,0 +1,363 @@
+{
+  "id": "services",
+  "remember": {
+    "from": "ssh",
+    "question": "Which of the two keys stays on your laptop?",
+    "answer": "The private one, `id_ed25519`. The one with `.pub` goes onto the servers."
+  },
+  "prepare": "id shop 2> /dev/null || sudo useradd --system --shell /usr/sbin/nologin shop\nsudo mkdir -p /opt/shop\nsudo tee /opt/shop/shop.py > /dev/null << 'END'\nimport http.server, os\n\nclass Shop(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        if self.path == \"/crash\":\n            print(\"something broke\", flush=True)\n            os._exit(1)\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"The shop is open.\\n\")\n\n    def log_message(self, *args):\n        print(\"visitor asks for\", self.path, flush=True)\n\nprint(\"the shop opens on port 8080\", flush=True)\nhttp.server.HTTPServer((\"\", 8080), Shop).serve_forever()\nEND\nmkdir -p ~/work\ncd ~/work\ncat > shop.service << 'END'\n[Unit]\nDescription=The shop\n\n[Service]\nUser=shop\nExecStart=/usr/bin/python3 /opt/shop/shop.py\nRestart=on-failure\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target\nEND",
+  "machines": [
+    "ubuntu"
+  ],
+  "idea": "You started a program with `&`. When you log out, or when it crashes at night, it is gone. On a server that is not good enough.\n\nA program that runs all the time without a window is called a **service**. On Ubuntu a program called **systemd** looks after them. It is process 1, the first one that starts.\n\nYou tell systemd about your program in a small text file, the **unit file**. It says what to start, under which user, and what to do after a crash. Then you give orders with `systemctl`:\n\n- `start` and `stop`: now.\n- `enable` and `disable`: with every start of the computer.\n- `restart`: stop and start, for example after a change.\n- `status`: how is it?\n\nWhat the program prints does not go to a screen, because there is none. systemd collects it in the **journal**, and `journalctl -u name` shows it.\n\nWith `Restart=on-failure`, systemd starts the program again after a crash.",
+  "picture": "systemd is a caretaker. You give them a card for each machine: how to switch it on, who works on it, what to do when it stops. From then on they look after it, also at night.",
+  "words": [
+    {
+      "word": "service",
+      "meaning": "A program that runs all the time, without a window."
+    },
+    {
+      "word": "systemd",
+      "meaning": "The program that looks after all services."
+    },
+    {
+      "word": "unit file",
+      "meaning": "The card for one service. It ends with `.service`."
+    },
+    {
+      "word": "enable",
+      "meaning": "Start it whenever the computer starts."
+    },
+    {
+      "word": "journal",
+      "meaning": "Where systemd keeps what the services print."
+    }
+  ],
+  "terminal": {
+    "view": "service",
+    "names": [
+      "shop"
+    ],
+    "steps": [
+      {
+        "run": "cat shop.service",
+        "explain": "The card: what to start, as which user, and what to do after a crash.",
+        "out": "[Unit]\nDescription=The shop\n\n[Service]\nUser=shop\nExecStart=/usr/bin/python3 /opt/shop/shop.py\nRestart=on-failure\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "sudo cp shop.service /etc/systemd/system/",
+        "explain": "Your own unit files belong into this folder.",
+        "out": "",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"inactive","sub":"dead","enabled":false,"restarts":0,"pid":0,"result":"success","code":0}}
+      },
+      {
+        "run": "sudo systemctl daemon-reload",
+        "explain": "Tell systemd to read its files again. You need this after every change of a unit file.",
+        "out": "",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"inactive","sub":"dead","enabled":false,"restarts":0,"pid":0,"result":"success","code":0}}
+      },
+      {
+        "run": "sudo systemctl start shop",
+        "explain": "Start it now. No answer means that it worked.",
+        "out": "",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":false,"restarts":0,"pid":226,"result":"success","code":0}}
+      },
+      {
+        "run": "sleep 1; curl localhost:8080",
+        "explain": "The shop answers.",
+        "out": "The shop is open.",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":false,"restarts":0,"pid":226,"result":"success","code":0}}
+      },
+      {
+        "run": "systemctl status shop",
+        "explain": "Green or not? `active (running)` is what you want. Below are the last lines of the journal.",
+        "varies": true,
+        "out": "● shop.service - The shop\n     Loaded: loaded (/etc/systemd/system/shop.service; disabled; preset: enabled)\n     Active: active (running) since Wed 2026-12-30 06:18:04 UTC; 1s ago\n Invocation: 22456bd17c174b039a3474ce5dac6b9d\n   Main PID: 226 (python3)\n      Tasks: 1 (limit: 11926)\n     Memory: 9.1M (peak: 9.2M)\n        CPU: 40ms\n     CGroup: /system.slice/shop.service\n             └─226 /usr/bin/python3 /opt/shop/shop.py\n\nDec 30 06:18:04 ubuntu systemd[1]: Started shop.service - The shop.\nDec 30 06:18:04 ubuntu python3[226]: the shop opens on port 8080\nDec 30 06:18:05 ubuntu python3[226]: visitor asks for /",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":false,"restarts":0,"pid":226,"result":"success","code":0}}
+      },
+      {
+        "run": "sudo systemctl enable shop",
+        "explain": "And from now on also with every start of the computer.",
+        "out": "Created symlink '/etc/systemd/system/multi-user.target.wants/shop.service' → '/etc/systemd/system/shop.service'.",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":0,"pid":226,"result":"success","code":0}}
+      },
+      {
+        "run": "curl localhost:8080/crash",
+        "explain": "This page makes the program crash, on purpose.",
+        "varies": true,
+        "out": "curl: (52) Empty reply from server",
+        "exit": 52,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"activating","sub":"auto-restart","enabled":true,"restarts":0,"pid":0,"result":"exit-code","code":1}}
+      },
+      {
+        "run": "systemctl is-active shop",
+        "explain": "`activating`: systemd has noticed it and waits 2 seconds.",
+        "out": "activating",
+        "exit": 3,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"activating","sub":"auto-restart","enabled":true,"restarts":0,"pid":0,"result":"exit-code","code":1}}
+      },
+      {
+        "run": "sleep 3; curl localhost:8080",
+        "explain": "It runs again, and nobody had to get up.",
+        "out": "The shop is open.",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":1,"pid":336,"result":"success","code":0}}
+      },
+      {
+        "run": "journalctl -u shop -n 8 -o cat",
+        "explain": "The whole story from the journal: visitor, crash, new start. `-f` would go on showing new lines.",
+        "out": "visitor asks for /\nsomething broke\nshop.service: Main process exited, code=exited, status=1/FAILURE\nshop.service: Failed with result 'exit-code'.\nshop.service: Scheduled restart job, restart counter is at 1.\nStarted shop.service - The shop.\nthe shop opens on port 8080\nvisitor asks for /",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":1,"pid":336,"result":"success","code":0}}
+      },
+      {
+        "run": "sudo systemctl stop shop",
+        "explain": "If you stop it yourself, it stays off. systemd starts it again only after a crash.",
+        "out": "",
+        "exit": 0,
+        "cwd": "work",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"shop":{"active":"inactive","sub":"dead","enabled":true,"restarts":1,"pid":0,"result":"success","code":15}}
+      }
+    ],
+    "begin": {
+      "cwd": "work",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": {"shop":null}
+    }
+  },
+  "apart": [
+    {
+      "run": "journalctl -u shop -n 50 -f",
+      "parts": [
+        {
+          "text": "journalctl",
+          "meaning": "Read the journal of systemd."
+        },
+        {
+          "text": "-u shop",
+          "meaning": "Only this service (\"unit\")."
+        },
+        {
+          "text": "-n 50",
+          "meaning": "The last 50 lines."
+        },
+        {
+          "text": "-f",
+          "meaning": "Stay and show new lines as they come (\"follow\"). Leave with `Ctrl` and `C`."
+        }
+      ]
+    },
+    {
+      "run": "sudo systemctl enable --now shop",
+      "parts": [
+        {
+          "text": "sudo",
+          "meaning": "As root."
+        },
+        {
+          "text": "systemctl",
+          "meaning": "Give systemd an order."
+        },
+        {
+          "text": "enable",
+          "meaning": "With every start of the computer."
+        },
+        {
+          "text": "--now",
+          "meaning": "And also right now. Two orders in one."
+        },
+        {
+          "text": "shop",
+          "meaning": "The name of the unit file, without `.service`."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Look who the program is: `ps -o user,args -C python3`",
+      "then": "It runs as `shop`, not as you and not as root. That is the line `User=shop`.",
+      "commands": [
+        {
+          "run": "sudo cp shop.service /etc/systemd/system/; sudo systemctl daemon-reload; sudo systemctl start shop"
+        },
+        {
+          "run": "sleep 1; ps -o user,args -C python3",
+          "see": "USER     COMMAND\nshop     /usr/bin/python3 /opt/shop/shop.py"
+        }
+      ]
+    },
+    {
+      "do": "Linux itself is made of services, too. Look at one of them: `systemctl cat cron`",
+      "then": "The same kind of card as yours, only longer. `systemctl list-units --type=service` lists all of them. Leave a long list with `q`.",
+      "commands": [
+        {
+          "run": "systemctl cat cron | grep -E \"Description|ExecStart|Restart\"",
+          "varies": true,
+          "see": "Description=Regular background program processing daemon\nExecStart=/usr/sbin/cron -f -P $EXTRA_OPTS\nRestart=on-failure"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "start without enable",
+      "about": "Everything works, for weeks. Then the server restarts after an update, and your program does not come back.",
+      "before": "sudo cp shop.service /etc/systemd/system/\nsudo systemctl daemon-reload",
+      "commands": [
+        {
+          "run": "sudo systemctl start shop"
+        },
+        {
+          "run": "systemctl is-active shop",
+          "see": "active"
+        },
+        {
+          "run": "systemctl is-enabled shop",
+          "see": "disabled"
+        }
+      ],
+      "fix": "`enable --now` does both. Check with `is-enabled`.",
+      "fixed": [
+        {
+          "run": "sudo systemctl enable --now shop",
+          "see": "Created symlink '/etc/systemd/system/multi-user.target.wants/shop.service' → '/etc/systemd/system/shop.service'."
+        },
+        {
+          "run": "systemctl is-enabled shop",
+          "see": "enabled"
+        }
+      ]
+    },
+    {
+      "title": "A wrong path in ExecStart",
+      "about": "You typed `/usr/bin/pyton3`. `start` says nothing about it, but the service is not running.",
+      "before": "sed -i 's/python3/pyton3/' shop.service\nsudo cp shop.service /etc/systemd/system/\nsudo systemctl daemon-reload",
+      "commands": [
+        {
+          "run": "sudo systemctl start shop; sleep 1"
+        },
+        {
+          "run": "journalctl -u shop -o cat | grep -m 1 \"Unable to\"",
+          "see": "shop.service: Unable to locate executable '/usr/bin/pyton3': No such file or directory"
+        }
+      ],
+      "fix": "After every `start`, look at `status` and the journal. Correct the file, read it again, start again.",
+      "fixed": [
+        {
+          "run": "sudo sed -i 's/pyton3/python3/' /etc/systemd/system/shop.service"
+        },
+        {
+          "run": "sudo systemctl daemon-reload; sudo systemctl restart shop; sleep 1"
+        },
+        {
+          "run": "systemctl is-active shop",
+          "see": "active"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Write a unit file `web.service` for the command `/usr/bin/python3 -m http.server 8090 --directory /srv`.\n\n- It should run as the user `shop` and come back after a crash.\n- It should run now, and after every start of the computer.",
+    "hints": [
+      "Copy `shop.service` and change two lines.",
+      "Three commands follow: `cp` to the right folder, `daemon-reload`, `enable --now`."
+    ],
+    "commands": [
+      {
+        "run": "nano web.service",
+        "write": "[Unit]\nDescription=Files of srv\n\n[Service]\nUser=shop\nExecStart=/usr/bin/python3 -m http.server 8090 --directory /srv\nRestart=on-failure\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target"
+      },
+      {
+        "run": "sudo cp web.service /etc/systemd/system/"
+      },
+      {
+        "run": "sudo systemctl daemon-reload"
+      },
+      {
+        "run": "sudo systemctl enable --now web",
+        "see": "Created symlink '/etc/systemd/system/multi-user.target.wants/web.service' → '/etc/systemd/system/web.service'."
+      }
+    ],
+    "proof": {
+      "run": "sleep 1; systemctl is-active web; systemctl is-enabled web; curl -sI localhost:8090 | head -n 1",
+      "see": "active\nenabled\nHTTP/1.0 200 OK"
+    }
+  },
+  "check": [
+    {
+      "question": "What does `systemctl enable shop` do?",
+      "options": [
+        "It starts the shop now",
+        "It starts the shop with every start of the computer",
+        "It gives the shop more rights"
+      ],
+      "answer": 1,
+      "why": "For both at once there is `enable --now`."
+    },
+    {
+      "question": "Your service crashed. Where do you read why?",
+      "options": [
+        "`journalctl -u shop`",
+        "`cat shop.service`",
+        "`ls /var/shop`"
+      ],
+      "answer": 0,
+      "why": "systemd keeps everything the program printed there."
+    },
+    {
+      "question": "You changed the unit file, but nothing is different. What did you forget?",
+      "options": [
+        "`apt update`",
+        "To log in again",
+        "`systemctl daemon-reload`, and then a restart"
+      ],
+      "answer": 2,
+      "why": "systemd reads the files only when you tell it to."
+    }
+  ]
+}

@@ -1,0 +1,412 @@
+{
+  "id": "something-is-wrong",
+  "remember": {
+    "from": "services",
+    "question": "Where do you read what a service printed?",
+    "answer": "In the journal: `journalctl -u name`."
+  },
+  "prepare": "id shop 2> /dev/null || sudo useradd --system --shell /usr/sbin/nologin shop\nsudo mkdir -p /opt/shop /etc/shop /var/lib/shop\nsudo chown shop /var/lib/shop\nsudo tee /opt/shop/shop.py > /dev/null << 'END'\nimport http.server, sys\n\nclass Shop(http.server.BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(b\"The shop is open.\\n\")\n\n    def log_message(self, *args):\n        pass\n\ntry:\n    settings = dict(line.strip().split(\"=\") for line in open(\"/etc/shop/shop.conf\"))\n    with open(\"/var/lib/shop/orders.txt\", \"a\") as orders:\n        orders.write(\"the shop opens\\n\")\n    server = http.server.HTTPServer((\"\", int(settings[\"port\"])), Shop)\nexcept Exception as error:\n    print(\"cannot start:\", error, flush=True)\n    sys.exit(1)\nprint(\"the shop is open\", flush=True)\nserver.serve_forever()\nEND\necho \"port=8080\" | sudo tee /etc/shop/shop.conf > /dev/null\nsudo chown root:root /etc/shop/shop.conf\nsudo chmod 600 /etc/shop/shop.conf\nsudo tee /etc/systemd/system/shop.service > /dev/null << 'END'\n[Unit]\nDescription=The shop\n\n[Service]\nUser=shop\nExecStart=/usr/bin/python3 /opt/shop/shop.py\n\n[Install]\nWantedBy=multi-user.target\nEND\nsudo systemctl daemon-reload\nsudo systemctl restart shop\nsleep 1",
+  "machines": [
+    "ubuntu"
+  ],
+  "idea": "\"The website is down.\" Now you need a clear head. Beginners try things at random, and make a second problem out of the first. Ask instead, always in the same order, and change **nothing** until you know the cause:\n\n1. **Does it run?** `systemctl status shop`\n2. **What does it say?** `journalctl -u shop -n 20`. In most cases the answer stands here.\n3. **Does it listen?** `ss -tlnp`\n4. **Is the disk full?** `df -h`\n5. **Is there memory left?** `free -h`\n6. **May it read its files?** `ls -l`, as in lesson 18.\n\nWhen you know the cause, change one thing. Then test again.\n\nSome work comes back every day, for example a backup at night. For that there is `cron`. `crontab -e` opens your list. Each line has five fields (minute, hour, day, month, day of the week) and the command. A `*` means \"every\". So `0 3 * * *` is: every night at 3:00.",
+  "picture": "A doctor does not start with the operation. First come the questions, always the same ones: where does it hurt, since when, do you have a fever? After a few answers most causes are out.",
+  "words": [
+    {
+      "word": "symptom",
+      "meaning": "What you see from outside: \"it does not answer\"."
+    },
+    {
+      "word": "cause",
+      "meaning": "Why it is so. Only this is worth changing."
+    },
+    {
+      "word": "cron",
+      "meaning": "Runs commands at fixed times."
+    },
+    {
+      "word": "crontab",
+      "meaning": "Your list for cron."
+    }
+  ],
+  "terminal": {
+    "view": "questions",
+    "questions": [
+      {
+        "ask": "Does it run?",
+        "run": "systemctl status shop"
+      },
+      {
+        "ask": "What does it say?",
+        "run": "journalctl -u shop -n 20"
+      },
+      {
+        "ask": "Does it listen?",
+        "run": "ss -tlnp"
+      },
+      {
+        "ask": "Is the disk full?",
+        "run": "df -h"
+      },
+      {
+        "ask": "Is there memory left?",
+        "run": "free -h"
+      },
+      {
+        "ask": "May it read its files?",
+        "run": "ls -l /etc/shop"
+      }
+    ],
+    "steps": [
+      {
+        "run": "curl localhost:8080",
+        "explain": "The symptom: refused. So the computer is there, but nobody waits behind the door.",
+        "out": "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Could not connect to server",
+        "exit": 7,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "systemctl status shop | head -n 3",
+        "explain": "Question 1. It is `failed`: it started and ended with an error.",
+        "varies": true,
+        "at": 0,
+        "says": "No, it failed.",
+        "good": false,
+        "out": "× shop.service - The shop\n     Loaded: loaded (/etc/systemd/system/shop.service; disabled; preset: enabled)\n     Active: failed (Result: exit-code) since Wed 2026-12-30 06:18:14 UTC; 956ms ago",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "journalctl -u shop -n 3 -o cat",
+        "explain": "Question 2. The program says it itself: it may not read its settings.",
+        "at": 1,
+        "says": "Permission denied for shop.conf.",
+        "good": false,
+        "out": "cannot start: [Errno 13] Permission denied: '/etc/shop/shop.conf'\nshop.service: Main process exited, code=exited, status=1/FAILURE\nshop.service: Failed with result 'exit-code'.",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "ss -tln | grep 8080",
+        "explain": "Question 3. No line, so nobody listens. That fits: the program is not running.",
+        "at": 2,
+        "says": "No. That follows from question 1.",
+        "good": false,
+        "out": "",
+        "exit": 1,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "df -h /",
+        "explain": "Question 4. Plenty of room. The disk is not the cause.",
+        "varies": true,
+        "at": 3,
+        "says": "No, there is room.",
+        "good": true,
+        "out": "Filesystem      Size  Used Avail Use% Mounted on\noverlay        1007G  2.7G  954G   1% /",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "free -h",
+        "explain": "Question 5. Enough memory is available, too.",
+        "varies": true,
+        "at": 4,
+        "says": "Yes, enough.",
+        "good": true,
+        "out": "               total        used        free      shared  buff/cache   available\nMem:           9.7Gi       818Mi       8.0Gi       4.9Mi       1.1Gi       8.9Gi\nSwap:          4.0Gi          0B       4.0Gi",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "ls -l /etc/shop",
+        "explain": "Question 6. Only root may read the file. The program runs as `shop`. There is the cause.",
+        "varies": true,
+        "at": 5,
+        "says": "No, only root may.",
+        "good": false,
+        "out": "total 4\n-rw------- 1 root root 10 Dec 30 06:18 shop.conf",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "sudo chgrp shop /etc/shop/shop.conf",
+        "explain": "Now change one thing: the file belongs to the group `shop`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "sudo chmod 640 /etc/shop/shop.conf",
+        "explain": "And the group may read it. Not 777: the settings may hold passwords.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "sudo systemctl restart shop",
+        "explain": "Start it again.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      },
+      {
+        "run": "sleep 1; curl localhost:8080",
+        "explain": "Test exactly what was broken at the start. It works.",
+        "out": "The shop is open.",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu"
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "user": "asha",
+      "host": "ubuntu"
+    }
+  },
+  "apart": [
+    {
+      "run": "0 3 * * * /home/asha/backup.sh photos",
+      "parts": [
+        {
+          "text": "0",
+          "meaning": "Minute 0."
+        },
+        {
+          "text": "3",
+          "meaning": "Hour 3, at night."
+        },
+        {
+          "text": "*",
+          "meaning": "Every day of the month."
+        },
+        {
+          "text": "*",
+          "meaning": "Every month."
+        },
+        {
+          "text": "*",
+          "meaning": "Every day of the week."
+        },
+        {
+          "text": "/home/asha/backup.sh photos",
+          "meaning": "The command. Write the whole path, because cron does not start in your folder."
+        }
+      ]
+    }
+  ],
+  "tryit": {
+    "kind": "cases",
+    "text": "Three times the shop does not answer, and each time for another reason. Ask, read the answers, and name the cause.",
+    "checks": [
+      {
+        "ask": "Does it run?",
+        "run": "systemctl is-active shop"
+      },
+      {
+        "ask": "What does it say?",
+        "run": "journalctl -u shop -n 4 -o cat"
+      },
+      {
+        "ask": "Who listens on 8080?",
+        "run": "sudo ss -tlnp | grep 8080"
+      },
+      {
+        "ask": "Is the disk full?",
+        "run": "df -h /var/lib/shop"
+      },
+      {
+        "ask": "Does it start by itself?",
+        "run": "systemctl is-enabled shop"
+      },
+      {
+        "ask": "May it read its settings?",
+        "run": "ls -l /etc/shop"
+      }
+    ],
+    "cases": [
+      {
+        "name": "Monday",
+        "problem": "Since this morning, `localhost:8080` shows a list of files, not the shop.",
+        "before": "sudo chgrp shop /etc/shop/shop.conf\nsudo chmod 640 /etc/shop/shop.conf\nsetsid python3 -m http.server 8080 > /dev/null 2>&1 < /dev/null &\nsleep 1\nsudo systemctl restart shop\nsleep 1",
+        "answer": 0,
+        "why": "The journal says `Address already in use`, and somebody else stands behind door 8080: the web server that somebody started by hand. End that one, then start the shop.",
+        "causes": [
+          "Another program has the port",
+          "The disk is full",
+          "It was stopped, and it does not start by itself",
+          "It may not read its settings"
+        ],
+        "results": [{"out":"failed","exit":3},{"out":"Started shop.service - The shop.\ncannot start: [Errno 98] Address already in use\nshop.service: Main process exited, code=exited, status=1/FAILURE\nshop.service: Failed with result 'exit-code'.","exit":0},{"out":"LISTEN 0      5            0.0.0.0:8080      0.0.0.0:*    users:((\"python3\",pid=179,fd=3))","exit":0},{"out":"Filesystem      Size  Used Avail Use% Mounted on\noverlay        1007G  2.7G  954G   1% /","exit":0},{"out":"disabled","exit":1},{"out":"total 4\n-rw-r----- 1 root shop 10 Dec 30 06:18 shop.conf","exit":0}]
+      },
+      {
+        "name": "Wednesday",
+        "problem": "The shop stopped in the night, and it does not start any more.",
+        "before": "sudo chgrp shop /etc/shop/shop.conf\nsudo chmod 640 /etc/shop/shop.conf\nsudo systemctl stop shop\nsudo mount -t tmpfs -o size=1M tmpfs /var/lib/shop\nsudo sh -c 'head -c 2M /dev/zero > /var/lib/shop/old.log' || true\nsudo chown shop /var/lib/shop\nsudo systemctl restart shop\nsleep 1",
+        "answer": 1,
+        "why": "The journal says `No space left on device`, and `df` shows 100%. Find what fills the disk with `du`, as in lesson 22, and make room.",
+        "causes": [
+          "Another program has the port",
+          "The disk is full",
+          "It was stopped, and it does not start by itself",
+          "It may not read its settings"
+        ],
+        "results": [{"out":"failed","exit":3},{"out":"Started shop.service - The shop.\ncannot start: [Errno 28] No space left on device\nshop.service: Main process exited, code=exited, status=1/FAILURE\nshop.service: Failed with result 'exit-code'.","exit":0},{"out":"","exit":1},{"out":"Filesystem      Size  Used Avail Use% Mounted on\ntmpfs           1.0M  1.0M     0 100% /var/lib/shop","exit":0},{"out":"disabled","exit":1},{"out":"total 4\n-rw-r----- 1 root shop 10 Dec 30 06:18 shop.conf","exit":0}]
+      },
+      {
+        "name": "Friday",
+        "problem": "The server was restarted after an update. Since then nobody reaches the shop.",
+        "before": "sudo chgrp shop /etc/shop/shop.conf\nsudo chmod 640 /etc/shop/shop.conf\nsudo systemctl restart shop\nsleep 1\nsudo systemctl stop shop",
+        "answer": 2,
+        "why": "There is no error at all. The service is only off, and `disabled` says that nobody told it to start with the computer. `sudo systemctl enable --now shop` solves both.",
+        "causes": [
+          "Another program has the port",
+          "The disk is full",
+          "It was stopped, and it does not start by itself",
+          "It may not read its settings"
+        ],
+        "results": [{"out":"inactive","exit":3},{"out":"the shop is open\nStopping shop.service - The shop...\nshop.service: Deactivated successfully.\nStopped shop.service - The shop.","exit":0},{"out":"","exit":1},{"out":"Filesystem      Size  Used Avail Use% Mounted on\noverlay        1007G  2.7G  954G   1% /","exit":0},{"out":"disabled","exit":1},{"out":"total 4\n-rw-r----- 1 root shop 10 Dec 30 06:18 shop.conf","exit":0}]
+      }
+    ]
+  },
+  "change": [
+    {
+      "do": "Make a list for cron with one line: every night at 3:00, write the size of `/home` into a file. Then show the list.",
+      "then": "Type `crontab -e` to change it in an editor. The command here writes the whole list at once, and **replaces** the old one.",
+      "commands": [
+        {
+          "run": "echo '0 3 * * * du -sh /home > /tmp/size.txt' | crontab -"
+        },
+        {
+          "run": "crontab -l",
+          "see": "0 3 * * * du -sh /home > /tmp/size.txt"
+        }
+      ]
+    },
+    {
+      "do": "You do not know which service is broken? Ask for all that failed: `systemctl --failed`",
+      "then": "Only services that ended with an error are in this list. On a healthy computer it is empty.",
+      "commands": [
+        {
+          "run": "systemctl --failed --no-legend --plain",
+          "see": "shop.service loaded failed failed The shop"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Restart and hope",
+      "about": "A restart can hide a problem, but it does not solve it. Here it does not even hide it.",
+      "commands": [
+        {
+          "run": "sudo systemctl restart shop; sleep 1"
+        },
+        {
+          "run": "systemctl is-active shop",
+          "see": "failed"
+        }
+      ],
+      "fix": "Read the journal **before** you restart. Then you know what to change.",
+      "fixed": [
+        {
+          "run": "journalctl -u shop -o cat | grep \"cannot start\"",
+          "see": "cannot start: [Errno 13] Permission denied: '/etc/shop/shop.conf'"
+        },
+        {
+          "run": "sudo chgrp shop /etc/shop/shop.conf; sudo chmod 640 /etc/shop/shop.conf"
+        },
+        {
+          "run": "sudo systemctl restart shop; sleep 1"
+        },
+        {
+          "run": "systemctl is-active shop",
+          "see": "active"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Somebody has \"only quickly\" changed the settings of the shop. Since then it does not start. Find the cause and repair it.",
+    "before": "sudo chmod 644 /etc/shop/shop.conf\necho \"port=80a80\" | sudo tee /etc/shop/shop.conf > /dev/null\nsudo systemctl restart shop\nsleep 1",
+    "hints": [
+      "Go through the questions. The second one already says what the program does not understand.",
+      "The settings are in `/etc/shop/shop.conf`. You need `sudo nano` to change them, and then a restart."
+    ],
+    "commands": [
+      {
+        "run": "journalctl -u shop -n 3 -o cat | grep start",
+        "see": "cannot start: invalid literal for int() with base 10: '80a80'"
+      },
+      {
+        "run": "cat /etc/shop/shop.conf",
+        "see": "port=80a80"
+      },
+      {
+        "run": "sudo nano /etc/shop/shop.conf",
+        "write": "port=8080"
+      },
+      {
+        "run": "sudo systemctl restart shop"
+      }
+    ],
+    "proof": {
+      "run": "sleep 1; curl localhost:8080",
+      "see": "The shop is open."
+    }
+  },
+  "check": [
+    {
+      "question": "A service does not answer. What do you do first?",
+      "options": [
+        "Restart the server",
+        "Look if it runs, and read what it says",
+        "`chmod 777` on its folder"
+      ],
+      "answer": 1,
+      "why": "Looking changes nothing, and the answer is mostly there."
+    },
+    {
+      "question": "When does `30 6 * * 1` run?",
+      "options": [
+        "Every Monday at 6:30",
+        "Every day at 6:30",
+        "On the 30th of June"
+      ],
+      "answer": 0,
+      "why": "Minute 30, hour 6, every day, every month, day of the week 1: Monday."
+    },
+    {
+      "question": "Why change only one thing at a time?",
+      "options": [
+        "It is faster",
+        "Linux allows only one",
+        "So that you know what helped"
+      ],
+      "answer": 2,
+      "why": "With three changes at once, you never learn the cause, and one of them may break something else."
+    }
+  ]
+}

@@ -1,0 +1,340 @@
+{
+  "id": "network",
+  "remember": {
+    "from": "disk-and-memory",
+    "question": "Which command tells you how full the disks are?",
+    "answer": "`df -h`. `du -sh` tells you how big one folder is."
+  },
+  "prepare": "mkdir -p ~/web\ncd ~/web\necho \"Hello from my computer\" > index.html",
+  "machines": [
+    "ubuntu"
+  ],
+  "online": true,
+  "idea": "Every computer in a network has an **address**, a number such as `10.20.0.5`. Because nobody can remember numbers, there are names such as `example.com`. A service called **DNS** looks up the number for a name.\n\nOn one computer many programs can wait for visitors. So each one waits behind its own **port**, a number from 1 to 65535. Some are fixed: 80 for `http`, 443 for `https`, 22 for `ssh`. For your own programs, people like to take 8080.\n\n`localhost` always means: this computer itself.\n\n`curl` asks a web server and prints the answer. With `-i` you also see the lines in front of it. The first of them has a number: 200 means fine, 404 not found, 500 an error in the program.\n\n`ss -tlnp` lists the programs on **your** computer that wait behind a port.\n\nWhen nobody answers, look closely at the message:\n\n- **Connection refused:** the computer is there, but no program waits behind this port.\n- **Timeout:** no answer at all. The address is wrong, the computer is off, or a **firewall** throws your question away.",
+  "picture": "A computer is a house. The address is the street and the number of the house, and the ports are the doors. \"Refused\" is a door with nobody behind it. \"Timeout\" is a house that you never find.",
+  "words": [
+    {
+      "word": "port",
+      "meaning": "The number of a door. One program waits behind it."
+    },
+    {
+      "word": "localhost",
+      "meaning": "This computer itself."
+    },
+    {
+      "word": "DNS",
+      "meaning": "The service that finds the address for a name."
+    },
+    {
+      "word": "status",
+      "meaning": "The number in a web answer: 200, 404, 500."
+    },
+    {
+      "word": "firewall",
+      "meaning": "A guard that lets only some visitors through."
+    }
+  ],
+  "terminal": {
+    "view": "doors",
+    "steps": [
+      {
+        "run": "ping -c 2 example.com",
+        "explain": "Are you there? Two times. The time behind it tells how far away the computer is.",
+        "varies": true,
+        "out": "PING example.com (172.66.147.243) 56(84) bytes of data.\n64 bytes from 172.66.147.243: icmp_seq=1 ttl=57 time=11.2 ms\n64 bytes from 172.66.147.243: icmp_seq=2 ttl=57 time=9.95 ms\n\n--- example.com ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss, time 1002ms\nrtt min/avg/max/mdev = 9.954/10.599/11.245/0.645 ms",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": []
+      },
+      {
+        "run": "dig +short example.com",
+        "explain": "Ask DNS for the addresses behind the name.",
+        "varies": true,
+        "out": "104.20.23.154\n172.66.147.243",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": []
+      },
+      {
+        "run": "curl -sI https://example.com | head -n 3",
+        "explain": "`-I` asks only for the lines in front of the page. 200 means that all is well.",
+        "varies": true,
+        "out": "HTTP/2 200\ndate: Wed, 30 Dec 2026 06:17:57 GMT\ncontent-type: text/html; charset=utf-8",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": []
+      },
+      {
+        "run": "python3 -m http.server 8080 > server.log 2>&1 &",
+        "explain": "Your own web server. It gives out the files of this folder on port 8080.",
+        "varies": true,
+        "out": "[1] 175",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": []
+      },
+      {
+        "run": "sleep 1; curl localhost:8080",
+        "explain": "Ask it. It sends the file `index.html`.",
+        "out": "Hello from my computer",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"port":8080,"program":"python3","open":"everyone"}]
+      },
+      {
+        "run": "curl -si localhost:8080/cake | head -n 1",
+        "explain": "There is no `cake`. The server is fine, it only does not have this page.",
+        "out": "HTTP/1.0 404 File not found",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"port":8080,"program":"python3","open":"everyone"}]
+      },
+      {
+        "run": "ss -tlnp",
+        "explain": "Who waits on your computer? `0.0.0.0:8080` means port 8080, open to everybody.",
+        "varies": true,
+        "out": "State     Recv-Q    Send-Q       Local Address:Port        Peer Address:Port    Process\nLISTEN    0         5                  0.0.0.0:8080             0.0.0.0:*        users:((\"python3\",pid=175,fd=3))",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"port":8080,"program":"python3","open":"everyone"}]
+      },
+      {
+        "run": "curl localhost:9090",
+        "explain": "Refused. The house is there, but nobody is behind door 9090.",
+        "out": "curl: (7) Failed to connect to localhost port 9090 after 0 ms: Could not connect to server",
+        "exit": 7,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"port":8080,"program":"python3","open":"everyone"}]
+      },
+      {
+        "run": "curl -m 3 http://10.255.255.1",
+        "explain": "No answer. `-m 3` gives up after 3 seconds, otherwise you wait for minutes.",
+        "varies": true,
+        "out": "curl: (28) Connection timed out after 3002 milliseconds",
+        "exit": 28,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"port":8080,"program":"python3","open":"everyone"}]
+      },
+      {
+        "run": "curl http://nowhere.invalid",
+        "explain": "DNS does not know this name. Often it is only a typing mistake.",
+        "varies": true,
+        "out": "curl: (6) Could not resolve host: nowhere.invalid",
+        "exit": 6,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": [{"port":8080,"program":"python3","open":"everyone"}]
+      },
+      {
+        "run": "kill %1",
+        "explain": "End your web server.",
+        "out": "[1]+  Terminated                 python3 -m http.server 8080 > server.log 2>&1",
+        "exit": 0,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": []
+      },
+      {
+        "run": "curl localhost:8080",
+        "explain": "Now this door is empty, too: refused.",
+        "out": "curl: (7) Failed to connect to localhost port 8080 after 0 ms: Could not connect to server",
+        "exit": 7,
+        "cwd": "web",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": []
+      }
+    ],
+    "begin": {
+      "cwd": "web",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": []
+    }
+  },
+  "apart": [
+    {
+      "run": "curl -si localhost:8080/cake",
+      "parts": [
+        {
+          "text": "curl",
+          "meaning": "Ask a web server."
+        },
+        {
+          "text": "-si",
+          "meaning": "`-s` no progress bar. `-i` show the lines in front of the answer."
+        },
+        {
+          "text": "localhost:8080/cake",
+          "meaning": "The computer, a colon, the port, and the page."
+        }
+      ]
+    },
+    {
+      "run": "ss -tlnp",
+      "parts": [
+        {
+          "text": "ss",
+          "meaning": "Show connections (\"socket statistics\")."
+        },
+        {
+          "text": "-tlnp",
+          "meaning": "`-t` TCP, `-l` only those that wait, `-n` numbers in place of names, `-p` which program."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Let your server listen only to your own computer: add `--bind 127.0.0.1`. Look with `ss` again.",
+      "then": "Now it says `127.0.0.1:8080`. From outside nobody can reach it. This is right for a database, for example.",
+      "commands": [
+        {
+          "run": "python3 -m http.server 8080 --bind 127.0.0.1 > server.log 2>&1 &",
+          "varies": true,
+          "see": "[1] 132"
+        },
+        {
+          "run": "sleep 1; ss -tln | grep 8080",
+          "see": "LISTEN 0      5          127.0.0.1:8080      0.0.0.0:*"
+        }
+      ]
+    },
+    {
+      "do": "Send something with `curl -d`. That is how a form or an app sends data (the method is called POST).",
+      "then": "This little server only gives out files. It says 501: I cannot do that. The API of a real program would answer with 200 or 201.",
+      "commands": [
+        {
+          "run": "python3 -m http.server 8080 > server.log 2>&1 &",
+          "varies": true,
+          "see": "[1] 134"
+        },
+        {
+          "run": "sleep 1; curl -si -X POST -d 'name=ana' localhost:8080 | head -n 1",
+          "see": "HTTP/1.0 501 Unsupported method ('POST')"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "Address already in use",
+      "about": "Behind one door there is room for one program. The second one cannot start.",
+      "before": "python3 -m http.server 8080 > server.log 2>&1 &\nsleep 1",
+      "commands": [
+        {
+          "run": "python3 -m http.server 8080 2>&1 | tail -n 1",
+          "see": "OSError: [Errno 98] Address already in use"
+        }
+      ],
+      "fix": "Look who is there with `ss -tlnp`. End that program, or take another port.",
+      "fixed": [
+        {
+          "run": "ss -tlnp | grep -o python3",
+          "see": "python3"
+        },
+        {
+          "run": "pkill -f http.server"
+        },
+        {
+          "run": "sleep 1; ss -tlnp | grep -c 8080",
+          "see": "0"
+        }
+      ]
+    },
+    {
+      "title": "Refused and timeout are not the same",
+      "about": "Many people read only \"it does not work\". But the two messages send you to different places.",
+      "commands": [
+        {
+          "run": "curl localhost:9090",
+          "see": "curl: (7) Failed to connect to localhost port 9090 after 0 ms: Could not connect to server"
+        },
+        {
+          "run": "curl -m 2 http://10.255.255.1",
+          "varies": true,
+          "see": "curl: (28) Connection timed out after 2002 milliseconds"
+        }
+      ],
+      "fix": "Refused: look at the program. Does it run, on this port? Timeout: look at the way there. Is the address right? Does a firewall close the port?"
+    }
+  ],
+  "task": {
+    "text": "A program waits on some port of your computer, and you do not know which one. Find the port, ask the program what it says, and end it.",
+    "before": "python3 -m http.server 8123 > server.log 2>&1 &\nsleep 1",
+    "hints": [
+      "`ss -tlnp` shows all doors, with the program behind each one.",
+      "You see the PID in the last column. `pkill -f http.server` works, too."
+    ],
+    "commands": [
+      {
+        "run": "ss -tlnp | grep python3",
+        "varies": true,
+        "see": "LISTEN 0      5            0.0.0.0:8123      0.0.0.0:*    users:((\"python3\",pid=98,fd=3))"
+      },
+      {
+        "run": "curl localhost:8123",
+        "see": "Hello from my computer"
+      },
+      {
+        "run": "pkill -f http.server"
+      }
+    ],
+    "proof": {
+      "run": "sleep 1; curl localhost:8123",
+      "see": "curl: (7) Failed to connect to localhost port 8123 after 0 ms: Could not connect to server"
+    }
+  },
+  "check": [
+    {
+      "question": "`Connection refused`. What do you look at first?",
+      "options": [
+        "Does the program run, and on this port?",
+        "The cable",
+        "The name in DNS"
+      ],
+      "answer": 0,
+      "why": "The computer answered. It is only that nobody waits behind this door."
+    },
+    {
+      "question": "What does `localhost` mean?",
+      "options": [
+        "The nearest server",
+        "This computer itself",
+        "The router"
+      ],
+      "answer": 1,
+      "why": "On a server, `localhost` is the server, not your laptop."
+    },
+    {
+      "question": "A server answers with 404. What is true?",
+      "options": [
+        "The server is off",
+        "The port is wrong",
+        "The server works, but it does not have this page"
+      ],
+      "answer": 2,
+      "why": "A number is an answer, so somebody is there."
+    }
+  ]
+}

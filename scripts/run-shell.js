@@ -8,13 +8,14 @@ import path from "node:path";
 import { root } from "../server/data.js";
 import { asRun, findBash, runShell } from "./shell-box.js";
 import { tryRuns } from "./shell-probes.js";
+import { findUbuntu, gist, runUbuntu } from "./run-ubuntu.js";
 
 const args = process.argv.slice(2);
 const write = args.includes("--write");
 const only = args.filter((a) => !a.startsWith("--"));
 const dir = path.join(root, "data", "linux", "lessons");
 const list = (v) => (Array.isArray(v) ? v : []);
-const MEASURED = ["lit", "flow", "streams", "rail", "trace"];
+const MEASURED = ["scene", "lit", "flow", "streams", "rail", "trace"];
 const watched = (t) => [...new Set([...list(t.watch), t.page, t.script].filter(Boolean))];
 const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -24,12 +25,17 @@ if (!findBash()) {
   process.exit(1);
 }
 
+// a lesson with "machines" runs in throwaway machines of a real Linux, every other lesson in Git Bash
+const ubuntu = await findUbuntu();
+const runner = (lesson) => (lesson.machines ? (o) => runUbuntu(lesson, o) : runShell);
+
 let commands = 0;
 let errors = 0;
 
 async function checkLesson(lesson) {
   const problems = [];
   const fail = (at, text) => problems.push(`${at}: ${text}`);
+  const runIn = runner(lesson);
 
   // commands with an answer: [{ run, see?, varies?, answer?, stop? }]
   async function answers(at, cmds, before = "", proof = null) {
@@ -38,13 +44,14 @@ async function checkLesson(lesson) {
     commands += all.length;
     let run;
     try {
-      run = await runShell({ prepare: [lesson.prepare, lesson.fixed, before].filter(Boolean).join("\n"), commands: all });
+      run = await runIn({ prepare: [lesson.prepare, lesson.fixed, before].filter(Boolean).join("\n"), commands: all });
     } catch (e) {
       return fail(at, e.message);
     }
     all.forEach((c, i) => {
       const { out } = run.results[i];
-      if (c.varies) return void (out || fail(at, `${c.run} answers nothing`));
+      if (write && c.varies && !c.see && out) c.see = out;
+      if (c.varies) return void (out || c.quiet || fail(at, `${c.run} answers nothing`));
       if (write) {
         if (out) c.see = out;
         else delete c.see;
@@ -52,14 +59,32 @@ async function checkLesson(lesson) {
     });
   }
 
+  // a riddle: every case is a machine with another problem, and all checks run on each
+  async function cases(t) {
+    await Promise.all(list(t.cases).map(async (x, i) => {
+      commands += t.checks.length;
+      try {
+        const { results } = await runIn({ prepare: [lesson.prepare, lesson.fixed, x.before].filter(Boolean).join("\n"), commands: t.checks });
+        const real = results.map(({ out, exit }) => ({ out, exit }));
+        if (write) x.results = real;
+        else if (!same(shape(x.results), shape(real))) fail(`tryit, case ${i + 1}`, `its results differ from the page\n    page: ${shape(x.results)}\n    real: ${shape(real)}`);
+      } catch (e) {
+        fail(`tryit, case ${i + 1}`, e.message);
+      }
+    }));
+  }
+  // process numbers, times and sizes are others each time
+  const shape = (results) => JSON.stringify(results).replace(/\b[0-9a-f]{32}\b/g, "#").replace(/\d[\d.,:-]*[KMGmsu]?s?/g, "#").replace(/ +/g, " ");
+
   // what a student can play with: its results are recorded, too
   async function play(t) {
+    if (t?.kind === "cases") return cases(t);
     const all = tryRuns(t);
     if (!all.length) return;
     commands += all.length;
     let run;
     try {
-      run = await runShell({ prepare: [lesson.prepare, lesson.fixed].filter(Boolean).join("\n"), commands: all });
+      run = await runIn({ prepare: [lesson.prepare, lesson.fixed].filter(Boolean).join("\n"), commands: all });
     } catch (e) {
       return fail("tryit", e.message);
     }
@@ -77,17 +102,20 @@ async function checkLesson(lesson) {
     const needsTree = t.view === "tree" || !lesson.idea;
     let run;
     try {
-      run = await runShell({ prepare: [lesson.prepare, lesson.fixed, before].filter(Boolean).join("\n"), commands: t.steps, watch: watched(t), view: t.view, terminal: t });
+      run = await runIn({ prepare: [lesson.prepare, lesson.fixed, before].filter(Boolean).join("\n"), commands: t.steps, watch: watched(t), view: t.view, terminal: t });
     } catch (e) {
       return fail(at, e.message);
     }
-    const shape = ({ tree, ...rest }) => (needsTree ? { ...rest, tree } : rest);
-    const begin = shape(run.begin);
+    const kept = ({ tree, ...rest }) => (needsTree ? { ...rest, tree } : rest);
+    const begin = kept(run.begin);
+    if (!write && t.begin?.scene && same(gist(t.view, t.begin.scene), gist(t.view, begin.scene))) begin.scene = t.begin.scene;
     if (write) t.begin = begin;
     else if (!same(t.begin, begin)) fail(at, "the folders at the start differ from the page");
     t.steps.forEach((s, i) => {
-      const real = shape(run.results[i]);
+      const real = kept(run.results[i]);
       if (s.varies && s.out) real.out = s.out;
+      // process numbers and sizes are others each time
+      if (s.scene && same(gist(t.view, s.scene), gist(t.view, real.scene))) real.scene = s.scene;
       if (write) {
         for (const key of MEASURED) delete s[key];
         return void Object.assign(s, real);
@@ -99,18 +127,22 @@ async function checkLesson(lesson) {
     });
   }
 
-  await player("terminal", lesson.terminal);
-  await play(lesson.tryit);
-  for (const [i, c] of list(lesson.change).entries()) await answers(`change ${i + 1}`, c.commands, c.before);
+  // every part has practice files of its own, so the parts run side by side
+  const parts = [player("terminal", lesson.terminal), play(lesson.tryit)];
+  for (const [i, c] of list(lesson.change).entries()) parts.push(answers(`change ${i + 1}`, c.commands, c.before));
   for (const [i, m] of list(lesson.mistakes).entries()) {
-    await answers(`mistake ${i + 1}`, m.commands, m.before);
-    await answers(`mistake ${i + 1}, fixed`, m.fixed, m.before);
+    parts.push(answers(`mistake ${i + 1}`, m.commands, m.before));
+    parts.push(answers(`mistake ${i + 1}, fixed`, m.fixed, m.before));
   }
-  if (lesson.task) await answers("task", lesson.task.commands, lesson.task.before, lesson.task.proof);
+  if (lesson.task) parts.push(answers("task", lesson.task.commands, lesson.task.before, lesson.task.proof));
   // a project: the solution in the player, then the command that proves it
-  if (lesson.proof) {
-    await answers("proof", [], lesson.terminal.steps.map((s) => `{ ${asRun(s)}\n} > /dev/null 2>&1`).join("\n"), lesson.proof);
+  if (lesson.proof && !lesson.machines) {
+    parts.push(answers("proof", [], lesson.terminal.steps.map((s) => `{ ${asRun(s)}\n} > /dev/null 2>&1`).join("\n"), lesson.proof));
   }
+  if (lesson.proof && lesson.machines) {
+    parts.push(answers("proof", [...lesson.terminal.steps.map((s) => ({ ...s, varies: true, quiet: true })), lesson.proof]));
+  }
+  await Promise.all(parts);
   return problems;
 }
 
@@ -119,7 +151,7 @@ const FLAT = ["tree", "files", "vars", "results", ...MEASURED];
 function format(lesson) {
   const flat = [];
   const text = JSON.stringify(lesson, (key, value) => {
-    if (!FLAT.includes(key)) return value;
+    if (!FLAT.includes(key) || value === undefined) return value;
     flat.push(JSON.stringify(value));
     return `@@${flat.length - 1}@@`;
   }, 2);
@@ -127,11 +159,13 @@ function format(lesson) {
 }
 
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).filter((f) => !only.length || only.includes(f.slice(0, -5)));
-const waiting = [...files];
+const all = files.map((file) => ({ file, lesson: JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")) }));
+const waiting = all.filter((x) => ubuntu || !x.lesson.machines);
+const skipped = all.filter((x) => !waiting.includes(x));
 async function worker() {
-  for (let file = waiting.shift(); file; file = waiting.shift()) {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    const { file, lesson } = next;
     const full = path.join(dir, file);
-    const lesson = JSON.parse(fs.readFileSync(full, "utf8"));
     const problems = await checkLesson(lesson);
     errors += problems.length;
     if (write && !problems.length) fs.writeFileSync(full, format(lesson));
@@ -139,5 +173,6 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 4 }, worker)); // four lessons at a time
-console.log(`\n${commands} command(s) in ${files.length} lesson(s) run, ${errors} error(s).`);
+console.log(`\n${commands} command(s) in ${all.length - skipped.length} lesson(s) run, ${errors} error(s).`);
+if (skipped.length) console.log(`NOT CHECKED: ${skipped.map((x) => x.lesson.id).join(", ")}. They need the Ubuntu of scripts/ubuntu/setup.sh.`);
 process.exit(errors ? 1 : 0);

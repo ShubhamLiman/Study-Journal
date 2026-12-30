@@ -7,14 +7,24 @@ import { keepInBox } from '../../follow.js';
 import { PRIMARY, arr } from '../course/Parts.jsx';
 import CommandWay from './CommandWay.jsx';
 import FolderTree from './FolderTree.jsx';
-import { diffTree, promptPath } from './tree.js';
+import { diffTree, promptOf } from './tree.js';
 import ChangeView from './views/ChangeView.jsx';
 import FilePage from './views/FilePage.jsx';
+import DiskView from './views/DiskView.jsx';
+import DoorsView from './views/DoorsView.jsx';
 import FlowView from './views/FlowView.jsx';
 import HosesView from './views/HosesView.jsx';
+import KeysView from './views/KeysView.jsx';
+import MapView from './views/MapView.jsx';
+import PackageView from './views/PackageView.jsx';
 import PageView from './views/PageView.jsx';
+import PeopleView from './views/PeopleView.jsx';
+import ProcessesView from './views/ProcessesView.jsx';
+import QuestionsView from './views/QuestionsView.jsx';
 import RailView from './views/RailView.jsx';
+import RightsView from './views/RightsView.jsx';
 import ScriptView from './views/ScriptView.jsx';
+import ServiceView from './views/ServiceView.jsx';
 import VarsView from './views/VarsView.jsx';
 
 const CELL = 'col-start-1 row-start-1 min-w-0';
@@ -34,7 +44,9 @@ function Reserved({ all, hide = '', children }) {
 
 const explainText = (text) => <p className="text-lg font-bold leading-snug text-ink"><InlineText text={text || ''} /></p>;
 
-const VIEWS = { page: PageView, flow: FlowView, hoses: HosesView, change: ChangeView, rail: RailView, vars: VarsView, script: ScriptView };
+const VIEWS = { page: PageView, flow: FlowView, hoses: HosesView, change: ChangeView, rail: RailView, vars: VarsView, script: ScriptView,
+  map: MapView, rights: RightsView, people: PeopleView, package: PackageView, processes: ProcessesView,
+  disk: DiskView, doors: DoorsView, keys: KeysView, service: ServiceView, questions: QuestionsView };
 
 /** The folders and the watched files. light: the paths in step.lit light up. */
 function TreePicture({ terminal, step, before, after }) {
@@ -60,13 +72,14 @@ function Picture({ view, ...props }) {
 }
 
 /** One command in the terminal, with what it answered (shown = false: only the command). */
-function Entry({ step, cwd, current, shown }) {
+function Entry({ step, state, current, shown }) {
   const lines = shown && step.out ? String(step.out).split('\n') : [];
-  const answer = shown && step.answer ? String(step.answer) : '';
+  // on a real Linux the typed answers are part of what was recorded
+  const answer = shown && step.answer && !state.user ? String(step.answer) : '';
   return (
     <div data-current={current || undefined} className={`w-max min-w-full border-l-[3px] px-2 py-0.5 ${current ? 'border-now bg-now-soft' : 'border-transparent'}`}>
       <div className="whitespace-pre">
-        <span className={current ? 'text-now-ink' : 'text-muted'}>{promptPath(cwd)} $ </span>
+        <span className={current ? 'text-now-ink' : 'text-muted'}>{promptOf(state)}</span>
         <span className="font-bold text-ink">{step.run}</span>
         {current && <span className="sr-only"> (this step)</span>}
       </div>
@@ -89,10 +102,10 @@ export default function TerminalPlayer({ terminal }) {
   // states[i] is the state before step i, states[i + 1] the state after it
   const states = useMemo(() => {
     const begin = terminal?.begin ?? {};
-    const out = [{ cwd: begin.cwd ?? '', tree: begin.tree ?? [], files: begin.files ?? {}, vars: begin.vars ?? {} }];
+    const out = [{ cwd: begin.cwd ?? '', tree: begin.tree ?? [], files: begin.files ?? {}, vars: begin.vars ?? {}, scene: begin.scene, user: begin.user, host: begin.host }];
     arr(terminal?.steps).forEach((s) => {
       const prev = out[out.length - 1];
-      out.push({ cwd: s.cwd ?? prev.cwd, tree: s.tree ?? prev.tree, files: s.files ?? prev.files, vars: s.vars ?? prev.vars });
+      out.push({ cwd: s.cwd ?? prev.cwd, tree: s.tree ?? prev.tree, files: s.files ?? prev.files, vars: s.vars ?? prev.vars, scene: s.scene ?? prev.scene, user: s.user ?? prev.user, host: s.host ?? prev.host });
     });
     return out;
   }, [terminal]);
@@ -139,11 +152,11 @@ export default function TerminalPlayer({ terminal }) {
   let first = 0;
   steps.slice(0, hidden ? at : at + 1).forEach((s, i) => { if (s.clear) first = i + 1; });
 
-  const pictureOf = (i) => <Picture view={view} terminal={terminal} step={steps[i]} before={states[i]} after={states[i + 1]} />;
+  const pictureOf = (i) => <Picture view={view} terminal={terminal} steps={steps} at={i} step={steps[i]} before={states[i]} after={states[i + 1]} />;
   // before the answer is shown, everything stays as it was before the command
   const waiting = view === 'way'
     ? <p className="rounded-xl border-2 border-dashed border-line p-4 text-muted">The answer is hidden.</p>
-    : <Picture view={view} terminal={terminal} step={{ run: '' }} before={states[at]} after={states[at]} />;
+    : <Picture view={view} terminal={terminal} steps={steps} at={at - 1} step={{ run: '' }} before={states[at]} after={states[at]} />;
 
   const ask = (
     <div className="flex flex-wrap items-center gap-3">
@@ -185,14 +198,14 @@ export default function TerminalPlayer({ terminal }) {
               <div className="flex flex-none items-center gap-2 border-b border-line bg-board px-3 py-1.5 text-sm font-bold text-muted">
                 <TerminalSquare size={16} aria-hidden /> Terminal
               </div>
-              <div ref={screenRef} className="relative min-h-0 flex-1 overflow-auto py-2 font-mono text-sm" role="group" aria-label="Terminal screen" tabIndex={0}>
+              <div ref={screenRef} className="relative min-h-0 flex-1 overflow-auto py-2 font-mono text-sm [tab-size:8]" role="group" aria-label="Terminal screen" tabIndex={0}>
                 {steps.slice(first, at + 1).map((s, i) => (
-                  <Entry key={first + i} step={s} cwd={states[first + i].cwd} current={first + i === at} shown={!(hidden && first + i === at)} />
+                  <Entry key={first + i} step={s} state={states[first + i]} current={first + i === at} shown={!(hidden && first + i === at)} />
                 ))}
                 {first > at && (
                   <div className="px-2">
                     <p className="font-sans text-sm text-muted">The screen is empty now. <code className="font-mono">{cur.run}</code> cleared it.</p>
-                    <p className="whitespace-pre"><span className="text-muted">{promptPath(states[at + 1].cwd)} $ </span><span className="text-now" aria-hidden>▌</span></p>
+                    <p className="whitespace-pre"><span className="text-muted">{promptOf(states[at + 1])}</span><span className="text-now" aria-hidden>▌</span></p>
                   </div>
                 )}
               </div>

@@ -1,0 +1,228 @@
+{
+  "id": "laptop-to-server",
+  "remember": {
+    "from": "something-is-wrong",
+    "question": "What are the first two questions when a service does not answer?",
+    "answer": "Does it run (`systemctl status`), and what does it say (`journalctl -u`)?"
+  },
+  "prepare": "mkdir -p ~/shop\ncd ~/shop\ncat > main.go << 'END'\npackage main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n\t\"os\"\n)\n\nfunc main() {\n\tname, _ := os.Hostname()\n\thttp.HandleFunc(\"/\", func(w http.ResponseWriter, r *http.Request) {\n\t\tlog.Println(\"visitor asks for\", r.URL.Path)\n\t\tfmt.Fprintf(w, \"The shop is open on %s.\\n\", name)\n\t})\n\tlog.Println(\"the shop opens on port 8080\")\n\tlog.Fatal(http.ListenAndServe(\":8080\", nil))\n}\nEND\n[ -f go.mod ] || go mod init shop 2> /dev/null",
+  "machines": [
+    "laptop",
+    "server"
+  ],
+  "prepareServer": "sudo apt install -y openssh-server\nsudo systemctl enable --now ssh\nhostname -I",
+  "fixed": "ssh-keygen -q -t ed25519 -N \"\" -f ~/.ssh/id_ed25519\nprintf '#!/bin/sh\\necho password\\n' > ~/.ask\nchmod +x ~/.ask\nSSH_ASKPASS=~/.ask SSH_ASKPASS_REQUIRE=force ssh -o StrictHostKeyChecking=accept-new asha@server 'umask 077; mkdir -p .ssh; cat >> .ssh/authorized_keys' < ~/.ssh/id_ed25519.pub 2> /dev/null\nrm ~/.ask",
+  "brief": "You have a small web server in Go on your laptop. Bring it to a server, so that it runs there without you:\n\n- as a service, under a user of its own\n- with every start of the computer\n- and again by itself after a crash\n\nAt the end you cut it off with KILL and watch it come back. This is what happens behind every website, only with more comfort around it.",
+  "given": "**Your laptop** is Git Bash or the Mac Terminal, with Go installed. **The server** is your Ubuntu. You can log in to it with a key, as in the lesson about `ssh`. In place of `server` you type its address. With WSL that is `localhost`.\n\nYou do not need Go on the server. A Go program is one single file with everything in it.",
+  "uses": [
+    "permissions",
+    "users-and-sudo",
+    "network",
+    "ssh",
+    "services"
+  ],
+  "plan": [
+    "Build the program for Linux, on your laptop. `GOOS=linux` in front of `go build` says for which system.",
+    "Write the unit file `shop.service`. Copy it and the program to the server with `scp`.",
+    "Log in. Make a user `shop` without a login, and put the program into `/opt/shop`.",
+    "Put the unit file into its folder, let systemd read it, and switch the service on, now and for every start.",
+    "Ask it with `curl`, first on the server, then from your laptop.",
+    "Send it KILL on purpose. Wait a moment, and ask again."
+  ],
+  "hints": [
+    "The processor must fit, too. `uname -m` on the server says `x86_64` (then `GOARCH=amd64`) or `aarch64` (then `GOARCH=arm64`).",
+    "The unit file of the lesson \"Keep it running\" is almost right. Only `ExecStart` is different: `/opt/shop/shop`.",
+    "You cannot copy into `/opt` directly, because only root may write there. Copy into your home on the server, and move it with `sudo mv`.",
+    "`sudo systemctl kill -s KILL shop` sends KILL to the program of a service."
+  ],
+  "terminal": {
+    "view": "service",
+    "names": [
+      "shop"
+    ],
+    "on": "server",
+    "steps": [
+      {
+        "run": "GOOS=linux GOARCH=amd64 go build -o shop .",
+        "explain": "Build for Linux with an Intel or AMD processor. The result is one file, `shop`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "nano shop.service",
+        "explain": "The card for systemd. Only the line `ExecStart` is new.",
+        "write": "[Unit]\nDescription=The shop\n\n[Service]\nUser=shop\nExecStart=/opt/shop/shop\nRestart=on-failure\nRestartSec=2\n\n[Install]\nWantedBy=multi-user.target",
+        "out": "",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "scp shop shop.service asha@server:",
+        "explain": "Both files travel to your home folder on the server.",
+        "varies": true,
+        "out": "shop                                          100% 8146KB  54.7MB/s   00:00\nshop.service                                  100%  144   408.0KB/s   00:00",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "ssh asha@server",
+        "explain": "Log in. Look at the prompt: from here on you are on the server.",
+        "varies": true,
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "sudo useradd --system --shell /usr/sbin/nologin shop",
+        "explain": "A user for the program, who cannot log in.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "sudo mkdir /opt/shop && sudo mv shop /opt/shop/",
+        "explain": "The program gets a folder of its own.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":null}
+      },
+      {
+        "run": "sudo mv shop.service /etc/systemd/system/",
+        "explain": "The card goes to the others.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":{"active":"inactive","sub":"dead","enabled":false,"restarts":0,"pid":0,"result":"success","code":0}}
+      },
+      {
+        "run": "sudo systemctl daemon-reload",
+        "explain": "systemd reads its files again. Now it knows the service.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":{"active":"inactive","sub":"dead","enabled":false,"restarts":0,"pid":0,"result":"success","code":0}}
+      },
+      {
+        "run": "sudo systemctl enable --now shop",
+        "explain": "Now, and with every start of the computer.",
+        "out": "Created symlink '/etc/systemd/system/multi-user.target.wants/shop.service' → '/etc/systemd/system/shop.service'.",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":0,"pid":413,"result":"success","code":0}}
+      },
+      {
+        "run": "sleep 1; curl localhost:8080",
+        "explain": "It answers on the server itself.",
+        "out": "The shop is open on server.",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "server",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":0,"pid":413,"result":"success","code":0}}
+      },
+      {
+        "run": "exit",
+        "explain": "Back to the laptop. The service goes on without you.",
+        "varies": true,
+        "out": "logout\nConnection to server closed.",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":0,"pid":413,"result":"success","code":0}}
+      },
+      {
+        "run": "curl server:8080",
+        "explain": "And it answers from outside, too. Your program is on a server.",
+        "out": "The shop is open on server.",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":0,"pid":413,"result":"success","code":0}}
+      },
+      {
+        "run": "ssh -t asha@server sudo systemctl kill -s KILL shop",
+        "explain": "Now cut it off. `-t` gives `sudo` a terminal, so that it can ask for your password.",
+        "varies": true,
+        "out": "Connection to server closed.",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":{"active":"activating","sub":"auto-restart","enabled":true,"restarts":0,"pid":0,"result":"signal","code":9}}
+      },
+      {
+        "run": "sleep 3; curl server:8080",
+        "explain": "It is back. systemd has started it again after 2 seconds.",
+        "out": "The shop is open on server.",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":1,"pid":464,"result":"success","code":0}}
+      },
+      {
+        "run": "ssh asha@server journalctl -u shop -n 5 -o cat",
+        "explain": "The journal tells the story: killed, started again, a visitor.",
+        "varies": true,
+        "out": "shop.service: Failed with result 'signal'.\nshop.service: Scheduled restart job, restart counter is at 1.\nStarted shop.service - The shop.\n2026/12/30 06:18:35 the shop opens on port 8080\n2026/12/30 06:18:35 visitor asks for /",
+        "exit": 0,
+        "cwd": "shop",
+        "user": "asha",
+        "host": "laptop",
+        "scene": {"shop":{"active":"active","sub":"running","enabled":true,"restarts":1,"pid":464,"result":"success","code":0}}
+      }
+    ],
+    "begin": {
+      "cwd": "shop",
+      "user": "asha",
+      "host": "laptop",
+      "scene": {"shop":null}
+    }
+  },
+  "proof": {
+    "run": "ssh asha@server \"systemctl is-active shop; systemctl is-enabled shop\"; curl server:8080",
+    "see": "active\nenabled\nThe shop is open on server."
+  },
+  "test": [
+    {
+      "do": "Stop the service with `sudo systemctl stop shop`, wait, and ask again.",
+      "then": "It stays off. `Restart=on-failure` helps only after a crash, not when you stop it yourself. `start` brings it back."
+    },
+    {
+      "do": "Look who the program is, with `ps aux | grep /opt/shop` on the server.",
+      "then": "The first word is `shop`. If it says `root`, the line `User=shop` is missing in the unit file."
+    },
+    {
+      "do": "Change the text in `main.go` and bring the new version to the server.",
+      "then": "Build, `scp`, `sudo mv` to `/opt/shop/`, `sudo systemctl restart shop`. Without the restart the old program goes on."
+    }
+  ],
+  "extra": "Bringing out a new version takes four commands, always the same ones. That is a case for a script. Write `deploy.sh` that stops at the first error, builds, copies, moves the file, restarts the service and asks it with `curl` at the end.\n\nReal companies do the same, only that a computer starts the script after every push."
+}

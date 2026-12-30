@@ -1,0 +1,409 @@
+{
+  "id": "users-and-sudo",
+  "remember": {
+    "from": "permissions",
+    "question": "Which three groups of people do the nine switches belong to?",
+    "answer": "The owner, the group and the others."
+  },
+  "prepare": "sudo mkdir -p /srv/shop\necho \"open on Sunday\" | sudo tee /srv/shop/plan.txt\nsudo chmod 750 /srv/shop\nsudo chmod 640 /srv/shop/plan.txt",
+  "machines": [
+    "ubuntu"
+  ],
+  "fixed": "sudo rm /etc/sudoers.d/checker; sudo -k",
+  "idea": "On a Linux there is one user who may do everything: **root**, the administrator. No switch stops root. So nobody should work as root all day, because one slip can destroy the system.\n\nYou work under your own name. When a command needs more, you put `sudo` in front. It asks for **your** password, and then runs this one command as root. For some minutes it does not ask again.\n\nMay everybody use `sudo`? No, only the people in the group `sudo`. The first user of an Ubuntu is in it.\n\nA group is the easy way to share: put people into the group, and give the folder to the group.\n\n**Programs get users of their own, too.** A web server runs for example as the user `webapp`, who cannot log in and owns almost nothing. If somebody breaks into the program, they are only `webapp`, and the rest of the computer stays closed.",
+  "picture": "Root has the key for every door in the building. You do not carry it with you. When you need it, you go to the desk, show who you are, open one door, and give the key back. That is `sudo`.",
+  "words": [
+    {
+      "word": "root",
+      "meaning": "The administrator. May do everything."
+    },
+    {
+      "word": "sudo",
+      "meaning": "Run one command as root."
+    },
+    {
+      "word": "adduser",
+      "meaning": "Make a new user, with questions."
+    },
+    {
+      "word": "useradd",
+      "meaning": "The same without questions, for scripts and for programs."
+    },
+    {
+      "word": "usermod -aG",
+      "meaning": "Add a user to one more group."
+    }
+  ],
+  "terminal": {
+    "view": "people",
+    "names": [
+      "asha",
+      "mira",
+      "webapp"
+    ],
+    "files": ["/srv/shop"],
+    "steps": [
+      {
+        "run": "id",
+        "explain": "Your number, your group, and all groups you are in. `sudo` is one of them.",
+        "out": "uid=1000(asha) gid=1000(asha) groups=1000(asha),4(adm),27(sudo)",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---"}}]}
+      },
+      {
+        "run": "ls /srv/shop",
+        "explain": "This folder belongs to root, and the others may not go in. You are one of the others.",
+        "out": "ls: cannot open directory '/srv/shop': Permission denied",
+        "exit": 2,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---"}}]}
+      },
+      {
+        "run": "sudo ls /srv/shop",
+        "explain": "The same as root. It asks for your password. Nothing appears while you type it.",
+        "answer": "password",
+        "out": "[sudo] password for asha:\nplan.txt",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---"}}]}
+      },
+      {
+        "run": "sudo adduser mira",
+        "explain": "A new person. It asks for a password and some details. Enter skips what you do not need.",
+        "answer": "blue-lamp-27\nblue-lamp-27\nMira\n\n\n\n\ny",
+        "out": "New password:\nRetype new password:\npasswd: password updated successfully\nChanging the user information for mira\nEnter the new value, or press ENTER for the default\n\tFull Name []:  Mira\n\tRoom Number []:\n\tWork Phone []:\n\tHome Phone []:\n\tOther []:\nIs the information correct? [Y/n]  y",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","users"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---","mira":"---"}}]}
+      },
+      {
+        "run": "id mira",
+        "explain": "Mira has a number and a group of her own. She may not use `sudo`.",
+        "out": "uid=1001(mira) gid=1001(mira) groups=1001(mira),100(users)",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","users"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---","mira":"---"}}]}
+      },
+      {
+        "run": "sudo groupadd shop",
+        "explain": "A new group, still empty.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","users"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---","mira":"---"}}]}
+      },
+      {
+        "run": "sudo usermod -aG shop mira",
+        "explain": "Put Mira into the group. `-a` means \"add\": keep the groups that she has.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---","mira":"---"}}]}
+      },
+      {
+        "run": "sudo chgrp shop /srv/shop",
+        "explain": "Give the folder to the group. Now the door is open for everybody in it.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"shop","can":{"asha":"---","mira":"---"}}]}
+      },
+      {
+        "run": "sudo -u mira ls /srv/shop",
+        "explain": "Mira can work, and she needs no `sudo` of her own for it.",
+        "out": "plan.txt",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"shop","can":{"asha":"---","mira":"---"}}]}
+      },
+      {
+        "run": "sudo useradd --system --shell /usr/sbin/nologin webapp",
+        "explain": "A user for a program. `nologin` means that nobody can log in with this name.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true},{"name":"webapp","groups":["webapp"],"login":false}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"shop","can":{"asha":"---","mira":"---","webapp":"---"}}]}
+      },
+      {
+        "run": "sudo -i",
+        "explain": "A whole shell as root. Look at the prompt: the name changed, and `$` became `#`.",
+        "out": "",
+        "exit": 0,
+        "cwd": "",
+        "user": "root",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true},{"name":"webapp","groups":["webapp"],"login":false}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"shop","can":{"asha":"---","mira":"---","webapp":"---"}}]}
+      },
+      {
+        "run": "whoami",
+        "explain": "Everything you type here is done without asking. Be quick, and leave again.",
+        "out": "root",
+        "exit": 0,
+        "cwd": "",
+        "user": "root",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true},{"name":"webapp","groups":["webapp"],"login":false}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"shop","can":{"asha":"---","mira":"---","webapp":"---"}}]}
+      },
+      {
+        "run": "exit",
+        "explain": "Back to your own name. For one command, `sudo` in front is better than `sudo -i`.",
+        "out": "logout",
+        "exit": 0,
+        "cwd": "",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true},{"name":"mira","groups":["mira","shop","users"],"login":true},{"name":"webapp","groups":["webapp"],"login":false}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"shop","can":{"asha":"---","mira":"---","webapp":"---"}}]}
+      }
+    ],
+    "begin": {
+      "cwd": "",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": {"users":[{"name":"asha","groups":["asha","adm","sudo"],"login":true}],"files":[{"path":"/srv/shop","kind":"folder","mode":"750","owner":"root","group":"root","can":{"asha":"---"}}]}
+    }
+  },
+  "apart": [
+    {
+      "run": "sudo usermod -aG shop mira",
+      "parts": [
+        {
+          "text": "sudo",
+          "meaning": "As root. Only root may change users."
+        },
+        {
+          "text": "usermod",
+          "meaning": "Change a user (\"user modify\")."
+        },
+        {
+          "text": "-aG",
+          "meaning": "`-a` add, `-G` to these groups. Never without the `a`."
+        },
+        {
+          "text": "shop",
+          "meaning": "The group."
+        },
+        {
+          "text": "mira",
+          "meaning": "The user."
+        }
+      ]
+    },
+    {
+      "run": "sudo useradd --system --shell /usr/sbin/nologin webapp",
+      "parts": [
+        {
+          "text": "sudo",
+          "meaning": "As root."
+        },
+        {
+          "text": "useradd",
+          "meaning": "Make a user, without questions."
+        },
+        {
+          "text": "--system",
+          "meaning": "It is for a program, not for a person. No home folder."
+        },
+        {
+          "text": "--shell /usr/sbin/nologin",
+          "meaning": "Instead of a shell there is a program that says no."
+        },
+        {
+          "text": "webapp",
+          "meaning": "The name."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Who may use `sudo`? Look the group up with `getent group sudo`.",
+      "then": "Behind the last colon are the names. Everybody in this list can become root, so keep it short.",
+      "commands": [
+        {
+          "run": "getent group sudo",
+          "see": "sudo:x:27:asha"
+        }
+      ]
+    },
+    {
+      "do": "Use `sudo` with `>`: `sudo echo hello > /srv/shop/note.txt`",
+      "then": "Only `echo` runs as root. The arrow belongs to your own shell, and you may not write there. `tee` helps: it is a program that writes files, so `sudo` works for it.",
+      "commands": [
+        {
+          "run": "sudo echo hello > /srv/shop/note.txt",
+          "answer": "password",
+          "see": "-bash: /srv/shop/note.txt: Permission denied"
+        },
+        {
+          "run": "echo hello | sudo tee /srv/shop/note.txt",
+          "answer": "password",
+          "see": "[sudo] password for asha:\nhello"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "usermod -G without -a",
+      "about": "Mira is in the group `shop`. You want to add her to `office`. Without `-a`, the new list **replaces** the old one, and she is out of `shop`. If you do this to yourself, you can lose `sudo`.",
+      "commands": [
+        {
+          "run": "sudo groupadd shop",
+          "answer": "password",
+          "see": "[sudo] password for asha:"
+        },
+        {
+          "run": "sudo groupadd office"
+        },
+        {
+          "run": "sudo useradd -m -G shop mira"
+        },
+        {
+          "run": "id -nG mira",
+          "see": "mira shop"
+        },
+        {
+          "run": "sudo usermod -G office mira"
+        },
+        {
+          "run": "id -nG mira",
+          "see": "mira office"
+        }
+      ],
+      "fix": "Always `-aG`. Then the old groups stay.",
+      "fixed": [
+        {
+          "run": "sudo groupadd shop",
+          "answer": "password",
+          "see": "[sudo] password for asha:"
+        },
+        {
+          "run": "sudo groupadd office"
+        },
+        {
+          "run": "sudo useradd -m -G shop mira"
+        },
+        {
+          "run": "sudo usermod -aG office mira"
+        },
+        {
+          "run": "id -nG mira",
+          "see": "mira shop office"
+        }
+      ]
+    },
+    {
+      "title": "You are in the group, but it does not work",
+      "about": "You put yourself into a group, and the door stays closed. Linux reads your groups only when you log in.",
+      "commands": [
+        {
+          "run": "sudo groupadd shop",
+          "answer": "password",
+          "see": "[sudo] password for asha:"
+        },
+        {
+          "run": "sudo usermod -aG shop $USER"
+        },
+        {
+          "run": "id -nG",
+          "see": "asha adm sudo"
+        }
+      ],
+      "fix": "Log out and in again: close the terminal and open a new one. `id` with a name asks the list itself, so there you see it at once.",
+      "fixed": [
+        {
+          "run": "sudo groupadd shop",
+          "answer": "password",
+          "see": "[sudo] password for asha:"
+        },
+        {
+          "run": "sudo usermod -aG shop $USER"
+        },
+        {
+          "run": "id -nG $USER",
+          "see": "asha adm sudo shop"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "You want to run a program `backup` on this computer.\n\n- Make a user `backup-bot` for it that cannot log in.\n- Make a folder `/srv/backup` that belongs to this user and that nobody else may open.",
+    "hints": [
+      "For a program you use `useradd` with two options, not `adduser`.",
+      "`sudo chown NAME: FOLDER` sets the owner and their group. The number for \"only me\" on a folder is `700`."
+    ],
+    "commands": [
+      {
+        "run": "sudo useradd --system --shell /usr/sbin/nologin backup-bot",
+        "answer": "password",
+        "see": "[sudo] password for asha:"
+      },
+      {
+        "run": "sudo mkdir /srv/backup"
+      },
+      {
+        "run": "sudo chown backup-bot: /srv/backup"
+      },
+      {
+        "run": "sudo chmod 700 /srv/backup"
+      }
+    ],
+    "proof": {
+      "run": "stat -c \"%a %U %n\" /srv/backup",
+      "see": "700 backup-bot /srv/backup"
+    }
+  },
+  "check": [
+    {
+      "question": "Whose password does `sudo` ask for?",
+      "options": [
+        "Your own",
+        "The one of root",
+        "The one of the file's owner"
+      ],
+      "answer": 0,
+      "why": "You show who you are. Whether you may use `sudo` is decided by the group."
+    },
+    {
+      "question": "Why does a web server run under a user of its own?",
+      "options": [
+        "It is faster",
+        "So that a break-in reaches only what this user may touch",
+        "Root cannot open ports"
+      ],
+      "answer": 1,
+      "why": "As root, a break-in would have the whole computer."
+    },
+    {
+      "question": "What does `#` at the end of the prompt tell you?",
+      "options": [
+        "The line is a comment",
+        "The disk is full",
+        "You are root"
+      ],
+      "answer": 2,
+      "why": "Everything you type now is done without asking."
+    }
+  ]
+}

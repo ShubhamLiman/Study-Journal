@@ -4,12 +4,14 @@ import { InlineText } from '../MiniMarkdown.jsx';
 import { PRIMARY, SECONDARY, arr } from '../course/Parts.jsx';
 import { HOME, absolutePath, diffTree, parentOf, promptPath, relativePath } from './tree.js';
 import AndOr from './try/AndOr.jsx';
+import Cases from './try/Cases.jsx';
 import Fits from './try/Fits.jsx';
 import Grep from './try/Grep.jsx';
 import Pager from './try/Pager.jsx';
 import { Intro, TreeBox } from './try/Parts.jsx';
 import Pipe from './try/Pipe.jsx';
 import Plug from './try/Plug.jsx';
+import Rights from './try/Rights.jsx';
 import Script from './try/Script.jsx';
 import Wildcard from './try/Wildcard.jsx';
 
@@ -297,7 +299,7 @@ function Danger({ tryit }) {
 }
 
 const KINDS = {
-  walk: Walk, paths: Paths, danger: Danger,
+  walk: Walk, paths: Paths, danger: Danger, rights: Rights, cases: Cases,
   pager: Pager, grep: Grep, wildcard: Wildcard, pipe: Pipe, rail: AndOr, plug: Plug, script: Script, fits: Fits,
 };
 

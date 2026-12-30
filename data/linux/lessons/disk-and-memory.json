@@ -1,0 +1,341 @@
+{
+  "id": "disk-and-memory",
+  "remember": {
+    "from": "processes",
+    "question": "What does the PID tell you?",
+    "answer": "The number of a running process. You need it to send a signal."
+  },
+  "prepare": "mkdir -p ~/site/logs ~/site/photos ~/site/cache\ncd ~/site\nfallocate -l 300M logs/access.log\nfallocate -l 2M logs/error.log\nfallocate -l 90M photos/beach.raw\nfallocate -l 40M cache/old.zip\ncat > server.py << 'END'\nimport time\nlog = open(\"logs/access.log\", \"a\")\ntime.sleep(3600)\nEND",
+  "machines": [
+    "ubuntu"
+  ],
+  "idea": "A full disk is one of the most common reasons why a server stops. Nothing can be saved any more, and the messages are often strange. So look early.\n\n- `df -h` (\"disk free\") asks the **disks**: how big, how much is used, how much is left.\n- `du -sh folder` (\"disk usage\") asks a **folder**: how big is everything in it.\n\n`-h` means \"for humans\": `300M` in place of a long number.\n\nFirst `df` to see if there is a problem, then `du` to find it. Go into the biggest folder and ask again, until you have the file.\n\nMemory is something else. It is where running programs keep what they work with. `free -h` shows it. Look at `available`, not at `free`: Linux uses empty memory to remember files, and gives it back when a program needs it.\n\n`uptime` says how long the computer has been on, and how busy it is. The three numbers at the end are averages for 1, 5 and 15 minutes. As a rule, more than the number of processor cores (`nproc`) is too much.",
+  "picture": "The disk is the cellar, the memory is the desk. The cellar fills up slowly, with boxes that nobody looks at. The desk is full when you work on too many things at once. When you go home, the desk is empty, but the cellar is not.",
+  "words": [
+    {
+      "word": "df",
+      "meaning": "How full are the disks?"
+    },
+    {
+      "word": "du",
+      "meaning": "How big is this folder?"
+    },
+    {
+      "word": "available",
+      "meaning": "Memory that a program could get now."
+    },
+    {
+      "word": "load",
+      "meaning": "How many processes work or wait, on average."
+    },
+    {
+      "word": "lsof",
+      "meaning": "List the files that programs have open."
+    }
+  ],
+  "terminal": {
+    "view": "disk",
+    "folder": "site",
+    "steps": [
+      {
+        "run": "df -h /",
+        "explain": "The disk with your system. `Use%` is the number to watch. The name in front is another one on your computer.",
+        "varies": true,
+        "out": "Filesystem      Size  Used Avail Use% Mounted on\noverlay        1007G  4.7G  951G   1% /",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["logs",309252],["photos",92164],["cache",40964],["server.py",4]],"held":0}
+      },
+      {
+        "run": "du -sh .",
+        "explain": "How big is everything in this folder?",
+        "out": "433M\t.",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["logs",309252],["photos",92164],["cache",40964],["server.py",4]],"held":0}
+      },
+      {
+        "run": "du -sh *",
+        "explain": "And each thing in it. `logs` is the biggest.",
+        "out": "41M\tcache\n303M\tlogs\n91M\tphotos\n4.0K\tserver.py",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["logs",309252],["photos",92164],["cache",40964],["server.py",4]],"held":0}
+      },
+      {
+        "run": "du -ah . | sort -rh | head -n 5",
+        "explain": "All files and folders, the biggest first. `sort -h` understands `M` and `G`.",
+        "out": "433M\t.\n303M\t./logs\n300M\t./logs/access.log\n91M\t./photos\n90M\t./photos/beach.raw",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["logs",309252],["photos",92164],["cache",40964],["server.py",4]],"held":0}
+      },
+      {
+        "run": "rm cache/old.zip",
+        "explain": "This one is not needed any more. 40 MB are free again.",
+        "out": "",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["logs",309252],["photos",92164],["cache",4],["server.py",4]],"held":0}
+      },
+      {
+        "run": "python3 server.py &",
+        "explain": "A program that has the log open, as a web server does all day.",
+        "varies": true,
+        "out": "[1] 266",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["logs",309252],["photos",92164],["cache",4],["server.py",4]],"held":0}
+      },
+      {
+        "run": "sleep 0.5; rm logs/access.log",
+        "explain": "Now the big log. The name is gone, but look: the space is not free.",
+        "out": "",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["photos",92164],["logs",2052],["cache",4],["server.py",4]],"held":307200}
+      },
+      {
+        "run": "du -sh .",
+        "explain": "`du` counts names, so it thinks that the file is gone.",
+        "out": "93M\t.",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["photos",92164],["logs",2052],["cache",4],["server.py",4]],"held":307200}
+      },
+      {
+        "run": "sudo lsof +L1",
+        "explain": "Files without a name that a program still holds. There it is, marked `(deleted)`.",
+        "varies": true,
+        "out": "COMMAND PID USER FD   TYPE DEVICE  SIZE/OFF NLINK  NODE NAME\npython3 266 asha 3w   REG   0,89 314572800     0 76233 /home/asha/site/logs/access.log (deleted)",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["photos",92164],["logs",2052],["cache",4],["server.py",4]],"held":307200}
+      },
+      {
+        "run": "kill %1",
+        "explain": "The program ends and lets go of the file. Now the space is really free.",
+        "out": "[1]+  Terminated                 python3 server.py",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["photos",92164],["logs",2052],["cache",4],["server.py",4]],"held":0}
+      },
+      {
+        "run": "free -h",
+        "explain": "The memory. `available` is what counts.",
+        "varies": true,
+        "out": "               total        used        free      shared  buff/cache   available\nMem:           9.7Gi       752Mi       8.5Gi        12Mi       714Mi       9.0Gi\nSwap:          4.0Gi          0B       4.0Gi",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["photos",92164],["logs",2052],["cache",4],["server.py",4]],"held":0}
+      },
+      {
+        "run": "uptime",
+        "explain": "How long the computer is on, and three averages for how busy it is.",
+        "varies": true,
+        "out": " 06:12:43 up 0 min,  1 user,  load average: 0.48, 0.10, 0.03",
+        "exit": 0,
+        "cwd": "site",
+        "user": "asha",
+        "host": "ubuntu",
+        "scene": {"parts":[["photos",92164],["logs",2052],["cache",4],["server.py",4]],"held":0}
+      }
+    ],
+    "begin": {
+      "cwd": "site",
+      "user": "asha",
+      "host": "ubuntu",
+      "scene": {"parts":[["logs",309252],["photos",92164],["cache",40964],["server.py",4]],"held":0}
+    }
+  },
+  "apart": [
+    {
+      "run": "du -ah . | sort -rh | head -n 5",
+      "parts": [
+        {
+          "text": "du",
+          "meaning": "How big?"
+        },
+        {
+          "text": "-ah",
+          "meaning": "`-a` files too, not only folders. `-h` sizes for humans."
+        },
+        {
+          "text": ".",
+          "meaning": "From here down."
+        },
+        {
+          "text": "|",
+          "meaning": "Into the next command."
+        },
+        {
+          "text": "sort -rh",
+          "meaning": "`-h` sort by size, `-r` the biggest first."
+        },
+        {
+          "text": "|",
+          "meaning": "Into the next command."
+        },
+        {
+          "text": "head -n 5",
+          "meaning": "Only the first five."
+        }
+      ]
+    }
+  ],
+  "change": [
+    {
+      "do": "Empty a log without deleting it: `truncate -s 0 logs/access.log`",
+      "then": "The file stays, with size 0. The program that writes into it notices nothing. This is the right way for a log that is in use.",
+      "commands": [
+        {
+          "run": "truncate -s 0 logs/access.log"
+        },
+        {
+          "run": "du -sh logs",
+          "see": "2.1M\tlogs"
+        }
+      ]
+    },
+    {
+      "do": "Find every file above 50 MB with `find`.",
+      "then": "`-size +50M` means bigger than 50 MB. On a server you would start at `/var`, with `sudo`.",
+      "commands": [
+        {
+          "run": "find . -type f -size +50M",
+          "see": "./logs/access.log\n./photos/beach.raw"
+        }
+      ]
+    }
+  ],
+  "mistakes": [
+    {
+      "title": "The log is deleted, and the disk is still full",
+      "about": "A file is only gone when it has no name **and** no program has it open.",
+      "commands": [
+        {
+          "run": "python3 server.py &",
+          "varies": true,
+          "see": "[1] 139"
+        },
+        {
+          "run": "sleep 0.5; rm logs/access.log"
+        },
+        {
+          "run": "sudo lsof +L1 | grep -c deleted",
+          "see": "1"
+        }
+      ],
+      "fix": "Find the program with `sudo lsof +L1` and restart it. Next time, empty the log with `truncate`.",
+      "fixed": [
+        {
+          "run": "python3 server.py &",
+          "varies": true,
+          "see": "[1] 139"
+        },
+        {
+          "run": "sleep 0.5; rm logs/access.log"
+        },
+        {
+          "run": "kill %1",
+          "see": "[1]+  Terminated                 python3 server.py"
+        },
+        {
+          "run": "sleep 0.5; sudo lsof +L1 | grep -c deleted",
+          "see": "0"
+        }
+      ]
+    },
+    {
+      "title": "du needs sudo",
+      "about": "You may not look into every folder. `du` leaves those out, so the sum is too small.",
+      "before": "sudo mkdir -p /srv/private\nsudo fallocate -l 50M /srv/private/data\nsudo chmod 700 /srv/private",
+      "commands": [
+        {
+          "run": "du -sh /srv/private",
+          "see": "du: cannot read directory '/srv/private': Permission denied\n4.0K\t/srv/private"
+        }
+      ],
+      "fix": "With `sudo` it sees everything.",
+      "fixed": [
+        {
+          "run": "sudo du -sh /srv/private",
+          "see": "51M\t/srv/private"
+        }
+      ]
+    }
+  ],
+  "task": {
+    "text": "Somebody says: \"The folder `site` got so big.\" Find the two biggest files in it. Empty the bigger one without deleting it.",
+    "hints": [
+      "`find . -type f` gives only files. With `-exec du -h {} +` behind it, you get their sizes.",
+      "Then sort as in the player. `truncate -s 0` empties a file."
+    ],
+    "commands": [
+      {
+        "run": "find . -type f -exec du -h {} + | sort -rh | head -n 2",
+        "see": "300M\t./logs/access.log\n90M\t./photos/beach.raw"
+      },
+      {
+        "run": "truncate -s 0 logs/access.log"
+      }
+    ],
+    "proof": {
+      "run": "du -sh logs",
+      "see": "2.1M\tlogs"
+    }
+  },
+  "check": [
+    {
+      "question": "Which command tells you that the disk is almost full?",
+      "options": [
+        "`df -h`",
+        "`du -sh`",
+        "`free -h`"
+      ],
+      "answer": 0,
+      "why": "`df` asks the disks. `du` asks a folder, and `free` the memory."
+    },
+    {
+      "question": "`free` shows very little under `free`. Is that bad?",
+      "options": [
+        "Yes, always",
+        "Not if `available` is high"
+      ],
+      "answer": 1,
+      "why": "Linux uses empty memory to remember files, and gives it back at once."
+    },
+    {
+      "question": "You deleted a big log, but `df` shows no change. Why?",
+      "options": [
+        "`df` is too old",
+        "The file went to the trash",
+        "A program still has it open"
+      ],
+      "answer": 2,
+      "why": "Restart this program, and the space is free."
+    }
+  ]
+}

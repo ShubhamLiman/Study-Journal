@@ -269,10 +269,13 @@ The course at `#/linux` is for somebody who has never opened a terminal. It shar
 |---|---|
 | `prepare` | the lines a student pastes to make the practice files. Every part of a lesson starts with them, in the folder where they end |
 | `fixed` | lines that only the checker runs after `prepare`: fixed dates, so that `ls -l` answers the same every day |
-| `terminal` | the player: `view` (the picture, see below), `watch?` (files whose content is shown) and `steps` of `{ run, explain, answer?, stop?, clear?, varies?, write?, find? }`. `answer` is typed when the command asks, `stop` is Ctrl+C, `varies` is for an answer that changes, such as `date`: its `out` is an example, `write` is the text that is saved in the file named last in `run` (for `nano save.sh`) |
+| `terminal` | the player: `view` (the picture, see below), `watch?` (files whose content is shown) and `steps` of `{ run, explain, answer?, stop?, clear?, varies?, write?, find? }`. `answer` is typed when the command asks, `stop` is Ctrl+C, `wait` gives a picture some seconds before it looks, `varies` is for an answer that changes, such as `date`: its `out` is an example, `write` is the text that is saved in the file named last in `run` (for `nano save.sh`) |
 | `apart` | commands taken apart: `{ run, parts: [{ text, meaning }] }`; the parts together are the command |
 | `tryit` | optional, something to play with, on the files of the player, see below |
-| `setup` | optional steps `{ title, text, link? }` |
+| `setup` | optional steps `{ title, text, link?, commands? }` |
+| `machines` | only for a lesson that needs a real Ubuntu (stages 5 and 6): `["ubuntu"]`, or `["laptop", "server"]`. Every part of the lesson then runs in new machines, see below |
+| `online` | `true` if its commands need the internet |
+| `prepareServer` | as `prepare`, for the server |
 | `change` | 2 or 3 of `{ do, then, before?, commands? }` |
 | `mistakes` | 1 or 2 of `{ title, about, before?, commands?, fix, fixed? }` |
 | `task` | `{ text, before?, hints, commands, proof?, check? }`: `proof` is a command whose answer shows that it worked, `check` a sentence |
@@ -290,8 +293,23 @@ The pictures (`view`), in `client/src/components/terminal`:
 | `rail` | the parts around `&&`, `\|\|` and `;`, which ran and which were skipped | |
 | `vars` | variables as boxes, and what a program gets | `names`: the variables |
 | `script` | a script and the lines that ran | `script`: the file, `names` |
+| `map` | the folders of the whole system, and where you are | `folders`: `{ path, what }` |
+| `questions` | the questions to ask when something is broken | `questions`: `{ ask, run }`; in a step `at` (which question), `says` and `good` |
 
-The things to play with (`tryit.kind`): `walk` (a small terminal with `goals`), `paths` (two places and the paths between them), `danger` (what a command would delete), `wildcard` (which files a pattern finds), `pager` (the keys of `less`), `grep`, `pipe` (switch parts off), `plug` (send results and errors somewhere), `rail` (decide what works), `script` (line by line) and `fits` (does it fit the usage line). The fields of each are in `TRY` in `scripts/validate-linux.js`.
+These need `machines`, because they read a real Linux after every command (`scene`):
+
+| View | It shows | It needs |
+|---|---|---|
+| `rights` | the nine switches of a file, and who may do what | `names`: the users, `files` |
+| `people` | users, their groups, and what they may open | `names`, `files` |
+| `package` | the way of a program from the store to the computer | `names`: the packages |
+| `processes` | the programs that run | |
+| `disk` | what fills a folder, and deleted files that are still open | `folder` |
+| `doors` | the ports, who waits behind them, and how a knock ended | |
+| `keys` | which files are on the laptop and which on the server | `files` |
+| `service` | the state of a service, now and at the next start | `names`: the services, `on?`: which machine |
+
+The things to play with (`tryit.kind`): `walk` (a small terminal with `goals`), `paths` (two places and the paths between them), `danger` (what a command would delete), `wildcard` (which files a pattern finds), `pager` (the keys of `less`), `grep`, `pipe` (switch parts off), `plug` (send results and errors somewhere), `rail` (decide what works), `script` (line by line) `fits` (does it fit the usage line), `rights` (nine switches with `goals`) and `cases` (find the cause: `checks` to run, and `cases` that are each broken by their `before`). The fields of each are in `TRY` in `scripts/validate-linux.js`.
 
 A command is `{ run, see?, answer?, varies?, write?, norun? }`. `norun` marks one that is only there as a warning: it is never run. A project has `brief`, `given`, `uses`, `plan`, `hints`, `terminal` (the solution), `proof`, `test` and `extra?`.
 
@@ -302,6 +320,18 @@ node scripts/run-shell.js --write make-files
 ```
 
 runs the commands of that lesson in Git Bash and fills in `out`, `see`, `exit`, `cwd`, `begin`, `tree`, `files` and what the pictures need (`lit`, `flow`, `streams`, `rail`, `vars`, `trace`, and the answers of `pipe`, `plug` and `script`). How those are measured is in `scripts/shell-probes.js`. Without `--write` it compares them with the page, and without a name it does all lessons. The commands run in an empty temporary home folder, which is deleted afterwards (`scripts/shell-box.js`). Your user name and that folder appear as `asha` and `/home/asha`. It refuses to delete at an absolute path.
+
+A lesson with `machines` changes users, programs and services, so it never runs in Git Bash. `scripts/run-ubuntu.js` runs it in a WSL Ubuntu that is there only for checking. For each part of a lesson it starts new machines (`systemd-nspawn`) on a copy of a small Ubuntu, types the commands into a real terminal and deletes the machines afterwards; `scripts/ubuntu/machine.py` does this. Its user is `asha` with the password `password`. To set it up once (about 2.5 GB):
+
+```powershell
+wsl --install Ubuntu-26.04 --name journal-check --no-launch
+```
+
+```powershell
+wsl -d journal-check -u root --exec bash scripts/ubuntu/setup.sh
+```
+
+Without it, `run-shell.js` checks the other lessons and says which ones it did not check. `JOURNAL_WSL` names another WSL Ubuntu.
 
 The rules are in `scripts/validate-linux.js`; if you change them, run `node scripts/test-validate-linux.js`.
 

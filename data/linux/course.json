@@ -113,12 +113,61 @@
     {
       "number": 5,
       "title": "A real Linux",
-      "goal": "You know who may do what, what is running, and how to install something."
+      "goal": "You know who may do what, what is running, and how to install something.",
+      "card": [
+        { "run": "cat /etc/os-release", "does": "Which Linux is this?" },
+        { "run": "uname -m", "does": "Which kind of processor?" },
+        { "run": "ls -l", "does": "Rights, owner, group" },
+        { "run": "ls -ld a", "does": "The folder itself, not what is in it" },
+        { "run": "chmod 640 a.txt", "does": "Owner reads and writes, group reads" },
+        { "run": "chmod u+x a.sh", "does": "Allow the owner to run it" },
+        { "run": "sudo chown ana:shop a", "does": "New owner and group" },
+        { "run": "id", "does": "Who am I, in which groups?" },
+        { "run": "sudo command", "does": "Run it as root" },
+        { "run": "sudo -u ana command", "does": "Run it as Ana" },
+        { "run": "sudo adduser ana", "does": "A new person" },
+        { "run": "sudo usermod -aG shop ana", "does": "Add Ana to a group. Never without `a`" },
+        { "run": "sudo apt update", "does": "Fetch the new list of packages" },
+        { "run": "sudo apt install x", "does": "Install a program" },
+        { "run": "sudo apt upgrade", "does": "Bring everything to the newest version" },
+        { "run": "sudo apt remove x", "does": "Take a program away" },
+        { "run": "ps aux", "does": "All processes" },
+        { "run": "pgrep -a name", "does": "Find a process by name" },
+        { "run": "top", "does": "Live view. Leave with `q`" },
+        { "run": "command &", "does": "Run it in the background" },
+        { "run": "jobs, fg", "does": "List them, bring one to the front" },
+        { "run": "kill 1234", "does": "Please stop" },
+        { "run": "kill -9 1234", "does": "Gone at once. Only if nothing else helps" },
+        { "run": "df -h", "does": "How full are the disks?" },
+        { "run": "du -sh *", "does": "How big is each thing here?" },
+        { "run": "free -h", "does": "How much memory is there?" },
+        { "run": "uptime", "does": "How long on, how busy?" },
+        { "run": "sudo lsof +L1", "does": "Deleted files that still take space" },
+        { "run": "truncate -s 0 a.log", "does": "Empty a file, but keep it" }
+      ]
     },
     {
       "number": 6,
       "title": "A server",
-      "goal": "Your program runs on a server, starts by itself, and you can see what it is doing."
+      "goal": "Your program runs on a server, starts by itself, and you can see what it is doing.",
+      "card": [
+        { "run": "ping -c 2 name", "does": "Is the computer there?" },
+        { "run": "dig +short name", "does": "Which address belongs to the name?" },
+        { "run": "curl -i url", "does": "Ask a web server, with the lines in front" },
+        { "run": "ss -tlnp", "does": "Which programs wait on which port?" },
+        { "run": "ssh ana@server", "does": "A shell on another computer" },
+        { "run": "ssh-keygen -t ed25519", "does": "Make a pair of keys" },
+        { "run": "ssh-copy-id ana@server", "does": "Put your public key there" },
+        { "run": "scp a.txt ana@server:", "does": "Copy a file there. Mind the colon" },
+        { "run": "rsync -av a/ ana@server:a/", "does": "Copy a folder, only what is new" },
+        { "run": "systemctl status x", "does": "How is the service?" },
+        { "run": "sudo systemctl restart x", "does": "Stop and start" },
+        { "run": "sudo systemctl enable --now x", "does": "Now, and with every start" },
+        { "run": "sudo systemctl daemon-reload", "does": "Read the unit files again" },
+        { "run": "journalctl -u x -n 50", "does": "What did it print? `-f` stays and follows" },
+        { "run": "crontab -e", "does": "Commands at fixed times" },
+        { "run": "0 3 * * * command", "does": "Every night at 3:00" }
+      ]
     }
   ],
   "lessons": [

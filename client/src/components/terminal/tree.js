@@ -19,6 +19,9 @@ export function promptPath(cwd) {
   return s ? `~/${s}` : '~';
 }
 
+/** What stands before a command: the folder, and on a real Linux also who types and on which computer. */
+export const promptOf = ({ cwd, user, host }) => (user ? `${user}@${host}:${user === 'root' && cwd === '' ? '/root' : promptPath(cwd)}${user === 'root' ? '#' : '$'} ` : `${promptPath(cwd)} $ `);
+
 /** The way from the folder fromDir to "to": "../a/b", "." for itself, "b" for a child. */
 export function relativePath(fromDir, to) {
   const a = parts(fromDir);

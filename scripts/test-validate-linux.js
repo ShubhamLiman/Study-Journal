@@ -32,6 +32,13 @@ const worked = of("did-it-work");
 const box = of("variables");
 const first16 = of("first-script");
 const backup = of("backup");
+const get = of("get-a-linux");
+const rights = of("permissions");
+const disk = of("disk-and-memory");
+const net = of("network");
+const ssh = of("ssh");
+const wrong = of("something-is-wrong");
+const ship = of("laptop-to-server");
 
 const cases = [
   course("a stage with an unknown field", (c) => { c.stages[0].needs = 3; }, `unknown field "needs"`),
@@ -45,7 +52,7 @@ const cases = [
   first("parts that are not the command", (d) => { d.apart[0].parts.pop(); }, "the parts together"),
   first("a changing answer without an example", (d) => { delete d.task.commands[1].see; }, `needs an example`),
   first("a task nobody can check", (d) => { delete d.task.check; }, `needs "proof" or "check"`),
-  first("a view that does not exist", (d) => { d.terminal.view = "map"; }, `"view" must be`),
+  first("a view that does not exist", (d) => { d.terminal.view = "moon"; }, `"view" must be`),
   walk("no question about before", (d) => { delete d.remember; }, `"remember" is missing`),
   walk("a question about a later lesson", (d) => { d.remember.from = "paths"; }, "is not an earlier lesson"),
   walk("a goal that is not there", (d) => { d.tryit.goals[0].at = "trip/plan.txt"; }, "is not a folder of the lesson"),
@@ -88,6 +95,23 @@ const cases = [
   box("no names", (d) => { delete d.terminal.names; }, `"names" belongs to`),
   first16("a line that is not in the script", (d) => { d.tryit.runs[0].trace[0].line = 99; }, "no line of the script"),
   first16("Windows line ends in a script", (d) => { d.task.commands[0].write = "a\r\nb"; }, "Windows line ends"),
+  get("a map without its folders", (d) => { delete d.terminal.folders; }, `"folders" belongs to`),
+  walk("a picture that needs a real Linux", (d) => { d.terminal.view = "processes"; }, "needs a real Linux"),
+  walk("online without a machine", (d) => { d.online = true; }, `only with "machines"`),
+  walk("a question number in another picture", (d) => { d.terminal.steps[0].at = 0; }, `"at" is only for`),
+  rights("a step that was not measured", (d) => { delete d.terminal.steps[0].scene; }, `"scene" is missing`),
+  rights("a step without its user", (d) => { delete d.terminal.steps[0].user; }, `"user" and "host" are missing`),
+  rights("a mode that is no number", (d) => { d.tryit.file.mode = "rw-"; }, "three digits"),
+  rights("a goal for a stranger", (d) => { d.tryit.goals[0].want = { nobody: "rw-" }; }, `"want" must say`),
+  disk("no folder", (d) => { delete d.terminal.folder; }, `"folder" belongs to`),
+  net("a machine nobody knows", (d) => { d.machines = ["moon"]; }, `"machines" must be`),
+  net("a server that is not there", (d) => { d.prepareServer = "true"; }, "needs two machines"),
+  net("a long wait", (d) => { d.terminal.steps[0].wait = 60; }, `"wait" must be`),
+  ssh("no files for the keys", (d) => { delete d.terminal.files; }, `"files" belongs to`),
+  wrong("a question that is not there", (d) => { d.terminal.steps[1].at = 9; }, "number of a question"),
+  wrong("a case without its answers", (d) => { d.tryit.cases[0].results.pop(); }, "do not fit the checks"),
+  wrong("a cause that is not there", (d) => { d.tryit.cases[0].answer = 4; }, "number of a cause"),
+  ship("a service on no machine", (d) => { d.terminal.on = "moon"; }, "one of the machines"),
   backup("a project without its folders", (d) => { delete d.terminal.steps[1].tree; }, `"tree"`),
   ["a file that is not in the list", (c, l) => { l.extra = structuredClone(l["paths"]); }, "not listed in course.json", "extra.json"],
 ];
