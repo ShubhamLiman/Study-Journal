@@ -1,0 +1,63 @@
+{
+  "id": "check-websites",
+  "task": {
+    "text": "`AskAll` calls one shop after the other and asks for a price. Ask all of them at the same time. But careful: the prices must stay **in the order of the shops**, and the last shop answers first. The test checks both, the order and the time.",
+    "given": {
+      "prices.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\n// AskAll asks every shop for its price. The prices are in the order of shops.\nfunc AskAll(ask func(shop string) int, shops []string) []int {\n\tprices := make([]int, len(shops))\n\tfor i, shop := range shops {\n\t\tprices[i] = ask(shop)\n\t}\n\treturn prices\n}\n\n// slowAsk stands for a phone call: it takes a moment.\nfunc slowAsk(shop string) int {\n\ttime.Sleep(200 * time.Millisecond)\n\treturn len(shop) * 10\n}\n\nfunc main() {\n\tfmt.Println(AskAll(slowAsk, []string{\"Asha\", \"Bo\", \"Chandra\"}))\n}\n",
+      "prices_test.go": "package main\n\nimport (\n\t\"slices\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestAskAll(t *testing.T) {\n\tshops := []string{\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\", \"i\", \"j\"}\n\twant := []int{100, 90, 80, 70, 60, 50, 40, 30, 20, 10}\n\n\t// The first shop is the slowest one, and the last one is the fastest.\n\task := func(shop string) int {\n\t\tprice := want[slices.Index(shops, shop)]\n\t\ttime.Sleep(time.Duration(price) * time.Millisecond)\n\t\treturn price\n\t}\n\n\tstart := time.Now()\n\tgot := AskAll(ask, shops)\n\ttook := time.Since(start)\n\n\tif !slices.Equal(got, want) {\n\t\tt.Errorf(\"got %v want %v\", got, want)\n\t}\n\tif took > 300*time.Millisecond {\n\t\tt.Errorf(\"took %v, so the shops were asked one after the other\", took)\n\t}\n}\n"
+    },
+    "expected": "=== RUN   TestAskAll\n--- PASS: TestAskAll (0.10s)\nPASS\nok  \texample/prices\t0.500s",
+    "note": "The times will be a little different.",
+    "hints": [
+      "A price alone does not say where it belongs. What could you send into the channel together with it?",
+      "Make a `type answer struct { i, price int }`. Each goroutine sends `answer{i, ask(shop)}`. Then a second loop takes out `len(shops)` answers and does `prices[a.i] = a.price`."
+    ],
+    "folder": "prices",
+    "files": {
+      "prices.go": "package main\n\nimport (\n\t\"fmt\"\n\t\"time\"\n)\n\n// answer is a price, and the place of its shop in the list.\ntype answer struct {\n\ti, price int\n}\n\n// AskAll asks every shop for its price. The prices are in the order of shops.\nfunc AskAll(ask func(shop string) int, shops []string) []int {\n\tch := make(chan answer)\n\tfor i, shop := range shops {\n\t\tgo func() {\n\t\t\tch <- answer{i, ask(shop)}\n\t\t}()\n\t}\n\n\tprices := make([]int, len(shops))\n\tfor range shops {\n\t\ta := <-ch\n\t\tprices[a.i] = a.price\n\t}\n\treturn prices\n}\n\n// slowAsk stands for a phone call: it takes a moment.\nfunc slowAsk(shop string) int {\n\ttime.Sleep(200 * time.Millisecond)\n\treturn len(shop) * 10\n}\n\nfunc main() {\n\tfmt.Println(AskAll(slowAsk, []string{\"Asha\", \"Bo\", \"Chandra\"}))\n}\n",
+      "prices_test.go": "package main\n\nimport (\n\t\"slices\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestAskAll(t *testing.T) {\n\tshops := []string{\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\", \"i\", \"j\"}\n\twant := []int{100, 90, 80, 70, 60, 50, 40, 30, 20, 10}\n\n\t// The first shop is the slowest one, and the last one is the fastest.\n\task := func(shop string) int {\n\t\tprice := want[slices.Index(shops, shop)]\n\t\ttime.Sleep(time.Duration(price) * time.Millisecond)\n\t\treturn price\n\t}\n\n\tstart := time.Now()\n\tgot := AskAll(ask, shops)\n\ttook := time.Since(start)\n\n\tif !slices.Equal(got, want) {\n\t\tt.Errorf(\"got %v want %v\", got, want)\n\t}\n\tif took > 300*time.Millisecond {\n\t\tt.Errorf(\"took %v, so the shops were asked one after the other\", took)\n\t}\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go run .",
+        "see": "[40 20 70]"
+      },
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestAskAll\n--- PASS: TestAskAll (0.10s)\nPASS\nok  \texample/prices\t0.500s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "100 websites need 20 ms each. Why does the version with goroutines need only about 20 ms?",
+      "options": [
+        "Each website answers faster",
+        "All the waiting happens at the same time",
+        "It skips websites that are slow"
+      ],
+      "answer": 1,
+      "why": "No single check is faster. They only wait next to each other, and not one after the other."
+    },
+    {
+      "question": "Why do the goroutines not write into the map themselves?",
+      "options": [
+        "A map must not be written by several goroutines at the same time",
+        "A goroutine cannot see variables from outside",
+        "A map can only hold the answers of one goroutine"
+      ],
+      "answer": 0,
+      "why": "They can see the map, and sometimes it even works. But two writes at the same moment can crash the program."
+    },
+    {
+      "question": "The loop takes `len(urls)` answers out of the channel. What if it took one more?",
+      "options": [
+        "It would get an empty answer",
+        "It would start another check",
+        "It would wait forever, and the test would end with an error"
+      ],
+      "answer": 2,
+      "why": "Nobody sends any more, and nobody closed the channel. So the loop would stand still: a deadlock."
+    }
+  ]
+}

@@ -1,0 +1,4342 @@
+{
+  "slug": "race-websites",
+  "number": 23,
+  "kind": "test",
+  "title": "Race two websites",
+  "summary": "Ask two websites at the same time, take the first answer, and give up when both are too slow.",
+  "chapter": {
+    "page": "Select",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/select"
+  },
+  "taughtOn": "2026-12-30",
+  "learnerCodePath": [
+    "lgwt/racer/racer_test.go",
+    "lgwt/racer/racer.go"
+  ],
+  "explanation": "`Racer` gets two addresses and says which one answers first.\n\n**A test should not need the internet.** Real websites are sometimes slow and sometimes away. The package `net/http/httptest` starts a small web server inside the test, on your own computer. You choose how long it waits before it answers.\n\n**`defer` cleans up.** `defer slowServer.Close()` stands right below the line that starts the server, but it runs at the end of the function. So nobody forgets it.\n\n**First idea: measure both.** Ask the first, look at the clock, ask the second, look again, compare. It works, but the second one starts only when the first one is done. And why compare times, when only the winner matters?\n\n**Better: ask both, and take the first.** `ping` starts a goroutine that asks one address, and gives back a channel at once. When the answer is there, the goroutine closes the channel. `select` waits for both channels and runs the case that is ready first.\n\n**Why does closing work as a signal?** Taking a value out of a closed channel never waits. So `<-ping(a)` stands still until the channel is closed, and then goes on. No value has to be sent, and that is why the type is `chan struct{}`: an empty struct holds nothing.\n\n**And if nobody answers?** Then `select` would wait for a very long time. `time.After(10 * time.Second)` also gives you a channel, and after 10 seconds a value comes out of it. As a third case, it is an alarm clock: whoever is first, the servers or the clock.\n\n**Make the time a parameter.** A test that waits for 10 seconds is a bad test. So `ConfigurableRacer` takes the time as a parameter, and the test asks for 20 milliseconds. `Racer` calls it with 10 seconds, and for everybody who uses `Racer`, nothing has changed.",
+  "diagram": {
+    "title": "Whoever is first",
+    "caption": "`select` waits for all its cases at the same time. The first one that is ready decides, and the others are left alone.",
+    "panels": [
+      {
+        "title": "One server is fast",
+        "tone": "good",
+        "columns": 4,
+        "result": "Racer returns b",
+        "rows": [
+          {
+            "label": "server a",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 3,
+                "text": "works on it",
+                "tone": "wait"
+              },
+              {
+                "from": 4,
+                "to": 4,
+                "text": "too late"
+              }
+            ]
+          },
+          {
+            "label": "server b",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "works",
+                "tone": "wait"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "answers",
+                "tone": "pass"
+              }
+            ]
+          },
+          {
+            "label": "select",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "waits",
+                "tone": "wait"
+              },
+              {
+                "from": 2,
+                "to": 2,
+                "text": "case b",
+                "tone": "pass"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Both are too slow",
+        "tone": "bad",
+        "columns": 4,
+        "result": "Racer returns an error",
+        "rows": [
+          {
+            "label": "server a",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 4,
+                "text": "works on it",
+                "tone": "wait"
+              }
+            ]
+          },
+          {
+            "label": "server b",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 4,
+                "text": "works on it",
+                "tone": "wait"
+              }
+            ]
+          },
+          {
+            "label": "clock",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 2,
+                "text": "counts",
+                "tone": "wait"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "rings",
+                "tone": "pass"
+              }
+            ]
+          },
+          {
+            "label": "select",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 2,
+                "text": "waits",
+                "tone": "wait"
+              },
+              {
+                "from": 3,
+                "to": 3,
+                "text": "case 3",
+                "tone": "pass"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "`httptest.NewServer(...)` starts a real web server for a test. Its address is in `server.URL`.",
+    "Write `defer server.Close()` right below the line that starts it.",
+    "`select` waits for several channels, and runs the case that is ready first.",
+    "All the channels in the cases are worked out first, from top to bottom. Only then does `select` wait.",
+    "A closed channel is always ready, so `close(ch)` is a good signal for \"done\".",
+    "`chan struct{}` is for signals without a value.",
+    "`time.After(d)` gives a channel that gets a value after the time `d`. Use it as a case to give up.",
+    "Let the caller choose the time to wait. Then a test can choose a very short one."
+  ],
+  "rust": "Rust's standard library has no `select`. Two threads could share one `mpsc` channel, and `rx.recv_timeout(Duration::from_secs(10))` gives the first answer, or an error when the time is over. The crate `tokio` has a `select!` of its own.",
+  "programNote": "The last stage is the author's code, with shorter test names and a few long lines written in a shorter way. The ones before it follow the chapter.",
+  "reading": [
+    {
+      "text": "racer_test.go:24: got \"\", want \"http://127.0.0.1:61522\"",
+      "meaning": "`127.0.0.1` is always your own computer. The number after the colon is the port, and it changes in every run."
+    },
+    {
+      "text": ".\\racer_test.go:22:15: assignment mismatch: 2 variables but Racer returns 1 value",
+      "meaning": "The test already writes `got, err := Racer(...)`, but `Racer` returns only an address."
+    },
+    {
+      "text": "--- PASS: TestRacer/gives_up_if_too_slow (12.00s)",
+      "meaning": "It gives up after 10 seconds, but `Close` waits for the slowest server, and that one needs 12."
+    }
+  ],
+  "rounds": [
+    {
+      "title": "Who is faster?",
+      "date": "2026-12-30",
+      "stages": [
+        {
+          "id": "s-red",
+          "phase": "red",
+          "note": "Two test servers, a slow one and a fast one. `Racer` is still empty.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "racer_test.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRacer(t *testing.T) {\n\tslowServer := makeDelayedServer(20 * time.Millisecond)\n\tfastServer := makeDelayedServer(0 * time.Millisecond)\n\n\tdefer slowServer.Close()\n\tdefer fastServer.Close()\n\n\tslowURL := slowServer.URL\n\tfastURL := fastServer.URL\n\n\twant := fastURL\n\tgot := Racer(slowURL, fastURL)\n\n\tif got != want {\n\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t}\n}\n\nfunc makeDelayedServer(delay time.Duration) *httptest.Server {\n\thandler := func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(delay)\n\t\tw.WriteHeader(http.StatusOK)\n\t}\n\treturn httptest.NewServer(http.HandlerFunc(handler))\n}\n"
+            },
+            {
+              "name": "racer.go",
+              "code": "package racer\n\nfunc Racer(a, b string) (winner string) {\n\treturn\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 10,
+              "explain": "`TestRacer` starts.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 11,
+              "explain": "A real little web server, on your own computer. It answers after 20 ms.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 12,
+              "explain": "A second one, which answers at once.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 14,
+              "explain": "`defer`: when the test is over, switch the servers off.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 17,
+              "explain": "Each server has its own address.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 20,
+              "explain": "The fast one should win.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 21,
+              "explain": "Who is faster?",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 4,
+              "explain": "It has no answer yet.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21,
+                "returned": "\"\""
+              }
+            },
+            {
+              "file": "racer_test.go",
+              "line": 21,
+              "explain": "An empty text came back.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 23,
+              "explain": "Are they different? Yes.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "http://127.0.0.1:61522",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 23,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 24,
+              "explain": "The test fails.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "http://127.0.0.1:61522",
+                "result": "different"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 23,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "    racer_test.go:24: got \"\", want \"http://127.0.0.1:61522\""
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 26,
+              "explain": "The servers are switched off, and the test is over.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "http://127.0.0.1:61522",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "    racer_test.go:24: got \"\", want \"http://127.0.0.1:61522\"",
+                "--- FAIL: TestRacer (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red. The number at the end of the address is new in every run.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": "",
+                "want": "http://127.0.0.1:61522",
+                "result": "different"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "    racer_test.go:24: got \"\", want \"http://127.0.0.1:61522\"",
+                "--- FAIL: TestRacer (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/racer\t1.057s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "s-measure",
+          "phase": "green",
+          "note": "Ask both, one after the other, and look at the clock each time.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "racer_test.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRacer(t *testing.T) {\n\tslowServer := makeDelayedServer(20 * time.Millisecond)\n\tfastServer := makeDelayedServer(0 * time.Millisecond)\n\n\tdefer slowServer.Close()\n\tdefer fastServer.Close()\n\n\tslowURL := slowServer.URL\n\tfastURL := fastServer.URL\n\n\twant := fastURL\n\tgot := Racer(slowURL, fastURL)\n\n\tif got != want {\n\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t}\n}\n\nfunc makeDelayedServer(delay time.Duration) *httptest.Server {\n\thandler := func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(delay)\n\t\tw.WriteHeader(http.StatusOK)\n\t}\n\treturn httptest.NewServer(http.HandlerFunc(handler))\n}\n"
+            },
+            {
+              "name": "racer.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"time\"\n)\n\nfunc Racer(a, b string) (winner string) {\n\taDuration := measureResponseTime(a)\n\tbDuration := measureResponseTime(b)\n\n\tif aDuration < bDuration {\n\t\treturn a\n\t}\n\treturn b\n}\n\nfunc measureResponseTime(url string) time.Duration {\n\tstart := time.Now()\n\thttp.Get(url)\n\treturn time.Since(start)\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 10,
+              "explain": "`TestRacer` starts.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 11,
+              "explain": "A real little web server, on your own computer. It answers after 20 ms.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 12,
+              "explain": "A second one, which answers at once.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 14,
+              "explain": "`defer`: when the test is over, switch the servers off.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 17,
+              "explain": "Each server has its own address.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 20,
+              "explain": "The fast one should win.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 21,
+              "explain": "Who is faster?",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 9,
+              "explain": "First measure the slow one.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 19,
+              "explain": "Look at the clock.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "start",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "waits": [
+                {
+                  "file": "racer.go",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "file": "racer.go",
+              "line": 20,
+              "explain": "Ask the server, and wait for the answer.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "start",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 20,
+                  "text": "waits 20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "waits": [
+                {
+                  "file": "racer.go",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "file": "racer.go",
+              "line": 21,
+              "explain": "How much time has passed since then?",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "start",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 20,
+                  "text": "waits 20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "about 20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "waits": [
+                {
+                  "file": "racer.go",
+                  "line": 9
+                }
+              ]
+            },
+            {
+              "file": "racer.go",
+              "line": 10,
+              "explain": "Now the same with the fast one. Only now: they do not run side by side.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "start",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 10,
+                  "text": "under 1 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "about 20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 20,
+                  "text": "no wait",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "under 1 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "skipped": true
+            },
+            {
+              "file": "racer.go",
+              "line": 12,
+              "explain": "Was the first one faster? No.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "start",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 10,
+                  "text": "under 1 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "about 20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 20,
+                  "text": "no wait",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "under 1 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 12,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 15,
+              "explain": "So it is the second one.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "start",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 10,
+                  "text": "under 1 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "about 20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 20,
+                  "text": "no wait",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "under 1 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 12,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21,
+                "returned": "\"http://127.0.0.1:61522\""
+              }
+            },
+            {
+              "file": "racer_test.go",
+              "line": 21,
+              "explain": "The fast address came back.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 23,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 23,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 26,
+              "explain": "The servers are switched off, and the test is over.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "--- PASS: TestRacer (0.03s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. But it asks one after the other, and it has to wait for the slow one.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "--- PASS: TestRacer (0.03s)",
+                "PASS",
+                "ok  \texample/lgwt/racer\t1.022s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "s-select",
+          "phase": "refactor",
+          "note": "Ask both at the same time. `select` goes on with the first one that is ready.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "racer_test.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRacer(t *testing.T) {\n\tslowServer := makeDelayedServer(20 * time.Millisecond)\n\tfastServer := makeDelayedServer(0 * time.Millisecond)\n\n\tdefer slowServer.Close()\n\tdefer fastServer.Close()\n\n\tslowURL := slowServer.URL\n\tfastURL := fastServer.URL\n\n\twant := fastURL\n\tgot := Racer(slowURL, fastURL)\n\n\tif got != want {\n\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t}\n}\n\nfunc makeDelayedServer(delay time.Duration) *httptest.Server {\n\thandler := func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(delay)\n\t\tw.WriteHeader(http.StatusOK)\n\t}\n\treturn httptest.NewServer(http.HandlerFunc(handler))\n}\n"
+            },
+            {
+              "name": "racer.go",
+              "code": "package racer\n\nimport \"net/http\"\n\nfunc Racer(a, b string) (winner string) {\n\tselect {\n\tcase <-ping(a):\n\t\treturn a\n\tcase <-ping(b):\n\t\treturn b\n\t}\n}\n\nfunc ping(url string) chan struct{} {\n\tch := make(chan struct{})\n\tgo func() {\n\t\tresp, err := http.Get(url)\n\t\tif err == nil {\n\t\t\tresp.Body.Close()\n\t\t}\n\t\tclose(ch)\n\t}()\n\treturn ch\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 10,
+              "explain": "`TestRacer` starts.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 11,
+              "explain": "A real little web server, on your own computer. It answers after 20 ms.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 12,
+              "explain": "A second one, which answers at once.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 14,
+              "explain": "`defer`: when the test is over, switch the servers off.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 17,
+              "explain": "Each server has its own address.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 20,
+              "explain": "The fast one should win.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 21,
+              "explain": "Who is faster?",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 6,
+              "explain": "Before it can wait, `select` calls `ping` for every case.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 15,
+              "explain": "A channel for the slow server. `struct{}` holds nothing: only the signal counts.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "open",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "waits": [
+                {
+                  "file": "racer.go",
+                  "line": 7
+                }
+              ]
+            },
+            {
+              "file": "racer.go",
+              "line": 16,
+              "explain": "A goroutine will ask the server.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "open",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "waits": [
+                {
+                  "file": "racer.go",
+                  "line": 7
+                }
+              ]
+            },
+            {
+              "file": "racer.go",
+              "line": 23,
+              "explain": "`ping` gives the channel back at once. It does not wait for the server.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "open",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "at once",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "waits": [
+                {
+                  "file": "racer.go",
+                  "line": 7
+                }
+              ]
+            },
+            {
+              "file": "racer.go",
+              "line": 9,
+              "explain": "The same for the fast server. Now both are being asked.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 7,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "2 channels",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              },
+              "skipped": true
+            },
+            {
+              "file": "racer.go",
+              "line": 17,
+              "explain": "The fast server answers first.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 7,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "2 channels",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "fast one",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 21,
+              "explain": "So its goroutine closes its channel. That is the signal.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 7,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "2 channels",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "fast one",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "ready!",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 9,
+              "explain": "Taking from a closed channel works at once, so this case is ready.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 7,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "2 channels",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "fast one",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "ready!",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "ready",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 10,
+              "explain": "Return the fast one. Nobody waits for the slow one here.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 7,
+                  "text": "asked",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "2 channels",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "fast one",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 21,
+                  "text": "ready!",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 9,
+                  "text": "ready",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ],
+              "call": {
+                "text": "Racer(slowURL, fastURL)",
+                "line": 21,
+                "returned": "\"http://127.0.0.1:61522\""
+              }
+            },
+            {
+              "file": "racer_test.go",
+              "line": 21,
+              "explain": "The fast address came back.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 23,
+              "explain": "Are they different? No.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522",
+                "result": "same"
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 11,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 12,
+                  "text": "0 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 17,
+                  "text": "slow address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 18,
+                  "text": "fast address",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 23,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 26,
+              "explain": "The servers are switched off, and the test is over.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "--- PASS: TestRacer (0.02s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Still green. No clock and no comparing: the first answer wins.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": "http://127.0.0.1:61522",
+                "want": "http://127.0.0.1:61522",
+                "result": "same"
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "--- PASS: TestRacer (0.02s)",
+                "PASS",
+                "ok  \texample/lgwt/racer\t1.131s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Give up if too slow",
+      "date": "2026-12-30",
+      "stages": [
+        {
+          "id": "s-err",
+          "phase": "red",
+          "note": "What if nobody answers? The new test wants an error then.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "racer_test.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRacer(t *testing.T) {\n\tt.Run(\"returns the faster one\", func(t *testing.T) {\n\t\tslowServer := makeDelayedServer(20 * time.Millisecond)\n\t\tfastServer := makeDelayedServer(0 * time.Millisecond)\n\n\t\tdefer slowServer.Close()\n\t\tdefer fastServer.Close()\n\n\t\tslowURL := slowServer.URL\n\t\tfastURL := fastServer.URL\n\n\t\twant := fastURL\n\t\tgot, err := Racer(slowURL, fastURL)\n\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"did not expect an error but got one %v\", err)\n\t\t}\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"gives up if too slow\", func(t *testing.T) {\n\t\tserverA := makeDelayedServer(11 * time.Second)\n\t\tserverB := makeDelayedServer(12 * time.Second)\n\n\t\tdefer serverA.Close()\n\t\tdefer serverB.Close()\n\n\t\t_, err := Racer(serverA.URL, serverB.URL)\n\n\t\tif err == nil {\n\t\t\tt.Error(\"expected an error but didn't get one\")\n\t\t}\n\t})\n}\n\nfunc makeDelayedServer(delay time.Duration) *httptest.Server {\n\thandler := func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(delay)\n\t\tw.WriteHeader(http.StatusOK)\n\t}\n\treturn httptest.NewServer(http.HandlerFunc(handler))\n}\n"
+            },
+            {
+              "name": "racer.go",
+              "code": "package racer\n\nimport \"net/http\"\n\nfunc Racer(a, b string) (winner string) {\n\tselect {\n\tcase <-ping(a):\n\t\treturn a\n\tcase <-ping(b):\n\t\treturn b\n\t}\n}\n\nfunc ping(url string) chan struct{} {\n\tch := make(chan struct{})\n\tgo func() {\n\t\tresp, err := http.Get(url)\n\t\tif err == nil {\n\t\t\tresp.Body.Close()\n\t\t}\n\t\tclose(ch)\n\t}()\n\treturn ch\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 22,
+              "explain": "The test wants two values, but `Racer` returns only one.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 40,
+              "explain": "The same here. Both servers in this subtest are very slow.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red: it does not even build.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "# example/lgwt/racer [example/lgwt/racer.test]",
+                ".\\racer_test.go:22:15: assignment mismatch: 2 variables but Racer returns 1 value",
+                ".\\racer_test.go:40:13: assignment mismatch: 2 variables but Racer returns 1 value",
+                "FAIL\texample/lgwt/racer [build failed]"
+              ],
+              "ending": {
+                "kind": "build-failed"
+              }
+            }
+          ]
+        },
+        {
+          "id": "s-ten",
+          "phase": "green",
+          "note": "A third case: a clock that rings after 10 seconds.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "racer_test.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRacer(t *testing.T) {\n\tt.Run(\"returns the faster one\", func(t *testing.T) {\n\t\tslowServer := makeDelayedServer(20 * time.Millisecond)\n\t\tfastServer := makeDelayedServer(0 * time.Millisecond)\n\n\t\tdefer slowServer.Close()\n\t\tdefer fastServer.Close()\n\n\t\tslowURL := slowServer.URL\n\t\tfastURL := fastServer.URL\n\n\t\twant := fastURL\n\t\tgot, err := Racer(slowURL, fastURL)\n\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"did not expect an error but got one %v\", err)\n\t\t}\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"gives up if too slow\", func(t *testing.T) {\n\t\tserverA := makeDelayedServer(11 * time.Second)\n\t\tserverB := makeDelayedServer(12 * time.Second)\n\n\t\tdefer serverA.Close()\n\t\tdefer serverB.Close()\n\n\t\t_, err := Racer(serverA.URL, serverB.URL)\n\n\t\tif err == nil {\n\t\t\tt.Error(\"expected an error but didn't get one\")\n\t\t}\n\t})\n}\n\nfunc makeDelayedServer(delay time.Duration) *httptest.Server {\n\thandler := func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(delay)\n\t\tw.WriteHeader(http.StatusOK)\n\t}\n\treturn httptest.NewServer(http.HandlerFunc(handler))\n}\n"
+            },
+            {
+              "name": "racer.go",
+              "code": "package racer\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"time\"\n)\n\nfunc Racer(a, b string) (winner string, err error) {\n\tselect {\n\tcase <-ping(a):\n\t\treturn a, nil\n\tcase <-ping(b):\n\t\treturn b, nil\n\tcase <-time.After(10 * time.Second):\n\t\treturn \"\", fmt.Errorf(\"timed out waiting for %s and %s\", a, b)\n\t}\n}\n\nfunc ping(url string) chan struct{} {\n\tch := make(chan struct{})\n\tgo func() {\n\t\tresp, err := http.Get(url)\n\t\tif err == nil {\n\t\t\tresp.Body.Close()\n\t\t}\n\t\tclose(ch)\n\t}()\n\treturn ch\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 10,
+              "explain": "`TestRacer` starts.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 31,
+              "explain": "The first subtest passes: no error, and the fast one wins.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "racer_test.go",
+              "line": 33,
+              "explain": "The second subtest wants an error.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 34,
+              "explain": "This server needs 11 seconds.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 35,
+              "explain": "And this one 12.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 40,
+              "explain": "Who is faster?",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "Racer(serverA.URL, serverB.URL)",
+                "line": 40
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 11,
+              "explain": "Ask the first server.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 11,
+                  "text": "11 s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "Racer(serverA.URL, serverB.URL)",
+                "line": 40
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 13,
+              "explain": "Ask the second one.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 11,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 13,
+                  "text": "12 s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "Racer(serverA.URL, serverB.URL)",
+                "line": 40
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 15,
+              "explain": "`time.After` gives a channel too. In 10 seconds, a value comes out of it.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 11,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 13,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "10 s",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "Racer(serverA.URL, serverB.URL)",
+                "line": 40
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 15,
+              "explain": "10 seconds go by. No server has answered, so this case is the first.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 11,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 13,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "ready",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "Racer(serverA.URL, serverB.URL)",
+                "line": 40
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 16,
+              "explain": "Give back no address, and an error that says what happened.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 11,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 13,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 15,
+                  "text": "ready",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 16,
+                  "text": "an error",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "Racer(serverA.URL, serverB.URL)",
+                "line": 40
+              }
+            },
+            {
+              "file": "racer_test.go",
+              "line": 40,
+              "explain": "There is an error.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 40,
+                  "text": "an error",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 42,
+              "explain": "Is the error missing? No.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "11 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 35,
+                  "text": "12 s",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 40,
+                  "text": "an error",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 42,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 45,
+              "explain": "`Close` waits until the servers are done: 12 seconds in all.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 46,
+              "explain": "The test is over, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow",
+                "--- PASS: TestRacer (12.03s)",
+                "    --- PASS: TestRacer/returns_the_faster_one (0.03s)",
+                "    --- PASS: TestRacer/gives_up_if_too_slow (12.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green, but a test of 12 seconds is far too slow.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow",
+                "--- PASS: TestRacer (12.03s)",
+                "    --- PASS: TestRacer/returns_the_faster_one (0.03s)",
+                "    --- PASS: TestRacer/gives_up_if_too_slow (12.00s)",
+                "PASS",
+                "ok  \texample/lgwt/racer\t13.663s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "s-config",
+          "phase": "refactor",
+          "note": "The time to wait is a parameter now. `Racer` still waits for 10 seconds.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "racer_test.go",
+              "code": "package racer\n\nimport (\n\t\"net/http\"\n\t\"net/http/httptest\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestRacer(t *testing.T) {\n\tt.Run(\"returns the faster one\", func(t *testing.T) {\n\t\tslowServer := makeDelayedServer(20 * time.Millisecond)\n\t\tfastServer := makeDelayedServer(0 * time.Millisecond)\n\n\t\tdefer slowServer.Close()\n\t\tdefer fastServer.Close()\n\n\t\tslowURL := slowServer.URL\n\t\tfastURL := fastServer.URL\n\n\t\twant := fastURL\n\t\tgot, err := Racer(slowURL, fastURL)\n\n\t\tif err != nil {\n\t\t\tt.Fatalf(\"did not expect an error but got one %v\", err)\n\t\t}\n\n\t\tif got != want {\n\t\t\tt.Errorf(\"got %q, want %q\", got, want)\n\t\t}\n\t})\n\n\tt.Run(\"gives up if too slow\", func(t *testing.T) {\n\t\tserver := makeDelayedServer(25 * time.Millisecond)\n\n\t\tdefer server.Close()\n\t\tlimit := 20 * time.Millisecond\n\t\t_, err := ConfigurableRacer(server.URL, server.URL, limit)\n\n\t\tif err == nil {\n\t\t\tt.Error(\"expected an error but didn't get one\")\n\t\t}\n\t})\n}\n\nfunc makeDelayedServer(delay time.Duration) *httptest.Server {\n\thandler := func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(delay)\n\t\tw.WriteHeader(http.StatusOK)\n\t}\n\treturn httptest.NewServer(http.HandlerFunc(handler))\n}\n"
+            },
+            {
+              "name": "racer.go",
+              "code": "package racer\n\nimport (\n\t\"fmt\"\n\t\"net/http\"\n\t\"time\"\n)\n\nvar tenSecondTimeout = 10 * time.Second\n\nfunc Racer(a, b string) (winner string, err error) {\n\treturn ConfigurableRacer(a, b, tenSecondTimeout)\n}\n\nfunc ConfigurableRacer(a, b string, timeout time.Duration) (string, error) {\n\tselect {\n\tcase <-ping(a):\n\t\treturn a, nil\n\tcase <-ping(b):\n\t\treturn b, nil\n\n\tcase <-time.After(timeout):\n\t\treturn \"\", fmt.Errorf(\"timed out waiting for %s and %s\", a, b)\n\t}\n}\n\nfunc ping(url string) chan struct{} {\n\tch := make(chan struct{})\n\tgo func() {\n\t\tresp, err := http.Get(url)\n\t\tif err == nil {\n\t\t\tresp.Body.Close()\n\t\t}\n\t\tclose(ch)\n\t}()\n\treturn ch\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "racer_test.go",
+              "line": 10,
+              "explain": "`TestRacer` starts.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 31,
+              "explain": "The first subtest passes: no error, and the fast one wins.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one"
+              ],
+              "skipped": true
+            },
+            {
+              "file": "racer_test.go",
+              "line": 33,
+              "explain": "The second subtest wants an error.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 34,
+              "explain": "A server that needs 25 ms.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 37,
+              "explain": "Wait for at most 20 ms.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 38,
+              "explain": "The same server may run against itself.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "ConfigurableRacer(server.URL, server.URL, limit)",
+                "line": 38
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 17,
+              "explain": "Ask the server.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "25 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "ConfigurableRacer(server.URL, server.URL, limit)",
+                "line": 38
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 19,
+              "explain": "Ask it a second time.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "25 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "ConfigurableRacer(server.URL, server.URL, limit)",
+                "line": 38
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 22,
+              "explain": "The clock is set to 20 ms.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 22,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "ConfigurableRacer(server.URL, server.URL, limit)",
+                "line": 38
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 22,
+              "explain": "20 ms go by. The clock rings first.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 22,
+                  "text": "ready",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "ConfigurableRacer(server.URL, server.URL, limit)",
+                "line": 38
+              }
+            },
+            {
+              "file": "racer.go",
+              "line": 23,
+              "explain": "Give back no address, and an error.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 17,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 19,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 22,
+                  "text": "ready",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer.go",
+                  "line": 23,
+                  "text": "an error",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ],
+              "call": {
+                "text": "ConfigurableRacer(server.URL, server.URL, limit)",
+                "line": 38
+              }
+            },
+            {
+              "file": "racer_test.go",
+              "line": 38,
+              "explain": "There is an error.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 38,
+                  "text": "an error",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 40,
+              "explain": "Is the error missing? No.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "waiting"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "racer_test.go",
+                  "line": 34,
+                  "text": "25 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 37,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 38,
+                  "text": "an error",
+                  "tone": "var"
+                },
+                {
+                  "file": "racer_test.go",
+                  "line": 40,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 43,
+              "explain": "The server is switched off, and the second subtest passes.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "running"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow"
+              ]
+            },
+            {
+              "file": "racer_test.go",
+              "line": 44,
+              "explain": "The test is over, and its result lines are printed.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow",
+                "--- PASS: TestRacer (0.05s)",
+                "    --- PASS: TestRacer/returns_the_faster_one (0.02s)",
+                "    --- PASS: TestRacer/gives_up_if_too_slow (0.03s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green, in 0.05 seconds and not 12.",
+              "tests": [
+                {
+                  "name": "TestRacer",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "returns the faster one",
+                  "depth": 1,
+                  "state": "done"
+                },
+                {
+                  "name": "gives up if too slow",
+                  "depth": 1,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestRacer",
+                "=== RUN   TestRacer/returns_the_faster_one",
+                "=== RUN   TestRacer/gives_up_if_too_slow",
+                "--- PASS: TestRacer (0.05s)",
+                "    --- PASS: TestRacer/returns_the_faster_one (0.02s)",
+                "    --- PASS: TestRacer/gives_up_if_too_slow (0.03s)",
+                "PASS",
+                "ok  \texample/lgwt/racer\t0.916s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ const original = load("go-test.json");
 const integers = load("integers.json");
 const writers = load("dependency-injection.json");
 const spies = load("mocking.json");
+const servers = load("race-websites.json");
 
 function run(d) {
   const errors = [];
@@ -515,9 +516,12 @@ const spyCases = [
 const writerCases = [
   ["a printed line without an end changes its start", (d) => { const s = stageOf(d, "d-red").steps; s.forEach((x) => { if (x.output.length === 2 && x.output[1] === "Hello, Chris") x.output[1] = "Hello, Chros"; }); }, "output must only grow, but line 2 is different"],
 ];
-const extra = [...spyCases.map((c) => [...c, spies]), ...writerCases.map((c) => [...c, writers]), ...benchCases.map((c) => [...c, bench]), ...panicCases.map((c) => [...c, panic]), ...helperCases.map((c) => [...c, original]), ...outputCases.map((c) => [...c, integers])];
-let total = 6;
-for (const base of [original, integers, bench, panic, writers, spies]) {
+const serverCases = [
+  ["a server address that is not on this computer", (d) => wantFrom(stageOf(d, "s-select"), "http://example.com"), 'compare.want "http://example.com" does not appear in quotes'],
+];
+const extra = [...serverCases.map((c) => [...c, servers]), ...spyCases.map((c) => [...c, spies]), ...writerCases.map((c) => [...c, writers]), ...benchCases.map((c) => [...c, bench]), ...panicCases.map((c) => [...c, panic]), ...helperCases.map((c) => [...c, original]), ...outputCases.map((c) => [...c, integers])];
+let total = 7;
+for (const base of [original, integers, bench, panic, writers, spies, servers]) {
   const clean = run(structuredClone(base));
   report(clean.length === 0, `the unchanged data (${base.slug}.json) passes`, clean.length ? `: ${clean.slice(0, 5).join(" | ")}` : "");
 }

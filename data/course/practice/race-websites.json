@@ -1,0 +1,63 @@
+{
+  "id": "race-websites",
+  "task": {
+    "text": "You wait for a text from a channel, but not forever. `WaitFor` should return the text when it comes in time. After the time limit, it should return an empty text and `ErrTooLate`. The test is ready.",
+    "given": {
+      "waitfor.go": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"time\"\n)\n\nvar ErrTooLate = errors.New(\"too late\")\n\n// WaitFor returns the first text from ch. If nothing comes within the time\n// limit, it returns ErrTooLate.\nfunc WaitFor(ch <-chan string, limit time.Duration) (string, error) {\n\treturn \"\", nil\n}\n\nfunc main() {\n\tpizza := make(chan string)\n\tgo func() {\n\t\ttime.Sleep(50 * time.Millisecond)\n\t\tpizza <- \"pizza\"\n\t}()\n\tfmt.Println(WaitFor(pizza, 1*time.Second))\n\n\tnever := make(chan string)\n\tfmt.Println(WaitFor(never, 100*time.Millisecond))\n}\n",
+      "waitfor_test.go": "package main\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWaitFor(t *testing.T) {\n\tt.Run(\"in time\", func(t *testing.T) {\n\t\tch := make(chan string)\n\t\tgo func() { ch <- \"pizza\" }()\n\n\t\tgot, err := WaitFor(ch, 1*time.Second)\n\t\tif got != \"pizza\" || err != nil {\n\t\t\tt.Errorf(\"got %q and error %v, want pizza and no error\", got, err)\n\t\t}\n\t})\n\n\tt.Run(\"too late\", func(t *testing.T) {\n\t\tch := make(chan string) // nobody ever sends\n\n\t\tgot, err := WaitFor(ch, 10*time.Millisecond)\n\t\tif got != \"\" || err != ErrTooLate {\n\t\t\tt.Errorf(\"got %q and error %v, want no text and ErrTooLate\", got, err)\n\t\t}\n\t})\n}\n"
+    },
+    "expected": "=== RUN   TestWaitFor\n=== RUN   TestWaitFor/in_time\n=== RUN   TestWaitFor/too_late\n--- PASS: TestWaitFor (0.01s)\n    --- PASS: TestWaitFor/in_time (0.00s)\n    --- PASS: TestWaitFor/too_late (0.01s)\nPASS\nok  \texample/waitfor\t0.400s",
+    "note": "The times will be a little different.",
+    "hints": [
+      "You wait for two things: the text and the clock. Which statement waits for several channels, and which function gives you a clock as a channel?",
+      "`select` with two cases: `case text := <-ch:` returns the text and `nil`. `case <-time.After(limit):` returns `\"\"` and `ErrTooLate`."
+    ],
+    "folder": "waitfor",
+    "files": {
+      "waitfor.go": "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n\t\"time\"\n)\n\nvar ErrTooLate = errors.New(\"too late\")\n\n// WaitFor returns the first text from ch. If nothing comes within the time\n// limit, it returns ErrTooLate.\nfunc WaitFor(ch <-chan string, limit time.Duration) (string, error) {\n\tselect {\n\tcase text := <-ch:\n\t\treturn text, nil\n\tcase <-time.After(limit):\n\t\treturn \"\", ErrTooLate\n\t}\n}\n\nfunc main() {\n\tpizza := make(chan string)\n\tgo func() {\n\t\ttime.Sleep(50 * time.Millisecond)\n\t\tpizza <- \"pizza\"\n\t}()\n\tfmt.Println(WaitFor(pizza, 1*time.Second))\n\n\tnever := make(chan string)\n\tfmt.Println(WaitFor(never, 100*time.Millisecond))\n}\n",
+      "waitfor_test.go": "package main\n\nimport (\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestWaitFor(t *testing.T) {\n\tt.Run(\"in time\", func(t *testing.T) {\n\t\tch := make(chan string)\n\t\tgo func() { ch <- \"pizza\" }()\n\n\t\tgot, err := WaitFor(ch, 1*time.Second)\n\t\tif got != \"pizza\" || err != nil {\n\t\t\tt.Errorf(\"got %q and error %v, want pizza and no error\", got, err)\n\t\t}\n\t})\n\n\tt.Run(\"too late\", func(t *testing.T) {\n\t\tch := make(chan string) // nobody ever sends\n\n\t\tgot, err := WaitFor(ch, 10*time.Millisecond)\n\t\tif got != \"\" || err != ErrTooLate {\n\t\t\tt.Errorf(\"got %q and error %v, want no text and ErrTooLate\", got, err)\n\t\t}\n\t})\n}\n"
+    },
+    "commands": [
+      {
+        "run": "go run .",
+        "see": "pizza <nil>\n too late"
+      },
+      {
+        "run": "go test -v",
+        "see": "=== RUN   TestWaitFor\n=== RUN   TestWaitFor/in_time\n=== RUN   TestWaitFor/too_late\n--- PASS: TestWaitFor (0.01s)\n    --- PASS: TestWaitFor/in_time (0.00s)\n    --- PASS: TestWaitFor/too_late (0.01s)\nPASS\nok  \texample/waitfor\t0.400s"
+      }
+    ]
+  },
+  "check": [
+    {
+      "question": "Why does the test start its own web servers?",
+      "options": [
+        "Go cannot open real websites in a test",
+        "The test chooses how slow they are, and needs no internet",
+        "They are faster to write than an address"
+      ],
+      "answer": 1,
+      "why": "A real website could be slow or away today, and the test would fail although the code is right."
+    },
+    {
+      "question": "`ping` never sends a value. Why does `<-ping(a)` still go on when the answer is there?",
+      "options": [
+        "The channel is closed then, and a closed channel is always ready",
+        "`select` looks at the website itself",
+        "The goroutine ends, and that sends a value"
+      ],
+      "answer": 0,
+      "why": "Taking from a closed channel does not wait. That makes `close` a good signal."
+    },
+    {
+      "question": "One server needs 11 seconds, the other 12, and `time.After` 10. What does `Racer` return?",
+      "options": [
+        "The address of the first server",
+        "Both addresses",
+        "No address, and an error"
+      ],
+      "answer": 2,
+      "why": "The clock is ready first, so its case runs. `Racer` does not wait for the servers any more."
+    }
+  ]
+}

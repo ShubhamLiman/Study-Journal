@@ -68,7 +68,9 @@
         "default-selection",
         "data-races",
         "mutex",
-        "safe-counter"
+        "safe-counter",
+        "check-websites",
+        "race-websites"
       ],
       "later": [
         "equivalent-binary-trees",

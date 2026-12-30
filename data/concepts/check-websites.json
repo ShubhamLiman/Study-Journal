@@ -1,0 +1,3665 @@
+{
+  "slug": "check-websites",
+  "number": 22,
+  "kind": "test",
+  "title": "Check many websites at once",
+  "summary": "100 slow checks in the time of one: a goroutine for each, and a channel that collects the answers.",
+  "chapter": {
+    "page": "Concurrency",
+    "url": "https://quii.gitbook.io/learn-go-with-tests/go-fundamentals/concurrency"
+  },
+  "taughtOn": "2026-12-30",
+  "learnerCodePath": [
+    "lgwt/concurrency/concurrency_test.go",
+    "lgwt/concurrency/concurrency.go"
+  ],
+  "explanation": "`CheckWebsites` gets a list of addresses and says for each one whether it works. The first version asks one after the other.\n\n**Most of the time, the program only waits.** A website needs a moment to answer. With 100 websites and 20 milliseconds each, that is 2 seconds, and in all this time your computer has almost nothing to do.\n\n**Wait for all of them at the same time.** Put each check into its own goroutine. Then all 100 wait together, and the whole thing takes about as long as one check. A benchmark shows it: from 2.03 seconds to 0.02.\n\n**But two things go wrong at first:**\n\n- `CheckWebsites` returns the map before the goroutines are done, so answers are missing.\n- Several goroutines write into one map at the same time. A Go map does not allow that. Sometimes Go notices, and stops the whole program with `fatal error: concurrent map writes`. It is a data race, as in the lesson about those.\n\n**A channel solves both.** Each goroutine sends its answer into the channel and does not touch the map. One loop takes the answers out, one by one, and writes them into the map. It takes out exactly as many as there are addresses, so it cannot stop too early.\n\n**Which answer is which?** They come in any order. So each goroutine sends the address together with the answer, in a small struct. The fields of `result` have no names of their own, only types. Then the type is the name: `r.string` and `r.bool`.\n\n**The checker is handed in**, as in the lesson about mocking. The test uses one that answers at once, and the benchmark one that is slow on purpose. Neither needs the internet.",
+  "diagram": {
+    "title": "The same work, but the waiting overlaps",
+    "caption": "Three websites that need 20 ms each. The computer is not faster in the second picture. It only waits for all of them together.",
+    "panels": [
+      {
+        "title": "One after the other",
+        "tone": "bad",
+        "columns": 3,
+        "result": "3 websites take 60 ms, and 100 take 2 seconds",
+        "rows": [
+          {
+            "label": "google",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "20 ms",
+                "tone": "wait"
+              }
+            ]
+          },
+          {
+            "label": "blog",
+            "blocks": [
+              {
+                "from": 2,
+                "to": 2,
+                "text": "20 ms",
+                "tone": "wait"
+              }
+            ]
+          },
+          {
+            "label": "waat",
+            "blocks": [
+              {
+                "from": 3,
+                "to": 3,
+                "text": "20 ms",
+                "tone": "wait"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "A goroutine for each",
+        "tone": "good",
+        "columns": 3,
+        "result": "3 websites take 20 ms, and 100 take about the same",
+        "rows": [
+          {
+            "label": "google",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "20 ms",
+                "tone": "wait"
+              }
+            ]
+          },
+          {
+            "label": "blog",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "20 ms",
+                "tone": "wait"
+              }
+            ]
+          },
+          {
+            "label": "waat",
+            "blocks": [
+              {
+                "from": 1,
+                "to": 1,
+                "text": "20 ms",
+                "tone": "wait"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "rules": [
+    "Goroutines help most when a program waits a lot: for websites, files or a database.",
+    "`go func() { ... }()` starts a function and goes on at once. The brackets at the end call it.",
+    "A function that returns does not wait for the goroutines it started.",
+    "Never let several goroutines write into one map at the same time.",
+    "Let them send their answers into a channel, and let one loop write the map.",
+    "Take out exactly as many answers as you started goroutines.",
+    "The answers come in any order, so send along what each one belongs to.",
+    "Compare two maps with `reflect.DeepEqual`, because `==` does not work on maps.",
+    "First measure with a benchmark, then make it faster, then measure again."
+  ],
+  "rust": "Rust stops the broken version before it runs: two threads cannot both change one `HashMap`, and the compiler says so. The version with a channel looks alike there, with `mpsc::channel()`, `thread::spawn` and a loop over the receiver.",
+  "programNote": "The version with the channel is the author's own code. The stages before it follow the chapter. The numbers of the benchmarks are from one run on the author's laptop.",
+  "reading": [
+    {
+      "text": "got map[http://google.com:true waat://furhurterwe.geds:false]",
+      "meaning": "Only two answers. The third goroutine was too late in this run."
+    },
+    {
+      "text": "fatal error: concurrent map writes",
+      "meaning": "The same broken code in another run. Two goroutines wrote into the map at the same moment, Go noticed, and stopped the program. In 100 runs on the author's laptop, it crashed 48 times, failed 52 times and passed 0 times."
+    },
+    {
+      "text": "BenchmarkCheckWebsites-8   \t       1\t2034873500 ns/op",
+      "meaning": "One turn was enough, and it took 2,034,873,500 nanoseconds. A second has 1,000,000,000 of them. The 8 is the number of things this computer can do at once."
+    },
+    {
+      "text": "BenchmarkCheckWebsites-8   \t      56\t  20660825 ns/op",
+      "meaning": "Now a turn takes 0.02 seconds, so Go could do 56 of them."
+    }
+  ],
+  "rounds": [
+    {
+      "title": "One after the other",
+      "date": "2026-12-30",
+      "stages": [
+        {
+          "id": "c-red",
+          "phase": "red",
+          "note": "The test first. `CheckWebsites` is still empty.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "concurrency_test.go",
+              "code": "package concurrency\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc mockWebsiteChecker(url string) bool {\n\treturn url != \"waat://furhurterwe.geds\"\n}\nfunc TestCheckWebsites(t *testing.T) {\n\twebsites := []string{\n\t\t\"http://google.com\",\n\t\t\"http://blog.gypsydave5.com\",\n\t\t\"waat://furhurterwe.geds\",\n\t}\n\n\twant := map[string]bool{\n\t\t\"http://google.com\":          true,\n\t\t\"http://blog.gypsydave5.com\": true,\n\t\t\"waat://furhurterwe.geds\":    false,\n\t}\n\n\tgot := CheckWebsites(mockWebsiteChecker, websites)\n\n\tif !reflect.DeepEqual(want, got) {\n\t\tt.Fatalf(\"wanted %v, got %v\", want, got)\n\t}\n}\n"
+            },
+            {
+              "name": "concurrency.go",
+              "code": "package concurrency\n\ntype WebsiteChecker func(string) bool\n\nfunc CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {\n\treturn nil\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 11,
+              "explain": "`TestCheckWebsites` starts.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 12,
+              "explain": "Three addresses. The last one is not a real one.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 18,
+              "explain": "The answers the test wants: true, true, false.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 24,
+              "explain": "Hand over the checker and the addresses. The checker is a stand-in: no internet needed.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 6,
+              "explain": "There is nothing in here yet.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 24,
+              "explain": "No answers came back.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 24,
+                  "text": "map[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 26,
+              "explain": "Is the map different from the one the test wants? Yes.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 24,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 26,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 27,
+              "explain": "`Fatalf` prints the message and ends this test at once.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 24,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 26,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "    concurrency_test.go:27: wanted map[http://blog.gypsydave5.com:true http://google.com:true waat://furhurterwe.geds:false], got map[]"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 29,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "    concurrency_test.go:27: wanted map[http://blog.gypsydave5.com:true http://google.com:true waat://furhurterwe.geds:false], got map[]",
+                "--- FAIL: TestCheckWebsites (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red. Three answers are missing.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "    concurrency_test.go:27: wanted map[http://blog.gypsydave5.com:true http://google.com:true waat://furhurterwe.geds:false], got map[]",
+                "--- FAIL: TestCheckWebsites (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/concurrency\t0.454s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c-seq",
+          "phase": "green",
+          "note": "Ask one website after the other.",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "concurrency_test.go",
+              "code": "package concurrency\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\nfunc mockWebsiteChecker(url string) bool {\n\treturn url != \"waat://furhurterwe.geds\"\n}\nfunc TestCheckWebsites(t *testing.T) {\n\twebsites := []string{\n\t\t\"http://google.com\",\n\t\t\"http://blog.gypsydave5.com\",\n\t\t\"waat://furhurterwe.geds\",\n\t}\n\n\twant := map[string]bool{\n\t\t\"http://google.com\":          true,\n\t\t\"http://blog.gypsydave5.com\": true,\n\t\t\"waat://furhurterwe.geds\":    false,\n\t}\n\n\tgot := CheckWebsites(mockWebsiteChecker, websites)\n\n\tif !reflect.DeepEqual(want, got) {\n\t\tt.Fatalf(\"wanted %v, got %v\", want, got)\n\t}\n}\n"
+            },
+            {
+              "name": "concurrency.go",
+              "code": "package concurrency\n\ntype WebsiteChecker func(string) bool\n\nfunc CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {\n\tresults := make(map[string]bool)\n\tfor _, url := range urls {\n\t\tresults[url] = wc(url)\n\t}\n\treturn results\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 11,
+              "explain": "`TestCheckWebsites` starts.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 12,
+              "explain": "Three addresses. The last one is not a real one.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 18,
+              "explain": "The answers the test wants: true, true, false.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 24,
+              "explain": "Hand over the checker and the addresses. The checker is a stand-in: no internet needed.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 6,
+              "explain": "A new map for the answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 7,
+              "explain": "The first address.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "google.com",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 8,
+              "explain": "`wc` is the stand-in from the test. It says true.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "google.com",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "true",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "1 answer",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 8,
+              "explain": "The other two follow, one after the other.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "3 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "furhurterwe",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              },
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 10,
+              "explain": "Give the map back.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "3 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "furhurterwe",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 24
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 24,
+              "explain": "Three answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 24,
+                  "text": "3 answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 26,
+              "explain": "`==` does not work on maps. `reflect.DeepEqual` compares what is inside: the same.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 12,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 18,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 24,
+                  "text": "3 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 26,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 29,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "--- PASS: TestCheckWebsites (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green. But is it fast?",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "--- PASS: TestCheckWebsites (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/concurrency\t0.450s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c-time",
+          "phase": "try",
+          "label": "How slow is it?",
+          "note": "A benchmark with 100 slow websites. Each one needs 20 milliseconds.",
+          "command": "go test -bench=.",
+          "files": [
+            {
+              "name": "concurrency_test.go",
+              "code": "package concurrency\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc mockWebsiteChecker(url string) bool {\n\treturn url != \"waat://furhurterwe.geds\"\n}\nfunc slowStubWebsiteChecker(_ string) bool {\n\ttime.Sleep(20 * time.Millisecond)\n\treturn true\n}\nfunc TestCheckWebsites(t *testing.T) {\n\twebsites := []string{\n\t\t\"http://google.com\",\n\t\t\"http://blog.gypsydave5.com\",\n\t\t\"waat://furhurterwe.geds\",\n\t}\n\n\twant := map[string]bool{\n\t\t\"http://google.com\":          true,\n\t\t\"http://blog.gypsydave5.com\": true,\n\t\t\"waat://furhurterwe.geds\":    false,\n\t}\n\n\tgot := CheckWebsites(mockWebsiteChecker, websites)\n\n\tif !reflect.DeepEqual(want, got) {\n\t\tt.Fatalf(\"wanted %v, got %v\", want, got)\n\t}\n}\n\nfunc BenchmarkCheckWebsites(b *testing.B) {\n\turls := make([]string, 100)\n\tfor i := 0; i < len(urls); i++ {\n\t\turls[i] = \"a url\"\n\t}\n\n\tfor b.Loop() {\n\t\tCheckWebsites(slowStubWebsiteChecker, urls)\n\t}\n}\n"
+            },
+            {
+              "name": "concurrency.go",
+              "code": "package concurrency\n\ntype WebsiteChecker func(string) bool\n\nfunc CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {\n\tresults := make(map[string]bool)\n\tfor _, url := range urls {\n\t\tresults[url] = wc(url)\n\t}\n\treturn results\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -bench=.` runs the tests first, then the benchmarks.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 16,
+              "explain": "`TestCheckWebsites` passes. Without `-v` it prints nothing.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 36,
+              "explain": "The benchmark starts.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 37,
+              "explain": "100 addresses this time.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 42,
+              "explain": "Run the code, and time it.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 43,
+              "explain": "This checker is slow on purpose, like a real website.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 6,
+              "explain": "A new map for the answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 8,
+              "explain": "`wc` sleeps for 20 ms. The loop has to wait.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "1 of 100",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 13,
+              "explain": "99 more times. Each website waits for the one before it.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "100 of 100",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "100 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "2000 ms so far",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "concurrency.go",
+                  "line": 8
+                }
+              ],
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 10,
+              "explain": "At last, all the answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "100 of 100",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "100 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "2000 ms so far",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 43,
+              "explain": "One call took about 2 seconds.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 43,
+                  "text": "2 seconds",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 42,
+              "explain": "That was slow enough to measure. Once is all.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 43,
+                  "text": "2 seconds",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 42,
+                  "text": "1 turn",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 45,
+              "explain": "Go prints the machine and the time of one call.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "2034873500 ns/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/concurrency",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkCheckWebsites-8   \t       1\t2034873500 ns/op"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "2,034,873,500 nanoseconds are 2.03 seconds: 100 times 20 ms.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "2034873500 ns/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/concurrency",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkCheckWebsites-8   \t       1\t2034873500 ns/op",
+                "PASS",
+                "ok  \texample/lgwt/concurrency\t2.490s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "All at once",
+      "date": "2026-12-30",
+      "stages": [
+        {
+          "id": "c-lost",
+          "phase": "try",
+          "label": "Do not wait",
+          "note": "Put `go` in front of each check. All of them wait at the same time. What can go wrong?",
+          "command": "go test -v",
+          "files": [
+            {
+              "name": "concurrency_test.go",
+              "code": "package concurrency\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc mockWebsiteChecker(url string) bool {\n\treturn url != \"waat://furhurterwe.geds\"\n}\nfunc slowStubWebsiteChecker(_ string) bool {\n\ttime.Sleep(20 * time.Millisecond)\n\treturn true\n}\nfunc TestCheckWebsites(t *testing.T) {\n\twebsites := []string{\n\t\t\"http://google.com\",\n\t\t\"http://blog.gypsydave5.com\",\n\t\t\"waat://furhurterwe.geds\",\n\t}\n\n\twant := map[string]bool{\n\t\t\"http://google.com\":          true,\n\t\t\"http://blog.gypsydave5.com\": true,\n\t\t\"waat://furhurterwe.geds\":    false,\n\t}\n\n\tgot := CheckWebsites(mockWebsiteChecker, websites)\n\n\tif !reflect.DeepEqual(want, got) {\n\t\tt.Fatalf(\"wanted %v, got %v\", want, got)\n\t}\n}\n\nfunc BenchmarkCheckWebsites(b *testing.B) {\n\turls := make([]string, 100)\n\tfor i := 0; i < len(urls); i++ {\n\t\turls[i] = \"a url\"\n\t}\n\n\tfor b.Loop() {\n\t\tCheckWebsites(slowStubWebsiteChecker, urls)\n\t}\n}\n"
+            },
+            {
+              "name": "concurrency.go",
+              "code": "package concurrency\n\ntype WebsiteChecker func(string) bool\n\nfunc CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {\n\tresults := make(map[string]bool)\n\tfor _, url := range urls {\n\t\tgo func() {\n\t\t\tresults[url] = wc(url)\n\t\t}()\n\t}\n\treturn results\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 16,
+              "explain": "`TestCheckWebsites` starts.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 17,
+              "explain": "Three addresses. The last one is not a real one.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 23,
+              "explain": "The answers the test wants: true, true, false.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 29,
+              "explain": "Hand over the checker and the addresses. The checker is a stand-in: no internet needed.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 6,
+              "explain": "A new map for the answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 8,
+              "explain": "Start a goroutine for the first address. It will run some time soon.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "1 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "google.com",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 8,
+              "explain": "Two more. The loop does not wait for any of them.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "furhurterwe",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              },
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 12,
+              "explain": "Give the map back now. Nobody asked if the goroutines are done.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 6,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 8,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 7,
+                  "text": "furhurterwe",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "too early",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 29,
+              "explain": "How many answers are in the map? That is luck.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 29,
+                  "text": "some answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 31,
+              "explain": "In this run one answer was late.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 29,
+                  "text": "some answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 31,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 32,
+              "explain": "blog.gypsydave5.com is missing.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 29,
+                  "text": "some answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 31,
+                  "text": "→ true",
+                  "tone": "true"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "    concurrency_test.go:32: wanted map[http://blog.gypsydave5.com:true http://google.com:true waat://furhurterwe.geds:false], got map[http://google.com:true waat://furhurterwe.geds:false]"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 34,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "    concurrency_test.go:32: wanted map[http://blog.gypsydave5.com:true http://google.com:true waat://furhurterwe.geds:false], got map[http://google.com:true waat://furhurterwe.geds:false]",
+                "--- FAIL: TestCheckWebsites (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Red in this run. The next one may say something else.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "failed": true
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "    concurrency_test.go:32: wanted map[http://blog.gypsydave5.com:true http://google.com:true waat://furhurterwe.geds:false], got map[http://google.com:true waat://furhurterwe.geds:false]",
+                "--- FAIL: TestCheckWebsites (0.00s)",
+                "FAIL",
+                "exit status 1",
+                "FAIL\texample/lgwt/concurrency\t0.433s"
+              ],
+              "ending": {
+                "kind": "fail"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c-green",
+          "phase": "green",
+          "note": "Each goroutine sends its answer into a channel. Only `CheckWebsites` touches the map.",
+          "command": "go test -v",
+          "commit": "b9cdb0d",
+          "files": [
+            {
+              "name": "concurrency_test.go",
+              "code": "package concurrency\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc mockWebsiteChecker(url string) bool {\n\treturn url != \"waat://furhurterwe.geds\"\n}\nfunc slowStubWebsiteChecker(_ string) bool {\n\ttime.Sleep(20 * time.Millisecond)\n\treturn true\n}\nfunc TestCheckWebsites(t *testing.T) {\n\twebsites := []string{\n\t\t\"http://google.com\",\n\t\t\"http://blog.gypsydave5.com\",\n\t\t\"waat://furhurterwe.geds\",\n\t}\n\n\twant := map[string]bool{\n\t\t\"http://google.com\":          true,\n\t\t\"http://blog.gypsydave5.com\": true,\n\t\t\"waat://furhurterwe.geds\":    false,\n\t}\n\n\tgot := CheckWebsites(mockWebsiteChecker, websites)\n\n\tif !reflect.DeepEqual(want, got) {\n\t\tt.Fatalf(\"wanted %v, got %v\", want, got)\n\t}\n}\n\nfunc BenchmarkCheckWebsites(b *testing.B) {\n\turls := make([]string, 100)\n\tfor i := 0; i < len(urls); i++ {\n\t\turls[i] = \"a url\"\n\t}\n\n\tfor b.Loop() {\n\t\tCheckWebsites(slowStubWebsiteChecker, urls)\n\t}\n}\n"
+            },
+            {
+              "name": "concurrency.go",
+              "code": "package concurrency\n\ntype result struct {\n\tstring\n\tbool\n}\n\ntype WebsiteChecker func(string) bool\n\nfunc CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {\n\tresults := make(map[string]bool)\n\tresultChannel := make(chan result)\n\tfor _, url := range urls {\n\n\t\tgo func() {\n\t\t\tresultChannel <- result{url, wc(url)}\n\t\t}()\n\t}\n\tfor i := 0; i < len(urls); i++ {\n\t\tr := <-resultChannel\n\t\tresults[r.string] = r.bool\n\t}\n\treturn results\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test` builds both files into one test program.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 16,
+              "explain": "`TestCheckWebsites` starts.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 17,
+              "explain": "Three addresses. The last one is not a real one.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 23,
+              "explain": "The answers the test wants: true, true, false.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 29,
+              "explain": "Hand over the checker and the addresses. The checker is a stand-in: no internet needed.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 11,
+              "explain": "A map for the answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 12,
+              "explain": "A channel. A `result` is one address together with its answer.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 15,
+              "explain": "Start a goroutine for each address.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              },
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 19,
+              "explain": "3 addresses, so 3 answers will come.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 0",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 20,
+              "explain": "Wait here until somebody sends.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "nothing yet",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 16,
+              "explain": "The first goroutine that is ready sends its answer. Which one? That can change.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "nothing yet",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 16,
+                  "text": "true",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 21,
+              "explain": "Put it into the map. Only this one loop writes there.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 0",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 16,
+                  "text": "true",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "google.com, true",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "1 answer",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 21,
+              "explain": "The same with the other two.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 2",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "furhurterwe, false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 16,
+                  "text": "all sent",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "3 answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              },
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 23,
+              "explain": "All 3 are here, so none can be missing.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "3 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 13,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 2",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "furhurterwe, false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 16,
+                  "text": "all sent",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "3 answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ],
+              "call": {
+                "text": "CheckWebsites(mockWebsiteChecker, websites)",
+                "line": 29
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 29,
+              "explain": "Three answers.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 29,
+                  "text": "3 answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 31,
+              "explain": "`==` does not work on maps. `reflect.DeepEqual` compares what is inside: the same.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 17,
+                  "text": "3 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 23,
+                  "text": "true true false",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 29,
+                  "text": "3 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 31,
+                  "text": "→ false",
+                  "tone": "false"
+                }
+              ],
+              "output": [
+                "=== RUN   TestCheckWebsites"
+              ]
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 34,
+              "explain": "The test is over.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "--- PASS: TestCheckWebsites (0.00s)"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "Green, in every run.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "=== RUN   TestCheckWebsites",
+                "--- PASS: TestCheckWebsites (0.00s)",
+                "PASS",
+                "ok  \texample/lgwt/concurrency\t0.431s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c-fast",
+          "phase": "try",
+          "label": "How fast is it now?",
+          "note": "The same benchmark as before, with the new code.",
+          "command": "go test -bench=.",
+          "files": [
+            {
+              "name": "concurrency_test.go",
+              "code": "package concurrency\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc mockWebsiteChecker(url string) bool {\n\treturn url != \"waat://furhurterwe.geds\"\n}\nfunc slowStubWebsiteChecker(_ string) bool {\n\ttime.Sleep(20 * time.Millisecond)\n\treturn true\n}\nfunc TestCheckWebsites(t *testing.T) {\n\twebsites := []string{\n\t\t\"http://google.com\",\n\t\t\"http://blog.gypsydave5.com\",\n\t\t\"waat://furhurterwe.geds\",\n\t}\n\n\twant := map[string]bool{\n\t\t\"http://google.com\":          true,\n\t\t\"http://blog.gypsydave5.com\": true,\n\t\t\"waat://furhurterwe.geds\":    false,\n\t}\n\n\tgot := CheckWebsites(mockWebsiteChecker, websites)\n\n\tif !reflect.DeepEqual(want, got) {\n\t\tt.Fatalf(\"wanted %v, got %v\", want, got)\n\t}\n}\n\nfunc BenchmarkCheckWebsites(b *testing.B) {\n\turls := make([]string, 100)\n\tfor i := 0; i < len(urls); i++ {\n\t\turls[i] = \"a url\"\n\t}\n\n\tfor b.Loop() {\n\t\tCheckWebsites(slowStubWebsiteChecker, urls)\n\t}\n}\n"
+            },
+            {
+              "name": "concurrency.go",
+              "code": "package concurrency\n\ntype result struct {\n\tstring\n\tbool\n}\n\ntype WebsiteChecker func(string) bool\n\nfunc CheckWebsites(wc WebsiteChecker, urls []string) map[string]bool {\n\tresults := make(map[string]bool)\n\tresultChannel := make(chan result)\n\tfor _, url := range urls {\n\n\t\tgo func() {\n\t\t\tresultChannel <- result{url, wc(url)}\n\t\t}()\n\t}\n\tfor i := 0; i < len(urls); i++ {\n\t\tr := <-resultChannel\n\t\tresults[r.string] = r.bool\n\t}\n\treturn results\n}\n"
+            }
+          ],
+          "steps": [
+            {
+              "file": null,
+              "line": null,
+              "explain": "`go test -bench=.` runs the tests first, then the benchmarks.",
+              "tests": [],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 16,
+              "explain": "`TestCheckWebsites` passes. Without `-v` it prints nothing.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 36,
+              "explain": "The benchmark starts.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 37,
+              "explain": "100 addresses this time.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 42,
+              "explain": "Run the code, and time it.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 43,
+              "explain": "This checker is slow on purpose, like a real website.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency.go",
+              "line": 15,
+              "explain": "Start 100 goroutines. That takes almost no time.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "100 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              },
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 20,
+              "explain": "Wait for the first answer.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "100 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "nothing yet",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 13,
+              "explain": "All 100 goroutines sleep now, at the same time.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "100 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "map[]",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "nothing yet",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms, all at once",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "waits": [
+                {
+                  "file": "concurrency.go",
+                  "line": 16
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20
+                }
+              ]
+            },
+            {
+              "file": "concurrency.go",
+              "line": 21,
+              "explain": "The answers come in close together. Put them into the map.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "100 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms, all at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "100 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 99",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "100 answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              },
+              "skipped": true
+            },
+            {
+              "file": "concurrency.go",
+              "line": 23,
+              "explain": "Give the map back.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 15,
+                  "text": "100 started",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 12,
+                  "text": "empty",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms, all at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 20,
+                  "text": "100 answers",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 19,
+                  "text": "i = 99",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency.go",
+                  "line": 11,
+                  "text": "100 answers",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "call": {
+                "text": "CheckWebsites(slowStubWebsiteChecker, urls)",
+                "line": 43
+              }
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 43,
+              "explain": "One call took about 20 ms.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms, all at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 43,
+                  "text": "20 ms",
+                  "tone": "var"
+                }
+              ],
+              "output": []
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 42,
+              "explain": "Again and again, 56 times in all.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "running"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [
+                {
+                  "file": "concurrency_test.go",
+                  "line": 37,
+                  "text": "100 addresses",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 13,
+                  "text": "20 ms, all at once",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 43,
+                  "text": "20 ms",
+                  "tone": "var"
+                },
+                {
+                  "file": "concurrency_test.go",
+                  "line": 42,
+                  "text": "56 turns",
+                  "tone": "var"
+                }
+              ],
+              "output": [],
+              "skipped": true
+            },
+            {
+              "file": "concurrency_test.go",
+              "line": 45,
+              "explain": "Go prints the machine and the time of one call.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "20660825 ns/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/concurrency",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkCheckWebsites-8   \t      56\t  20660825 ns/op"
+              ]
+            },
+            {
+              "file": null,
+              "line": null,
+              "explain": "0.02 seconds in place of 2: about 98 times faster.",
+              "tests": [
+                {
+                  "name": "TestCheckWebsites",
+                  "depth": 0,
+                  "state": "done"
+                },
+                {
+                  "name": "BenchmarkCheckWebsites",
+                  "depth": 0,
+                  "state": "done",
+                  "measured": "20660825 ns/op"
+                }
+              ],
+              "compare": {
+                "got": null,
+                "want": null
+              },
+              "notes": [],
+              "output": [
+                "goos: windows",
+                "goarch: amd64",
+                "pkg: example/lgwt/concurrency",
+                "cpu: Intel(R) Core(TM) i5-10300H CPU @ 2.50GHz",
+                "BenchmarkCheckWebsites-8   \t      56\t  20660825 ns/op",
+                "PASS",
+                "ok  \texample/lgwt/concurrency\t1.593s"
+              ],
+              "ending": {
+                "kind": "pass"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

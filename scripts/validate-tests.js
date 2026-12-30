@@ -23,7 +23,7 @@ const quote = (s) => `"${s}"`;
 const words = (list) => list.join(", ");
 // want := 72.0 shows as 72, and want := []int{3, 9} as [3 9]: the way %v and %g print them.
 // want := Bitcoin(10) shows as 10, or as "10 BTC" when the type has a String method that adds a unit.
-// want := 5 * time.Second shows as 5s.
+// want := 5 * time.Second shows as 5s, and want := fastURL as the address of a test server.
 function printsAs(line, shown) {
   const rhs = /(?::=|=) (.+)$/.exec(line.trim())?.[1];
   if (!rhs) return false;
@@ -32,6 +32,7 @@ function printsAs(line, shown) {
   if (typed) return shown === typed[1] || shown.startsWith(`${typed[1]} `);
   const seconds = /^(\d+) \* time\.Second$/.exec(rhs);
   if (seconds) return shown === `${seconds[1]}s`;
+  if (/^\w*URL$/.test(rhs)) return /^http:\/\/127\.0\.0\.1:\d+$/.test(shown);
   const items = /^\[\]\w+\{(.*)\}$/.exec(rhs);
   return !!items && `[${items[1].split(",").map((x) => x.trim()).filter(Boolean).join(" ")}]` === shown;
 }

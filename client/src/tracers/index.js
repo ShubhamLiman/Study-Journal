@@ -33,6 +33,7 @@ import { beautifulArrayTracer } from "./beautiful-array.js";
 import { oddEvenLinkedListTracer } from "./odd-even-linked-list.js";
 import { minCostClimbingStairsTracer } from "./min-cost-climbing-stairs.js";
 import { houseRobberTracer } from "./house-robber.js";
+import { houseRobberIITracer } from "./house-robber-ii.js";
 
 // Register each new problem's tracer here, keyed by its slug. A problem with several approaches has
 // one tracer per approach, keyed "slug/approach-id"; all of them must accept the same input.
@@ -61,6 +62,7 @@ const TRACERS = {
   "odd-even-linked-list": oddEvenLinkedListTracer,
   "min-cost-climbing-stairs": minCostClimbingStairsTracer,
   "house-robber": houseRobberTracer,
+  "house-robber-ii": houseRobberIITracer,
 };
 
 /** Returns the tracer for a problem (or for one of its approaches), or null if it has none yet. */
